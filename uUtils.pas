@@ -440,23 +440,9 @@ function SameZipArchive(AZip1, AZip2: TStream): Boolean;
 
 function sb(const s: String): String; overload;
 function sb(const Args: array of const): String; overload;
-// Shared accumulator built on top of sb()'s VarRecToStr helper. Strings are
-// refcounted, so there is nothing to leak or Free - the only real hazard is
-// reentrancy: two call sites interleaving sbClear/sbAppend/sbResult on the
-// same global buffer. Treat the trio as a strict, non-nested unit inside a
-// single routine - sbClear, a run of sbAppend calls, one sbResult read into
-// a local var/Result - and never call another routine that itself touches
-// sbAppend/sbClear/sbResult while your own accumulation is still in
-// progress. See the comment above the implementation for more detail.
-procedure sbClear;
-procedure sbAppend(const s: String); overload;
-procedure sbAppend(const Args: array of const); overload;
-function sbResult: String;
 // Local-accumulator variant: appends into the caller's own String var, in
 // place, so there is no shared state at all - no reentrancy hazard, no
-// thread-safety caveat, nothing to clear between uses. Prefer this over
-// sbAppend/sbResult/sbClear whenever the accumulation is entirely local to
-// one routine (which is most of the current call sites).
+// thread-safety caveat, nothing to clear between uses.
 procedure sb(var Accum: String; const s: String); overload;
 procedure sb(var Accum: String; const Args: array of const); overload;
 procedure SetAllCursors(const CursorConstant: Integer);
@@ -3472,51 +3458,13 @@ begin
   for i := Low(Args) to High(Args) do Result := Result + VarRecToStr(Args[i]);
 end;
 
-// Backing store for sbAppend/sbResult/sbClear. Plain UnicodeString, so it is
-// reference-counted like any other string - clearing or reassigning it never
-// leaks and never needs a matching Free. That was the whole problem with the
-// RAII-TStringBuilder idea: ownership/lifetime to manage. A string has none.
-
-// What a shared global *does* still risk is reentrancy, not leaks: if
-// routine A is mid-accumulation (has called sbClear, made some sbAppend
-// calls, hasn't read sbResult yet) and calls routine B, and B also does
-// sbClear/sbAppend/sbResult, B's sbClear wipes A's partial buffer and A's
-// own eventual sbAppend calls land after B's content. There's no compiler
-// error, no exception, no leak - just silently wrong text. The discipline
-// that avoids this: use the trio as a strict, non-nested unit local to one
-// routine (sbClear; a run of sbAppend calls; one sbResult read straight into
-// Result or a local var), and never call another sbAppend/sbClear/sbResult
-// user while your own run is still open. It also means this trio is not
-// safe to call from more than one thread concurrently - fine for this app's
-// UI-thread-only call sites, but worth remembering if that ever changes.
-var
-  _sbBuffer: String = '';
-
-procedure sbClear;
-begin
-  _sbBuffer := '';
-end;
-
-procedure sbAppend(const s: String);
-begin
-  _sbBuffer := _sbBuffer + s;
-end;
-
-procedure sbAppend(const Args: array of const);
-var
-  i: Integer;
-begin
-  for i := Low(Args) to High(Args) do
-    _sbBuffer := _sbBuffer + VarRecToStr(Args[i]);
-end;
-
-function sbResult: String;
-begin
-  Result := _sbBuffer;
-end;
-
 // Local-accumulator overloads - append straight into the caller's own var,
 // no shared/global state, so no clear/reset step and no reentrancy story.
+// String here is AnsiString ({$mode objfpc}{$H+}; UTF-8 under Lazarus), so
+// it is reference-counted: nothing to Free, unlike a TStringBuilder, and
+// when Accum is the only reference the append resizes it in place rather
+// than copying. For a genuinely large accumulation loop, use a local
+// TStringBuilder instead, as StripNonAlphaNum does.
 procedure sb(var Accum: String; const s: String);
 begin
   Accum := Accum + s;

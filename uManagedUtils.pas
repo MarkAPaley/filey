@@ -909,7 +909,7 @@ var
   // =============================================================================
   //  HTML ENTITY TABLE, OS-DETECTION CONSTANTS, and the STAND-ALONE
   //  (non-RAII) FORWARD-DECLARED UTILITY FUNCTIONS have all moved to
-  //  uUtils.pas. See that unit for ASCIIFold, sb/sbAppend/sbClear/sbResult,
+  //  uUtils.pas. See that unit for ASCIIFold, sb,
   //  ns, IfThen, FileExists, ToggleBoolean, etc.
   // =============================================================================
 
