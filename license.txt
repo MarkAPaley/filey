@@ -1,5 +1,5 @@
 Filey - Rename TV episode files consistently
-https://gitlab.com/MarkAPaley/filey
+https://github.com/MarkAPaley/filey
 
 Copyright (C) 2026 Mark A Paley
 
@@ -9,7 +9,7 @@ This program is distributed in the hope that it will be useful, but WITHOUT ANY 
 
 You should have received a copy of the GNU General Public License along with this program; if not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>.
 
-Report bugs and questions at <https://gitlab.com/MarkAPaley/filey/-/issues>.
+Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 
 
 This program contains embedded copies of "ffprobe.exe" (Windows), also free software redistributable under the GNU General Public License.  See ffprobe's license with the terminal command "ffprobe -L"  or at https://ffmpeg.org/ffprobe.html.

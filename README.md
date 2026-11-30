@@ -8,7 +8,7 @@
 
 Filey automatically renames and organizes your TV episode video files with consistent, professional naming conventions. No more manually typing episode titles or guessing season/episode numbers!
 
-[More Information](https://gitlab.com/MarkAPaley/filey/-/blob/master/README2.md)
+[More Information](https://github.com/MarkAPaley/filey/blob/master/README2.md)
 
 ### Before Filey:
 
@@ -46,7 +46,7 @@ The Office S03E01 Gay Witch Hunt.mp4
 
 ### Installation
 
-1. Download the latest release from the [Releases page](https://gitlab.com/MarkAPaley/filey/-/tree/master/releases)
+1. Download the latest release from the [Releases page](https://github.com/MarkAPaley/filey/releases)
 2. Extract the files to your preferred location
 3. Run `filey.exe` (Windows) or `filey` (Linux)
 
@@ -115,7 +115,7 @@ SRT, SUB, IDX, NFO
 
 ## Privacy & Legal
 
-- **Privacy Policy**: See [Privacy_Policy.html](https://gitlab.com/MarkAPaley/filey/-/blob/master/Privacy_Policy.html)
+- **Privacy Policy**: See [Privacy_Policy.html](https://github.com/MarkAPaley/filey/blob/master/Privacy_Policy.html)
 - **License**: GNU General Public License v2+
 - **Copyright**: (C) 2026 Mark A Paley
 
@@ -136,4 +136,4 @@ SRT, SUB, IDX, NFO
 
 ---
 
-**Ready to organize your TV collection?** [Download Filey](https://gitlab.com/MarkAPaley/filey/-/tree/master/releases) and start managing your episode files like a pro!e
+**Ready to organize your TV collection?** [Download Filey](https://github.com/MarkAPaley/filey/releases) and start managing your episode files like a pro!e

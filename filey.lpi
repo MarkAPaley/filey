@@ -23,7 +23,7 @@
     <VersionInfo>
       <UseVersionInfo Value="True"/>
       <MajorVersionNr Value="3"/>
-      <MinorVersionNr Value="3"/>
+      <MinorVersionNr Value="4"/>
       <StringTable CompanyName="Mark A Paley Software" FileDescription="Rename TV episode files consistently" LegalCopyright="Copyright (C) 2026 Mark A. Paley. GNU GPL version 2 or later." ProductName="filey"/>
     </VersionInfo>
     <BuildModes Active="Linux Release">
@@ -659,18 +659,18 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
         <Loaded Value="True"/>
         <LoadedDesigner Value="True"/>
         <UsageCount Value="82"/>
+        <IsVisibleTab Value="True"/>
         <EditorIndex Value="1"/>
-        <TopLine Value="9938"/>
-        <CursorPos X="8" Y="9943"/>
+        <TopLine Value="3430"/>
+        <CursorPos X="6" Y="3454"/>
         <Bookmarks Count="1">
-          <Item0 Y="7897" Left="1" Top="7867" ID="1"/>
+          <Item0 Y="7896" Left="1" Top="7866" ID="1"/>
         </Bookmarks>
       </Unit>
       <Unit>
         <Filename Value="uUtils.pas"/>
         <Loaded Value="True"/>
         <UsageCount Value="82"/>
-        <IsVisibleTab Value="True"/>
         <EditorIndex Value="4"/>
         <TopLine Value="3491"/>
         <CursorPos X="9" Y="3520"/>
