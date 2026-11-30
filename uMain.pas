@@ -8,7 +8,9 @@ This program is distributed in the hope that it will be useful, but WITHOUT ANY 
 
 You should have received a copy of the GNU General Public License along with this program; if not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>.
 
-Report bugs and questions at <https://gitlab.com/MarkAPaley/filey/-/issues>.
+See license.txt for an additional permission to combine Filey with OpenSSL.
+
+Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 }
 //Lazarus version 2.3.0
 
@@ -21,20 +23,20 @@ unit uMain;
 {$SMARTLINK ON}
 {$INLINE ON}
 {$hints on}
-{$runtimechecks off}// or {$CR-}
 {$J-}// Constants are truly read-only
 interface
 
 uses
   {$IFDEF WINDOWS}ActiveX, ComObj, ShlObj, Win32Proc, Windows,{$ENDIF}
   ActnList, Buttons, Classes, ComCtrls, Controls,
-  CRT, db, DBCtrls, dbf, DBGrids, Dialogs, DOS, EditBtn, ExtCtrls,
+  db, DBCtrls, dbf, DBGrids, Dialogs, DOS, EditBtn, ExtCtrls,
   FGL, FileInfo, Forms, fpcunit, fphttpclient, Generics.Collections,
   Graphics, Grids, HtmlGlobals, IniFiles, IPHtml, iphtmlnodes,
   Iphttpbroker, IpFileBroker, {jsonparser,} LazLogger, Menus, opensslsockets,
   Process, RegExpr, StdCtrls, SynEdit, SynEditMouseCmds, SynEditTypes,
   SynHighlighterPas, {System.UITypes,} SysUtils, {testregistry,} Types,
-  TypInfo, uBrowser, uDBF, uDBFManager, uEpisodeMatching, uManagedUtils,
+  TypInfo, uBrowser, uDBF, uDBFManager, uDesktopIntegration,
+  uEpGuideScraping, uEpisodeMatching, uManagedUtils,
   uOSDetector, uTerminal,
   uUtils, Zipper;
 
@@ -203,15 +205,6 @@ type
 
   private
     // Declare one for each tab to keep content persistent
-    // TODO: EpNameRegEx/EpNumRegEx/SmartEpNameRegEx/SmartEpNumRegEx parse
-    // episode names/numbers out of downloaded EpGuides HTML - a genuinely
-    // different concern from the filename-based episode matching now living
-    // in uEpisodeMatching.pas (TEpisodeMatcher), even though the naming
-    // suggests kinship. Decide whether these belong alongside
-    // TEpisodeMatcher in uEpisodeMatching.pas, or deserve their own unit
-    // (e.g. uEpGuideScraping.pas) the next time TForm1 gets thinned out.
-    EpNameRegEx: TRegExpr;
-    EpNumRegEx: TRegExpr;
     // Browser tab. See SetupBrowser, BrowseToURL and uBrowser.
     // Set by NavigateBrowser to stop the page that is loading, so that
     // FPendingBrowserURL can load instead.
@@ -365,9 +358,9 @@ type
     // File menu > New file names: look-alikes, underscores, spaces, dots -
     // indexed by NAME_STYLE_* (see SetupNameStyleMenu).
     FNameStyleItems: array[0..3] of TMenuItem;
-    // What CreateWineLinuxLaunchers did this run, as "what=outcome" lines
-    // (written, up to date, or why not), one About > Info row each. Empty
-    // when it hasn't run (always, except under Wine).
+    // What uDesktopIntegration's Wine launchers did this run, as
+    // "what=outcome" lines (written, up to date, or why not), one About >
+    // Info row each. Empty when they haven't run (always, except under Wine).
     FWineLauncherStatus: TSmartStrings;
     g: TGlobals;   // OS and Environment flags
     // (The settings file is uManagedUtils.AppIni, shared with the rest of
@@ -378,8 +371,6 @@ type
     // Target control for OnZipEntryExtracted (set immediately before a
     // callback-mode ExtractFileFromZip call, valid only for the duration
     // of that call).
-    SmartEpNameRegEx: TSmartRegEx;
-    SmartEpNumRegEx: TSmartRegEx;
     UI: TThrottledUI;
     Video_File_Extensions: TSmartStrings;
     procedure acBackExecute(Sender: TObject);
@@ -444,16 +435,8 @@ type
     procedure ConfirmThenZapPackTable(const aDB: TDbf);
     // Puts ACommand on the clipboard and says so in the status bar.
     procedure CopyInstallCommand(const ACommand: String);
+    // Desktop launcher / menu entry / shortcut: see uDesktopIntegration.
     procedure CreateDesktopShortcut;
-    {$IFDEF UNIX}
-    procedure CreateLinuxShortcut;
-    {$ENDIF}
-    {$IFDEF WINDOWS}
-    procedure CreateWindowsShortcut;
-    // Under Wine: Linux desktop launcher and application-menu entry that
-    // start this filey.exe through Wine (Filey-Wine.desktop).
-    procedure CreateWineLinuxLaunchers;
-    {$ENDIF}
     // The command in the current About > Info row's "Install with: ..."
     // value, or ''.
     function CurrentAboutInstallCommand: String;
@@ -546,9 +529,6 @@ type
     function TakeProbedSubTracks(const AFileName: String): String;
     function SubtitleFlagArgsFromJSON(const AJSON: String): String;
     function GetUndo: Boolean;
-    function HackFrom(const sFind: String;
-      var s, sLeft, sRight: String): String;
-    function HackTo(const sFind: String; var s, sLeft, sRight: String): String;
     procedure HandBrowserPageToSystem(const AURL: String);
     procedure IHtmlViewer1LinkClick(Sender: TObject;
       const SRC: ThtString; var Handled: Boolean);
@@ -1250,9 +1230,9 @@ end;
 
 const
   // Where Filey's documents live online. README links there, so that it
-  // reads right on GitLab too; inside Filey, BundledDocForLink turns those
+  // reads right on GitHub too; inside Filey, BundledDocForLink turns those
   // links into the copies this build carries.
-  FILEY_REPO_URL = 'https://gitlab.com/MarkAPaley/filey/';
+  FILEY_REPO_URL = 'https://github.com/MarkAPaley/filey/';
   // The documents in FILEY-SRC.ZIP that the Readme tab shows, the first
   // being the one it opens on. Casing matters on Linux: these are the
   // names inside the zip.
@@ -2130,9 +2110,12 @@ end;
 
 procedure TForm1.actZipSourcesExecute(Sender: TObject);
 const
-  cSourceFiles: array[0..20] of String = (
-    'uMain.pas', 'uMain.lfm', 'uManagedUtils.pas', 'uUtils.pas',
-    'uDBF.pas', 'uDBFManager.pas', 'uEpisodeMatching.pas', 'uBrowser.pas',
+  cSourceFiles: array[0..23] of String = (
+    'uMain.pas', 'uMain.lfm', 'uBaseUtils.pas', 'uManagedUtils.pas',
+    'uUtils.pas',
+    'uDBF.pas', 'uDBFManager.pas', 'uDesktopIntegration.pas',
+    'uEpGuideScraping.pas',
+    'uEpisodeMatching.pas', 'uBrowser.pas',
     'uReleaseGroup.pas', 'uOSDetector.pas', 'uTerminal.pas', 'uCmdLine.pas',
     'filey.lpi',
     'filey.lpr', 'filey64.png', 'license.txt', 'Privacy_Policy.html',
@@ -2384,7 +2367,7 @@ begin
   end;
   g.AppImagePath := sDest;
   // The desktop launcher and menu entry still name the old place, which no
-  // longer exists, so CreateLinuxShortcut rewrites both
+  // longer exists, so uDesktopIntegration rewrites both
   // (DesktopLauncherWorks).
   CreateDesktopShortcut;
   if (pcMain.ActivePage = tsAbout) and (pcAbout.ActivePage = tsInfo) then
@@ -3196,7 +3179,7 @@ procedure TForm1.BitBtnOpenReadmeClick(Sender: TObject);
 begin
   // (Two constants: the compiler joins them, so no run-time concatenation.)
   OpenBundledDocExternally(README_EXTERNAL_DOCS[0],
-    FILEY_REPO_URL + '-/blob/master/README2.md');
+    FILEY_REPO_URL + 'blob/master/README2.md');
 end;
 
 procedure TForm1.BitBtnPrevClick(Sender: TObject);
@@ -3451,8 +3434,7 @@ const
     db := FDbf[ADbType].aDB;
     try
       if db.Filtered then
-        Exit(sb([Plural(db.ExactRecordCount, 'record'),
-          ' shown (filtered), ', db.PhysicalRecordCount, ' in the file']));
+        Exit(sb([db.ExactRecordCount, ' / ', db.PhysicalRecordCount, ' filtered/records']));
       if FDbf[ADbType].aRecCountDirty then
       begin
         FDbf[ADbType].aCachedRecCount := db.ExactRecordCount;
@@ -3493,7 +3475,8 @@ const
         IfThen(IsWorkingCopy(db), ' [WORKING COPY]', '')]), sFile);
   end;
 
-  // What CreateWineLinuxLaunchers did this run, one row per launcher.
+  // What uDesktopIntegration's Wine launchers did this run, one row per
+  // launcher.
   procedure AddWineLauncherRows;
   var
     i: Integer;
@@ -3605,8 +3588,8 @@ end;
 
 // The README_DOCS or README_EXTERNAL_DOCS name of the document ALink points
 // at, or '' if it isn't one of them. ALink may be relative
-// ("README2.html"), a file:// URL, or an address in Filey's GitLab
-// repository (FILEY_REPO_URL) - where GitLab shows the Markdown original,
+// ("README2.html"), a file:// URL, or an address in Filey's GitHub
+// repository (FILEY_REPO_URL) - where GitHub shows the Markdown original,
 // so "README2.md" there means README2.html here. Any other site's
 // README.html is that site's business, so is left alone. AAnchor gets the
 // "#name" part, if any, without the "#".
@@ -4007,829 +3990,24 @@ begin
   SetAllCursors(crDefault);
 end;
 
+// The launchers themselves are made in uDesktopIntegration; this hands it
+// the settings it needs from g.
 procedure TForm1.CreateDesktopShortcut;
-begin
-  {$IFDEF WINDOWS}
-  // Wine first, and by itself: whether IsWindows is also True under Wine
-  // is a matter of how uOSDetector reports it, and the launchers that
-  // matter there are Linux ones either way.
-  if g.IsWine then CreateWineLinuxLaunchers
-  else if g.IsWindows then CreateWindowsShortcut;
-  {$ENDIF}
-  {$IFDEF UNIX}
-  if g.IsLinux then CreateLinuxShortcut;
-  {$ENDIF}
-end;
-
-// AArg written as one argument of a .desktop file's Exec= key, following
-// the Desktop Entry Specification: quoted if it contains a reserved
-// character (a space, most often), with ", `, $ and \ backslash-escaped
-// inside the quotes. The key's value is then a string in its own right,
-// where \ is itself escaped, and a literal % must be written %%.
-function DesktopExecQuote(const AArg: String): String;
-const
-  RESERVED = [' ', #9, #10, '"', '''', '\', '>', '<', '~', '|', '&', ';',
-    '$', '*', '?', '#', '(', ')', '`'];
 var
-  c: Char;
-  bQuote: Boolean = False;
+  Opt: TDesktopIntegrationOptions;
 begin
-  // Byte-wise is safe for UTF-8: every reserved character is ASCII, and no
-  // byte of a multi-byte character is below $80.
-  for c in AArg do
-    if c in RESERVED then
-    begin
-      bQuote := True;
-      Break;
-    end;
-  if bQuote then
-  begin
-    Result := '"';
-    for c in AArg do
-    begin
-      if c in ['"', '`', '$', '\'] then Result := Result + '\';
-      Result := Result + c;
-    end;
-    Result := Result + '"';
-  end
-  else
-    Result := AArg;
-  Result := StringReplace(Result, '\', '\\', [rfReplaceAll]);
-  Result := StringReplace(Result, '%', '%%', [rfReplaceAll]);
+  Opt := Default(TDesktopIntegrationOptions);
+  Opt.AppImagePath := g.AppImagePath;
+  Opt.OpPath := g.OpPath.Value;
+  Opt.IsAppImage := g.IsAppImage;
+  Opt.IsCreateDesktopShortcut := g.IsCreateDesktopShortcut;
+  Opt.IsCreateMenuEntry := g.IsCreateMenuEntry;
+  Opt.IsLinux := g.IsLinux;
+  Opt.IsWindows := g.IsWindows;
+  Opt.IsWine := g.IsWine;
+  Opt.ExtractSourceFile := @ExtractFromSourceZip;
+  uDesktopIntegration.CreateDesktopShortcut(Opt, FWineLauncherStatus.Value);
 end;
-// DesktopExecQuote (above) is outside the UNIX block: under Wine,
-// CreateWineLinuxLaunchers writes Linux launchers with it too.
-
-{$IFDEF UNIX}
-// The program an Exec= value runs: the reverse of DesktopExecQuote, for its
-// first argument only.
-function DesktopExecProgram(const AValue: String): String;
-var
-  i: Integer;
-  s: String;
-begin
-  Result := '';
-  s := StringReplace(Trim(AValue), '\\', '\', [rfReplaceAll]);
-  if s = '' then Exit;
-  if s[1] = '"' then
-  begin
-    i := 2;
-    while i <= Length(s) do
-    begin
-      if s[i] = '\' then
-      begin
-        Inc(i);
-        if i <= Length(s) then Result := Result + s[i];
-      end
-      else if s[i] = '"' then Break
-      else
-        Result := Result + s[i];
-      Inc(i);
-    end;
-  end
-  else
-  begin
-    i := Pos(' ', s);
-    if i > 0 then Result := Copy(s, 1, i - 1)
-    else
-      Result := s;
-  end;
-  Result := StringReplace(Result, '%%', '%', [rfReplaceAll]);
-end;
-
-// True if the launcher AFileName exists and still starts a program that is
-// there. A launcher written by an AppImage run before this fix points into
-// /tmp/.mount_xxxx, which is gone once filey exits; one pointing at an
-// AppImage that was since moved or deleted is just as dead.
-function DesktopLauncherWorks(const AFileName: String): Boolean;
-var
-  i: Integer;
-  sLine, sProgram: String;
-  SL: TSmartStrings;
-begin
-  Result := False;
-  if not FileExists(AFileName) then Exit;
-  try
-    SL.Value.LoadFromFile(AFileName);
-  except
-    on E: Exception do
-    begin
-      LogError('DesktopLauncherWorks: could not read ' + AFileName, E);
-      Exit;
-    end;
-  end;
-  for i := 0 to SL.Value.Count - 1 do
-  begin
-    sLine := Trim(SL.Value[i]);
-    if Pos('Exec=', sLine) <> 1 then Continue;
-    sProgram := DesktopExecProgram(Copy(sLine, 6, MaxInt));
-    if sProgram = '' then Exit(False);
-    // A bare name ("filey") is looked up on PATH, as the desktop would.
-    if Pos('/', sProgram) = 0 then
-      Exit(FindDefaultExecutablePath(sProgram) <> '');
-    Exit(FileExists(sProgram));
-  end;
-end;
-
-// The user's desktop folder. Not always ~/Desktop: it follows the
-// language the account was set up in (~/Schreibtisch, ~/Bureau, ...), and
-// xdg-user-dir knows which. It answers $HOME when no desktop folder is
-// configured at all.
-function LinuxDesktopDir: String;
-var
-  iExit: Integer;
-  sHome: String;
-  SL: TSmartStrings;
-begin
-  sHome := ExcludeTrailingPathDelimiter(GetEnvironmentVariable('HOME'));
-  Result := '';
-  if FindDefaultExecutablePath('xdg-user-dir') <> '' then
-  begin
-    SL.Value.Text := Trim(RunEx('xdg-user-dir', ['DESKTOP'], iExit));
-    if (iExit = 0) and (SL.Value.Count > 0) then
-      Result := ExcludeTrailingPathDelimiter(Trim(SL.Value[0]));
-  end;
-  if (Result = '') or (Result = sHome) then
-    Result := CombinePath(sHome, 'Desktop');
-end;
-
-// Where per-user application-menu entries go: $XDG_DATA_HOME/applications,
-// which is ~/.local/share/applications unless XDG_DATA_HOME says otherwise.
-// Every desktop (KDE, GNOME, XFCE, Cinnamon, MATE, LXQt...) reads it and
-// watches it, so a new entry shows up in the menu without logging out.
-function LinuxMenuEntryDir: String;
-var
-  sData: String;
-begin
-  sData := Trim(GetEnvironmentVariable('XDG_DATA_HOME'));
-  // The spec says a relative XDG_DATA_HOME is invalid and must be ignored.
-  if (sData = '') or (sData[1] <> '/') then
-    sData := CombinePath(CombinePath(GetEnvironmentVariable('HOME'),
-      '.local'), 'share');
-  Result := CombinePath(sData, 'applications');
-end;
-
-// Creates (or repairs) filey's Linux launchers: the desktop icon
-// (g.IsCreateDesktopShortcut) and the application-menu entry
-// (g.IsCreateMenuEntry). Both are the same Desktop Entry file, written to
-// two places under the same name, filey.desktop - the menu entry's file
-// name is its desktop file ID, which is how the desktop matches it to the
-// running window and remembers it in favourites.
-procedure TForm1.CreateLinuxShortcut; //lowercase "f" filey shortcut in Linux
-var
-  IconName, sExe, SourceIcon: String;
-
-  // The Desktop Entry for sExe, as lines.
-  procedure BuildEntry(st: TStrings);
-  var
-    sExeEsc: String;
-  begin
-    // Key values escape '\' as '\\' (Desktop Entry spec, "Possible value
-    // types"); Exec= has its own, stricter quoting (DesktopExecQuote).
-    sExeEsc := StringReplace(sExe, '\', '\\', [rfReplaceAll]);
-    st.Add('[Desktop Entry]');
-    // Version= is the Desktop Entry Specification version this file
-    // follows, not filey's version (it used to be given filey's
-    // FileVersion).
-    st.Add('Version=1.0');
-    st.Add('Type=Application');
-    st.Add(sb(['Name=', efn(Application.ExeName)]));
-    st.Add('GenericName=filey - Rename TV show files consistently');
-    st.Add('Comment=Rename TV show files consistently');
-    st.Add(sb(['Icon=', StringReplace(IconName, '\', '\\', [rfReplaceAll])]));
-    st.Add(sb(['Path=', StringReplace(ExcludeTrailingPathDelimiter(
-      ExtractFilePath(sExe)), '\', '\\', [rfReplaceAll])]));
-    // TryExec: if the program is deleted, menus hide the entry instead of
-    // offering one that does nothing. (filey also rewrites a dead entry
-    // the next time it runs from somewhere else - see DesktopLauncherWorks.)
-    st.Add('TryExec=' + sExeEsc);
-    st.Add(sb(['Exec=', DesktopExecQuote(sExe)]));
-    st.Add('Terminal=false');
-    // One main category only: with two (it used to say Utility;AudioVideo;)
-    // menus list the entry twice. FileTools is the additional category for
-    // file managers and renamers; Video in Keywords still finds it.
-    st.Add('Categories=Utility;FileTools;');
-    st.Add('Keywords=rename;TV;episode;series;video;mkv;');
-  end;
-
-  // Writes the entry to ATarget unless a working one is already there.
-  // True if it was written.
-  function WriteEntry(const ATarget, AWhat: String): Boolean;
-  var
-    st: TSmartStrings;
-  begin
-    Result := False;
-    // A launcher that works is left alone - the user may have edited it.
-    // One whose program is gone is replaced.
-    if DesktopLauncherWorks(ATarget) then Exit;
-    if FileExists(ATarget) then
-      DebugLog(sb(['CreateLinuxShortcut: replacing ', AWhat,
-        ' with a missing program: ', ATarget]));
-    BuildEntry(st.Value);
-    try
-      st.Value.SaveToFile(ATarget);
-    except
-      on E: Exception do
-      begin
-        LogError(sb(['CreateLinuxShortcut: could not write ', AWhat, ' ',
-          ATarget]), E);
-        Exit;
-      end;
-    end;
-    DebugLog(sb(['CreateLinuxShortcut: wrote ', AWhat, ' ', ATarget, ' -> ',
-      sExe]));
-    Result := True;
-  end;
-
-  procedure MakeDesktopLauncher;
-  var
-    DesktopDir, TargetName: String;
-    iExit: Integer;
-  begin
-    DesktopDir := LinuxDesktopDir;
-    if not DirectoryExists(DesktopDir) then
-    begin
-      // Not created: a desktop folder that doesn't exist isn't shown as a
-      // desktop anyway (some desktop environments have none).
-      DebugLog('CreateLinuxShortcut: no desktop folder at ' + DesktopDir);
-      Exit;
-    end;
-    TargetName := CombinePath(DesktopDir,
-      efnOnly(Application.ExeName) + '.desktop');
-    if not WriteEntry(TargetName, 'desktop launcher') then Exit;
-    // Desktop icons, unlike menu entries, must be executable and (on GNOME
-    // and others using gio) marked trusted before they will launch.
-    // TargetName is passed as its own argument, so spaces in $HOME are
-    // safe.
-    if FindExecutableFile('gio') <> '' then
-      RunEx('gio', ['set', TargetName, 'metadata::trusted', 'true'], iExit);
-    RunEx('chmod', ['a+x', TargetName], iExit);
-  end;
-
-  procedure MakeMenuEntry;
-  var
-    MenuDir: String;
-  begin
-    MenuDir := LinuxMenuEntryDir;
-    if not ForceDirectories(MenuDir) then
-    begin
-      LogError('CreateLinuxShortcut: could not create ' + MenuDir);
-      Exit;
-    end;
-    // Menus need neither the executable bit nor gio's "trusted" mark, and
-    // every desktop notices a new file here by itself.
-    WriteEntry(CombinePath(MenuDir, efnOnly(Application.ExeName) +
-      '.desktop'), 'menu entry');
-  end;
-
-begin
-  if not g.IsLinux then Exit;
-  if not (g.IsCreateDesktopShortcut or g.IsCreateMenuEntry) then Exit;
-
-  // From an AppImage, Application.ExeName is inside the temporary
-  // /tmp/.mount_xxxx folder, which disappears when filey exits; the
-  // launchers must start the .AppImage file itself.
-  if g.IsAppImage then sExe := g.AppImagePath
-  else
-    sExe := Application.ExeName;
-
-  IconName := CombinePath(CombinePath(
-    CombinePath(CombinePath(GetEnv('HOME'), '.local'), 'share'), 'icons'),
-    'filey64.png');
-  ExtractFromSourceZip('filey64.png');
-  SourceIcon := CombinePath(g.OpPath, 'filey64.png');
-  if (not FileExists(IconName)) and FileExists(SourceIcon) then
-    CopyFileForceDir(SourceIcon, IconName);
-
-  if g.IsCreateDesktopShortcut then MakeDesktopLauncher;
-  if g.IsCreateMenuEntry then MakeMenuEntry;
-end;
-{$ENDIF}
-
-{$IFDEF WINDOWS}//Uppercase "F" Filey for Windows/Wine shortcuts
-procedure TForm1.CreateWindowsShortcut;
-const
-  // Referenced by literal value rather than the ActiveX unit's named
-  // constant, since the exact identifier (RPC_E_CHANGEDMODE vs.
-  // RPC_E_CHANGED_MODE) varies across FPC RTL versions - the HRESULT
-  // value itself is stable and documented by Microsoft.
-  LOCAL_RPC_E_CHANGED_MODE = HResult($80010106);
-var
-  AppDataPath: array[0..MaxPathLen] of char = #0; //Allocate memory
-  CommonDesktopPath: array[0..MaxPathLen] of char = #0; //Allocate memory
-  COMInitialized: Boolean = False;
-  HR: HResult;
-  IObject: IUnknown = nil;
-  IPFile: IPersistFile = nil;
-  ISLink: IShellLink = nil;
-  TargetName: String;
-  //WideString used here to meet COM API's UTF-16 requirement (IPersistFile.Save)
-  LinkName, PublicLinkName: WideString;
-begin
-  // Real Windows only: CreateDesktopShortcut sends Wine to
-  // CreateWineLinuxLaunchers instead.
-  if g.IsWine or not g.IsCreateDesktopShortcut then Exit;
-  TargetName := Application.ExeName;
-
-  // CreateComObject requires this thread's COM apartment to already be
-  // initialized. Real Windows often masks a missing CoInitialize call,
-  // because some other part of the process (LCL widgetset setup, a common
-  // dialog, etc.) has frequently already initialized COM as a side effect
-  // - but that's not guaranteed, and Wine's ole32 implementation is far
-  // less forgiving about it: CreateComObject on an uninitialized apartment
-  // can hand back a null/invalid interface instead of cleanly raising
-  // EOleSysError, and the "as IShellLink" cast immediately below then
-  // dereferences that pointer, which is an AV. Always initialize
-  // explicitly rather than relying on incidental prior initialization.
-  HR := CoInitializeEx(nil, COINIT_APARTMENTTHREADED or
-    COINIT_DISABLE_OLE1DDE);
-  // RPC_E_CHANGED_MODE means COM is already initialized on this thread in
-  // a different concurrency model - still safely usable, so don't treat
-  // it as failure and don't pair it with a CoUninitialize we don't own.
-  COMInitialized := (HR = S_OK) or (HR = S_FALSE);
-  if not (COMInitialized or (HR = LOCAL_RPC_E_CHANGED_MODE)) then
-  begin
-    LogError(sb(['CreateWindowsShortcut: CoInitializeEx failed (HRESULT=0x',
-      IntToHex(HR, 8), '), skipping desktop shortcut creation']));
-    Exit;
-  end;
-
-  try
-    IObject := CreateComObject(CLSID_ShellLink);
-    if not Assigned(IObject) then
-    begin
-      LogError('CreateWindowsShortcut: CreateComObject returned nil, ' +
-        'skipping desktop shortcut creation');
-      Exit;
-    end;
-    ISLink := IObject as IShellLink;
-    IPFile := IObject as IPersistFile;
-    ISLink.SetPath(PChar(TargetName));
-    ISLink.SetWorkingDirectory(PChar(ExtractFilePath(TargetName)));
-    //to store the path
-    AppDataPath := '';
-    SHGetSpecialFolderPath(0, AppDataPath, CSIDL_DESKTOP, False);
-    CommonDesktopPath := '';
-    SHGetSpecialFolderPath(0, CommonDesktopPath,
-      CSIDL_COMMON_DESKTOPDIRECTORY, False);
-    LinkName := UTF8ToUTF16(CombinePath(AppDataPath,
-      Application.Title + '.lnk'));
-    PublicLinkName := UTF8ToUTF16(CombinePath(CommonDesktopPath,
-      Application.Title + '.lnk'));
-    // Created unless the user's or the all-users desktop already has one.
-    if (not FileExists(UTF8Encode(LinkName))) and
-      (not FileExists(UTF8Encode(PublicLinkName))) then
-      IPFile.Save(PWChar(LinkName), False);
-  finally
-    // Release the interfaces before uninitializing COM - if the apartment
-    // is torn down first, these interface variables would try to call
-    // through to a Release() on a dead apartment when they go out of
-    // scope.
-    IPFile := nil;
-    ISLink := nil;
-    IObject := nil;
-    if COMInitialized then CoUninitialize;
-  end;
-end;
-
-// Under Wine, filey.exe is only useful to the user if the Linux desktop can
-// start it, so this writes the Linux launchers itself - a desktop icon
-// (g.IsCreateDesktopShortcut) and an application-menu entry
-// (g.IsCreateMenuEntry) - instead of saving a .lnk and leaving it to
-// winemenubuilder, as this used to.
-
-// Why not the .lnk any more:
-// - Wine looks file names up case-insensitively, so the old "is
-//   Filey.desktop already on the desktop?" test also matched the native
-//   Linux build's own filey.desktop, and then no .lnk was ever saved.
-// - winemenubuilder's launcher starts the .lnk itself (through start.exe),
-//   so deleting the .lnk as "redundant" afterwards broke that launcher.
-
-// The file is named Filey-Wine.desktop, which no other name it might meet
-// matches even ignoring case - a file written from inside Wine as
-// "Filey.desktop" would have overwritten the native build's filey.desktop.
-// It is rewritten only when its contents would change (filey.exe moved,
-// another Wine prefix), so a launcher that is up to date is left alone.
-procedure TForm1.CreateWineLinuxLaunchers;
-type
-  // Wine's own exports from kernel32.dll: both return strings allocated on
-  // the process heap, which the caller frees with HeapFree. Unix paths are
-  // UTF-8.
-  TWineGetUnixFileName = function(ADosName: PWideChar): PAnsiChar; cdecl;
-  TWineGetDosFileName = function(AUnixName: PAnsiChar): PWideChar; cdecl;
-const
-  LAUNCHER_FILE_NAME = 'Filey-Wine.desktop';
-  // The About > Info row names for FWineLauncherStatus.
-  WHAT_ALL = 'Wine launchers';
-  WHAT_DESKTOP = 'Wine desktop launcher';
-  WHAT_MENU = 'Wine menu entry';
-var
-  hKernel: HMODULE;
-  sDataHome, sDesktopDir, sExeUnix, sHome, sIconUnix, sMenuDir,
-  sMenuDirDos, sPrefix, sWhyNot: String;
-  WineToUnix: TWineGetUnixFileName;
-  UnixToWine: TWineGetDosFileName;
-  Wanted: TSmartStrings;
-
-  // The Unix path Wine maps ADosName to, or ''.
-  function ToUnix(const ADosName: String): String;
-  var
-    p: PAnsiChar;
-    r: RawByteString;
-    ws: UnicodeString;
-  begin
-    Result := '';
-    ws := UTF8Decode(ADosName);
-    p := WineToUnix(PWideChar(ws));
-    if p = nil then Exit;
-    try
-      SetLength(r, StrLen(p));
-      if Length(r) > 0 then Move(p^, r[1], Length(r));
-      SetCodePage(r, CP_UTF8, False);
-      Result := r;
-    finally
-      HeapFree(GetProcessHeap, 0, p);
-    end;
-  end;
-
-  // The Windows path (e.g. Z:\home\...) for the Unix path AUnixName, or ''.
-  function ToDos(const AUnixName: String): String;
-  var
-    p: PWideChar;
-    u: UTF8String;
-  begin
-    Result := '';
-    if AUnixName = '' then Exit;
-    u := AUnixName;
-    p := UnixToWine(PAnsiChar(u));
-    if p = nil then Exit;
-    try
-      Result := UTF8Encode(UnicodeString(p));
-    finally
-      HeapFree(GetProcessHeap, 0, p);
-    end;
-  end;
-
-  function UnixTrimSlash(const APath: String): String;
-  begin
-    Result := APath;
-    while (Length(Result) > 1) and (Result[Length(Result)] = '/') do
-      SetLength(Result, Length(Result) - 1);
-  end;
-
-  // CombinePath can't join these: this is the Windows build, so it would
-  // use '\' - and ExtractFileDir would also split at the ':' in a Wine
-  // "dosdevices/c:" path. Unix paths here are joined and split on '/'
-  // only; '/' is ASCII, so byte-wise is UTF-8 safe.
-  function UnixPathJoin(const ADir, AName: String): String;
-  begin
-    Result := UnixTrimSlash(ADir);
-    if (Result = '') or (Result[Length(Result)] <> '/') then
-      Result := Result + '/';
-    Result := Result + AName;
-  end;
-
-  function UnixParentDir(const APath: String): String;
-  var
-    i: Integer;
-  begin
-    Result := UnixTrimSlash(APath);
-    i := LastDelimiter('/', Result);
-    if i <= 1 then Exit('/');
-    Result := Copy(Result, 1, i - 1);
-  end;
-
-  // wine_get_unix_file_name answers through the prefix's drive links:
-  // "/home/mark/.wine/dosdevices/z:/home/mark" for Z:\home\mark. That works,
-  // but is no path to show anyone or to write into a launcher. When the
-  // drive's real folder can be confirmed - "/" for the usual Z:, and
-  // "<prefix>/drive_c" for C: - the link is replaced by it. Wine confirms
-  // it: it maps a folder to a drive letter by comparing the folders
-  // themselves, so the drive's real root comes back as exactly "X:\".
-  function TidyUnixPath(const APath: String): String;
-  var
-    i, j: Integer;
-    sDrive, sPrefixHere, sRest: String;
-  begin
-    Result := APath;
-    i := Pos('/dosdevices/', APath);
-    if i <= 1 then Exit;
-    j := i + Length('/dosdevices/'); // the drive letter
-    if (Length(APath) < j + 1) or (APath[j + 1] <> ':') then Exit;
-    sDrive := UpCase(APath[j]) + ':\';
-    sRest := Copy(APath, j + 2, MaxInt); // '' or '/...'
-    if SameText(ToDos('/'), sDrive) then
-    begin
-      if sRest = '' then Exit('/');
-      Exit(sRest);
-    end;
-    sPrefixHere := Copy(APath, 1, i - 1);
-    if SameText(ToDos(UnixPathJoin(sPrefixHere, 'drive_c')), sDrive) then
-      Exit(UnixPathJoin(sPrefixHere, 'drive_c') + sRest);
-  end;
-
-  // Creates the Windows-path folder ADosDir and any missing parents. ''
-  // when it is there afterwards, else why not, with Windows' own error.
-  // (Used instead of ForceDirectories, which only says False.)
-  function MakeDosDir(const ADosDir: String): String;
-  const
-    ERROR_ALREADY_EXISTS_CODE = 183;
-  var
-    iErr: Integer;
-    sDir, sParent: String;
-  begin
-    Result := '';
-    sDir := ExcludeTrailingPathDelimiter(ADosDir);
-    if (sDir = '') or DirectoryExists(sDir) then Exit;
-    sParent := ExtractFileDir(sDir);
-    if (sParent <> '') and (sParent <> sDir) then
-    begin
-      Result := MakeDosDir(sParent);
-      if Result <> '' then Exit;
-    end;
-    if CreateDir(sDir) then Exit;
-    iErr := GetLastOSError;
-    // Already there after all (DirectoryExists said otherwise): carry on,
-    // and let writing the file say whether it can be used.
-    if iErr = ERROR_ALREADY_EXISTS_CODE then Exit;
-    Result := sb([sDir, ': ', SysErrorMessage(iErr), ' (code ', iErr, ')']);
-  end;
-
-  // The Wine prefix (WINEPREFIX, ~/.wine by default). $WINEPREFIX is
-  // usually unset for the default prefix, so otherwise it is worked out
-  // from where Wine keeps drive C:, which is "<prefix>/dosdevices/c:" (a
-  // link to "<prefix>/drive_c").
-  function FindWinePrefix: String;
-  var
-    i: Integer;
-    sDriveC: String;
-  begin
-    Result := UnixTrimSlash(Trim(GetEnvironmentVariable('WINEPREFIX')));
-    if (Result <> '') and (Result[1] = '/') then Exit;
-    Result := '';
-    sDriveC := UnixTrimSlash(ToUnix('C:\'));
-    if sDriveC = '' then Exit;
-    i := Pos('/dosdevices/', sDriveC);
-    if i > 1 then Exit(Copy(sDriveC, 1, i - 1));
-    if Copy(sDriveC, LastDelimiter('/', sDriveC) + 1, MaxInt) = 'drive_c' then
-      Exit(UnixParentDir(sDriveC));
-  end;
-
-  // The user's Linux home folder. Wine does NOT pass $HOME on to Windows
-  // programs; it sets WINEHOMEDIR instead, as a Windows NT path
-  // ("\??\Z:\home\mark", or "\??\unix\home\mark"), which Wine can turn
-  // back into the Unix path. '' if no way works.
-  function FindLinuxHome: String;
-  var
-    sName, sValue: String;
-  begin
-    sValue := Trim(GetEnvironmentVariable('WINEHOMEDIR'));
-    if Pos('\??\', sValue) = 1 then
-    begin
-      // \??\ is the NT form of the \\?\ prefix Win32 path functions take.
-      Result := UnixTrimSlash(ToUnix('\\?\' + Copy(sValue, 5, MaxInt)));
-      if (Result <> '') and (Result[1] = '/') then Exit;
-    end
-    else if sValue <> '' then
-    begin
-      Result := UnixTrimSlash(ToUnix(sValue));
-      if (Result <> '') and (Result[1] = '/') then Exit;
-    end;
-    // Some setups do pass HOME through unchanged.
-    Result := UnixTrimSlash(Trim(GetEnvironmentVariable('HOME')));
-    if (Result <> '') and (Result[1] = '/') then Exit;
-    // /home/<Linux user name>, if that folder is there. Wine provides the
-    // Linux user name as WINEUSERNAME.
-    sName := Trim(GetEnvironmentVariable('WINEUSERNAME'));
-    if sName = '' then sName := Trim(GetEnvironmentVariable('USERNAME'));
-    if sName <> '' then
-    begin
-      Result := UnixPathJoin('/home', sName);
-      if DirectoryExists(ToDos(Result)) then Exit;
-    end;
-    // A prefix inside /home/<user>/ (the usual ~/.wine) gives it away.
-    Result := '';
-    if Pos('/home/', sPrefix) = 1 then
-    begin
-      sValue := Copy(sPrefix, Length('/home/') + 1, MaxInt);
-      if Pos('/', sValue) > 0 then
-        Result := UnixPathJoin('/home', Copy(sValue, 1, Pos('/', sValue) - 1));
-    end;
-  end;
-
-  // The user's desktop folder, the way xdg-user-dir finds it (which can't
-  // be run from here): XDG_DESKTOP_DIR in user-dirs.dirs, else ~/Desktop.
-  // '' when that is $HOME itself, which means "no desktop".
-  function LinuxDesktopDirFromWine: String;
-  var
-    i: Integer;
-    sConfig, sFile, sLine, sValue: String;
-    SL: TSmartStrings;
-  begin
-    Result := UnixPathJoin(sHome, 'Desktop');
-    sConfig := Trim(GetEnvironmentVariable('XDG_CONFIG_HOME'));
-    if (sConfig = '') or (sConfig[1] <> '/') then
-      sConfig := UnixPathJoin(sHome, '.config');
-    sFile := ToDos(UnixPathJoin(sConfig, 'user-dirs.dirs'));
-    if (sFile <> '') and FileExists(sFile) then
-    try
-      SL.Value.LoadFromFile(sFile);
-      for i := 0 to SL.Value.Count - 1 do
-      begin
-        sLine := Trim(SL.Value[i]);
-        if Pos('XDG_DESKTOP_DIR=', sLine) <> 1 then Continue;
-        sValue := Trim(Copy(sLine, Length('XDG_DESKTOP_DIR=') + 1, MaxInt));
-        if (Length(sValue) >= 2) and (sValue[1] = '"') and
-          (sValue[Length(sValue)] = '"') then
-          sValue := Copy(sValue, 2, Length(sValue) - 2);
-        sValue := StringReplace(sValue, '$HOME', UnixTrimSlash(sHome),
-          [rfReplaceAll]);
-        if (sValue <> '') and (sValue[1] = '/') then
-          Result := UnixTrimSlash(sValue);
-        Break;
-      end;
-    except
-      on E: Exception do
-        DebugLog('CreateWineLinuxLaunchers: could not read ' + sFile +
-          ': ' + E.Message);
-    end;
-    if UnixTrimSlash(Result) = UnixTrimSlash(sHome) then Result := '';
-  end;
-
-  // Desktop Entry values escape '\' as '\\' (see CreateLinuxShortcut).
-  function EntryValue(const AValue: String): String;
-  begin
-    Result := StringReplace(AValue, '\', '\\', [rfReplaceAll]);
-  end;
-
-  procedure BuildEntry(st: TStringList);
-  begin
-    // A .desktop file must use LF line ends: GLib's parser would keep a
-    // Windows CR as part of every value, including Exec=.
-    st.LineBreak := #10;
-    st.Add('[Desktop Entry]');
-    st.Add('Version=1.0');
-    st.Add('Type=Application');
-    st.Add(sb(['Name=', Application.Title, ' (Wine)']));
-    st.Add(sb(['GenericName=', Application.Title,
-      ' - Rename TV show files consistently (Windows build, via Wine)']));
-    st.Add('Comment=Rename TV show files consistently');
-    if sIconUnix <> '' then st.Add('Icon=' + EntryValue(sIconUnix));
-    st.Add('Path=' + EntryValue(UnixParentDir(sExeUnix)));
-    // Hidden by menus if Wine is uninstalled, instead of doing nothing.
-    st.Add('TryExec=wine');
-    st.Add(sb(['Exec=env ', DesktopExecQuote('WINEPREFIX=' + sPrefix),
-      ' wine ', DesktopExecQuote(sExeUnix)]));
-    st.Add('Terminal=false');
-    // Lets the desktop group filey's window under this launcher.
-    st.Add('StartupWMClass=' + LowerCase(ExtractFileName(Application.ExeName)));
-    st.Add('Categories=Utility;FileTools;');
-    st.Add('Keywords=rename;TV;episode;series;video;mkv;wine;');
-  end;
-
-  // Adds one outcome to FWineLauncherStatus (an About > Info row: AWhat in
-  // the left column, AText in the right) and to the logs: error.log when
-  // AIsError, else debug.log. The row is cut to the column's width; the
-  // log keeps all of it.
-  procedure Note(const AWhat, AText: String; AIsError: Boolean);
-  begin
-    FWineLauncherStatus.Value.Add(AWhat + '=' + AText);
-    if AIsError then
-      LogError(sb(['CreateWineLinuxLaunchers: ', AWhat, ': ', AText]))
-    else
-      DebugLog(sb(['CreateWineLinuxLaunchers: ', AWhat, ': ', AText]));
-  end;
-
-  // Writes Wanted to AUnixFile unless it already holds exactly that.
-  procedure WriteLauncher(const AUnixFile, AWhat: String);
-  var
-    Existing: TSmartStrings;
-    sDos: String;
-  begin
-    sDos := ToDos(AUnixFile);
-    if sDos = '' then
-    begin
-      Note(AWhat, 'NOT written: Wine has no Windows path for ' + AUnixFile,
-        True);
-      Exit;
-    end;
-    if FileExists(sDos) then
-    try
-      Existing.Value.LineBreak := #10;
-      Existing.Value.LoadFromFile(sDos);
-      if Existing.Value.Text = Wanted.Value.Text then
-      begin
-        Note(AWhat, 'up to date: ' + AUnixFile, False);
-        Exit;
-      end;
-    except
-      on E: Exception do
-        DebugLog('CreateWineLinuxLaunchers: could not read ' + AUnixFile +
-          ': ' + E.Message);
-    end;
-    try
-      Wanted.Value.SaveToFile(sDos);
-      // Read back, so "written" is only ever reported for a file that is
-      // really there.
-      if FileExists(sDos) then
-        Note(AWhat, 'written: ' + AUnixFile, False)
-      else
-        Note(AWhat, sb(['NOT written (no error, but ', sDos,
-          ' is not there afterwards)']), True);
-    except
-      on E: Exception do
-        Note(AWhat, sb(['NOT written: ', E.Message, ' (', AUnixFile, ' = ',
-          sDos, ')']), True);
-    end;
-  end;
-
-begin
-  if not g.IsWine then Exit;
-  FWineLauncherStatus.Value.Clear;
-  if not (g.IsCreateDesktopShortcut or g.IsCreateMenuEntry) then
-  begin
-    Note(WHAT_ALL, 'none made: IsCreateDesktopShortcut and ' +
-      'IsCreateMenuEntry are both off in the ini file', False);
-    Exit;
-  end;
-  hKernel := GetModuleHandle('kernel32.dll');
-  if hKernel <> 0 then
-  begin
-    Pointer(WineToUnix) := GetProcAddress(hKernel, 'wine_get_unix_file_name');
-    Pointer(UnixToWine) := GetProcAddress(hKernel, 'wine_get_dos_file_name');
-  end
-  else
-  begin
-    WineToUnix := nil;
-    UnixToWine := nil;
-  end;
-  if not (Assigned(WineToUnix) and Assigned(UnixToWine)) then
-  begin
-    Note(WHAT_ALL, 'none made: wine_get_unix_file_name/' +
-      'wine_get_dos_file_name not found in kernel32.dll', True);
-    Exit;
-  end;
-
-  sPrefix := FindWinePrefix;
-  sExeUnix := TidyUnixPath(ToUnix(Application.ExeName));
-  sHome := TidyUnixPath(FindLinuxHome);
-  if (sExeUnix = '') or (sPrefix = '') or (sPrefix = '/') or (sHome = '') then
-  begin
-    Note(WHAT_ALL, sb(['none made: Linux paths unknown (home="', sHome,
-      '", prefix="', sPrefix, '", exe="', sExeUnix, '", WINEHOMEDIR="',
-      GetEnvironmentVariable('WINEHOMEDIR'), '")']), True);
-    Exit;
-  end;
-
-  sIconUnix := '';
-  if ExtractFromSourceZip('filey64.png') then
-    sIconUnix := TidyUnixPath(ToUnix(CombinePath(g.OpPath.Value,
-      'filey64.png')));
-  BuildEntry(Wanted.Value);
-
-  if g.IsCreateDesktopShortcut then
-  begin
-    sDesktopDir := LinuxDesktopDirFromWine;
-    if (sDesktopDir <> '') and DirectoryExists(ToDos(sDesktopDir)) then
-      // Not made executable or "trusted" from here - Wine can't run chmod
-      // or gio. GNOME asks once (right-click > Allow Launching); KDE and
-      // XFCE ask on first launch.
-      WriteLauncher(UnixPathJoin(sDesktopDir, LAUNCHER_FILE_NAME),
-        WHAT_DESKTOP)
-    else
-      Note(WHAT_DESKTOP, sb(['NOT written: no desktop folder at "',
-        sDesktopDir, '" (', ToDos(sDesktopDir), ')']), True);
-  end
-  else
-    Note(WHAT_DESKTOP, 'off (IsCreateDesktopShortcut=0 in the ini file)',
-      False);
-
-  if g.IsCreateMenuEntry then
-  begin
-    // $XDG_DATA_HOME/applications, as in LinuxMenuEntryDir. Menus need
-    // neither the executable bit nor "trusted", and notice the file by
-    // themselves.
-    sDataHome := Trim(GetEnvironmentVariable('XDG_DATA_HOME'));
-    if (sDataHome = '') or (sDataHome[1] <> '/') then
-      sDataHome := UnixPathJoin(UnixPathJoin(sHome, '.local'), 'share');
-    sMenuDir := UnixPathJoin(sDataHome, 'applications');
-    sMenuDirDos := ToDos(sMenuDir);
-    if sMenuDirDos = '' then
-      Note(WHAT_MENU, 'NOT written: Wine has no Windows path for ' +
-        sMenuDir, True)
-    else
-    begin
-      sWhyNot := MakeDosDir(sMenuDirDos);
-      if sWhyNot = '' then
-        WriteLauncher(UnixPathJoin(sMenuDir, LAUNCHER_FILE_NAME), WHAT_MENU)
-      else
-        Note(WHAT_MENU, 'NOT written: could not create ' + sWhyNot, True);
-    end;
-  end
-  else
-    Note(WHAT_MENU, 'off (IsCreateMenuEntry=0 in the ini file)', False);
-end;
-{$ENDIF}
 
 procedure TForm1.DBEpsStateChange(Sender: TObject);
 var
@@ -6892,41 +6070,6 @@ begin
   Result := FDbf[dbLog].aDB.FieldByName('UNDO').AsBoolean;
 end;
 
-function TForm1.HackFrom(const sFind: String;
-  var s, sLeft, sRight: String): String;
-var
-  k: Integer = 0;
-begin
-  // sloppy routine to scrape info out of web pages
-  k := UTF8Pos(sFind, s);
-  if k = 0 then Result := ''
-  else
-  begin
-    sRight := UTF8Copy(s, k + UTF8Length(sFind), MaxInt);
-    sLeft := sLeft + UTF8Copy(s, 1, k);
-    s := sRight;
-    Result := s;
-  end;
-end;
-
-function TForm1.HackTo(const sFind: String;
-  var s, sLeft, sRight: String): String;
-var
-  k: Integer = 0;
-begin
-  // more sloppy routine to scrape info out of web pages
-  k := UTF8Pos(sFind, s);
-  if k = 0 then Result := ''
-  else
-  begin
-    sRight := UTF8Copy(s, k + UTF8Length(sFind), MaxInt);
-    sLeft := UTF8Copy(s, 1, k - 1);
-    sLeft := ReplaceStr(sLeft, '&nbsp;', '');
-    s := sRight;
-    Result := sLeft;
-  end;
-end;
-
 // For an address that isn't a page the Browser tab can show (a .zip, a
 // PDF): the system's own program for it gets it, and the page on show
 // stays.
@@ -7119,8 +6262,8 @@ end;
 function TForm1.InitializeShowsDownloadSSL: Boolean;
 begin
   Result := False;
-  // Unlike the HackFrom-based scrape below, which calls InitSSLInterface
-  // explicitly right before its own first HTTPS use (see that call site's
+  // Unlike ParseHTMLToMemo's EpGuides scrape below, which calls
+  // InitSSLInterface explicitly right before its own first HTTPS use (see that call site's
   // comment, and uManagedUtils.pas's initialization section for why the
   // eager call was removed from there), this call site used to rely
   // entirely on TFPHTTPClient.SimpleGet's own fully-lazy auto-init. That
@@ -7167,18 +6310,6 @@ begin
     '.MKV;.AVI;.ASF;.MPG;.WMV;.DIVX;.EVO;.F4V;.FLV;.MVK;.M4V;.MP4;.MPEG;' +
     '.M2P;.TS;.M2TS;.OGG;.OGV;.OGX;.MOV;.QT;.RMVB;.VOB;.WEBM';
   Video_File_Extensions.Value.Sorted := True;
-  EpNameRegEx := SmartEpNameRegEx.GetValue;
-  // This ensures you only match the link inside the eptitle cell
-  EpNameRegEx.Expression := '<a[^>]*>(.*?)</a>';
-  EpNameRegEx.ModifierI := True;  //Case-insensitive
-  EpNameRegEx.ModifierS := True;  //Dot matches newlines
-  EpNameRegEx.Compile;
-  EpNumRegEx := SmartEpNumRegEx.GetValue;
-  // The \s* matches any spaces, tabs, or newlines around the digits
-  EpNumRegEx.Expression :=
-    '(<td class=''epinfo left pad''>)\s*(\d{1,3}-\d{1,3})\s*(&nbsp;</td>)';
-  EpNumRegEx.Compile;
-  DebugLog('EpNumRegEx.Expression= ' + EpNumRegEx.Expression);
 end;
 
 // Wired in SetupBrowser. Fires once IpHtmlPanel1 has opened a page -
@@ -8002,7 +7133,7 @@ end;
 // from the copy CheckResourceFiles extracted to g.OpPath - extracting it
 // again first if it has gone missing or isn't this build's - so it works
 // offline and keeps every embedded image. If even that fails,
-// AFallbackURL (the copy on GitLab) opens instead, when there is one.
+// AFallbackURL (the copy on GitHub) opens instead, when there is one.
 procedure TForm1.OpenBundledDocExternally(const ADoc, AFallbackURL: String);
 var
   sFile: String;
@@ -8086,34 +7217,15 @@ begin
     sb(['Processed ', ns(ProcessedCount), ' files successfully']);
 end;
 
+// Fetches the EpGuides page at g.URL, scrapes it (uEpGuideScraping) and
+// writes the title and episodes to dbTempEps and Memo1.
 procedure TForm1.ParseHTMLToMemo;
-const sDigit = ['0'..'9'];
 var
   Client: TSmartHTTP;
-  IsDone: Boolean = False;
-  s, sCurTitle, sEpNum, sLeft, sOut, sRight: String;
-
-// sDigit is a set of AnsiChar, and s[1]/sRight[1] below are raw byte
-// indexing, not codepoint indexing - deliberately, not by accident.
-// This is safe for UTF-8: ASCII bytes 0x30-0x39 ('0'..'9') can never
-// occur as part of a multi-byte UTF-8 sequence (continuation bytes are
-// always 0x80-0xBF, lead bytes always >=0xC0), and index 1 is always a
-// genuine character boundary. Contrast with HackFrom/HackTo above, which
-// use UTF8Pos/UTF8Copy because they search for and slice out arbitrary
-// substrings, not a single known ASCII character.
-  procedure SkipEmptyRow;
-  begin
-    // Guards s[1] explicitly rather than relying on the fact that
-    // HackFrom's "Result := s" coupling currently guarantees s is
-    // non-empty whenever IsDone is False (see HackFrom above) - that
-    // invariant lives in a different function and shouldn't have to be
-    // re-derived just to trust this line.
-    if (s <> '') and not (s[1] in sDigit) then repeat
-        s := sRight;
-        IsDone := (HackFrom('epinfo left pad''>', s, sLeft, sRight) = '');
-      until IsDone or (s = '') or (s[1] in sDigit);
-  end;
-
+  HasTitle: Boolean = False;
+  i: Integer;
+  Rows: TEpGuideRows;
+  s, sCurTitle, sEpNum, sOut: String;
 begin
   if not Assigned(FDbf[dbTempEps].aDB) then Exit;
   g.URL := Trim(g.URL);
@@ -8153,48 +7265,22 @@ begin
   if not TakePrefetchedEpsPage(g.URL, s) then Client.Get(g.URL, s);
   if s.IsEmpty then Exit;
   Memo1.Lines.BeginUpdate;
-  // this crazyness weeds out html pages which don't conform to what's expected
-  IsDone := (HackFrom('<a href="http://www.imdb.com/title/',
-    s, sLeft, sRight) = '');
-  //IsDone := (HackFrom('>Titles</th>', s, sLeft, sRight) = '');
-  if not IsDone then
+  Rows := ParseEpGuidesPage(s, sCurTitle, HasTitle);
+  if HasTitle then Memo1.Lines.Add(sCurTitle);
+  for i := 0 to High(Rows) do
   begin
-    s := sRight;
-    IsDone := (HackTo('>', s, sLeft, sRight) = '');
-  end;
-  if not IsDone then
-  begin
-    s := sRight;
-    IsDone := (HackTo('</a></h2>', s, sLeft, sRight) = '');
-  end;
-  if not IsDone then
-  begin
-    s := sRight;
-    Memo1.Lines.Add(sLeft);
-    sCurTitle := sLeft;
-  end;
-  IsDone := (HackFrom('epinfo left pad''>', s, sLeft, sRight) = '');
-
-  while not IsDone do
-  begin
-    SkipEmptyRow;
     SetDbField(dbTempEps, 'TITLE', sCurTitle);
+    sEpNum := FEpisodeMatcher.FormatEpStr(Rows[i].EpNum);
     if IsDebugBuild then
-      DebugLog(sb(['sLeft= ', SafeCopy(sLeft, 1, 50), LE, LE,
-        'sRight= ', SafeCopy(sRight, 1, 50), LE, LE, 's=',
-        SafeCopy(s, 1, 50)]));
-    sEpNum := FEpisodeMatcher.FormatEpStr(HackTo('</td>', s, sLeft, sRight));
-    if IsDebugBuild then
-      DebugLog(sb(['sEpNum= ', sEpNum, '  sLeft= ', sLeft]));
+      DebugLog(sb(['sEpNum= ', sEpNum, '  sLeft= ', Rows[i].EpNum]));
     SetDbField(dbTempEps, 'EPNUM', sEpNum);
+    // Read back from the table, so the memo shows what was actually stored
+    // (field widths can truncate).
     sOut := sb([sOut, Space, GetDbField(dbTempEps, 'EPNUM')]);
-    HackFrom('href=', s, sLeft, sRight);
-    HackTo('>', s, sLeft, sRight);
-    SetDbField(dbTempEps, 'EPNAME', HackTo('</a>', s, sLeft, sRight));
+    SetDbField(dbTempEps, 'EPNAME', Rows[i].EpName);
     sOut := sb([sOut, Space, GetDbField(dbTempEps, 'EPNAME')]);
     Memo1.Lines.Add(sOut);
     sOut := '';
-    IsDone := (HackFrom('epinfo left pad''>', s, sLeft, sRight) = '');
     PostRecord(FDbf[dbTempEps].aDB);
     FDbf[dbTempEps].aDB.Append;
     UI.Check;

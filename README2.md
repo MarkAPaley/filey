@@ -24,7 +24,7 @@ Rename TV episode files consistently
 
 - This standalone, self-contained program quite deliberately has **NO DEPENDENCIES** upon external runtimes such as: the Borland Database Engine (BDE), Python, Java, or .NET.  However, Windows *does* require “ssleay32.dll” and “libeay32.dll” to read Internet files -- so those DLLs will be re-created automatically, if not otherwise found.
 
-- The executable files at [www.gitlab.com/MarkAPaley/filey](http://www.gitlab.com/MarkAPaley/filey) have been aggressively compiled for speed using [Whole Program Optimization](https://wiki.freepascal.org/Whole_Program_Optimization#Concrete_Lazarus_IDE_example).
+- The executable files at [github.com/MarkAPaley/filey](https://github.com/MarkAPaley/filey) have been aggressively compiled for speed using [Whole Program Optimization](https://wiki.freepascal.org/Whole_Program_Optimization#Concrete_Lazarus_IDE_example).
 
 - In my opinion, all programs should let you set fonts to whatever size is most readable to you.  Ctrl+Numpad+, Ctrl+Numpad-, or Ctrl+MouseWheel will quickly change every font to a larger or smaller size.
 
@@ -253,7 +253,7 @@ To Undo a renaming, click the Undo tab, click Undo checkboxes, then click the "U
 ## License
 
 Filey - Rename TV episode files consistently
-https://gitlab.com/MarkAPaley/filey
+https://github.com/MarkAPaley/filey
 
 Copyright (C) 2026 Mark A Paley
 
@@ -263,7 +263,7 @@ This program is distributed in the hope that it will be useful, but WITHOUT ANY 
 
 You should have received a copy of the GNU General Public License along with this program; if not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>.
 
-Report bugs and questions at <https://gitlab.com/MarkAPaley/filey/-/issues>.
+Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 
 This program contains embedded copies of "ffprobe" (Linux) and "ffprobe.exe" (Windows), also free software redistributable under the GNU General Public License.  See ffprobe's license with the terminal command "ffprobe -L"  or at https://ffmpeg.org/ffprobe.html.
 

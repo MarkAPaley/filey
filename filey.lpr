@@ -1,7 +1,6 @@
 program filey;
 
 {$mode objfpc}
-{$runtimechecks off} // or {$CR-}
 {$H+}
 
 uses

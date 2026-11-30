@@ -59,7 +59,8 @@ const
   FALLBACK_COPYRIGHT = 'Copyright (C) Mark A Paley Software';
   LICENSE_SUMMARY =
     'License GPLv2+: GNU GPL version 2 or later ' +
-    '<https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>';
+    '<https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,' +
+    LineEnding + 'with an exception for OpenSSL (see filey --license).';
   NO_WARRANTY =
     'This is free software: you are free to change and redistribute it.' +
     LineEnding + 'There is NO WARRANTY, to the extent permitted by law.';

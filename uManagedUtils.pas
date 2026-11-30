@@ -909,8 +909,9 @@ var
   // =============================================================================
   //  HTML ENTITY TABLE, OS-DETECTION CONSTANTS, and the STAND-ALONE
   //  (non-RAII) FORWARD-DECLARED UTILITY FUNCTIONS have all moved to
-  //  uUtils.pas. See that unit for ASCIIFold, sb,
-  //  ns, IfThen, FileExists, ToggleBoolean, etc.
+  //  uUtils.pas (ns, IfThen, RunEx, ...). The few this unit itself needs -
+  //  logging, OpPath, FileExists, CombinePath, ASCIIFold, sb, ToggleBoolean,
+  //  ... - are in uBaseUtils.pas, which this unit uses instead of uUtils.
   // =============================================================================
 
   // =============================================================================
@@ -922,7 +923,7 @@ uses
   {Character,} DateUtils, fpHTML,
   Generics.Collections, LazFileUtils, LazUTF8, LCLIntf, Math,
   Menus, openssl, sockets,
-  Variants, uUtils;
+  Variants, uBaseUtils;
 
   // =============================================================================
   //  LOCAL HELPERS
@@ -2107,7 +2108,7 @@ end;
 function TSmartHTTP.Heal: Boolean;
 begin
   Result := True;
-  uUtils.EnsureOpenSSLDllsPresent;
+  EnsureOpenSSLDlls;
   try
     InitSSLInterface;
   except
@@ -2118,9 +2119,11 @@ begin
       // libeay32.dll/ssleay32.dll and try exactly once more before giving
       // up. EnsureOpenSSLDllsPresent lives in uUtils.pas (not TForm1)
       // specifically so this unit - which cannot see TForm1's methods -
-      // can share the same extraction logic instead of duplicating it.
+      // can share the same extraction logic instead of duplicating it;
+      // this unit can't use uUtils either (uUtils uses it), so it is
+      // reached through uBaseUtils.EnsureOpenSSLDlls.
       if UTF8ContainsText(E.Message, 'Could not initialize OpenSSL') and
-        uUtils.EnsureOpenSSLDllsPresent then
+        EnsureOpenSSLDlls then
       begin
         try
           InitSSLInterface;
@@ -2341,7 +2344,7 @@ function TSmartIni.EffectiveFileName: String;
 begin
   // The default was ChangeFileExt(ParamStr(0), '.ini') alone - next to the
   // executable, which may not be writable (e.g. /usr/bin on Linux, or a
-  // locked-down Program Files on Windows). OpPath (uUtils.pas) is the
+  // locked-down Program Files on Windows). OpPath (uBaseUtils.pas) is the
   // same writable, guaranteed-to-exist config directory every other
   // un-Setup path in this app already uses. The filename itself is still
   // derived generically from the executable's own name, not hardcoded.

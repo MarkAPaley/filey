@@ -8,7 +8,9 @@ This program is distributed in the hope that it will be useful, but WITHOUT ANY 
 
 You should have received a copy of the GNU General Public License along with this program; if not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>.
 
-Report bugs and questions at <https://gitlab.com/MarkAPaley/filey/-/issues>..
+See license.txt for an additional permission to combine Filey with OpenSSL.
+
+Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 }
 
 { ==============================================================================

@@ -44,7 +44,7 @@
 ; (filey-3.1.0.800-x86_64.AppImage, filey-3.1.0.800-win64.zip).
 #define MyAppVerName MyAppName + "-" + MyAppVersion
 #define MyAppPublisher "Mark A Paley Software"
-#define MyAppURL "https://gitlab.com/MarkAPaley/filey"
+#define MyAppURL "https://github.com/MarkAPaley/filey"
 
 ; ----------------------------------------------------------------------------
 ; Files/folders that the app creates at runtime and that should be cleaned up
