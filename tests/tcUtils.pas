@@ -1,0 +1,286 @@
+unit tcUtils;
+
+{ Renaming safety (RenameWouldReplace) and running tools with arguments
+  kept apart (RunExCommand), from uUtils. }
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  {$IFDEF UNIX}BaseUnix,{$ENDIF}
+  Classes, DB, SysUtils, fpcunit, testregistry, uUtils;
+
+type
+  TRenameWouldReplaceTests = class(TTestCase)
+  private
+    FDir: String;
+    function MakeFile(const AName: String): String;
+  protected
+    procedure SetUp; override;
+    procedure TearDown; override;
+  published
+    procedure ExistingTargetIsReplaced;
+    procedure FreeTargetIsNot;
+    procedure SameFileIsNot;
+    procedure FolderTargetIsReplaced;
+    {$IFDEF UNIX}
+    procedure BrokenLinkTargetIsReplaced;
+    {$ENDIF}
+  end;
+
+  TRunExCommandTests = class(TTestCase)
+  published
+    procedure WinePrefixGoesFirst;
+    procedure BlankWinePrefixIsIgnored;
+    procedure CommandTextQuotesEachArgument;
+    {$IFDEF UNIX}
+    procedure AwkwardFileNameArrivesUnchanged;
+    {$ENDIF}
+  end;
+
+  // VideoResolutionLabel: the "1080" of a renamed file's "1080p".
+  TVideoResolutionTests = class(TTestCase)
+  published
+    procedure StandardSizes;
+    procedure WideShowsByWidth;
+    procedure AnamorphicByHeight;
+    procedure PaddedHeightSnaps;
+    procedure SmallerThanHDKeepsHeight;
+    procedure Unknown;
+  end;
+
+  // IsProgrammingError: which exceptions a "log it and carry on" handler
+  // passes on instead.
+  TProgrammingErrorTests = class(TTestCase)
+  published
+    procedure BugsAndExhaustion;
+    procedure ExpectedFailures;
+    procedure RealAccessViolation;
+  end;
+
+implementation
+
+function TRenameWouldReplaceTests.MakeFile(const AName: String): String;
+var
+  SL: TStringList;
+begin
+  Result := IncludeTrailingPathDelimiter(FDir) + AName;
+  SL := TStringList.Create;
+  try
+    SL.Add('x');
+    SL.SaveToFile(Result);
+  finally
+    SL.Free;
+  end;
+end;
+
+procedure TRenameWouldReplaceTests.SetUp;
+begin
+  FDir := IncludeTrailingPathDelimiter(GetTempDir(False)) +
+    'fileytests-' + IntToStr(GetProcessID) + '-' + IntToStr(GetTickCount64);
+  ForceDirectories(FDir);
+end;
+
+procedure TRenameWouldReplaceTests.TearDown;
+var
+  SR: TSearchRec;
+begin
+  if FindFirst(IncludeTrailingPathDelimiter(FDir) + '*', faAnyFile, SR) = 0 then
+  try
+    repeat
+      if (SR.Name = '.') or (SR.Name = '..') then Continue;
+      if (SR.Attr and faDirectory) <> 0 then
+        RemoveDir(IncludeTrailingPathDelimiter(FDir) + SR.Name)
+      else
+        DeleteFile(IncludeTrailingPathDelimiter(FDir) + SR.Name);
+    until FindNext(SR) <> 0;
+  finally
+    FindClose(SR);
+  end;
+  RemoveDir(FDir);
+end;
+
+procedure TRenameWouldReplaceTests.ExistingTargetIsReplaced;
+begin
+  AssertTrue(RenameWouldReplace(MakeFile('a.mkv'), MakeFile('b.mkv')));
+end;
+
+procedure TRenameWouldReplaceTests.FreeTargetIsNot;
+begin
+  AssertFalse(RenameWouldReplace(MakeFile('a.mkv'),
+    IncludeTrailingPathDelimiter(FDir) + 'c.mkv'));
+end;
+
+procedure TRenameWouldReplaceTests.SameFileIsNot;
+var
+  s: String;
+begin
+  s := MakeFile('a.mkv');
+  AssertFalse(RenameWouldReplace(s, s));
+end;
+
+procedure TRenameWouldReplaceTests.FolderTargetIsReplaced;
+begin
+  ForceDirectories(IncludeTrailingPathDelimiter(FDir) + 'sub');
+  AssertTrue(RenameWouldReplace(MakeFile('a.mkv'),
+    IncludeTrailingPathDelimiter(FDir) + 'sub'));
+end;
+
+{$IFDEF UNIX}
+procedure TRenameWouldReplaceTests.BrokenLinkTargetIsReplaced;
+var
+  sLink: String;
+begin
+  sLink := IncludeTrailingPathDelimiter(FDir) + 'dangling.mkv';
+  AssertEquals('symlink made', 0, FpSymlink(
+    PChar(IncludeTrailingPathDelimiter(FDir) + 'nowhere'), PChar(sLink)));
+  AssertTrue(RenameWouldReplace(MakeFile('a.mkv'), sLink));
+end;
+{$ENDIF}
+
+procedure TRunExCommandTests.WinePrefixGoesFirst;
+var
+  C: TRunExCommand;
+begin
+  C := RunExCommand('wine ', 'C:\Program Files\ff.exe', ['-v']);
+  AssertEquals('wine', C.Executable);
+  AssertEquals(2, Length(C.Params));
+  AssertEquals('C:\Program Files\ff.exe', C.Params[0]);
+  AssertEquals('-v', C.Params[1]);
+end;
+
+procedure TRunExCommandTests.BlankWinePrefixIsIgnored;
+var
+  C: TRunExCommand;
+begin
+  C := RunExCommand('  ', '/usr/bin/ffprobe', ['-v', 'quiet']);
+  AssertEquals('/usr/bin/ffprobe', C.Executable);
+  AssertEquals(2, Length(C.Params));
+end;
+
+procedure TRunExCommandTests.CommandTextQuotesEachArgument;
+begin
+  AssertEquals('"wine" "C:\Program Files\ff.exe" "-v"',
+    RunExCommandText(RunExCommand('wine', 'C:\Program Files\ff.exe', ['-v'])));
+end;
+
+{$IFDEF UNIX}
+procedure TRunExCommandTests.AwkwardFileNameArrivesUnchanged;
+const
+  // Quotes, a space, and something a shell would expand.
+  AWKWARD = 'My "Show" S01E01 $HOME.mkv';
+var
+  iExit: Integer;
+begin
+  AssertEquals(AWKWARD,
+    RunEx(RunExCommand('', '/bin/echo', ['-n', AWKWARD]), iExit));
+  AssertEquals('exit code', 0, iExit);
+end;
+{$ENDIF}
+
+
+procedure TVideoResolutionTests.StandardSizes;
+begin
+  AssertEquals('2160', VideoResolutionLabel('3840', '2160'));
+  AssertEquals('1440', VideoResolutionLabel('2560', '1440'));
+  AssertEquals('1080', VideoResolutionLabel('1920', '1080'));
+  AssertEquals('720', VideoResolutionLabel('1280', '720'));
+end;
+
+procedure TVideoResolutionTests.WideShowsByWidth;
+begin
+  AssertEquals('2:1 show', '1080', VideoResolutionLabel('1920', '960'));
+  AssertEquals('2.39:1 film', '1080', VideoResolutionLabel('1920', '800'));
+  AssertEquals('cropped a little', '1080', VideoResolutionLabel('1916', '1036'));
+  AssertEquals('2.39:1 at 720p', '720', VideoResolutionLabel('1280', '536'));
+  AssertEquals('scope UHD', '2160', VideoResolutionLabel('3840', '1600'));
+end;
+
+procedure TVideoResolutionTests.AnamorphicByHeight;
+begin
+  AssertEquals('HDV', '1080', VideoResolutionLabel('1440', '1080'));
+  AssertEquals('4:3 at 960', '960', VideoResolutionLabel('1280', '960'));
+end;
+
+procedure TVideoResolutionTests.PaddedHeightSnaps;
+begin
+  AssertEquals('1080', VideoResolutionLabel('1920', '1088'));
+  AssertEquals('1080', VideoResolutionLabel('1440', '1088'));
+  AssertEquals('576', VideoResolutionLabel('720', '576'));
+  AssertEquals('not within 2%', '1104', VideoResolutionLabel('1000', '1104'));
+end;
+
+procedure TVideoResolutionTests.SmallerThanHDKeepsHeight;
+begin
+  AssertEquals('480', VideoResolutionLabel('720', '480'));
+  AssertEquals('PAL widescreen DVD', '576', VideoResolutionLabel('1024', '576'));
+  AssertEquals('360', VideoResolutionLabel('640', '360'));
+end;
+
+procedure TVideoResolutionTests.Unknown;
+begin
+  AssertEquals('no width', '1080', VideoResolutionLabel('', '1080'));
+  AssertEquals('no width, odd height', '960', VideoResolutionLabel('N/A', '960'));
+  AssertEquals('nothing', '', VideoResolutionLabel('', ''));
+  AssertEquals('width only', '1080', VideoResolutionLabel('1920', ''));
+end;
+
+
+procedure TProgrammingErrorTests.BugsAndExhaustion;
+var
+  E: Exception;
+  C: ExceptClass;
+begin
+  for C in [EAccessViolation, EInvalidPointer, EStackOverflow,
+    EAbstractError, EAssertionFailed, EInvalidCast, ERangeError, EIntOverflow,
+    EDivByZero, EZeroDivide] do
+  begin
+    E := C.Create('x');
+    try
+      AssertTrue(C.ClassName, IsProgrammingError(E));
+    finally
+      E.Free;
+    end;
+  end;
+end;
+
+procedure TProgrammingErrorTests.ExpectedFailures;
+var
+  E: Exception;
+  C: ExceptClass;
+begin
+  // What files, settings, tables and connections raise in normal use.
+  for C in [Exception, EInOutError, EFOpenError, EFCreateError, EStreamError,
+    EConvertError, EDatabaseError, EOSError] do
+  begin
+    E := C.Create('x');
+    try
+      AssertFalse(C.ClassName, IsProgrammingError(E));
+    finally
+      E.Free;
+    end;
+  end;
+end;
+
+procedure TProgrammingErrorTests.RealAccessViolation;
+var
+  P: PInteger;
+  bCaught: Boolean = False;
+begin
+  P := nil;
+  try
+    P^ := 1;
+  except
+    on E: Exception do bCaught := IsProgrammingError(E);
+  end;
+  AssertTrue('a nil dereference counts', bCaught);
+end;
+
+initialization
+  RegisterTest(TRenameWouldReplaceTests);
+  RegisterTest(TRunExCommandTests);
+  RegisterTest(TVideoResolutionTests);
+  RegisterTest(TProgrammingErrorTests);
+
+end.

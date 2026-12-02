@@ -131,7 +131,7 @@ procedure BuildCleanEnvironment(const AAppDir: String; AEnv: TStrings);
 implementation
 
 uses
-  FileUtil, LazFileUtils, uStrings, uUtils;
+  FileUtil, LazFileUtils, uBaseUtils, uStrings, uUtils;
 
 type
   TKnownTerminal = record
@@ -540,6 +540,15 @@ begin
   end;
 end;
 
+// A folder for files only this user should be able to touch:
+// $XDG_RUNTIME_DIR (per user, mode 0700) where the session has one,
+// otherwise Filey's own config folder.
+function PrivateTempDir: String;
+begin
+  Result := GetEnvironmentVariable('XDG_RUNTIME_DIR');
+  if (Result = '') or not DirectoryExists(Result) then Result := OpPath;
+end;
+
 function TTerminalLaunch.Start(const ACommand, AAppDir: String;
   out AError: String): Boolean;
 var
@@ -570,8 +579,10 @@ begin
     Exit;
   end;
   // Unique per launch: the process ID tells two running copies of filey
-  // apart, and the tick count two launches from the same copy.
-  FMarkerFile := CombinePath(GetTempDir(False),
+  // apart, and the tick count two launches from the same copy. In a folder
+  // only this user can write to, not the shared /tmp: there, with a name
+  // that can be guessed, another user could put a link in its place first.
+  FMarkerFile := CombinePath(PrivateTempDir,
     sb(['filey-install-', IntToStr(GetProcessID), '-',
     IntToStr(GetTickCount64), '.rc']));
   DeleteFile(FMarkerFile);

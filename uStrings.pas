@@ -94,6 +94,8 @@ resourcestring
     'Nothing was zipped. These files are listed in actZipSourcesExecute, but are not in "%s":' + LineEnding + LineEnding + '%s';
   rsZipUnlistedFiles =
     'These files in "%s" are not in actZipSourcesExecute''s cSourceFiles, so the zip would leave them out:' + LineEnding + LineEnding + '%s' + LineEnding + LineEnding + 'Zip anyway?';
+  rsZipCancelled =
+    'Zip Sources cancelled: no zip was made, the previous one is unchanged.';
   rsZipShowsNotRebuilt =
     'Nothing was zipped: SHOWS.DBF could not be rebuilt.' + LineEnding + LineEnding + '%s';
   rsZippingSourceFiles =
@@ -104,10 +106,10 @@ resourcestring
     'Error: %s';
   rsFilesZippedTo =
     '%s files zipped to: %s';
-  rsZipResUpdated =
-    'Source zipped and .res updated.';
-  rsZipResFailed =
-    'Error: Resource compiler failed.';
+  rsZipDone =
+    'Sources zipped. Rebuild filey to embed the new filey-src.zip.';
+  rsZipFailed =
+    'Zip Sources failed; filey-src.zip is unchanged (see the list for the error).';
   rsMoveAppImageTitle =
     'Keep filey somewhere it will stay?';
   rsMoveAppImageQuestion =
@@ -340,6 +342,10 @@ resourcestring
     'Error: Source file missing - %s';
   rsDestinationInvalid =
     'Error: Destination path invalid - %s';
+  rsRenameTargetExists =
+    'Not renamed:' + LineEnding + '%s' + LineEnding + LineEnding + 'This file is already there, and would have been replaced:' + LineEnding + '%s';
+  rsSkippedTargetExists =
+    'Skipped: %s already exists';
   rsAttemptRenameTo =
     'Attempt rename to: %s';
   rsRenameFailed =
@@ -368,6 +374,8 @@ resourcestring
     'Search keys updated for %d shows';
   rsSelectAShowStatus =
     'SELECT A SHOW';
+  rsStillAddingFiles =
+    'Still working on the files already added: drop or open these again when it has finished.';
   rsBackHint =
     'Back';
   rsForwardHint =
@@ -444,6 +452,8 @@ resourcestring
     'Zap cancelled.';
   rsFileyClosing =
     'Filey is closing.';
+  rsShowsImportCancelled =
+    'Show list import cancelled. It will be imported again the next time filey starts.';
   rsShowsStillEmpty =
     'SHOWS.DBF is still empty: "%s" could not be downloaded or read.';
   rsCompressingLabel =

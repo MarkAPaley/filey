@@ -88,6 +88,8 @@ function LanguageNativeName(const ACode: String): String;
 implementation
 
 uses
+  // Windows: RT_RCDATA comes from here, not from the RTL (see uCmdLine).
+  {$IFDEF WINDOWS}Windows,{$ENDIF}
   Classes, SysUtils, Translations, uUtils;
 
 var

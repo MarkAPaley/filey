@@ -119,23 +119,30 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChang
 // -----------------------------------------------------------------------
 function GetCnfgFilesToDelete(): TArrayOfString;
 begin
-  SetArrayLength(Result, 16);
+  // libeay32.dll/ssleay32.dll: OpenSSL 1.0, extracted by versions before
+  // 3.5.0.0, which used it instead of OpenSSL 3.
+  SetArrayLength(Result, 21);
   Result[0]  := ExpandConstant('{#CnfgDir}\allshows.txt');
-  Result[1]  := ExpandConstant('{#CnfgDir}\debug.log');
-  Result[2]  := ExpandConstant('{#CnfgDir}\error.log');
-  Result[3]  := ExpandConstant('{#CnfgDir}\extracted-files.txt');
-  Result[4]  := ExpandConstant('{#CnfgDir}\ffprobe.exe');
-  Result[5]  := ExpandConstant('{#CnfgDir}\filey.ini');
-  Result[6]  := ExpandConstant('{#CnfgDir}\filey64.png');
-  Result[7]  := ExpandConstant('{#CnfgDir}\filey-src.zip');
-  Result[8]  := ExpandConstant('{#CnfgDir}\libeay32.dll');
-  Result[9]  := ExpandConstant('{#CnfgDir}\license.txt');
-  Result[10] := ExpandConstant('{#CnfgDir}\mkvmerge.exe');
-  Result[11] := ExpandConstant('{#CnfgDir}\mkvpropedit.exe');
-  Result[12] := ExpandConstant('{#CnfgDir}\Privacy_Policy.html');
-  Result[13] := ExpandConstant('{#CnfgDir}\README.html');
-  Result[14] := ExpandConstant('{#CnfgDir}\README2.html');
-  Result[15] := ExpandConstant('{#CnfgDir}\ssleay32.dll');
+  Result[1]  := ExpandConstant('{#CnfgDir}\cacert.pem');
+  Result[2]  := ExpandConstant('{#CnfgDir}\debug.log');
+  Result[3]  := ExpandConstant('{#CnfgDir}\error.log');
+  Result[4]  := ExpandConstant('{#CnfgDir}\extracted-files.txt');
+  Result[5]  := ExpandConstant('{#CnfgDir}\ffprobe.exe');
+  Result[6]  := ExpandConstant('{#CnfgDir}\filey.ini');
+  Result[7]  := ExpandConstant('{#CnfgDir}\filey64.png');
+  Result[8]  := ExpandConstant('{#CnfgDir}\filey-src.zip');
+  Result[9]  := ExpandConstant('{#CnfgDir}\libcrypto-3.dll');
+  Result[10] := ExpandConstant('{#CnfgDir}\libcrypto-3-x64.dll');
+  Result[11] := ExpandConstant('{#CnfgDir}\libeay32.dll');
+  Result[12] := ExpandConstant('{#CnfgDir}\libssl-3.dll');
+  Result[13] := ExpandConstant('{#CnfgDir}\libssl-3-x64.dll');
+  Result[14] := ExpandConstant('{#CnfgDir}\license.txt');
+  Result[15] := ExpandConstant('{#CnfgDir}\mkvmerge.exe');
+  Result[16] := ExpandConstant('{#CnfgDir}\mkvpropedit.exe');
+  Result[17] := ExpandConstant('{#CnfgDir}\Privacy_Policy.html');
+  Result[18] := ExpandConstant('{#CnfgDir}\README.html');
+  Result[19] := ExpandConstant('{#CnfgDir}\README2.html');
+  Result[20] := ExpandConstant('{#CnfgDir}\ssleay32.dll');
 end;
 
 // Wildcard patterns (matched against files directly inside CnfgDir only -

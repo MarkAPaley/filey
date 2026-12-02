@@ -316,6 +316,11 @@ type
     class function Start(AForm: TForm; ACleanup: TRunnerNotify;
       AStatusControl: TControl; ADisableUI: Boolean): TSmartBusyState; static;
     procedure Heartbeat(const AStatusMsg: String = '');
+    // Ends the busy state now rather than at the end of the scope: the
+    // cursor, the status text and every disabled control are put back. For
+    // a caller that then sets a status of its own, which the restore at the
+    // end of the scope would otherwise overwrite. Safe to call twice.
+    procedure Finish;
   end;
 
   { TSmartDialogForm }
@@ -923,7 +928,7 @@ uses
   {Character,} DateUtils, fpHTML,
   Generics.Collections, LazFileUtils, LazUTF8, LCLIntf, Math,
   Menus, openssl, sockets,
-  Variants, uBaseUtils, uStrings;
+  Variants, uBaseUtils, uHTTPTrust, uStrings;
 
   // =============================================================================
   //  LOCAL HELPERS
@@ -1696,30 +1701,37 @@ begin
 end;
 
 class operator TSmartBusyState.Finalize(var aRecord: TSmartBusyState);
+begin
+  aRecord.Finish;
+end;
+
+procedure TSmartBusyState.Finish;
 var
   i: Integer = 0;
   PropInfo: PPropInfo;
 begin
-  if Assigned(aRecord.FForm) then
+  if Assigned(FForm) then
   begin
-    aRecord.SetState(crDefault, False);
-    if Assigned(aRecord.FStatusControl) then
-      aRecord.UpdateStatusText(aRecord.FOriginalStatus);
-    if Assigned(aRecord.FDisabledComponents) then
-      for i := 0 to aRecord.FDisabledComponents.Count - 1 do
+    SetState(crDefault, False);
+    if Assigned(FStatusControl) then
+      UpdateStatusText(FOriginalStatus);
+    if Assigned(FDisabledComponents) then
+      for i := 0 to FDisabledComponents.Count - 1 do
       begin
         PropInfo := GetPropInfo(
-          TComponent(aRecord.FDisabledComponents[i]), 'Enabled');
+          TComponent(FDisabledComponents[i]), 'Enabled');
         if PropInfo <> nil then
-          SetOrdProp(TComponent(aRecord.FDisabledComponents[i]), PropInfo, 1);
+          SetOrdProp(TComponent(FDisabledComponents[i]), PropInfo, 1);
       end;
-    if Assigned(aRecord.FCleanup) then aRecord.FCleanup();
+    if Assigned(FCleanup) then FCleanup();
   end;
   // Deliberately NO UpdateStatusText('') here. It used to run
   // unconditionally, immediately undoing the FOriginalStatus restore six
   // lines above - so the status bar ended up blank after every AddFiles,
   // every RenameThisList and every DownLoadEps.
-  FreeAndNil(aRecord.FDisabledComponents);
+  FreeAndNil(FDisabledComponents);
+  // Finished: the end of the scope then does nothing more.
+  FForm := nil;
 end;
 
 function TSmartBusyState.GetCurrentStatusText: String;
@@ -1803,12 +1815,21 @@ end;
 procedure TSmartDialogForm.AdjustWidthToContent(Padding: Integer;
   MaxWidth: Integer);
 var
+  Bmp: TBitmap;
   Line: String = '';
   Widest: Integer = 0;
 begin
-  Value.Canvas.Font.Assign(Value.DialogMemo.Font);
-  for Line in Value.DialogMemo.Lines do
-    Widest := Max(Widest, Value.Canvas.TextWidth(Line));
+  // Measured on a bitmap, as ShowMessage does, not on the form's own
+  // canvas: the form isn't on screen yet, and on GTK2 measuring with the
+  // canvas of a form not yet shown hung or crashed Zip Sources' report.
+  Bmp := TBitmap.Create;
+  try
+    Bmp.Canvas.Font.Assign(Value.DialogMemo.Font);
+    for Line in Value.DialogMemo.Lines do
+      Widest := Max(Widest, Bmp.Canvas.TextWidth(Line));
+  finally
+    Bmp.Free;
+  end;
   Widest := Widest + Padding;
   if Widest > MaxWidth then Widest := MaxWidth;
   if Widest < 450 then Widest := 450;
@@ -2074,7 +2095,8 @@ begin
     FClient := TFPHTTPClient.Create(nil);
     FClient.AllowRedirect := True;
     FClient.IOTimeout := 5000;
-    FClient.AddHeader('User-Agent', 'Mozilla/5.0 (Lazarus; Ubuntu)');
+    FClient.AddHeader('User-Agent', FileyUserAgent);
+    SecureHTTPClient(FClient);
   end;
   Result := FClient;
 end;
@@ -2089,7 +2111,7 @@ begin
   if not Heal then Exit;
   Client := GetClient;
   Client.RequestHeaders.Clear;
-  Client.AddHeader('User-Agent', 'Mozilla/5.0 (Lazarus; Ubuntu)');
+  Client.AddHeader('User-Agent', FileyUserAgent);
   if ALocalLastMod > 1.0 then
     Client.AddHeader('If-Modified-Since', ToRFC1123(ALocalLastMod));
   try
@@ -2116,7 +2138,7 @@ begin
     begin
       // Mirrors the retry pattern in uMain.pas's InitSSLInterface call
       // sites: on "Could not initialize OpenSSL", attempt to (re-)extract
-      // libeay32.dll/ssleay32.dll and try exactly once more before giving
+      // the OpenSSL DLLs and try exactly once more before giving
       // up. EnsureOpenSSLDllsPresent lives in uUtils.pas (not TForm1)
       // specifically so this unit - which cannot see TForm1's methods -
       // can share the same extraction logic instead of duplicating it;
@@ -3457,7 +3479,7 @@ initialization
 
   // InitSSLInterface is idempotent (see its own SSLLoaded early-exit) and
   // is already called lazily, safely, exactly when SSL is actually about
-  // to be used: TSmartHTTP.Heal (this unit) and fileyfrm.pas's own call
+  // to be used: TSmartHTTP.Heal (this unit) and uMain.pas's own call
   // right before its first HTTPS use. Removing the eager call here costs
   // nothing - by the time any code path actually needs SSL, one of those
   // two call sites will have already initialized it - and it means a

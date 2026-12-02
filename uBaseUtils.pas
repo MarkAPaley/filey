@@ -91,6 +91,8 @@ function EnsureOpenSSLDlls: Boolean;
 function FileExists(const Path: String): Boolean;
 procedure InitializeDebugLog(const FileName: String = 'debug.log');
 procedure LogError(const AMessage: String; AException: Exception = nil);
+// A line in error.log that isn't an error (marked INFO, not ERROR).
+procedure LogInfo(const AMessage: String);
 function SafeExpandFilename(const FileName: String): String;
 function sb(const s: String): String; overload;
 function sb(const Args: array of const): String; overload;
@@ -358,10 +360,23 @@ begin
 end;
 
 procedure InitializeErrorLog(const FileName: String = 'error.log');
+const
+  // Past this, error.log becomes error.log.old (replacing the one before),
+  // and a new error.log is started.
+  MAX_ERROR_LOG_BYTES = 1024 * 1024;
+var
+  sLog: String;
 begin
   // Deliberately not deleted on startup, unlike debug.log - errors should
   // accumulate across runs so a rare failure isn't lost the next time the
-  // app happens to launch cleanly.
+  // app happens to launch cleanly. Kept to a size, though: it used to grow
+  // for as long as Filey was installed.
+  sLog := CombinePath(OpPath, FileName);
+  if FileSizeUtf8(sLog) > MAX_ERROR_LOG_BYTES then
+  begin
+    DeleteIfExists(sLog + '.old');
+    RenameFile(sLog, sLog + '.old');
+  end;
   ErrorLogger := TLazLoggerFile.Create;
   // Written straight from any thread - see InitializeDebugLog.
   TLazLoggerFileAccess(ErrorLogger).FileHandle :=
@@ -373,6 +388,37 @@ begin
   ErrorLogger.CloseLogFileBetweenWrites := True;
 end;
 
+// Writes ALine to error.log (timestamped) and debug.log. The run's
+// startup banner goes first, before the run's first line: error.log holds
+// many runs, so each run's lines need their marker - but a run with
+// nothing to report now adds nothing, where every start (even --help)
+// used to add a banner logged as an ERROR.
+procedure WriteErrorLog(const ALine: String);
+begin
+  // LogLock: see DebugLog. Critical sections are recursive, so DebugLog
+  // taking it again inside is fine.
+  System.EnterCriticalSection(LogLock);
+  try
+    if not Assigned(ErrorLogger) then Exit;
+    if BannerString <> '' then
+    begin
+      ErrorLogger.DebugLn(Format('[%s] INFO: %s',
+        [FormatDateTime('YYYY-MM-DD hh:nn:ss', Now), BannerString]));
+      BannerString := '';
+    end;
+    ErrorLogger.DebugLn(Format('[%s]',
+      [FormatDateTime('YYYY-MM-DD hh:nn:ss', Now)]) + ALine);
+    DebugLog(ALine); // debug.log too (Debug builds only); timestamps itself
+  finally
+    System.LeaveCriticalSection(LogLock);
+  end;
+end;
+
+procedure LogInfo(const AMessage: String);
+begin
+  WriteErrorLog(' INFO: ' + AMessage);
+end;
+
 procedure LogError(const AMessage: String; AException: Exception = nil);
 var
   LogMessage: String;
@@ -380,20 +426,11 @@ begin
   LogMessage := ' ERROR: ' + AMessage;
   if Assigned(AException) then
     LogMessage := LogMessage + ' Exception: ' + AException.Message;
-  // error.log gets its own timestamp here since, unlike debug.log (written
-  // via DebugLog below), ErrorLogger.DebugLn doesn't add one on its own -
-  // and error.log is written in both Debug and Release builds, so it can't
+  // error.log gets its own timestamp (WriteErrorLog) since, unlike
+  // debug.log, ErrorLogger.DebugLn doesn't add one on its own - and
+  // error.log is written in both Debug and Release builds, so it can't
   // rely on DebugLog's DEBUG-only formatting to supply it.
-  // LogLock: see DebugLog. Critical sections are recursive, so DebugLog
-  // taking it again inside is fine.
-  System.EnterCriticalSection(LogLock);
-  try
-    ErrorLogger.DebugLn(Format('[%s]',
-      [FormatDateTime('YYYY-MM-DD hh:nn:ss', Now)]) + LogMessage);
-    DebugLog(LogMessage); // debug.log too (Debug builds only); timestamps itself
-  finally
-    System.LeaveCriticalSection(LogLock);
-  end;
+  WriteErrorLog(LogMessage);
 end;
 
 procedure ToggleBoolean(AObject: TObject;
@@ -574,7 +611,8 @@ initialization
     {$ELSE}{$IFDEF LINUX}'[Linux target]'{$ELSE}'[unknown target]'
   {$ENDIF}{$ENDIF}, ' PID=', System.GetProcessID.ToString, ' exe="', Application.ExeName, '" ===']);
   DebugLog(BannerString);
-  LogError(BannerString);
+  // Not written to error.log yet: WriteErrorLog puts it before this run's
+  // first error.log line, if there is one.
   DebugLog(sb(['Started in "', LaunchDir, '"; working directory now "',
     GetCurrentDir, '"']));
 

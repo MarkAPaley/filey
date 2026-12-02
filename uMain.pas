@@ -30,14 +30,14 @@ uses
   {$IFDEF WINDOWS}ActiveX, ComObj, ShlObj, Win32Proc, Windows,{$ENDIF}
   ActnList, Buttons, Classes, ComCtrls, Controls,
   db, DBCtrls, dbf, DBGrids, Dialogs, DOS, EditBtn, ExtCtrls,
-  FGL, FileInfo, Forms, fpcunit, fphttpclient, Generics.Collections,
+  FGL, FileInfo, Forms, fphttpclient, Generics.Collections,
   Graphics, Grids, HtmlGlobals, IniFiles, IPHtml, iphtmlnodes,
   Iphttpbroker, IpFileBroker, {jsonparser,} LazLogger, Menus, opensslsockets,
   Process, RegExpr, StdCtrls, SynEdit, SynEditMouseCmds, SynEditTypes,
   SynHighlighterPas, {System.UITypes,} SysUtils, {testregistry,} Types,
   TypInfo, uBrowser, uDBF, uDBFManager, uDesktopIntegration,
   uEpGuideScraping, uEpisodeMatching, uManagedUtils,
-  uOSDetector, uTerminal,
+  uAboutReport, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
   uUtils, Zipper;
 
 const
@@ -63,8 +63,6 @@ type
 
   // A map where Key = String and Value = Boolean
   TPathCacheMap = specialize TFPGMap<String, Boolean>;
-  // Full path (SubTracksKey) -> SubTracksFromProbe value. Sorted, for Find.
-  TSubTracksMap = specialize TFPGMap<String, String>;
 
   THackDBNavigator = class(TDBNavigator)
   end;
@@ -127,7 +125,7 @@ type
     IsAppImage, IsAskMoveAppImage, IsCreateDesktopShortcut,
     IsCreateMenuEntry, IsFormSnapped,
     IsIniFileDeleted, IsInternetConnected, IsHideBadPath,
-    IsHideRenamedCount, IsHideSelectAShow, IsHideZipCount,
+    IsHideRenamedCount, IsHideZipCount,
     IsLinux, IsModalWait, IsProgressCanceled, IsWindows,
     IsWine, SearchDirectionForward, WasSelected: Boolean;
 
@@ -145,17 +143,9 @@ type
     SelectedTitle, SourceZipFileName, Title, Today, URL,
     WineFFProbe, WineMKVMerge, WineMKVPropEdit, WineVersion, Year: String;
 
-    CnfgFilePath, FilePathFFProbe, FilePathlibeay,
-    FilePathMKVMerge, FilePathMKVPropEdit, FilePathssleay,
+    CnfgFilePath, FilePathFFProbe, FilePathLibCrypto,
+    FilePathMKVMerge, FilePathMKVPropEdit, FilePathLibSSL,
     FilePathSourceZip, OpPath, ProgramPath, SourcePath: TFilePath;
-  end;
-
-  TRenameOperationState = record
-    buttonSelected: TModalResult;
-    From, sTo, CurDB: String;
-    FromPath, ToPath: TFilePath;
-    IsCancel: Boolean;
-    CopiedCount, SkipCount: Integer;
   end;
 
   { TForm1 }
@@ -198,6 +188,10 @@ type
     procedure MenuItemShowsEditClick(Sender: TObject);
     procedure PanelShowsTopResize(Sender: TObject);
     procedure ProgressBitBtnClick(Sender: TObject);
+    // Shows the Progress tab's Cancel button, for a job that stops when it
+    // is pressed (g.IsProgressCanceled). Call after switching to the tab:
+    // tsProgressShow hides it for every other job.
+    procedure AllowProgressCancel;
     procedure ShowsFilterEditMouseEnter(Sender: TObject);
     procedure tsPrivacyHide(Sender: TObject);
     procedure tsProgressHide(Sender: TObject);
@@ -264,6 +258,15 @@ type
     FIsDestroyed: Boolean;
     FIsRenaming: Boolean;
     FIsScanning: Boolean;
+    // Clear (actClearExecute) was pressed while files were still being
+    // added and looked up: FStopScan stops the lookup loop after the file
+    // it is on, and FClearAfterScan has the list cleared once AddFiles and
+    // actLookupEpsExecute have returned - clearing it under them, while
+    // they still walk LIST.DBF, would leave them on an empty table.
+    FStopScan: Boolean;
+    FClearAfterScan: Boolean;
+    // actLookupEpsExecute is running (from AddFiles or its own button).
+    FIsLookingUp: Boolean;
     FIsShuttingDown: Boolean;
     // ValidateAndDiscoverTools is running. It keeps the window responsive
     // while the tools are checked, so a window activation (AppActivate)
@@ -285,23 +288,12 @@ type
     FImportTitles: TStringArray;
     FImportTotal: Integer;
     FImportUse: TBooleanArray;
-    // MKV files renamed while a rename run is under way (BeginMKVBatch),
-    // waiting for their subtitle flags, title and tags (FlushMKVEdits):
-    // the folder each is in, its new name there, and the release group
-    // guessed from its old name. FMKVBatchDepth > 0 while a run is open;
-    // FMKVPhase is what FlushMKVEdits is doing, for the status bar.
-    FMKVBatchDepth: Integer;
-    FMKVJobDirs: TStringArray;
-    FMKVJobFiles: TStringArray;
-    FMKVJobGroups: TStringArray;
-    // Per queued MKV: its SubTracksFromProbe value, or '' when the parse
-    // pass didn't probe it (then FlushMKVEdits asks mkvmerge, as before).
-    FMKVJobSubTracks: TStringArray;
-    // Each probed MKV's subtitle tracks, from ffprobe's output in the
-    // parse pass (GetMKVAttributes), until RenameListItem renames that
-    // file and takes its entry (TakeProbedSubTracks). This is what spares
-    // FlushMKVEdits an mkvmerge run per file. Created in FormCreate.
-    FProbedSubTracks: TSubTracksMap;
+    // The MKV files a rename run has renamed, waiting for their subtitle
+    // flags, title and tags (FlushMKVEdits), and each probed MKV's
+    // subtitle tracks until it is renamed (uMKVEdit). Created in
+    // FormCreate. FMKVPhase is what FlushMKVEdits is doing, for the
+    // status bar.
+    FMKVQueue: TMKVEditQueue;
     FMKVPhase: String;
     // True from the constructor until DeferredStartup has finished; tables
     // aren't open before then.
@@ -323,6 +315,9 @@ type
     FProbeOutputs: TStringArray;
     FProbePaths: TStringList;
     FProgressUpdateCounter: Integer;
+    // The zip Zip Sources is making, while it is being made: Cancel stops
+    // it between files (ZipperStartFile).
+    FActiveZipper: TZipper;
     // Readme tab. vwReadme also shows the other documents FILEY-SRC.ZIP
     // carries (README_DOCS) when a link in one points at another - see
     // ReadmeLinkClick. FReadmeHistory holds the documents visited, oldest
@@ -460,9 +455,6 @@ type
     procedure DeferredStartup(Data: PtrInt);
     // AppActivate's recheck, queued so the window has finished activating.
     procedure DeferredToolRecheck(Data: PtrInt);
-    function DiscoverExternalTool(
-      const ALinuxExeName, AWindowsExeName, AVersionArg: String;
-      out AWinePrefix, AResolvedFileName: String): TFilePath;
     function DownloadBrowserPage(const AURL: String): TBrowserDownload;
     procedure DownLoadEps;
     function DownloadShowsFile(const ShowsFile: String): Boolean;
@@ -477,6 +469,8 @@ type
       const AOnlyIfMissing: array of Boolean): TBooleanArray;
     procedure ExtractJob(AIndex: Integer);
     procedure ExtractProgress(ADone, ATotal: Integer);
+    // uToolDiscovery's AExtract: the named tools from filey-src.zip.
+    procedure ExtractToolsFromSourceZip(const ANames: array of String);
     function ExtractFromSourceZip(const AFileName: String;
       AOnlyIfMissing: Boolean = False): Boolean;
     procedure ExtractResourceToObject(const AFileName: TFilePath;
@@ -496,7 +490,6 @@ type
       const StartTime: TDateTime);
     function FindExecutableFile(const FileName: String): String;
     function FindMyTitle(const sFind: String): String;
-    function FindPathTo(const sFind: String): String;
     function FindTitleByDirectory: String;
     function FindTitleByEpisodeName: String;
     function FindTitleWithYear: String;
@@ -528,14 +521,13 @@ type
     procedure BeginMKVBatch;
     procedure EndMKVBatch;
     procedure FlushMKVEdits;
-    function MKVMergeIdentifyCommandLine(const AFileName: String): String;
+    function MKVMergeIdentifyCommand(const AFileName: String): TRunExCommand;
     procedure MKVProgress(ADone, ATotal: Integer);
     procedure QueueMKVEdit(const ADir, AFileName, AOriginalName,
       ASubTracks: String);
-    // FProbedSubTracks' entry for AFileName (its name before a rename),
+    // FMKVQueue's probed tracks for AFileName (its name before a rename),
     // removed from the map; '' if there is none.
     function TakeProbedSubTracks(const AFileName: String): String;
-    function SubtitleFlagArgsFromJSON(const AJSON: String): String;
     function GetUndo: Boolean;
     procedure HandBrowserPageToSystem(const AURL: String);
     procedure IHtmlViewer1LinkClick(Sender: TObject;
@@ -570,7 +562,6 @@ type
     function LocateRecordInBackground(aDB: TDbf; const FieldName: String;
       const Value: variant; Options: TLocateOptions = []): Boolean;
     procedure LogIt(const Op: TRenameOperationState);
-    procedure LogSyncShowsEntryState(aDB: TDbf; const ShowsFile: String);
     function MakeSourceSheets: Integer;
     procedure MessageList(const Title: String; const SL: TStringList);
     procedure MessageRenamedCount(const Op: TRenameOperationState);
@@ -598,7 +589,7 @@ type
       out AContent: String): Boolean;
     procedure PrepareShowsTableForImport(aDB: TDbf);
     procedure ProbeProgress(ADone, ATotal: Integer);
-    function ProbeCommandLine(const sFind: String): String;
+    function ProbeCommand(const sFind: String): TRunExCommand;
     function ProbeFile(const sFind: String): String;
     procedure ProcessEpisodeLookup;
     function QueryThenRename(const ATargetPiece: String;
@@ -615,12 +606,13 @@ type
     // showing, and says in the status bar what changed. AWhy starts the
     // message ('Checked again', 'Terminal closed', ...).
     procedure RecheckExternalTools(const AWhy: String);
-    procedure RegenerateResourceFile(const ARCFile, AResFile: String);
     // Op is var: the CopiedCount/SkipCount this adds to are what
     // RenameThisList's MessageRenamedCount reports.
     function RenameListItem(const aDB: TDbf;
       var Op: TRenameOperationState): Boolean;
     procedure RenameThisList(aDB: TDbf);
+    // RenameThisList's question for each file (uRenameEngine's AConfirm).
+    function ConfirmRename(const AFrom, ATo: String): TModalResult;
     procedure ReportShowsImportProgress(
       CurrentLine, TotalLines, ProcessedCount: Integer;
       const StartTime: TDateTime);
@@ -641,6 +633,15 @@ type
     procedure SaveConfiguration(ini: TIniFile);
     function SaveDBGridState(aDB: TDbf; Grid: TDBGrid): TDBGridState;
     function SelectAShow: String;
+    // Empties the shows filter (and the episodes one) and shows the whole
+    // list - without ending a Select-a-Show pick, which only Cancel does.
+    procedure ClearShowsFilter;
+    // The first of ShowSearchCandidates (the list's title, then its
+    // folder) that some show matches, with SHOWS left filtered on it; ''
+    // when none does.
+    function FirstMatchingShowsFilter: String;
+    // Runs a Clear that was pressed mid-scan, once nothing walks LIST.
+    procedure RunPendingClear;
     // SHOWS.DBF's SEARCHTHIS keys are current: records SEARCH_KEY_VERSION
     // in filey.ini now, or on exit if there is no ini yet.
     procedure SearchKeysAreCurrent;
@@ -702,8 +703,6 @@ type
     function StatusBarDbType(out ADbType: TDbType): Boolean;
     procedure SmartAutoAdjustColumns(aGrid: TDBGrid;
       var AThrottle: TThrottledUI);
-    function ToolCheckCommandLine(const AWinePrefix, AExePath,
-      AVersionArg: String): String;
     procedure SwapFromTo(var Op: TRenameOperationState);
     function sYearAndEpNumOnlyNoEpName: String;
     procedure SyncShowsDatabase;
@@ -1012,7 +1011,8 @@ uses
   FileUtil, fpDBExport, fpHTML, HtmlView,
   LazEditHighlighter, LazFileUtils, LazUTF8, LCLIntf,
   LCLProc, LCLType, LConvEncoding, LResources, Math,
-  openssl, sockets, StrUtils, Themes, uLanguage, uReleaseGroup, uStrings,
+  openssl, sockets, StrUtils, Themes, uHTTPTrust, uLanguage, uReleaseGroup,
+  uStrings, uToolDiscovery,
   Variants, fpjson, jsonparser, ZStream {for clmax};
 
 {$IFDEF WINDOWS}
@@ -1125,122 +1125,6 @@ end;
 function ShowsSearchKey(const ATitle, ADir: String): String;
 begin
   Result := sb(['|', ATitle.Key, '|', ADir.Key, '|']);
-end;
-
-// True for an ffprobe language tag that means English: the ISO 639-2 code
-// mkvmerge writes ('eng'), or a BCP 47 one ('en', 'en-US', ...) - the same
-// rule SubtitleFlagArgsFromJSON applies to mkvmerge's listing.
-function IsEnglishLanguageTag(const ATag: String): Boolean;
-var
-  s: String;
-begin
-  s := UTF8LowerCase(Trim(ATag));
-  Result := (s = 'eng') or (s = 'en') or s.StartsWith('en-');
-end;
-
-// An MKV's subtitle tracks, from ffprobe's -show_streams output, as
-// '<subtitle tracks>:<first English one>': '3:2' is three subtitle tracks,
-// the second of them English; '2:0' two, none English; '0:0' none at all.
-// '' when AProbe holds no stream listing (ffprobe missing or failed).
-// ffprobe lists a Matroska file's streams in the file's track order -
-// attachments come after, as streams of their own type - so the n-th
-// subtitle stream here is the track mkvpropedit calls track:s<n>.
-function SubTracksFromProbe(const AProbe: String): String;
-var
-  Lines: TSmartStrings;
-  bInStream, bIsSubtitle, bSawStream: Boolean;
-  i, iCount, iEnglish: Integer;
-  sLine, sLang: String;
-begin
-  Result := '';
-  if AProbe = '' then Exit;
-  bInStream := False;
-  bIsSubtitle := False;
-  bSawStream := False;
-  iCount := 0;
-  iEnglish := 0;
-  sLang := '';
-  Lines.Value.Text := AProbe;
-  for i := 0 to Lines.Value.Count - 1 do
-  begin
-    // Trim also drops the CR of a Windows ffprobe's CRLF line ends.
-    sLine := Trim(Lines.Value[i]);
-    if sLine = '[STREAM]' then
-    begin
-      bInStream := True;
-      bSawStream := True;
-      bIsSubtitle := False;
-      sLang := '';
-    end
-    else if sLine = '[/STREAM]' then
-    begin
-      if bInStream and bIsSubtitle then
-      begin
-        Inc(iCount);
-        if (iEnglish = 0) and IsEnglishLanguageTag(sLang) then
-          iEnglish := iCount;
-      end;
-      bInStream := False;
-    end
-    else if bInStream then
-    begin
-      if sLine = 'codec_type=subtitle' then bIsSubtitle := True
-      // Tag names keep the container's spelling; Matroska's is lower case,
-      // but nothing is lost by not relying on it.
-      else if UTF8LowerCase(sLine).StartsWith('tag:language=') then
-        sLang := Copy(sLine, Length('tag:language=') + 1, MaxInt);
-    end;
-  end;
-  if bSawStream then Result := sb([iCount, ':', iEnglish]);
-end;
-
-// The mkvpropedit arguments for a SubTracksFromProbe value: the same edits
-// SubtitleFlagArgsFromJSON makes from mkvmerge's listing (the first
-// English subtitle track made the default, forced one; both flags cleared
-// on every other subtitle track), but picking each track by type and
-// position (track:s1 is the first subtitle track) rather than by track
-// number. False, with AArgs '', if ASubTracks isn't such a value.
-function TrySubtitleFlagArgsFromSubTracks(const ASubTracks: String;
-  out AArgs: String): Boolean;
-var
-  i, iCount, iEnglish, k: Integer;
-  SB: TStringBuilder;
-begin
-  AArgs := '';
-  k := Pos(':', ASubTracks);
-  Result := (k > 1) and TryStrToInt(Copy(ASubTracks, 1, k - 1), iCount) and
-    TryStrToInt(Copy(ASubTracks, k + 1, MaxInt), iEnglish) and
-    (iCount >= 0) and (iEnglish >= 0) and (iEnglish <= iCount);
-  if not Result then Exit;
-  SB := TStringBuilder.Create;
-  try
-    for i := 1 to iCount do
-    begin
-      SB.Append(' --edit track:s').Append(i);
-      if i = iEnglish then
-        SB.Append(' --set flag-default=1 --set flag-forced=1')
-      else
-        SB.Append(' --set flag-default=0 --set flag-forced=0');
-    end;
-    AArgs := SB.ToString;
-  finally
-    SB.Free;
-  end;
-end;
-
-// The key FProbedSubTracks files a path under: expanded, then rejoined
-// with CombinePath, so the parse pass (curFile) and RenameListItem
-// (FROMPATH and FROM, rejoined) arrive at the same string for one file.
-// Windows file names ignore case, so there the key does too.
-function SubTracksKey(const AFileName: String): String;
-var
-  sFull: String;
-begin
-  sFull := ExpandFileName(AFileName);
-  Result := CombinePath(ExtractFilePath(sFull), ExtractFileName(sFull));
-  {$IFDEF WINDOWS}
-  Result := UTF8LowerCase(Result);
-  {$ENDIF}
 end;
 
 const
@@ -1386,7 +1270,7 @@ begin
     g.Today := FormatDateTime('YYYY/MM/DD', Today);
     // Must be set before CheckResourceFiles runs (DeferredStartup, after
     // the first paint), which extracts license.txt/README.html/etc (and,
-    // on Windows, libeay32.dll/ssleay32.dll) via
+    // on Windows, the OpenSSL DLLs and cacert.pem) via
     // TForm1.ExtractFromSourceZip, which reads g.FilePathSourceZip.Value
     // as the zip to pull them from. This used to be assigned ~60 lines
     // further down in this same constructor (right before
@@ -1422,10 +1306,14 @@ begin
     // CreateDesktopShortcut moved to DeferredStartup: the Linux version
     // extracts filey64.png from filey-src.zip, and CheckResourceFiles (also
     // deferred now) is what puts that archive on disk.
-    actZipSources.Visible := False;
-
-    if (GetEnv('USER') = 'mark') or (GetEnv('USERNAME') = 'Win') then
-      actZipSources.Visible := True;
+    // Zip Sources only where there are sources to zip: when this filey runs
+    // from its own build folder (src/bin/<target>), so g.SourcePath is a
+    // source tree with filey.lpi in it. An installed copy (/usr/bin,
+    // ~/.local/bin, the AppImage, Program Files) never is. This replaced a
+    // check of the login name, which showed the item to anyone called
+    // "mark" and hid it from the developer under any other name.
+    actZipSources.Visible :=
+      FileExists(CombinePath(g.SourcePath, 'filey.lpi'));
     for i := 0 to Self.ComponentCount - 1 do
     begin
       LComp := Self.Components[i];
@@ -1529,6 +1417,16 @@ end;
 
 procedure TForm1.actClearExecute(Sender: TObject);
 begin
+  // Files are still being added: a pick may be waiting (SelectAShow's
+  // loop runs inside AddFiles), and AddFiles' gate would turn away every
+  // drop until it returned. Stop it instead, and clear when it has.
+  if FIsScanning or FIsLookingUp then
+  begin
+    FStopScan := True;
+    FClearAfterScan := True;
+    if g.IsModalWait then actFilterEditCancelExecute(Sender);
+    Exit;
+  end;
   DBGridList.Enabled := False;
   ZapPackTable(FDbf[dbList].aDB);
   FDbf[dbList].aRecCountDirty := True;
@@ -1566,9 +1464,20 @@ begin
   // Don't call Application.Terminate - let the form close naturally
 end;
 
+// Cancel on the Select-a-Show panel: no show picked.
 procedure TForm1.actFilterEditCancelExecute(Sender: TObject);
 begin
   if not Assigned(FDbf[dbEps].aDB) then Exit;
+  ClearShowsFilter;
+  PanelSelect.Visible := False;
+  g.IsModalWait := False;
+end;
+
+procedure TForm1.ClearShowsFilter;
+begin
+  if not Assigned(FDbf[dbEps].aDB) then Exit;
+  // First: emptying the box runs FindMyTitle(''), which filters on
+  // nothing; the lines below then lift the filter.
   ShowsFilterEdit.Text := '';
   FDbf[dbEps].aFilterDescription := '';
   FDbf[dbEps].aFilterText := '';
@@ -1580,10 +1489,42 @@ begin
   FDbf[dbShows].aRecCountDirty := True;
   if DbfHasIndex(FDbf[dbShows].aDB, 'TITLE') then
     FDbf[dbShows].aDB.IndexName := 'TITLE';
-  PanelSelect.Visible := False;
-  g.IsModalWait := False;
   AdjustColumns(DBGridShows);
-  //LastTitleFound := '';
+end;
+
+function TForm1.FirstMatchingShowsFilter: String;
+var
+  db: TDbf;
+  sCandidate: String;
+begin
+  Result := '';
+  db := FDbf[dbShows].aDB;
+  if not Assigned(db) then Exit;
+  db.DisableControls;
+  try
+    for sCandidate in ShowSearchCandidates([GetListTitle,
+      GetDeepestDir(GetListFromPath)]) do
+    begin
+      FDbf[dbShows].aFilterDescription := 'TITLE';
+      FDbf[dbShows].aFilterText := Trim(UTF8UpperCase(sCandidate));
+      db.OnFilterRecord := @FilterShowsOnTitleDir;
+      db.Filtered := True;
+      db.First;
+      if not db.EOF then Exit(sCandidate);
+    end;
+  finally
+    db.EnableControls;
+  end;
+end;
+
+procedure TForm1.RunPendingClear;
+begin
+  if FClearAfterScan and not (FIsScanning or FIsLookingUp) then
+  begin
+    FClearAfterScan := False;
+    FStopScan := False;
+    actClearExecute(Self);
+  end;
 end;
 
 procedure TForm1.actFindExecute(Sender: TObject);
@@ -1670,6 +1611,9 @@ begin
   //   ParseFilesList's guard from the inside so the user could see rows
   //   fill in. ParseFilesList now releases that guard before calling us,
   //   so LIST is already live.
+  if FIsLookingUp then Exit;
+  FIsLookingUp := True;
+  if not FIsScanning then FStopScan := False;
   TotalCount := db.RecordCount;
   // With several shows in this batch, their episode pages start
   // downloading now, together, instead of one by one as each show's first
@@ -1677,12 +1621,12 @@ begin
   StartEpsPrefetch;
   try
     db.First;
-    while (not db.EOF) and (not FIsShuttingDown) do
+    while (not db.EOF) and not (FIsShuttingDown or FStopScan) do
     begin
       try
         UI.Check;
         // Check if we should continue
-        if FIsShuttingDown then Break;
+        if FIsShuttingDown or FStopScan then Break;
         // Skip if already looked up
         if GetListTo = '' then
         begin
@@ -1698,6 +1642,7 @@ begin
       except
         on E: Exception do
         begin
+          if IsProgrammingError(E) then raise;
           LogError('Error processing episode lookup', E);
           // Continue with next record
           try
@@ -1710,10 +1655,12 @@ begin
     end;
   finally
     StopEpsPrefetch;
+    FIsLookingUp := False;
   end;
   SetTabSheetListButtons;
   if Assigned(StatusBar) then StatusBar.Panels[0].Text :=
       Format(rsProcessedEpisodes, [ProcessedCount]);
+  RunPendingClear;
 end;
 
 procedure TForm1.actMeasureExecute(Sender: TObject);
@@ -1732,8 +1679,7 @@ begin
   SetLength(w, db.FieldCount);
   if Length(w) > 0 then FillChar(w[0], Length(w) * SizeOf(integer), 0);
   pcMain.ActivePage := tsProgress;
-  ProgressBitBtn.Enabled := True; //set AFTER switching ActivePage
-  ProgressBitBtn.Kind := bkCancel;
+  AllowProgressCancel; //AFTER switching ActivePage
   ProgressBar.Max := db.PhysicalRecordCount;
   ProgressPanelHeader.Caption := rsMeasureFieldWidths;
   db.First;
@@ -1828,6 +1774,7 @@ begin
         except
           on E: Exception do
           begin
+            if IsProgrammingError(E) then raise;
             EPS.Cancel;
             LogError(sb(['actMemoToEpsExecute Error Appending: ',
               g.Title, Space, g.EpNum, Space, g.EpName, Space,
@@ -1879,6 +1826,7 @@ var
     except
       on E: Exception do
       begin
+        if IsProgrammingError(E) then raise;
         LogError('actOpenExecute: OpenDialog.Execute raised', E);
         StatusBar.Panels[0].Text := Format(rsOpenDialogRaised, [E.Message]);
       end;
@@ -2119,40 +2067,47 @@ var
 begin
   if MessageDlgEx(rsZapConfirm,
     mtConfirmation, [mbYes, mbCancel]) <> mrYes then Exit;
-  if not ZapAndRebuildShows(sFailure) then
+  // Cancelled: SyncShowsDatabase has already said so in the status bar.
+  if not ZapAndRebuildShows(sFailure) and not g.IsProgressCanceled then
     ShowMessage(Format(rsZapCouldNotProceed, [sFailure]),
       False, 'Zap Failed');
 end;
 
 procedure TForm1.actZipSourcesExecute(Sender: TObject);
 const
-  cSourceFiles: array[0..25] of String = (
+  cSourceFiles: array[0..30] of String = (
     'uMain.pas', 'uMain.lfm', 'uBaseUtils.pas', 'uManagedUtils.pas',
     'uUtils.pas',
     'uDBF.pas', 'uDBFManager.pas', 'uDesktopIntegration.pas',
     'uEpGuideScraping.pas',
     'uEpisodeMatching.pas', 'uBrowser.pas',
     'uReleaseGroup.pas', 'uOSDetector.pas', 'uTerminal.pas', 'uCmdLine.pas',
-    'uStrings.pas', 'uLanguage.pas',
+    'uStrings.pas', 'uLanguage.pas', 'uHTTPTrust.pas',
+    'uToolDiscovery.pas', 'uRenameEngine.pas', 'uMKVEdit.pas',
+    'uAboutReport.pas',
     'filey.lpi',
     'filey.lpr', 'filey64.png', 'license.txt', 'Privacy_Policy.html',
     'README.html', 'README.md', 'README2.html', 'README2.md');
-  // libeay32/ssleay32 are the x86-64 OpenSSL 1.0.2u DLLs, the *-i386 ones
-  // the 32-bit builds of the same (both from IndySockets/OpenSSL-Binaries);
-  // see uUtils.LIBEAY_ZIP_NAME for which build extracts which.
-  cResourceFiles: array[0..6] of String = (
-    'ffprobe.exe', 'libeay32.dll', 'libeay32-i386.dll', 'mkvmerge.exe',
-    'mkvpropedit.exe', 'ssleay32.dll', 'ssleay32-i386.dll');
+  // OpenSSL 3.5.10 for Windows: the *-x64 DLLs for win64 builds, the others
+  // for win32 (see uUtils.CRYPTO_DLL_NAME). cacert.pem: Mozilla's trusted
+  // root certificates, for checking HTTPS certificates (uHTTPTrust).
+  cResourceFiles: array[0..7] of String = (
+    'cacert.pem', 'ffprobe.exe', 'libcrypto-3.dll', 'libcrypto-3-x64.dll',
+    'libssl-3.dll', 'libssl-3-x64.dll', 'mkvmerge.exe', 'mkvpropedit.exe');
   // The files in g.SourcePath that building Filey needs - what
   // SourceListChecked expects to find in cSourceFiles.
   cSourceMasks = '*.pas;*.pp;*.inc;*.lfm;*.lpr;*.lpi';
 var
   Busy: TSmartBusyState;
-  ExitCode: Integer;
   i: Integer;
-  lg, Output, s, sFailure, SP, ParentDir, ResourceDir, TempShowsDBF,
+  lg, s, sFailure, SP, ParentDir, ResourceDir, TempShowsDBF,
   TempShowsDir: String;
+  bCanceled, bZipped: Boolean;
+  CancelScope: TEnabledScope;
+  DForm: TSmartDialogForm;
   NewEntry: TFullZipFileEntry;
+  sZipFile: String;
+  Silence: TSmartManagedDialog;
   z: TZipper;
   zLanguages, zList: TSmartStrings;
   zSmartZipper: TSmartZipper;
@@ -2213,10 +2168,16 @@ begin
   // than zip the SHOWS.DBF already there.
   if not ZapAndRebuildShows(sFailure) then
   begin
-    ShowMessage(Format(rsZipShowsNotRebuilt, [sFailure]), False,
-      'ZipSourcesZapFailed');
+    // Cancel pressed during the import: no message box for that.
+    if g.IsProgressCanceled then
+      StatusBar.Panels[0].Text := rsZipCancelled
+    else
+      ShowMessage(Format(rsZipShowsNotRebuilt, [sFailure]), False,
+        'ZipSourcesZapFailed');
     Exit;
   end;
+  bCanceled := False;
+  bZipped := False;
   z := zSmartZipper.Value;
   TempShowsDir := sb([IncludeTrailingPathDelimiter(GetTempDir(False)),
     'filey-zipsrc-', IntToStr(GetTickCount64)]);
@@ -2231,7 +2192,10 @@ begin
     StatusBar.Panels[0].Text := rsZippingSourceFiles;
     z.OnProgress := @ZipperProgress;
     z.OnStartFile := @ZipperStartFile;
-    z.FileName := CombinePath(SP, g.SourceZipFileName);
+    // Made under another name and only then put in place, so a zip that
+    // is cancelled or fails part-way never replaces the last good one.
+    sZipFile := CombinePath(SP, g.SourceZipFileName);
+    z.FileName := sZipFile + '.part';
     for s in cSourceFiles do zList.Value.Add(CombinePath(SP, s));
     for s in cResourceFiles do zList.Value.Add(CombinePath(ResourceDir, s));
     if FDbf[dbShows].aDB.State in [dsEdit, dsInsert] then
@@ -2242,6 +2206,11 @@ begin
         [g.OpPath.Value, TempShowsDBF]));
     zList.Value.Add(TempShowsDBF);
     pcMain.ActivePage := tsProgress;
+    // Cancel stops between files (ZipperStartFile). Busy above disabled
+    // the whole form; CancelScope enables the button (and its parents)
+    // again, and only for the zipping itself.
+    AllowProgressCancel;
+    CancelScope.Enable([ProgressBitBtn]);
     ProgressBar.Min := 0;
     ProgressBar.Max := 100;
     ProgressBar.Position := 0;
@@ -2265,27 +2234,67 @@ begin
       NewEntry.ArchiveFileName := 'languages/' + efn(s);
       NewEntry.CompressionLevel := clmax;
     end;
-    z.ZipAllFiles;
-    CopyFile(z.FileName, g.FilePathSourceZip);
+    FActiveZipper := z;
+    try
+      z.ZipAllFiles;
+    finally
+      FActiveZipper := nil;
+      CancelScope.Restore;
+    end;
+    bCanceled := g.IsProgressCanceled;
+    if bCanceled then
+      DeleteIfExists(z.FileName)
+    else
+    begin
+      // Windows won't rename over an existing file.
+      DeleteIfExists(sZipFile);
+      if not RenameFile(z.FileName, sZipFile) then
+        raise Exception.Create(Format(rsRenameFailed,
+          [SysErrorMessage(GetLastOSError), GetLastOSError, z.FileName,
+          sZipFile]));
+      CopyFile(sZipFile, g.FilePathSourceZip);
+      bZipped := True;
+    end;
   except
     on E: Exception do
     begin
+      if IsProgrammingError(E) then raise;
       lg := sb([lg, LE, LE, Format(rsErrorPrefix, [E.Message])]);
       LogError('actZipSourcesExecute failed', E);
+      DeleteIfExists(z.FileName); // a half-made .part, if there is one
     end;
   end;
   DeleteIfExists(TempShowsDBF);
   if DirectoryExists(TempShowsDir) then RemoveDir(TempShowsDir);
-  ShowMessage(sb([lg, LE, LE, Format(rsFilesZippedTo,
-    [ns(z.Entries.Count), z.FileName])]), False, 'ZipSources');
-  Output := RunEx('/usr/bin/windres',
-    ['-i', CombinePath(SP, 'filey.rc'), '-o', CombinePath(SP, 'filey.res')],
-    ExitCode, True);
-  StatusBar.Panels[0].Text :=
-    IfThen(ExitCode = 0, rsZipResUpdated, rsZipResFailed);
-  if (ExitCode <> 0) and Output.IsNotEmpty then
-    LogError('actZipSourcesExecute: windres failed - ' + Output);
-  //ExtractZipResourceIfStale(g.SourceZipFileName);
+  // Ended here, not at the end of this procedure: its restore of the
+  // status bar would otherwise overwrite the status set below.
+  Busy.Finish;
+  if bCanceled then
+  begin
+    StatusBar.Panels[0].Text := rsZipCancelled;
+    pcMain.ActivePage := tsList;
+    Exit;
+  end;
+  // Every zipped file is listed - too many lines for a message box, which
+  // can't scroll - so a window with a scrolling text box instead. Not
+  // shown if "Don't show again" was ticked when it was a message box.
+  Silence.Setup('ZipSources');
+  if not Silence.IsSilenced then
+  begin
+    DForm.Setup(rsInformation, Self.Canvas.Font);
+    DForm.Value.DialogMemo.ScrollBars := ssAutoBoth;
+    DForm.Value.DialogMemo.Text := TrimLeft(sb([lg, LE, LE,
+      Format(rsFilesZippedTo, [ns(z.Entries.Count), sZipFile])]));
+    DForm.AdjustWidthToContent;
+    DForm.Value.Height := Max(300, Self.Height - 170);
+    DForm.ShowModal;
+  end;
+  // Nothing more to do here: filey.lpi's <Resources> list embeds
+  // filey-src.zip (as FILEY-SRC.ZIP), and Lazarus writes filey.res from that
+  // list on every build. (This used to run /usr/bin/windres on filey.rc,
+  // which wrote a filey.res holding the zip under a name nothing looks up -
+  // and the next build replaced it anyway.)
+  StatusBar.Panels[0].Text := IfThen(bZipped, rsZipDone, rsZipFailed);
   pcMain.ActivePage := tsList;
 end;
 
@@ -2304,8 +2313,13 @@ begin
   // duration, which blocks most GUI-triggered re-entry before it reaches
   // this check, and replaces the manual SetAllCursors(crHourGlass)/
   // SetAllCursors(crDefault) pair with an exception-safe restore.
-  if FIsScanning then Exit;
+  if FIsScanning then
+  begin
+    StatusBar.Panels[0].Text := rsStillAddingFiles;
+    Exit;
+  end;
   FIsScanning := True;
+  FStopScan := False;
   try
     db := FDbf[dbList].aDB;
     Grid := DBGridList;
@@ -2327,6 +2341,7 @@ begin
   finally
     FIsScanning := False;
   end;
+  RunPendingClear;
 end;
 
 procedure TForm1.AddRow(const Cat, Desc: String);
@@ -2905,7 +2920,7 @@ end;
 procedure TForm1.AfterShowsShow(Data: PtrInt);
 begin
   // The control is now fully "alive" and ready for focus
-  if ShowsFilterEdit.Text = '' then ShowsFilterEdit.Button.Click;
+  if ShowsFilterEdit.Text = '' then ClearShowsFilter;
   SmartAutoAdjustColumns(DBGridShows, FShowsColumnsThrottle);
   if ShowsFilterEdit.CanFocus then SafeSetFocus(ShowsFilterEdit);
 end;
@@ -3263,7 +3278,7 @@ begin
   Page := nil;
   try
     try
-      // https:// needs libeay32.dll/ssleay32.dll on Windows - same one-retry
+      // https:// needs the OpenSSL DLLs on Windows - same one-retry
       // pattern as ParseHTMLToMemo and InitializeShowsDownloadSSL. Done
       // here, on the main thread, before any download thread uses OpenSSL.
       EnsureOpenSSLDllsPresent;
@@ -3283,6 +3298,7 @@ begin
     except
       on E: Exception do
       begin
+        if IsProgrammingError(E) then raise;
         // edUrl keeps the address, so a typo can be corrected.
         FBrowserStatus := Format(rsCouldNotOpenUrl, [sURL, E.Message]);
         LogError('BrowseToURL: could not open ' + sURL, E);
@@ -3323,107 +3339,10 @@ end;
 procedure TForm1.BuildAboutReport;
 var
   FileVerInfo: TSmartVersionInfo;
-  pHTML: TSmartHtmlViewer;
+  i: Integer;
+  Report: TAboutReport;
   s: String;
   vStrings: TStrings;
-var
-  sNF: String;
-
-  // InstallHint for AWhat on this distro, plus how to use the command when
-  // there is an exact one.
-  function InstallHintWithTip(AWhat: TInstallable): String;
-  begin
-    Result := InstallHint(g.PkgFamily, AWhat);
-    // Follows an "Install with: ..." hint. ExtractInstallCommand stops at
-    // the two spaces and '(' this starts with, so they stay out of the
-    // translatable text.
-    if InstallCommand(g.PkgFamily, AWhat) <> '' then
-      Result := Result + '  (' + rsAboutInstallTip + ')';
-  end;
-
-  // AName is what the row is called when fn is '' (nothing was found, so
-  // there is no file name to show) - otherwise the row was just " [NOT
-  // FOUND]", with no way to tell what was missing.
-  procedure AddRowIfExists(const fn: String; const AName: String = '');
-  var
-    sName: String;
-  begin
-    sName := efn(fn);
-    if sName = '' then sName := AName;
-    AddRow(sName + IfExists(fn, rsAboutExists, sNF),
-      IfThen(fn <> '', fn, rsAboutNoPath));
-  end;
-
-  // First line the tool prints for AVersionArg. A bundled Windows .exe on
-  // Linux runs through Wine (AWinePrefix <> ''), the same way filey runs
-  // it everywhere else; launching the .exe directly just fails.
-  function ToolVersion(const APath, AWinePrefix, AVersionArg: String): String;
-  var
-    iExit: Integer;
-    SL: TSmartStrings;
-  begin
-    if Trim(AWinePrefix) = '' then Exit(GetToolVer(APath, AVersionArg));
-    Result := rsNoVersionFound;
-    SL.Value.Text := Trim(RunEx('wine', [APath, AVersionArg], iExit));
-    if (iExit <> -1) and (SL.Value.Count > 0) then
-      Result := Format(rsAboutViaWine, [SL.Value[0]]);
-  end;
-
-  // One row per external tool. Missing: the row still names the tool, and
-  // the value says how to get it - on Linux the exact command for this
-  // distro, since filey ships only the Windows builds of these tools.
-  procedure AddToolRow(const AToolName: String; const APath: TFilePath;
-    const AWinePrefix, AVersionArg: String; AWhat: TInstallable;
-    AFirstDashField: Boolean);
-  var
-    sPath, sVer: String;
-  begin
-    sPath := APath.Value;
-    if sPath = '' then
-    begin
-      if g.IsLinux then
-        AddRow(AToolName + sNF, InstallHintWithTip(AWhat))
-      else
-        AddRow(AToolName + sNF, rsAboutBundledToolMissing);
-      Exit;
-    end;
-    sVer := ToolVersion(sPath, AWinePrefix, AVersionArg);
-    // "ffprobe version 6.1.1-3ubuntu5 Copyright..." -> "ffprobe version 6.1.1"
-    if AFirstDashField then sVer := ExtractDelimited(1, sVer, ['-']);
-    AddRow(efn(sPath) + IfExists(sPath, rsAboutExists, sNF), sVer);
-  end;
-
-  // The OpenSSL library filey's HTTPS downloads use, as loaded right now.
-  function OpenSSLStatus: String;
-  begin
-    Result := '';
-    try
-      {$IFDEF WINDOWS}
-      // Not loaded here just to show it: on Windows, InitSSLInterface
-      // seeds its random generator from a full screenshot (see the note
-      // in uManagedUtils' initialization section). It loads by itself on
-      // the first download.
-      if not IsSSLloaded then
-        Exit(rsOpenSSLNotLoadedYet);
-      {$ENDIF}
-      // OpenSSL 1.1 and 3.x. Loads the library first if it isn't yet.
-      Result := OpenSSLGetVersion(0);
-      {$PUSH}{$WARN SYMBOL_DEPRECATED OFF}
-      // OpenSSL 1.0.x (the libeay32/ssleay32 DLLs bundled for Windows) has
-      // no OpenSSL_version function, only SSLeay_version.
-      if (Result = '') and IsSSLloaded then Result := SSLeayversion(0);
-      {$POP}
-    except
-      on E: Exception do
-        LogError('BuildAboutReport: OpenSSL version check failed', E);
-    end;
-    if Result <> '' then Exit;
-    if IsSSLloaded then Exit(rsOpenSSLLoadedNoVersion);
-    if g.IsLinux then
-      Result := Format(rsOpenSSLNotLoadedHint, [InstallHintWithTip(instOpenSSL)])
-    else
-      Result := rsOpenSSLNotLoaded;
-  end;
 
   // How many records ADbType's table has, e.g. '12345 records'. Unfiltered,
   // this is the same count the status bar shows, so its cache
@@ -3449,6 +3368,7 @@ var
     except
       on E: Exception do
       begin
+        if IsProgrammingError(E) then raise;
         LogError('BuildAboutReport: could not count ' + db.TableName, E);
         Result := rsRecordCountUnavailable;
       end;
@@ -3468,59 +3388,26 @@ var
     sFile := CombinePath(db.FilePathFull, db.TableName);
     if not db.Active then
     begin
-      AddRow(Format(rsAboutTableNotOpen, [db.TableName]),
+      Report.Add(Format(rsAboutTableNotOpen, [db.TableName]),
         IfThen(db.Storage = stoMemory, rsAboutInMemory, sFile));
       Exit;
     end;
     if db.Storage = stoMemory then
-      AddRow(db.TableName, Format(rsAboutCountInMemory,
+      Report.Add(db.TableName, Format(rsAboutCountInMemory,
         [RecordCountText(ADbType)]))
     else
-      AddRow(sb([db.TableName, ' (', RecordCountText(ADbType), ')',
+      Report.Add(sb([db.TableName, ' (', RecordCountText(ADbType), ')',
         IfThen(IsPhysicallyReadOnly(db), rsAboutReadOnly, ''),
         IfThen(IsWorkingCopy(db), rsAboutWorkingCopy, '')]), sFile);
   end;
 
-  // What uDesktopIntegration's Wine launchers did this run, one row per
-  // launcher.
-  procedure AddWineLauncherRows;
-  var
-    i: Integer;
-    SL: TStringList;
-  begin
-    SL := FWineLauncherStatus.Value;
-    if SL.Count = 0 then
-    begin
-      AddRow(rsAboutWineLaunchers, rsAboutWineNotTried);
-      Exit;
-    end;
-    for i := 0 to SL.Count - 1 do
-      AddRow(SL.Names[i], SL.ValueFromIndex[i]);
-  end;
-
-  // allshows.txt is only needed to fill an empty SHOWS.DBF (SHOWS.DBF
-  // normally arrives ready-made), so its absence is usually fine - the row
-  // says which case this is rather than a bare "[NOT FOUND]".
-  procedure AddAllShowsRow;
+  // Whether SHOWS.DBF has anything in it (then allshows.txt isn't needed).
+  function ShowsHasRows: Boolean;
   var
     dbS: TDbf;
-    sFile: String;
   begin
-    sFile := CombinePath(g.OpPath, g.AllShowsTxt);
-    if FileExists(sFile) then
-    begin
-      AddRow(g.AllShowsTxt + rsAboutExists, sFile);
-      Exit;
-    end;
     dbS := FDbf[dbShows].aDB;
-    if Assigned(dbS) and dbS.Active and not dbS.IsEmpty then
-      AddRow(g.AllShowsTxt + rsAboutNotNeeded,
-        Format(rsAllShowsNotNeeded, [rsAboutZapAction]))
-    else if g.IsInternetConnected then
-      AddRow(g.AllShowsTxt + sNF,
-        Format(rsAllShowsEmptyOnline, [rsAboutZapAction]))
-    else
-      AddRow(g.AllShowsTxt + sNF, rsAllShowsEmptyOffline);
+    Result := Assigned(dbS) and dbS.Active and not dbS.IsEmpty;
   end;
 
 begin
@@ -3533,60 +3420,75 @@ begin
   // cursor position at best, and silently discard the real "where the
   // user was" value at worst. Restoring is left entirely to the caller
   // (SetupDbAbout), once this rebuild has fully finished.
-  sNF := rsAboutNotFound;
-  DBGridAbout.DataSource := FDbf[dbAbout].ADataSource;
-  StatusBar.Visible := False;
-  ZapPackTable(FDbf[dbAbout].aDB);
-  FDbf[dbAbout].aRecCountDirty := True;
-  if FileVerInfo.LoadLocalFileInfo then
-  begin
-    vStrings := FileVerInfo.Value.VersionStrings;
-    s := Format(rsAboutVersion, [efn(Application.ExeName),
-      vStrings.Values['FileVersion'], ''
-      {$IFDEF WPO} + rsAboutWpoBuild{$ENDIF}
-      {$IFDEF DEBUG} + rsAboutDebugBuild{$ENDIF}]);
-    AddRow(rsAboutFileName, s);
-    AddRow(rsAboutFileDescription, vStrings.Values['FileDescription']);
-    AddRow(rsAboutCompanyName, vStrings.Values['CompanyName']);
+  //
+  // The rows are worked out first (uAboutReport), then written into
+  // ABOUT.DBF together at the end.
+  Report := TAboutReport.Create(g.IsLinux, g.PkgFamily);
+  try
+    if FileVerInfo.LoadLocalFileInfo then
+    begin
+      vStrings := FileVerInfo.Value.VersionStrings;
+      s := Format(rsAboutVersion, [efn(Application.ExeName),
+        vStrings.Values['FileVersion'], ''
+        {$IFDEF WPO} + rsAboutWpoBuild{$ENDIF}
+        {$IFDEF DEBUG} + rsAboutDebugBuild{$ENDIF}]);
+      Report.Add(rsAboutFileName, s);
+      Report.Add(rsAboutFileDescription, vStrings.Values['FileDescription']);
+      Report.Add(rsAboutCompanyName, vStrings.Values['CompanyName']);
+    end;
+    Report.Add('IsInternetConnected', IfThen(g.IsInternetConnected));
+    // One positive statement instead of IsLinux/IsWindows/IsWine rows, two
+    // of which were always False. Under Wine it names Wine, the host system
+    // and what Windows version Wine reports - the case where IsWindows and
+    // IsWine were both True and easy to misread.
+    Report.Add('Platform', g.PlatformText);
+    if g.IsLinux then
+      Report.Add('AppImage', IfThen(g.IsAppImage, g.AppImagePath, rsNo));
+    if g.IsWine then
+      Report.AddWineLauncherRows(FWineLauncherStatus.Value);
+    Report.Add('ThemesEnabled', IfThen(ThemeServices.ThemesEnabled));
+    Report.Add('CnfgFilePath', g.CnfgFilePath);
+    Report.Add('IniFile', AppIni.Value.FileName);
+    Report.Add('OpPath', g.OpPath);
+    Report.Add('ProgramPath', g.ProgramPath);
+    Report.AddAllShowsRow(CombinePath(g.OpPath, g.AllShowsTxt), g.AllShowsTxt,
+      ShowsHasRows, g.IsInternetConnected);
+    AddTableRow(dbShows);
+    AddTableRow(dbEps);
+    AddTableRow(dbLog);
+    AddTableRow(dbList);
+    AddTableRow(dbTempEps);
+    // ffprobe's option parser wants the single-dash -version (see ToolRunsOK).
+    Report.AddToolRow('ffprobe', g.FilePathFFProbe.Value, g.WineFFProbe,
+      '-version', instFFprobe, True);
+    Report.AddToolRow('mkvmerge', g.FilePathMKVMerge.Value, g.WineMKVMerge,
+      '--version', instMKVToolNix, False);
+    Report.AddToolRow('mkvpropedit', g.FilePathMKVPropEdit.Value,
+      g.WineMKVPropEdit, '--version', instMKVToolNix, False);
+    Report.AddOpenSSLRow;
+    if g.IsWindows then
+    begin
+      Report.AddFileRow(g.FilePathLibCrypto.Value, CRYPTO_DLL_NAME);
+      Report.AddFileRow(g.FilePathLibSSL.Value, SSL_DLL_NAME);
+    end;
+    Report.Add('PATH', GetEnvironmentVariable('PATH'));
+    Report.Add(rsAboutTotalMemory,
+      Format(rsKilobytes, [GetHeapStatus.TotalAllocated div 1024]));
+
+    // Into ABOUT.DBF, all at once.
+    DBGridAbout.DataSource := FDbf[dbAbout].ADataSource;
+    StatusBar.Visible := False;
+    try
+      ZapPackTable(FDbf[dbAbout].aDB);
+      FDbf[dbAbout].aRecCountDirty := True;
+      for i := 0 to High(Report.Rows) do
+        AddRow(Report.Rows[i].Name, Report.Rows[i].Value);
+    finally
+      StatusBar.Visible := True;
+    end;
+  finally
+    Report.Free;
   end;
-  AddRow('IsInternetConnected', IfThen(g.IsInternetConnected));
-  // One positive statement instead of IsLinux/IsWindows/IsWine rows, two
-  // of which were always False. Under Wine it names Wine, the host system
-  // and what Windows version Wine reports - the case where IsWindows and
-  // IsWine were both True and easy to misread.
-  AddRow('Platform', g.PlatformText);
-  if g.IsLinux then
-    AddRow('AppImage', IfThen(g.IsAppImage, g.AppImagePath, rsNo));
-  if g.IsWine then
-    AddWineLauncherRows;
-  AddRow('ThemesEnabled', IfThen(ThemeServices.ThemesEnabled));
-  AddRow('CnfgFilePath', g.CnfgFilePath);
-  AddRow('IniFile', AppIni.Value.FileName);
-  AddRow('OpPath', g.OpPath);
-  AddRow('ProgramPath', g.ProgramPath);
-  AddAllShowsRow;
-  AddTableRow(dbShows);
-  AddTableRow(dbEps);
-  AddTableRow(dbLog);
-  AddTableRow(dbList);
-  AddTableRow(dbTempEps);
-  // ffprobe's option parser wants the single-dash -version (see ToolRunsOK).
-  AddToolRow('ffprobe', g.FilePathFFProbe, g.WineFFProbe, '-version',
-    instFFprobe, True);
-  AddToolRow('mkvmerge', g.FilePathMKVMerge, g.WineMKVMerge, '--version',
-    instMKVToolNix, False);
-  AddToolRow('mkvpropedit', g.FilePathMKVPropEdit, g.WineMKVPropEdit,
-    '--version', instMKVToolNix, False);
-  AddRow('OpenSSL', OpenSSLStatus);
-  if g.IsWindows then
-  begin
-    AddRowIfExists(g.FilePathlibeay, LIBEAY_NAME);
-    AddRowIfExists(g.FilePathssleay, SSLEAY_NAME);
-  end;
-  AddRow('PATH', GetEnvironmentVariable('PATH'));
-  s := Format(rsKilobytes, [GetHeapStatus.TotalAllocated div 1024]);
-  AddRow(rsAboutTotalMemory, s);
-  StatusBar.Visible := True;
 end;
 
 // The README_DOCS or README_EXTERNAL_DOCS name of the document ALink points
@@ -3678,7 +3580,7 @@ begin
   FExtractedCount := 0;
   // While this is True, every file actually extracted - filey-src.zip
   // itself, the DLLs, any bundled tool ValidateAndDiscoverTools pulls out
-  // via DiscoverExternalTool, and the ResourceFiles/SeedFiles below - is
+  // via uToolDiscovery, and the ResourceFiles/SeedFiles below - is
   // shown on the Progress page by ShowExtractProgress. Each one is
   // extracted when missing and, SeedFiles aside, replaced when the copy on
   // disk isn't this build's - so the first launch of a new build brings
@@ -3692,13 +3594,14 @@ begin
     // go: whichever of these need extracting are extracted side by side
     // (ExtractFromSourceZipParallel). The tools follow in
     // ValidateAndDiscoverTools, which extracts the ones it needs the same
-    // way. libeay32.dll and ssleay32.dll are needed for Windows only.
+    // way. The OpenSSL DLLs and cacert.pem are needed for Windows only.
     Names := nil;
     OnlyIfMissing := nil;
     if g.IsWindows then
     begin
-      AddFile(uUtils.LIBEAY_NAME, False);
-      AddFile(uUtils.SSLEAY_NAME, False);
+      AddFile(uUtils.CRYPTO_DLL_NAME, False);
+      AddFile(uUtils.SSL_DLL_NAME, False);
+      AddFile(uUtils.CA_BUNDLE_NAME, False);
     end;
     for FileName in ResourceFiles do AddFile(FileName, False);
     for FileName in SeedFiles do AddFile(FileName, True);
@@ -3711,9 +3614,19 @@ begin
     end;
     if g.IsWindows then
     begin
-      g.FilePathlibeay := CombinePath(g.OpPath.Value, uUtils.LIBEAY_NAME);
-      g.FilePathssleay := CombinePath(g.OpPath.Value, uUtils.SSLEAY_NAME);
+      // OpenSSL 1.0.2 (end of life since 2019), extracted here by versions
+      // before 3.5.0.0. FPC's openssl unit falls back to these names when
+      // the OpenSSL 3 DLLs can't be loaded, so a copy left behind could
+      // quietly be used instead; nothing extracts them any more.
+      for FileName in ['libeay32.dll', 'ssleay32.dll'] do
+        if FileExists(CombinePath(g.OpPath.Value, FileName)) and
+          not DeleteFile(CombinePath(g.OpPath.Value, FileName)) then
+          DebugLog('CheckResourceFiles: could not delete old ' + FileName);
+      g.FilePathLibCrypto := CombinePath(g.OpPath.Value,
+        uUtils.CRYPTO_DLL_NAME);
+      g.FilePathLibSSL := CombinePath(g.OpPath.Value, uUtils.SSL_DLL_NAME);
       ConfigureOpenSSLLibPaths;
+      SetTrustedCAFolder(g.OpPath.Value);
     end;
     DebugLog('CheckResourceFiles: before ValidateAndDiscoverTools');
     // Each tool's version check (through Wine, for the bundled Windows
@@ -3856,7 +3769,7 @@ procedure TForm1.ConfigureOpenSSLLibPaths;
 // Pre-loads the DLL files Filey extracted into g.OpPath by their full,
 // absolute path, before FPC's openssl unit ever tries to load OpenSSL
 // itself. InitSSLInterface (called lazily, elsewhere, the first time SSL
-// is actually needed) ultimately loads libeay32.dll/ssleay32.dll via a
+// is actually needed) ultimately loads the OpenSSL DLLs via a
 // bare-filename LoadLibrary call. On native Windows the default search
 // order (app directory, then system directories, then PATH) reliably
 // finds the extracted DLLs that way. Under Wine, that same bare-name
@@ -3871,8 +3784,8 @@ procedure TForm1.ConfigureOpenSSLLibPaths;
 // today's shape would just as easily break on a different FPC release.
 // Instead this relies on ordinary Windows/Wine loader behaviour: once a
 // DLL has been loaded into the process by its absolute path, the loader
-// registers it under its own base file name (e.g. "libeay32.dll") in the
-// process's module table. Any later bare-name LoadLibrary('libeay32.dll')
+// registers it under its own base file name (e.g. "libcrypto-3-x64.dll")
+// in the process's module table. Any later bare-name LoadLibrary of it
 // call - including the one buried inside InitSSLInterface - resolves to
 // that already-loaded module instead of repeating a fresh on-disk/registry
 // search, and simply increments its reference count. So as long as this
@@ -3880,9 +3793,8 @@ procedure TForm1.ConfigureOpenSSLLibPaths;
 // the race without needing to know anything about openssl.pas's current
 // internals.
 
-// Order matters here: libeay32 (the crypto/util library) must be loaded
-// before ssleay32 (the SSL library), since ssleay32.dll depends on
-// symbols from libeay32.dll.
+// Order matters here: libcrypto (the crypto/util library) must be loaded
+// before libssl (the SSL library), which depends on it.
 var
   aHandle: TLibHandle;
   LLastError: DWord;
@@ -3893,46 +3805,52 @@ begin
     DebugLog('ConfigureOpenSSLLibPaths: not Windows, exiting');
     Exit;
   end;
-  DebugLog('ConfigureOpenSSLLibPaths: g.FilePathlibeay=' +
-    g.FilePathlibeay.Value + ' exists=' +
-    IfThen(FileExists(g.FilePathlibeay.Value)));
-  if FileExists(g.FilePathlibeay.Value) then
+  DebugLog('ConfigureOpenSSLLibPaths: g.FilePathLibCrypto=' +
+    g.FilePathLibCrypto.Value + ' exists=' +
+    IfThen(FileExists(g.FilePathLibCrypto.Value)));
+  if FileExists(g.FilePathLibCrypto.Value) then
   begin
-    aHandle := DynLibs.LoadLibrary(g.FilePathlibeay.Value);
+    aHandle := DynLibs.LoadLibrary(g.FilePathLibCrypto.Value);
     if aHandle = DynLibs.NilHandle then
     begin
       // Capture immediately - nothing else runs between the failed
       // LoadLibrary and this read that could reset the process-wide
       // last-error value.
       LLastError := GetLastOSError;
-      LogError('Could not pre-load ' + g.FilePathlibeay.Value);
-      DebugLog('ConfigureOpenSSLLibPaths: LoadLibrary(libeay) failed. ' +
+      LogError('Could not pre-load ' + g.FilePathLibCrypto.Value);
+      DebugLog('ConfigureOpenSSLLibPaths: LoadLibrary(libcrypto) failed. ' +
         'Reason: ' + SysErrorMessage(LLastError) + ' (Code ' +
         IntToStr(LLastError) + ')');
     end
     else
-      DebugLog('ConfigureOpenSSLLibPaths: libeay32.dll loaded OK, handle=' +
+      DebugLog('ConfigureOpenSSLLibPaths: libcrypto loaded OK, handle=' +
         IntToStr(PtrUInt(aHandle)));
   end;
-  DebugLog('ConfigureOpenSSLLibPaths: g.FilePathssleay=' +
-    g.FilePathssleay.Value + ' exists=' +
-    IfThen(FileExists(g.FilePathssleay.Value)));
-  if FileExists(g.FilePathssleay.Value) then
+  DebugLog('ConfigureOpenSSLLibPaths: g.FilePathLibSSL=' +
+    g.FilePathLibSSL.Value + ' exists=' +
+    IfThen(FileExists(g.FilePathLibSSL.Value)));
+  if FileExists(g.FilePathLibSSL.Value) then
   begin
-    aHandle := DynLibs.LoadLibrary(g.FilePathssleay.Value);
+    aHandle := DynLibs.LoadLibrary(g.FilePathLibSSL.Value);
     if aHandle = DynLibs.NilHandle then
     begin
       LLastError := GetLastOSError;
-      LogError('Could not pre-load ' + g.FilePathssleay.Value);
-      DebugLog('ConfigureOpenSSLLibPaths: LoadLibrary(ssleay) failed. ' +
+      LogError('Could not pre-load ' + g.FilePathLibSSL.Value);
+      DebugLog('ConfigureOpenSSLLibPaths: LoadLibrary(libssl) failed. ' +
         'Reason: ' + SysErrorMessage(LLastError) + ' (Code ' +
         ns(LLastError) + ')');
     end
     else
-      DebugLog('ConfigureOpenSSLLibPaths: ssleay32.dll loaded OK, handle=' +
+      DebugLog('ConfigureOpenSSLLibPaths: libssl loaded OK, handle=' +
         IntToStr(PtrUInt(aHandle)));
   end;
   DebugLog('Exit ConfigureOpenSSLLibPaths');
+end;
+
+function TForm1.ConfirmRename(const AFrom, ATo: String): TModalResult;
+begin
+  Result := MessageDlgEx(Format(rsRenameEpisodeConfirm, [AFrom, ATo]),
+    mtConfirmation, [mbYes, mbNo, mbAll, mbCancel]);
 end;
 
 procedure TForm1.ConfirmThenZapPackTable(const aDB: TDbf);
@@ -4820,65 +4738,6 @@ begin
   DebugLog('Exit DeferredStartup');
 end;
 
-function TForm1.DiscoverExternalTool(
-  const ALinuxExeName, AWindowsExeName, AVersionArg: String;
-  out AWinePrefix, AResolvedFileName: String): TFilePath;
-var
-  sFoundPath: String;
-begin
-  AWinePrefix := EmptyStr;
-  AResolvedFileName := EmptyStr;
-  Result := EmptyStr;
-
-  // 1. Prefer a native Linux build already on PATH - no Wine needed.
-  if g.IsLinux then
-  begin
-    sFoundPath := FindPathTo(ALinuxExeName);
-    if sFoundPath <> EmptyStr then
-    begin
-      AResolvedFileName := ALinuxExeName;
-      Result := SafeExpandFileName(sFoundPath);
-    end;
-  end;
-
-  // 2. No native build on this OS/PATH: fall back to the bundled Windows
-  // build, extracting it from the app's zip resource if it is missing or
-  // isn't this build's copy.
-
-  // The Wine prefix is conditional on actually BEING on Linux, not on
-  // "the native binary wasn't found". On Windows the bundled .exe IS the
-  // native build. Prefixing it with 'wine ' there made step 3's
-  // ToolRunsOK shell out to a "wine" that doesn't exist, which failed,
-  // which discarded the tool - so a Windows build silently ended up with
-  // FilePathFFProbe / FilePathMKVMerge / FilePathMKVPropEdit all empty
-  // and every downstream IsBlank guard exiting early.
-  if Result = EmptyStr then
-  begin
-    if g.IsLinux then AWinePrefix := 'wine ';
-    AResolvedFileName := AWindowsExeName;
-    ExtractFromSourceZip(AResolvedFileName);
-    sFoundPath := FindPathTo(AResolvedFileName);
-    if sFoundPath <> EmptyStr then Result := SafeExpandFileName(sFoundPath);
-  end;
-
-  // 3. Precise verification: a resolved path is only trusted once the file
-  // is confirmed to exist AND actually runs its version check successfully -
-  // through Wine when this is the bundled Windows build, exactly the way
-  // the tool is actually invoked elsewhere in the app. This catches
-  // stale/corrupt downloads and wrong-arch binaries that a bare FileExists
-  // check would miss.
-  if (Result <> EmptyStr) and not (Result.Exists and
-    ToolRunsOK(AWinePrefix, Result.Value, AVersionArg)) then
-  begin
-    DebugLog(sb(['DiscoverExternalTool: "', AResolvedFileName,
-      '" resolved to "', Result.Value,
-      '" but the file is missing or would not run - discarding.']));
-    AWinePrefix := EmptyStr;
-    AResolvedFileName := EmptyStr;
-    Result := EmptyStr;
-  end;
-end;
-
 // Fetches AURL on a background thread (see uBrowser) while the window
 // keeps responding. The caller frees the result. nil if the load was
 // stopped first: another address (NavigateBrowser), or the program
@@ -4922,6 +4781,7 @@ end;
 // as "file still doesn't exist".
 function TForm1.DownloadShowsFile(const ShowsFile: String): Boolean;
 var
+  Client: TFPHTTPClient;
   RawText: TSmartStrings; // RAII: scratch buffer for the raw HTTP payload
 begin
   Result := False;
@@ -4931,8 +4791,15 @@ begin
   if not InitializeShowsDownloadSSL then Exit;
 
   RawText.Setup(Self);
-  RawText.Value.Text :=
-    TFPHTTPClient.SimpleGet('https://epguides.com/common/allshows.txt');
+  // An instance rather than TFPHTTPClient.SimpleGet, which makes its own
+  // client and so could not be told to check the certificate.
+  Client := TFPHTTPClient.Create(nil);
+  try
+    SecureHTTPClient(Client);
+    RawText.Value.Text := Client.Get('https://epguides.com/common/allshows.txt');
+  finally
+    Client.Free;
+  end;
   RawText.Value.SaveToFile(ShowsFile);
   Result := True;
 end;
@@ -5081,7 +4948,7 @@ function TForm1.EnsureToolAvailable(var AFilePath: TFilePath;
   // (ValidateAndDiscoverTools) before each actual use, rather than trusting
   // that cache for the rest of the session. Startup discovery already
   // extracts proactively from filey-src.zip when nothing is found on PATH
-  // (see DiscoverExternalTool) - this closes the remaining gap where a
+  // (see uToolDiscovery.DiscoverTool) - this closes the remaining gap where a
   // bundled .exe that existed at startup is later deleted, moved, or
   // corrupted out from under an already-cached path (mirrors the
   // EnsureOpenSSLDllsPresent/InitSSLInterface fix above, for the same
@@ -5089,19 +4956,20 @@ function TForm1.EnsureToolAvailable(var AFilePath: TFilePath;
 
   // Cheap on the common case: a single FileExists (no process spawn) covers
   // "still there, unchanged" and returns immediately. Only reaches for
-  // ToolRunsOK/DiscoverExternalTool - both of which spawn a process - once
+  // ToolRunsOK/DiscoverTool - both of which spawn a process - once
   // that first check already fails.
 var
-  sWinePrefix, sFileName: String;
+  Found: TToolLocation;
 begin
   Result := AFilePath.Value.IsNotEmpty and AFilePath.Exists;
   if Result then Exit;
   DebugLog(sb(['EnsureToolAvailable: "', AFilePath.Value,
-    '" missing or empty - re-running DiscoverExternalTool for "',
+    '" missing or empty - re-running DiscoverTool for "',
     ALinuxExeName, '"/"', AWindowsExeName, '"']));
-  AFilePath := DiscoverExternalTool(ALinuxExeName, AWindowsExeName,
-    AVersionArg, sWinePrefix, sFileName);
-  AWinePrefix := sWinePrefix;
+  Found := DiscoverTool(g.OpPath.Value, g.IsLinux, ALinuxExeName,
+    AWindowsExeName, AVersionArg, @ExtractToolsFromSourceZip);
+  AFilePath := Found.Path;
+  AWinePrefix := Found.WinePrefix;
   Result := AFilePath.Value.IsNotEmpty;
   if not Result then LogError(
       sb(['EnsureToolAvailable: "', ALinuxExeName, '"/"',
@@ -5259,6 +5127,11 @@ begin
     ProgressBar.Min, ProgressBar.Max);
 end;
 
+procedure TForm1.ExtractToolsFromSourceZip(const ANames: array of String);
+begin
+  ExtractFromSourceZipParallel(ANames, []);
+end;
+
 procedure TForm1.ExtractResourceToObject(const AFileName: TFilePath;
   AObject: TObject);
 var
@@ -5280,6 +5153,7 @@ begin
   except
     on E: Exception do
     begin
+      if IsProgrammingError(E) then raise;
       // Update the status bar as requested
       StatusBar.Panels[0].Text := Format(rsErrorPrefix, [E.Message]);
       // Use your DialogID system instead of haphazard booleans
@@ -5318,8 +5192,11 @@ var
       Result := SameZipArchive(s.Value, fs.Value);
     except
       on E: Exception do
+      begin
+        if IsProgrammingError(E) then raise;
         LogError(sb(['ExtractZipResourceIfStale: could not compare "',
           sDiskName, '" with the embedded archive']), E);
+      end;
     end;
   end; // fs is closed here
 
@@ -5370,8 +5247,8 @@ begin
   // on this platform, which is exactly the "g.FilePathSourceZip.Value
   // empty" symptom this function's own diagnostic comment below describes.
   sLookupName := UpperCase(AResourceName);
-  // TEMPORARY DIAGNOSTIC - remove once the Wine embedded-resource extraction
-  // failure is confirmed/fixed. TResourceStream.Create (inside s.Setup)
+  // Kept from the diagnosis of the Wine embedded-resource extraction
+  // failure, now fixed. TResourceStream.Create (inside s.Setup)
   // raises if sLookupName isn't found as an RT_RCDATA resource in this
   // executable - previously that exception propagated uncaught out of here,
   // out of CheckResourceFiles, and up through the TForm1 constructor chain.
@@ -5413,6 +5290,7 @@ begin
   except
     on E: Exception do
     begin
+      if IsProgrammingError(E) then raise;
       Result := False;
       DeleteIfExists(sTempName);
       LogError(sb(['ExtractZipResourceIfStale: could not extract "',
@@ -5559,6 +5437,7 @@ begin
   except
     on E: Exception do
     begin
+      if IsProgrammingError(E) then raise;
       LogError(sb(['Error finding executable: ', FileName]), E);
       Result := '';
     end;
@@ -5609,13 +5488,6 @@ begin
   DebugLog('FindMyTitle, Result= ' + Result);
 end;
 
-function TForm1.FindPathTo(const sFind: String): String;
-begin
-  Result := ExcludeTrailingPathDelimiter(
-    FileSearch(sFind, sb([g.OpPath.Value, PathSeparator,
-    GetEnvironmentVariable('PATH')]), [sfoImplicitCurrentDir]));
-end;
-
 function TForm1.FindTitleByDirectory: String;
 begin
   Result := '';
@@ -5625,6 +5497,7 @@ begin
   except
     on E: Exception do
     begin
+      if IsProgrammingError(E) then raise;
       LogError('Error finding title by directory', E);
       Result := '';
     end;
@@ -5673,6 +5546,7 @@ begin
   except
     on E: Exception do
     begin
+      if IsProgrammingError(E) then raise;
       LogError('Error finding title with year', E);
       Result := '';
     end;
@@ -5749,8 +5623,7 @@ end;
 procedure TForm1.FormCreate(Sender: TObject);
 begin
   FEpisodeMatcher := TEpisodeMatcher.Create;
-  FProbedSubTracks := TSubTracksMap.Create;
-  FProbedSubTracks.Sorted := True;
+  FMKVQueue := TMKVEditQueue.Create;
   FEpisodeMatcher.OnSanitizeFileName := @uUtils.FixWinFileName;
   // 150ms comfortably absorbs same-action multi-handler bursts (e.g. a
   // single keystroke firing KeyPress/KeyUp/Change in succession, or
@@ -5810,7 +5683,7 @@ begin
   // automatic cascade OR the later record Finalize to double-free.
   FSourceManager.Clear;
   FreeAndNil(FEpisodeMatcher);
-  FreeAndNil(FProbedSubTracks);
+  FreeAndNil(FMKVQueue);
 end;
 
 procedure TForm1.FormDropFiles(Sender: TObject;
@@ -5900,11 +5773,13 @@ begin
   g.EpNum := Match.EpNum;
   g.EpName := Match.EpName; // Explicit global assignment!
   EpisodeNumber := Match.EpNum;
-  Result := FEpisodeMatcher.ExtractEpisodeName(curFile, EpisodeNumber);
+  // Match.Matched, not EpisodeNumber: the marker as the file writes it
+  // ("3x01", "101") - see TEpisodeMatch.Matched.
+  Result := FEpisodeMatcher.ExtractEpisodeName(curFile, Match.Matched);
   SetListEpName(Result);
   // Extract title (everything before episode number)
   SetListTitle(FEpisodeMatcher.ExtractTitleFromFilename(curFile,
-    EpisodeNumber));
+    Match.Matched));
   DebugLog('GetEpName, Result= ' + Result);
 end;
 
@@ -5995,9 +5870,9 @@ begin
   s := ProbeFile(curFile);
   // Kept for when this file is renamed, so FlushMKVEdits can set its
   // subtitle flags without an mkvmerge run of its own.
-  if Assigned(FProbedSubTracks) and
+  if Assigned(FMKVQueue) and
     (UTF8UpperCase(ExtractFileExt(curFile)) = '.MKV') then
-    FProbedSubTracks.KeyData[SubTracksKey(curFile)] := SubTracksFromProbe(s);
+    FMKVQueue.RememberProbe(curFile, s);
   db := FDbf[dbList].aDB;
   db.Edit;
   {checkdup prevents re-adding info that's already there}
@@ -6005,7 +5880,9 @@ begin
   sCodec := UTF8UpperCase(ExtractAfterStr('codec_name=', s));
   if UTF8ContainsText(sCodec, '264') then sCodec := 'x264';
   if UTF8ContainsText(checkdup, sCodec) then sCodec := '';
-  sHeight := ExtractAfterStr('height=', s);
+  // By class, as release names label it: a 1920x960 show is "1080p".
+  sHeight := VideoResolutionLabel(ExtractAfterStr('width=', s),
+    ExtractAfterStr('height=', s));
   if UTF8ContainsText(checkdup, sHeight) then sHeight := '';
   sAudioChan := ExtractAfterStr('channels=', s);
   if sAudioChan = '2' then sAudioChan := '';
@@ -6563,7 +6440,6 @@ begin
     ini.ReadInteger(INI_MAIN, INI_KEY_HEIGHT, 570));
   g.IsHideRenamedCount := False;
 
-  g.IsHideSelectAShow := False;
   // CheckResourceFiles used to run here, inside the constructor, before the
   // form had been drawn. It now runs from DeferredStartup.
   g.IsCreateDesktopShortcut :=
@@ -6598,10 +6474,13 @@ begin
     end;
   except
     on E: Exception do
+    begin
+      if IsProgrammingError(E) then raise;
       // Return error info so you can see it in the THtmlViewer
       Result := '<html><body>' +
         Format(rsErrorLoadingResource, [ResourceName]) + '<br>' + E.Message +
         '</body></html>';
+    end;
   end;
 end;
 
@@ -6638,6 +6517,7 @@ begin
   except
     on E: Exception do
     begin
+      if IsProgrammingError(E) then raise;
       LogError('Error in LocateRecordInBackground', E);
       Result := False;
     end;
@@ -6703,25 +6583,6 @@ end;
 
 // Diagnostic snapshot taken at entry, before the IsEmpty check decides
 // whether to exit early. See original comment for what it's chasing.
-procedure TForm1.LogSyncShowsEntryState(aDB: TDbf; const ShowsFile: String);
-begin
-  // TEMPORARY DIAGNOSTIC - remove once the Wine SHOWS.DBF reimport cause is
-  // confirmed. Captures the exact state IsEmpty below decides on. Compare
-  // against the two SetupDbShows/InitializeDBFs checkpoints: if RecordCount
-  // is already 0 here but was nonzero right after Open, something between
-  // Open and this line (index rebuild, First) is the culprit; if it's 0
-  // even at Open, the file itself is opening empty on Wine.
-  if IsDebugBuild then DebugLog(
-      sb(['SyncShowsDatabase: entry, before IsEmpty check - ' +
-      'Active=', IfThen(aDB.Active), ' RecordCount=',
-      aDB.RecordCount, ' PhysicalRecordCount=', aDB.PhysicalRecordCount,
-      ' IndexName="', aDB.IndexName, '" Filtered=',
-      IfThen(aDB.Filtered), ' BOF=', IfThen(aDB.BOF), ' EOF=',
-      IfThen(aDB.EOF), ' IsEmpty=', IfThen(aDB.IsEmpty),
-      ' ShowsFile="', ShowsFile, '" ShowsFileExists=',
-      IfThen(FileExists(ShowsFile))]));
-end;
-
 function TForm1.MakeSourceSheets: Integer;
 
   // Builds every source tab under one layout lock, so the whole batch gets
@@ -6915,7 +6776,11 @@ begin
   try
     WriteNameStyle(AppIni.Value);
   except
-    on E: Exception do LogError('NameStyleMenuClick: could not save', E);
+    on E: Exception do
+    begin
+      if IsProgrammingError(E) then raise;
+      LogError('NameStyleMenuClick: could not save', E);
+    end;
   end;
   // Names already in the list were composed with the old style.
   case g.ReservedCharStyle of
@@ -7207,6 +7072,8 @@ begin
     SetLength(FProbeOutputs, 0);
   end;
   actLookupEpsExecute(Form1);
+  // Clear was pressed: AddFiles clears the list as soon as this returns.
+  if FStopScan then Exit;
   AssignRootNameToAssociatedFiles;
   SetListTextWidth;
   db.IndexName := 'SORTORDER';
@@ -7344,7 +7211,8 @@ begin
     Exit;
   end;
   SetListEpNum(EpisodeNumber);
-  EpisodeName := FEpisodeMatcher.ExtractEpisodeName(curFile, EpisodeNumber);
+  // Match.Matched: the marker as the file writes it (TEpisodeMatch).
+  EpisodeName := FEpisodeMatcher.ExtractEpisodeName(curFile, Match.Matched);
   if Length(EpisodeName) > 0 then SetListEpName(EpisodeName);
   Result := EpisodeNumber;
   DebugLog('ParseTitleNEpNum, EpisodeNumber= ' + EpisodeNumber);
@@ -7482,6 +7350,7 @@ begin
       end;
       on E: Exception do
       begin
+        if IsProgrammingError(E) then raise;
         // Cancel leaves the dataset in dsBrowse instead of stranding it in
         // dsEdit, which is what made the NEXT Post fail too.
         if aDB.State in dsEditModes then aDB.Cancel;
@@ -7511,7 +7380,7 @@ end;
 // ffprobe could say about them is used. ParseTitleNEpNum skips them too.
 procedure TForm1.PrefetchProbes;
 var
-  Commands: array of String;
+  Commands: TRunExCommandArray;
   db: TDbf;
   ExitCodes: TIntegerArray;
   i: Integer;
@@ -7560,7 +7429,7 @@ begin
   Commands := nil;
   SetLength(Commands, FProbePaths.Count);
   for i := 0 to FProbePaths.Count - 1 do
-    Commands[i] := ProbeCommandLine(FProbePaths[i]);
+    Commands[i] := ProbeCommand(FProbePaths[i]);
   ProbeProgress(0, FProbePaths.Count);
   // Each ffprobe is mostly waiting on the disk and on process start-up
   // (Wine's, for the bundled Windows build on Linux), so a few more than
@@ -7796,16 +7665,19 @@ begin
 end;
 
 // The ffprobe command for one file. The caller has already checked
-// (EnsureToolAvailable) that ffprobe is there.
-function TForm1.ProbeCommandLine(const sFind: String): String;
+// (EnsureToolAvailable) that ffprobe is there. Program and arguments are
+// kept apart: as one command line, an ffprobe path with a space in it
+// (Program Files) was split in two, and a file name holding a quote ended
+// its argument early, the rest becoming arguments of its own.
+function TForm1.ProbeCommand(const sFind: String): TRunExCommand;
 begin
-  Result := sb([g.WineFFProbe, g.FilePathFFProbe.Value,
-    ' -v quiet -show_format -show_streams "', sFind, '"']);
+  Result := RunExCommand(g.WineFFProbe, g.FilePathFFProbe.Value,
+    ['-v', 'quiet', '-show_format', '-show_streams', sFind]);
 end;
 
 function TForm1.ProbeFile(const sFind: String): String;
 var
-  i: Integer;
+  i, iExit: Integer;
 begin
   Result := '';
   if sFind.IsEmpty then Exit;
@@ -7826,7 +7698,7 @@ begin
   end;
   if not EnsureToolAvailable(g.FilePathFFProbe, g.WineFFProbe,
     'ffprobe', 'ffprobe.exe', '-version') then Exit;
-  Result := RunEx(ProbeCommandLine(sFind), True);
+  Result := RunEx(ProbeCommand(sFind), iExit, True);
   DebugLog('Probefile ' + sFind + ' = ' + Result);
 end;
 
@@ -7854,6 +7726,14 @@ end;
 procedure TForm1.ProgressBitBtnClick(Sender: TObject);
 begin
   g.IsProgressCanceled := True;
+  ProgressBitBtn.Enabled := False; // once is enough
+end;
+
+procedure TForm1.AllowProgressCancel;
+begin
+  ProgressBitBtn.Kind := bkCancel;
+  ProgressBitBtn.Visible := True;
+  ProgressBitBtn.Enabled := True;
 end;
 
 function TForm1.QueryThenRename(const ATargetPiece: String;
@@ -8066,6 +7946,7 @@ begin
     except
       on E: Exception do
       begin
+        if IsProgrammingError(E) then raise;
         if db.State in dsEditModes then db.Cancel;
         LogError(sb(['RefreshShowsSearchKeys: stopped after ', iChecked,
           ' rows']), E);
@@ -8090,126 +7971,74 @@ begin
       rsSearchKeysUpdatedOne, rsSearchKeysUpdatedMany), [iChanged]);
 end;
 
-procedure TForm1.RegenerateResourceFile(const ARCFile, AResFile: String);
-var
-  ExitCode: Integer;
-  Output: String;
-begin
-  // On Linux, windres is usually the go-to for dBase/Lazarus compatibility.
-  // RunEx (uUtils.pas) wraps Execute in its own try/except - a missing
-  // /usr/bin/windres is caught internally, logged, and reported back as
-  // ExitCode = -1, so no separate try/except is needed here.
-  Output := RunEx('/usr/bin/windres', ['-i', ARCFile, '-o', AResFile],
-    ExitCode, True); // bRedirectErr: fold windres' stderr into Output
-  if ExitCode = 0 then DebugLog('Resource file regenerated successfully.')
-  else if Output.IsNotEmpty then
-    LogError('Resource compiler failed with exit code: ' +
-      IntToStr(ExitCode) + ' - ' + Output)
-  else
-    LogError('Resource compiler failed with exit code: ' + IntToStr(ExitCode));
-end;
-
 function TForm1.RenameListItem(const aDB: TDbf;
   var Op: TRenameOperationState): Boolean;
 var
-  IsMKV: Boolean;
   LLastError: Integer = 0;
-  s, sFullFrom, sOriginalDir: String;
+  Outcome: TRenameOutcome;
+  s, sFullFrom, sFullTo: String;
 begin
   DebugLog('RenameListitem');
-  Result := False;
-  if (Op.FromPath + Op.From = EmptyStr) or (Op.ToPath + Op.sTo = EmptyStr) then
-  begin
-    Inc(Op.SkipCount);
-    Exit; // Clean exit if paths are empty
-  end;
-
-  // 1. Build robust cross-platform paths
-  sFullFrom := CombinePath(Op.FromPath, Op.From);
-  StatusBar.Panels[0].Text := 'RenameListItem: ' + sFullFrom;
-  // 2. Proactive "CheckPathExists" logic
-  if not FileExists(sFullFrom) then
-  begin
-    StatusBar.Panels[0].Text :=
-      Format(rsSourceFileMissing, [Op.From]);
-    DebugLog(StatusBar.Panels[0].Text);
-    Inc(Op.SkipCount);
-    Exit; // Exit early if source doesn't exist
-  end;
-  StatusBar.Panels[0].Text :=
-    'Attempt DirectoryExists: ' + Op.ToPath.Value;
-  if not DirectoryExists(Op.ToPath.Value) then
-  begin
-    StatusBar.Panels[0].Text :=
-      Format(rsDestinationInvalid, [Op.ToPath.Value]);
-    DebugLog(StatusBar.Panels[0].Text);
-    Inc(Op.SkipCount);
-    Exit; // Exit early if destination doesn't exist
-  end;
-
-  try
-    sOriginalDir := GetCurrentDir;
-    SetCurrentDir(Op.FromPath.Value); //shorten relative path
-
-    StatusBar.Panels[0].Text := Format(rsAttemptRenameTo, [Op.sTo]);
-    // 3. Attempt the actual rename, in relative path
-    //Result := RenameFile(sFullFrom, sFullTo);
-    Result := RenameFile(Op.From, Op.sTo);
-    // Capture the OS error HERE, immediately. The finally block below runs
-    // SetCurrentDir (and, for an MKV, a RunEx), and both of those reset the
-    // process-wide last-error value - so reading GetLastOSError after the
-    // try block reported SetCurrentDir's result, not the failed rename's.
-    if not Result then LLastError := GetLastOSError;
-
-    // 3.5 An mkv file gets its subtitle flags (the English track made
-    // the default, forced one), its title and - if one can be guessed
-    // from the ORIGINAL name - its release group. Queued here and done
-    // for the whole rename run at once, side by side, when the run ends
-    // (FlushMKVEdits); straight away outside one.
-    IsMKV := UTF8UpperCase(ExtractFileExt(Op.sTo)) = '.MKV';
-    if Result and IsMKV then
-      QueueMKVEdit(Op.FromPath.Value, Op.sTo, Op.From,
-        TakeProbedSubTracks(sFullFrom));
-
-  finally
-    SetCurrentDir(sOriginalDir); //restore dir
-  end;
-
-  // 4. Handle results and logging
-  if Result then
-  begin
-    Inc(Op.CopiedCount);
-    case UTF8UpperCase(aDB.TableName) of
-      'LIST.DBF': LogIt(Op);
-      // LOG.DBF rows are no longer deleted here. Deleting mid-iteration
-      // shifts the dataset's cursor out from under the caller's own
-      // Next, silently skipping the following record. RenameThisList
-      // now tags successfully-undone rows and deletes them in a
-      // separate pass once iteration is complete.
+  // The checks and the rename itself, and the counting: uRenameEngine.
+  // What is left here is telling the user, the MKV edits and the log.
+  RenamePaths(Op, sFullFrom, sFullTo);
+  StatusBar.Panels[0].Text := Format(rsAttemptRenameTo, [Op.sTo]);
+  Outcome := RenameEpisodeFile(Op, LLastError);
+  case Outcome of
+    roNothingToRename: ; // nothing to say
+    roSourceMissing:
+    begin
+      StatusBar.Panels[0].Text := Format(rsSourceFileMissing, [Op.From]);
+      DebugLog(StatusBar.Panels[0].Text);
     end;
-    Exit; // Job done, get out now
+    roFolderMissing:
+    begin
+      StatusBar.Panels[0].Text :=
+        Format(rsDestinationInvalid, [Op.ToPath.Value]);
+      DebugLog(StatusBar.Panels[0].Text);
+    end;
+    roTargetExists:
+    begin
+      s := Format(rsRenameTargetExists, [Op.From, sFullTo]);
+      ShowMessage(s, g.IsHideBadPath);
+      StatusBar.Panels[0].Text := Format(rsSkippedTargetExists, [Op.sTo]);
+      DebugLog(s);
+    end;
+    roFailed:
+    begin
+      // LLastError was captured at the rename itself (RenameEpisodeFile),
+      // and is read once here rather than calling GetLastOSError twice in
+      // one expression, which could yield two different values.
+      s := Format(rsRenameFailed, [SysErrorMessage(LLastError), LLastError,
+        Op.FromPath.Value + Op.From, Op.ToPath.Value + Op.sTo]);
+      ShowMessage(s, g.IsHideBadPath);
+      StatusBar.Panels[0].Text :=
+        Format(rsSystemErrorCouldNotRename, [Op.From]);
+      DebugLog(StatusBar.Panels[0].Text);
+      // No SetLogUndo(False) here: it edits and posts LOG.DBF's CURRENT
+      // row - but on the LIST.DBF path nothing was logged for this file,
+      // so it cleared the Undo flag of whatever unrelated LOG row the
+      // cursor was on. On the LOG.DBF (undo) path the row is handled by
+      // RenameThisList's PendingDeletes pass.
+    end;
+    roRenamed:
+    begin
+      // An mkv file gets its subtitle flags (the English track made the
+      // default, forced one), its title and - if one can be guessed from
+      // the ORIGINAL name - its release group. Queued here and done for
+      // the whole rename run at once, side by side, when the run ends
+      // (FlushMKVEdits); straight away outside one.
+      if UTF8UpperCase(ExtractFileExt(Op.sTo)) = '.MKV' then
+        QueueMKVEdit(Op.FromPath.Value, Op.sTo, Op.From,
+          TakeProbedSubTracks(sFullFrom));
+      // LOG.DBF rows are not deleted here: deleting mid-iteration shifts
+      // the dataset's cursor out from under the caller's own Next,
+      // skipping the following record. RenameThisList tags undone rows
+      // and deletes them once its loop is done.
+      if UTF8UpperCase(aDB.TableName) = 'LIST.DBF' then LogIt(Op);
+    end;
   end;
-
-  // If we reach this point, Result MUST be False.
-  // Counted ONCE - this used to be incremented here and again five lines
-  // down, so every failed rename inflated the reported skip count by two.
-  Inc(Op.SkipCount);
-  // LLastError was captured at the rename itself (see above). It is also
-  // read once into a local rather than calling GetLastOSError twice in one
-  // expression, which could yield two different values for the message and
-  // the code.
-  s := Format(rsRenameFailed, [SysErrorMessage(LLastError), LLastError,
-    Op.FromPath.Value + Op.From, Op.ToPath.Value + Op.sTo]);
-  ShowMessage(s, g.IsHideBadPath);
-  StatusBar.Panels[0].Text :=
-    Format(rsSystemErrorCouldNotRename, [Op.From]);
-  DebugLog(StatusBar.Panels[0].Text);
-  // SetLogUndo(False) removed. It edits and posts LOG.DBF's CURRENT row -
-  // but on the LIST.DBF path nothing was logged for this file, so it was
-  // clearing the Undo flag of whatever unrelated LOG row the cursor
-  // happened to be sitting on. On the LOG.DBF (undo) path the row is
-  // already handled by RenameThisList's PendingDeletes pass. If LOG is
-  // empty it would raise from db.Edit outright.
+  Result := Outcome = roRenamed;
 end;
 
 procedure TForm1.RenameThisList(aDB: TDbf);
@@ -8265,39 +8094,13 @@ begin
     fToPath := aDB.FieldByName('TOPATH');
     while (not aDB.EOF) and (not Op.IsCancel) do
     begin
-      Op.From := Trim(fFrom.AsString);
-      Op.FromPath := Trim(fFromPath.AsString);
-      Op.sTo := Trim(fTo.AsString);
-      Op.ToPath := Trim(fToPath.AsString);
-      // reverse TO/FROM fields
-      if (Op.CurDB = 'LOG.DBF') then
-      begin
-        SwapString(Op.From, Op.sTo);
-        SwapString(Op.FromPath.Value, Op.ToPath.Value);
-      end;
-      // {it's already been or} shouldn't be re-named
-      if {(FileExists(Op.ToPath + Op.sTo)) or} (Op.sTo = '') or
-        (Op.From = '') then Inc(Op.SkipCount)
-      else
-      begin
-        if Op.buttonSelected <> mrAll then Op.buttonSelected :=
-            MessageDlgEx(Format(rsRenameEpisodeConfirm, [Op.From, Op.sTo]),
-            mtConfirmation, [mbYes, mbNo, mbAll, mbCancel]);
-        // mrCancel is the Cancel button, which the dialog previously did
-        // not offer at all - so this test could never fire and a 200-file
-        // run could not be stopped. mrNone is what ShowModal returns when
-        // the dialog is dismissed via the window close box; it used to
-        // match none of the three tests below, so that file was neither
-        // renamed nor counted as skipped and simply vanished from the
-        // tally. Both now mean "stop", and Op.IsCancel makes the enclosing
-        // while loop agree.
-        if Op.buttonSelected in [mrCancel, mrNone] then
-        begin
-          Op.IsCancel := True;
-          Break;
-        end;
-        if Op.buttonSelected = mrNo then Inc(Op.SkipCount);
-        if Op.buttonSelected in [mrYes, mrAll] then
+      // An Undo (LOG.DBF) row is renamed the other way round.
+      LoadRenameRow(Op, fFrom.AsString, fFromPath.AsString, fTo.AsString,
+        fToPath.AsString, Op.CurDB = 'LOG.DBF');
+      // Which rows are renamed, skipped or stop the run: uRenameEngine.
+      case DecideRenameRow(Op, @ConfirmRename) of
+        rdStop: Break;
+        rdRename:
           // Tag rather than delete now: deleting mid-loop would move the
           // cursor out from under the Next call below and skip a record.
           if RenameListItem(aDB, Op) and (Op.CurDB = 'LOG.DBF') then
@@ -8305,6 +8108,7 @@ begin
             SetLength(PendingDeletes, Length(PendingDeletes) + 1);
             PendingDeletes[High(PendingDeletes)] := aDB.GetBookmark;
           end;
+        rdSkip: ;
       end;
       aDB.Next;
     end;
@@ -8382,7 +8186,11 @@ begin
       if SavedState.GridHasFocus and Grid.CanFocus then SafeSetFocus(Grid);
     end;
   except
-    on E: Exception do LogError('Error restoring DBGrid state', E);
+    on E: Exception do
+    begin
+      if IsProgrammingError(E) then raise;
+      LogError('Error restoring DBGrid state', E);
+    end;
   end;
 end;
 
@@ -8442,6 +8250,7 @@ begin
   except
     on E: Exception do
     begin
+      if IsProgrammingError(E) then raise;
       LogError('Error reading field ' + aField + ' from ' +
         GetEnumName(TypeInfo(TDbType), Ord(aDbType)), E);
       Result := '';
@@ -8480,6 +8289,7 @@ begin
     except
       on E: Exception do
       begin
+        if IsProgrammingError(E) then raise;
         db.Cancel;
         raise EFileyDatabaseException.CreateFmt(
           rsErrorUpdatingField,
@@ -8489,8 +8299,13 @@ begin
     db.ReadOnly := bReadOnly;
   except
     on E: EFileyDatabaseException do raise;
-    on E: Exception do raise EFileyDatabaseException.CreateFmt(
+    on E: Exception do
+    begin
+      // A bug keeps its own type, rather than becoming a database error.
+      if IsProgrammingError(E) then raise;
+      raise EFileyDatabaseException.CreateFmt(
         rsUnexpectedSafeSetDbField, [E.Message]);
+    end;
   end;
 end;
 
@@ -8574,12 +8389,20 @@ begin
     for i := 0 to pcSourceCode.PageCount - 1 do SaveTabFonts(i);
     ini.UpdateFile;
   except
-    on E: Exception do LogError('Error saving configuration', E);
+    on E: Exception do
+    begin
+      if IsProgrammingError(E) then raise;
+      LogError('Error saving configuration', E);
+    end;
   end;
   try
     ini.CacheUpdates := bWasCaching;
   except
-    on E: Exception do LogError('Error saving configuration', E);
+    on E: Exception do
+    begin
+      if IsProgrammingError(E) then raise;
+      LogError('Error saving configuration', E);
+    end;
   end;
 end;
 
@@ -8625,28 +8448,47 @@ var
   // again so the outer TSmartBusyState's own restore is unaffected. When
   // nothing up the stack disabled them, PickScope changes nothing.
   PickScope: TEnabledScope;
+  sStart: String;
 begin
   Result := '';
-  if g.IsHideSelectAShow then Exit;
-  PanelSelect.Visible := True; //re-layout triggers TabSheetAlignButtons
+  // Shown only while a choice is wanted: hidden again below, however the
+  // wait ends (Select, Cancel or closing filey).
+  PanelSelect.Visible := True;
   pcMain.ActivePageIndex := tsShows.PageIndex;
   // Must come before AdjustColumns and SafeSetFocus below: both silently
   // do nothing on a disabled control.
   PickScope.Enable([ShowsFilterEdit, DBNavigatorShows, DBGridShows,
     PanelSelect, BitBtnSelect, BitBtnCancel, actSelect,
     actFilterEditCancel]);
+  // The grid is ready before the message below goes up, so it shows the
+  // shows to choose from behind it. It starts filtered on the first of the
+  // list's title and folder name, shortened word by word, that matches
+  // something ("Partners The Institute ..." -> "Partners"), or unfiltered
+  // when nothing does. (It used to keep whatever the last automatic
+  // matcher had tried - often the whole release folder name, which no
+  // show matches - so the grid came up empty.)
+  sStart := FirstMatchingShowsFilter;
+  if sStart = '' then
+    ClearShowsFilter
+  else
+  begin
+    ShowsFilterEdit.Text := sStart;
+    FindMyTitle(sStart); // in case the box already held sStart
+  end;
+  FDbf[dbShows].aRecCountDirty := True;
   AdjustColumns(DBGridShows);
-  g.IsHideSelectAShow :=
-    ShowMessage(rsSelectAShow, g.IsHideSelectAShow);
+  // Its own dialog ID, so "Don't show again" silences only this message -
+  // never the choice itself. (It used to store ShowMessage's result, True
+  // whenever OK was pressed, in a flag that made every later SelectAShow
+  // exit at once: after the first pick no panel ever appeared again, and
+  // the lookup just failed.)
+  ShowMessage(rsSelectAShow, False, 'SelectAShow');
   g.IsModalWait := True;
   // (The former PanelSelect/BitBtnSelect/BitBtnCancel.Cursor := crDefault
   // lines were treating the hourglass symptom of the same busy state;
   // PickScope.Enable now sets and later restores those cursors.)
   StatusBar.Panels[0].Text := rsSelectAShowStatus;
-  ShowsFilterEdit.Text := FDbf[dbShows].aFilterText;
   if ShowsFilterEdit.Showing then SafeSetFocus(ShowsFilterEdit);
-  FDbf[dbShows].aDB.Filtered := True;
-  FDbf[dbShows].aRecCountDirty := True;
   repeat
     UI.Check;
     // UI.Check exits immediately when its interval hasn't elapsed, so
@@ -8655,6 +8497,9 @@ begin
     // and costs essentially nothing.
     Sleep(10);
   until (g.IsModalWait = False) or FIsShuttingDown;
+  // actSelectExecute (BitBtnSelect, or "Select This Show") doesn't hide the
+  // panel itself; Cancel (actFilterEditCancel) does. Either way, done.
+  if not FIsShuttingDown then PanelSelect.Visible := False;
   // g.WasSelected is only True if actSelectExecute actually confirmed a
   // pick (BitBtnSelect or the "Select This Show" menu item); Cancel or a
   // shutdown mid-wait leaves it False, so Result correctly comes back
@@ -8675,7 +8520,10 @@ begin
   except
     // A read-only or locked ini: the refresh just runs again next time.
     on E: Exception do
+    begin
+      if IsProgrammingError(E) then raise;
       LogError('SearchKeysAreCurrent: could not update ' + g.IniFileName, E);
+    end;
   end;
 end;
 
@@ -9283,17 +9131,6 @@ begin
   db.ReadOnly := IsPhysicallyReadOnly(db);
   DBNavigatorShows.DataSource := FDbf[dbShows].ADataSource;
   FDbf[dbShows].aTabIndex := tsShows.TabIndex;
-  // TEMPORARY DIAGNOSTIC - remove once the Wine SHOWS.DBF reimport cause is
-  // confirmed. Captures SHOWS after AddIndexExclusive/RegenerateIndexes/
-  // First, right before SyncShowsDatabase makes its IsEmpty decision - if
-  // this already shows RecordCount=0 where checkpoint 1 (InitializeDBFs)
-  // didn't, the index rebuild itself is what's losing the rows on Wine.
-  if IsDebugBuild then DebugLog(
-      sb(['SetupDbShows: SHOWS after RegenerateIndexes/First - ' +
-      'Active=', IfThen(db.Active), ' RecordCount=',
-      db.RecordCount, ' PhysicalRecordCount=', db.PhysicalRecordCount,
-      ' IndexName="', db.IndexName, '" Filtered=', IfThen(db.Filtered),
-      ' BOF=', IfThen(db.BOF), ' EOF=', IfThen(db.EOF)]));
   SyncShowsDatabase;
   // After the import, which (when it ran) leaves nothing to refresh.
   RefreshShowsSearchKeys;
@@ -9458,7 +9295,11 @@ begin
     try
       AppIni.Value.WriteString(INI_MAIN, INI_KEY_LANGUAGE, FLanguageSetting);
     except
-      on E: Exception do LogError('LanguageMenuClick: could not save', E);
+      on E: Exception do
+      begin
+        if IsProgrammingError(E) then raise;
+        LogError('LanguageMenuClick: could not save', E);
+      end;
     end;
   // Every message from here on is in the new language; texts already set
   // (hints, captions, this status bar's older messages) keep theirs until
@@ -9764,9 +9605,13 @@ begin
     vwReadme.Value.Position := APosition;
 end;
 
+// The broom: shows the whole list again. While a show is being picked,
+// that is all it does - only Cancel ends the pick. (It used to run the
+// Cancel action itself; with these empty-box handlers below that meant
+// an empty box and a mouse movement cancelled the pick unasked.)
 procedure TForm1.ShowsFilterEditButtonClick(Sender: TObject);
 begin
-  actFilterEditCancelExecute(Sender);
+  ClearShowsFilter;
 end;
 
 procedure TForm1.ShowsFilterEditChange(Sender: TObject);
@@ -9793,7 +9638,7 @@ procedure TForm1.ShowsFilterEditKeyUp(Sender: TObject;
   var Key: word; Shift: TShiftState);
 begin
   if (Key <> VK_BACK) then Exit;
-  if ShowsFilterEdit.Text = '' then ShowsFilterEdit.Button.Click;
+  if ShowsFilterEdit.Text = '' then ClearShowsFilter;
   SmartAutoAdjustColumns(DBGridShows, FShowsColumnsThrottle);
 end;
 
@@ -9804,7 +9649,7 @@ end;
 
 procedure TForm1.ShowsFilterEditMouseLeave(Sender: TObject);
 begin
-  if ShowsFilterEdit.Text = '' then ShowsFilterEdit.Button.Click;
+  if ShowsFilterEdit.Text = '' then ClearShowsFilter;
 end;
 
 procedure TForm1.ShowStatusBrowser;
@@ -9995,13 +9840,12 @@ end;
 
 procedure TForm1.BeginMKVBatch;
 begin
-  Inc(FMKVBatchDepth);
+  FMKVQueue.BeginBatch;
 end;
 
 procedure TForm1.EndMKVBatch;
 begin
-  if FMKVBatchDepth > 0 then Dec(FMKVBatchDepth);
-  if FMKVBatchDepth = 0 then FlushMKVEdits;
+  if FMKVQueue.EndBatch then FlushMKVEdits;
 end;
 
 // AFileName (its new name) in ADir has just been renamed from
@@ -10010,20 +9854,18 @@ end;
 // away.
 procedure TForm1.QueueMKVEdit(const ADir, AFileName, AOriginalName,
   ASubTracks: String);
+var
+  Job: TMKVEditJob;
 begin
-  SetLength(FMKVJobSubTracks, Length(FMKVJobSubTracks) + 1);
-  FMKVJobSubTracks[High(FMKVJobSubTracks)] := ASubTracks;
-  SetLength(FMKVJobDirs, Length(FMKVJobDirs) + 1);
-  FMKVJobDirs[High(FMKVJobDirs)] := ADir;
-  SetLength(FMKVJobFiles, Length(FMKVJobFiles) + 1);
-  FMKVJobFiles[High(FMKVJobFiles)] := AFileName;
+  Job.Dir := ADir;
+  Job.FileName := AFileName;
+  Job.SubTracks := ASubTracks;
   // Guessed here, on the main thread: GuessReleaseGroup keeps one shared
   // guesser (uReleaseGroup).
-  SetLength(FMKVJobGroups, Length(FMKVJobGroups) + 1);
-  FMKVJobGroups[High(FMKVJobGroups)] := GuessReleaseGroup(AOriginalName);
+  Job.Group := GuessReleaseGroup(AOriginalName);
   DebugLog(sb(['QueueMKVEdit: release group for ', AOriginalName, ' = "',
-    FMKVJobGroups[High(FMKVJobGroups)], '"']));
-  if FMKVBatchDepth = 0 then FlushMKVEdits;
+    Job.Group, '"']));
+  if FMKVQueue.Add(Job) then FlushMKVEdits;
 end;
 
 procedure TForm1.MKVProgress(ADone, ATotal: Integer);
@@ -10036,110 +9878,23 @@ end;
 // mkvmerge's JSON listing of AFileName's tracks (relative to the folder the
 // command runs in), through Wine when mkvmerge is the bundled Windows
 // build on Linux (g.WineMKVMerge is then 'wine '), like every other tool.
-function TForm1.MKVMergeIdentifyCommandLine(const AFileName: String): String;
+function TForm1.MKVMergeIdentifyCommand(const AFileName: String): TRunExCommand;
 begin
-  if Trim(g.WineMKVMerge) = '' then
-    Result := sb([g.FilePathMKVMerge.Value.Quote, ' -J ', AFileName.Quote])
-  else
-    Result := sb(['wine ', g.FilePathMKVMerge.Value.Quote, ' -J ',
-      AFileName.Quote]);
+  Result := RunExCommand(g.WineMKVMerge, g.FilePathMKVMerge.Value,
+    ['-J', AFileName]);
 end;
 
 function TForm1.TakeProbedSubTracks(const AFileName: String): String;
-var
-  i: Integer;
 begin
   Result := '';
-  if not Assigned(FProbedSubTracks) then Exit;
-  if FProbedSubTracks.Find(SubTracksKey(AFileName), i) then
-  begin
-    Result := FProbedSubTracks.Data[i];
-    FProbedSubTracks.Delete(i);
-  end;
-end;
-
-// The mkvpropedit arguments, from mkvmerge's JSON track listing, that make
-// the file's first English subtitle track the default, forced one and
-// clear both flags on every other subtitle track - e.g. ' --edit track:@3
-// --set flag-default=1 --set flag-forced=1 --edit track:@4 --set
-// flag-default=0 --set flag-forced=0', with the leading space. '' when
-// there are no subtitle tracks, or AJSON isn't a listing (mkvmerge
-// missing, or it failed).
-function TForm1.SubtitleFlagArgsFromJSON(const AJSON: String): String;
-var
-  i, iEnglishID, iID: Integer;
-  IDs: array of Integer;
-  oJSON: TJSONData;
-  oProps, oRoot, oTrack: TJSONObject;
-  oTracks: TJSONArray;
-  sLang, sLangIETF: String;
-begin
-  Result := '';
-  // Don't go by mkvmerge's exit code: it can exit non-zero on warnings
-  // while still writing valid JSON, so the output itself is checked.
-  if Trim(AJSON) = '' then Exit;
-  iEnglishID := -1;
-  IDs := nil;
-  oJSON := nil;
-  try
-    try
-      oJSON := GetJSON(AJSON);
-      if not (oJSON is TJSONObject) then Exit;
-      oRoot := TJSONObject(oJSON);
-      oTracks := oRoot.Get('tracks', TJSONArray(nil));
-      if not Assigned(oTracks) then Exit;
-      for i := 0 to oTracks.Count - 1 do
-      begin
-        oTrack := oTracks.Objects[i];
-        if oTrack.Get('type', '') <> 'subtitles' then Continue;
-        iID := oTrack.Get('id', -1);
-        // A track listed without an id would come out as track:@0, which
-        // mkvpropedit rejects - and, sharing one command with the title
-        // and tags, that would cost the title and tags too.
-        if iID < 0 then Continue;
-        SetLength(IDs, Length(IDs) + 1);
-        IDs[High(IDs)] := iID;
-        // Only the first English track is kept.
-        if iEnglishID = -1 then
-        begin
-          oProps := oTrack.Get('properties', TJSONObject(nil));
-          if Assigned(oProps) then
-          begin
-            sLang := oProps.Get('language', '');
-            sLangIETF := oProps.Get('language_ietf', '');
-            if (sLang = 'eng') or sLangIETF.StartsWith('en') then
-              iEnglishID := iID;
-          end;
-        end;
-      end;
-    except
-      // Not JSON (an error message, say): leave the subtitle flags alone.
-      on E: Exception do
-      begin
-        DebugLog('SubtitleFlagArgsFromJSON: not a track listing - ' +
-          E.Message);
-        Exit('');
-      end;
-    end;
-  finally
-    FreeAndNil(oJSON);
-  end;
-  for iID in IDs do
-  begin
-    // mkvmerge's track IDs are 0-based, mkvpropedit's track numbers 1-based.
-    Result := sb([Result, ' --edit track:@', iID + 1]);
-    // The English track is turned on; every other subtitle track, off.
-    if (iEnglishID <> -1) and (iID = iEnglishID) then
-      Result := Result + ' --set flag-default=1 --set flag-forced=1'
-    else
-      Result := Result + ' --set flag-default=0 --set flag-forced=0';
-  end;
+  if Assigned(FMKVQueue) then
+    Result := FMKVQueue.TakeProbedSubTracks(AFileName);
 end;
 
 // Gives every queued MKV its subtitle flags, title and release-group tags,
 // then runs all the mkvpropedit commands at once (one each, writing
 // everything). A file's subtitle tracks come from the ffprobe output the
-// parse pass already had (FMKVJobSubTracks); only files without that -
+// parse pass already had (TMKVEditJob.SubTracks); only files without that -
 // not probed, or renamed back by Undo - get an mkvmerge listing, all of
 // those side by side first. Each command runs in the file's own folder,
 // using its bare name, as RenameListItem's SetCurrentDir used to arrange
@@ -10149,34 +9904,29 @@ end;
 procedure TForm1.FlushMKVEdits;
 var
   bFinished: Boolean;
-  Dirs, Edits, Files, Groups, Identify, IdentifyDirs, Outputs, SubArgs,
-    SubTracks, TagFiles: TStringArray;
+  Dirs, IdentifyDirs, Outputs, SubArgs, TagFiles: TStringArray;
   ExitCodes, IdentifyIdx: TIntegerArray;
   i, j, n: Integer;
-  sCommandLine, sTagFile: String;
+  Edits, Identify: TRunExCommandArray;
+  Jobs: TMKVEditJobs;
+  sTagFile: String;
 begin
-  n := Length(FMKVJobFiles);
-  if n = 0 then Exit;
+  if FMKVQueue.Count = 0 then Exit;
   // Taken off the queue first: anything queued while this waits belongs
   // to the next flush.
-  Dirs := FMKVJobDirs;
-  Files := FMKVJobFiles;
-  Groups := FMKVJobGroups;
-  SubTracks := FMKVJobSubTracks;
-  FMKVJobDirs := nil;
-  FMKVJobFiles := nil;
-  FMKVJobGroups := nil;
-  FMKVJobSubTracks := nil;
-  // Every queue entry gets one; guards against a short array all the same.
-  SetLength(SubTracks, n);
+  Jobs := FMKVQueue.TakeAll;
+  n := Length(Jobs);
   if not EnsureMKVToolsAvailable(False, True) then Exit;
+  Dirs := nil;
+  SetLength(Dirs, n);
+  for i := 0 to n - 1 do Dirs[i] := Jobs[i].Dir;
   // 1. Every file's subtitle flags: from its probed tracks where there are
   // some, otherwise from mkvmerge's listing.
   SubArgs := nil;
   SetLength(SubArgs, n);
   IdentifyIdx := nil;
   for i := 0 to n - 1 do
-    if not TrySubtitleFlagArgsFromSubTracks(SubTracks[i], SubArgs[i]) then
+    if not TrySubtitleFlagArgsFromSubTracks(Jobs[i].SubTracks, SubArgs[i]) then
     begin
       SetLength(IdentifyIdx, Length(IdentifyIdx) + 1);
       IdentifyIdx[High(IdentifyIdx)] := i;
@@ -10191,7 +9941,7 @@ begin
     SetLength(IdentifyDirs, Length(IdentifyIdx));
     for j := 0 to High(IdentifyIdx) do
     begin
-      Identify[j] := MKVMergeIdentifyCommandLine(Files[IdentifyIdx[j]]);
+      Identify[j] := MKVMergeIdentifyCommand(Jobs[IdentifyIdx[j]].FileName);
       IdentifyDirs[j] := Dirs[IdentifyIdx[j]];
     end;
     FMKVPhase := rsReadingMKVTracks;
@@ -10210,21 +9960,15 @@ begin
   SetLength(TagFiles, n);
   for i := 0 to n - 1 do
   begin
-    sCommandLine := sb([g.WineMKVPropEdit, g.FilePathMKVPropEdit.Value.Quote,
-      Space, Files[i].Quote, SubArgs[i],
-      ' -e info -s ', ('title=' + Files[i]).Quote]);
-    if Groups[i].IsNotEmpty then
+    if Jobs[i].Group.IsNotEmpty then
     begin
       sTagFile := CombinePath(g.OpPath.Value,
         sb(['release_group_tags_', i, '.xml']));
-      if WriteReleaseGroupTagsFile(Groups[i], sTagFile) then
-      begin
-        sCommandLine := sb([sCommandLine, ' --tags ',
-          ('global:' + sTagFile).Quote]);
+      if WriteReleaseGroupTagsFile(Jobs[i].Group, sTagFile) then
         TagFiles[i] := sTagFile;
-      end;
     end;
-    Edits[i] := sCommandLine;
+    Edits[i] := RunExCommand(g.WineMKVPropEdit, g.FilePathMKVPropEdit.Value,
+      MKVPropEditParams(Jobs[i], SubArgs[i], TagFiles[i]));
   end;
   FMKVPhase := rsUpdatingMKVTitles;
   bFinished := RunExBatchAndWait(Edits, Dirs, Outputs, ExitCodes,
@@ -10235,17 +9979,6 @@ begin
   for i := 0 to n - 1 do
     if TagFiles[i].IsNotEmpty and (bFinished or (ExitCodes[i] <> -1)) then
       DeleteIfExists(TagFiles[i]);
-end;
-
-// The command uUtils.ToolRunsOK runs, as one command line, for
-// RunExBatchAndWait (ValidateAndDiscoverTools checks every tool at once).
-function TForm1.ToolCheckCommandLine(const AWinePrefix, AExePath,
-  AVersionArg: String): String;
-begin
-  if AWinePrefix <> EmptyStr then
-    Result := sb(['wine ', AExePath.Quote, Space, AVersionArg])
-  else
-    Result := sb([AExePath.Quote, Space, AVersionArg]);
 end;
 
 procedure TForm1.SwapFromTo(var Op: TRenameOperationState);
@@ -10265,6 +9998,7 @@ begin
   except
     on E: Exception do
     begin
+      if IsProgrammingError(E) then raise;
       db.Cancel;
       //Log it or show a safe message
       LogError('SwapFromTo Error: ' + E.Message);
@@ -10314,8 +10048,6 @@ begin
   db := FDbf[dbShows].aDB;
   ShowsFile := CombinePath(g.OpPath, g.AllShowsTxt);
 
-  LogSyncShowsEntryState(db, ShowsFile);
-
   // 1. Exit if data is already present
   if not db.IsEmpty then Exit;
 
@@ -10348,6 +10080,10 @@ begin
 
   // 5. Database & UI Prep
   pcMain.ActivePage := tsProgress;
+  // The import (both its parse and its append) stops when Cancel is
+  // pressed; the download before it doesn't, so the button only appears
+  // now.
+  AllowProgressCancel;
   ProgressBar.Max := TotalLines;
   PrepareShowsTableForImport(db);
 
@@ -10364,6 +10100,25 @@ begin
 
   // 7. Cleanup / Indexing (Only if not shutting down)
   if FIsShuttingDown then Exit;
+  // Cancelled: emptied again rather than left part-filled. Only an EMPTY
+  // SHOWS.DBF is imported at startup (step 1), so a partial list would
+  // otherwise stay until the user thought to Zap it.
+  if g.IsProgressCanceled then
+  begin
+    try
+      ZapPackTable(db, @DebugLog);
+    except
+      on E: Exception do
+      begin
+        if IsProgrammingError(E) then raise;
+        LogError('SyncShowsDatabase: emptying after Cancel', E);
+      end;
+    end;
+    DBFRecordCountChanged(db);
+    StatusBar.Panels[0].Text := rsShowsImportCancelled;
+    pcMain.ActivePage := tsShows;
+    Exit;
+  end;
   FinalizeShowsImport(db, ProcessedCount, StartTime);
 end;
 
@@ -10685,7 +10440,11 @@ begin
   // are in place before the caller's next line; a caller wanting different
   // values sets them after switching pages.
   g.IsProgressCanceled := False;
+  // Hidden rather than greyed out: a Cancel that can't be pressed looks
+  // like a program that has stopped responding. AllowProgressCancel shows
+  // it for the jobs that can be stopped.
   ProgressBitBtn.Enabled := False;
+  ProgressBitBtn.Visible := False;
 end;
 
 procedure TForm1.tsReadmeHide(Sender: TObject);
@@ -10724,7 +10483,7 @@ end;
 
 procedure TForm1.tsShowsShow(Sender: TObject);
 begin
-  if ShowsFilterEdit.Text = '' then ShowsFilterEdit.Button.Click;
+  if ShowsFilterEdit.Text = '' then ClearShowsFilter;
   SmartAutoAdjustColumns(DBGridShows, FShowsColumnsThrottle);
   Application.QueueAsyncCall(@AfterShowsShow, 0);
   SafeSetFocus(ShowsFilterEdit);
@@ -10853,7 +10612,10 @@ begin
   except
     // A read-only or locked ini: filey still runs with what it could read.
     on E: Exception do
+    begin
+      if IsProgrammingError(E) then raise;
       LogError('UpgradeIniFile: could not update ' + g.IniFileName, E);
+    end;
   end;
 end;
 
@@ -10869,166 +10631,25 @@ begin
 end;
 
 procedure TForm1.ValidateAndDiscoverToolsNow;
-const
-  // The three tools, in this order everywhere below.
-  TOOL_FFPROBE = 0;
-  TOOL_MKVPROPEDIT = 1;
-  TOOL_MKVMERGE = 2;
-  LINUX_NAMES: array[0..2] of String = ('ffprobe', 'mkvpropedit', 'mkvmerge');
-  WINDOWS_NAMES: array[0..2] of String =
-    ('ffprobe.exe', 'mkvpropedit.exe', 'mkvmerge.exe');
-  // See uUtils.ToolRunsOK: ffprobe only exits cleanly for "-version".
-  VERSION_ARGS: array[0..2] of String = ('-version', '--version', '--version');
 var
-  Bundled: TStringArray;
-  BundledTool, CheckedTool, ExitCodes: TIntegerArray;
-  Commands, Outputs: TStringArray;
-  FileNames, Paths, Wines: array[0..2] of String;
-  i: Integer;
-  sDetectedDir, sFound, sMKVMergeExeName: String;
+  sRejectedMKVMerge: String;
+  Tools: TToolLocations;
 begin
-  // mkvpropedit.exe / mkvmerge.exe (Windows builds) are PINNED to v64.0.0
-  // "Willows" (2021-12-27), 32-bit - deliberately, not by neglect. This is
-  // the last official mkvtoolnix release built against Qt5. Every build
-  // from v64.0.0.45 onward moved to Qt6, whose minimum supported Windows
-  // version is 10 - those builds call Windows-10+-only APIs unconditionally
-  // (e.g. kernel32's SetThreadDescription) and fail to launch at all on
-  // Windows 7/8.1 with "Entry Point Not Found... could not be located in
-  // the dynamic link library". This isn't visible from mkvtoolnix's own
-  // "officially supported OS" page, which only ever describes the CURRENT
-  // policy, not when Windows 7/8.1 support was actually dropped - that
-  // history lives only in the Qt5->Qt6 migration itself.
-  // Do not update these two bundled binaries without re-verifying Windows
-  // 7/8.1 compatibility first (i.e. confirming any replacement is still a
-  // Qt5-era build), since a newer official release will silently break
-  // launching on those two OSes even though it works fine on Windows 10/11.
-
-  // Each tool is discovered the same, precise way as DiscoverExternalTool
-  // (which EnsureToolAvailable still uses for one tool at a time): prefer
-  // a native Linux build on PATH, otherwise fall back to the bundled
-  // Windows build run through Wine - and the result is only trusted once
-  // verified to both exist AND actually run. Here, though, the three
-  // tools go through each step together: the bundled ones that are needed
-  // are extracted side by side, and all three version checks - each of
-  // which can take seconds through Wine - run at the same time, so the
-  // whole check takes about as long as the slowest tool rather than the
-  // three added up. This runs on every launch.
-
-  // 1. Native builds on PATH (Linux only).
-  for i := TOOL_FFPROBE to TOOL_MKVMERGE do
-  begin
-    Paths[i] := EmptyStr;
-    Wines[i] := EmptyStr;
-    FileNames[i] := EmptyStr;
-    if g.IsLinux then
-    begin
-      sFound := FindPathTo(LINUX_NAMES[i]);
-      if sFound <> EmptyStr then
-      begin
-        FileNames[i] := LINUX_NAMES[i];
-        Paths[i] := SafeExpandFileName(sFound);
-      end;
-    end;
-  end;
-
-  // 2. The bundled Windows build for every tool not found natively,
-  // extracted from filey-src.zip together. As in DiscoverExternalTool, the
-  // Wine prefix and file name are set even if the .exe can't be found.
-  Bundled := nil;
-  BundledTool := nil;
-  for i := TOOL_FFPROBE to TOOL_MKVMERGE do
-    if Paths[i] = EmptyStr then
-    begin
-      SetLength(Bundled, Length(Bundled) + 1);
-      Bundled[High(Bundled)] := WINDOWS_NAMES[i];
-      SetLength(BundledTool, Length(BundledTool) + 1);
-      BundledTool[High(BundledTool)] := i;
-    end;
-  if Length(Bundled) > 0 then
-  begin
-    ExtractFromSourceZipParallel(Bundled, []);
-    for i in BundledTool do
-    begin
-      if g.IsLinux then Wines[i] := 'wine ';
-      FileNames[i] := WINDOWS_NAMES[i];
-      sFound := FindPathTo(WINDOWS_NAMES[i]);
-      if sFound <> EmptyStr then Paths[i] := SafeExpandFileName(sFound);
-    end;
-  end;
-
-  // 3. Every tool found is run once, all at the same time, to prove it
-  // starts (ToolRunsOK's test: exit code 0). A file that has gone missing
-  // since is discarded without running anything.
-  Commands := nil;
-  CheckedTool := nil;
-  for i := TOOL_FFPROBE to TOOL_MKVMERGE do
-  begin
-    if (Paths[i] = EmptyStr) or not FileExists(Paths[i]) then Continue;
-    SetLength(Commands, Length(Commands) + 1);
-    Commands[High(Commands)] :=
-      ToolCheckCommandLine(Wines[i], Paths[i], VERSION_ARGS[i]);
-    SetLength(CheckedTool, Length(CheckedTool) + 1);
-    CheckedTool[High(CheckedTool)] := i;
-  end;
-  RunExBatchAndWait(Commands, [], Outputs, ExitCodes, Length(Commands));
-  for i := TOOL_FFPROBE to TOOL_MKVMERGE do
-    if (Paths[i] <> EmptyStr) and not FileExists(Paths[i]) then
-    begin
-      DebugLog(sb(['ValidateAndDiscoverTools: "', FileNames[i],
-        '" resolved to "', Paths[i], '" but the file is missing - ',
-        'discarding.']));
-      Paths[i] := EmptyStr;
-      Wines[i] := EmptyStr;
-      FileNames[i] := EmptyStr;
-    end;
-  for i := 0 to High(CheckedTool) do
-    if ExitCodes[i] <> 0 then
-    begin
-      DebugLog(sb(['ValidateAndDiscoverTools: "', FileNames[CheckedTool[i]],
-        '" resolved to "', Paths[CheckedTool[i]],
-        '" but would not run (exit code ', ExitCodes[i], ') - discarding.']));
-      Paths[CheckedTool[i]] := EmptyStr;
-      Wines[CheckedTool[i]] := EmptyStr;
-      FileNames[CheckedTool[i]] := EmptyStr;
-    end;
-
-  // 4. Publish what was found.
-  g.FilePathFFProbe := Paths[TOOL_FFPROBE];
-  g.WineFFProbe := Wines[TOOL_FFPROBE];
-  g.FileNameFFProbe := FileNames[TOOL_FFPROBE];
-  g.FilePathMKVPropEdit := Paths[TOOL_MKVPROPEDIT];
-  g.WineMKVPropEdit := Wines[TOOL_MKVPROPEDIT];
-  g.FileNameMKVPropEdit := FileNames[TOOL_MKVPROPEDIT];
-  g.FilePathMKVMerge := Paths[TOOL_MKVMERGE];
-  g.WineMKVMerge := Wines[TOOL_MKVMERGE];
-  g.FileNameMKVMerge := FileNames[TOOL_MKVMERGE];
-
-  // Fallback: MKVToolNix always ships mkvmerge and mkvpropedit side by side.
-  // If independent discovery above found mkvpropedit but somehow missed
-  // mkvmerge, look for it right next to mkvpropedit - matching whichever
-  // variant (native or the Wine-hosted .exe) mkvpropedit resolved to,
-  // rather than guessing from the compile-time target OS.
-  if (g.FilePathMKVMerge = EmptyStr) and (g.FilePathMKVPropEdit <>
-    EmptyStr) then
-  begin
-    sDetectedDir := ExtractFilePath(g.FilePathMKVPropEdit.Value);
-    sMKVMergeExeName := 'mkvmerge' + ExtractFileExt(g.FileNameMKVPropEdit);
-    if FileExists(CombinePath(sDetectedDir, sMKVMergeExeName)) then
-    begin
-      g.FileNameMKVMerge := sMKVMergeExeName;
-      g.WineMKVMerge := g.WineMKVPropEdit; // inherit its sibling's Wine prefix
-      g.FilePathMKVMerge := CombinePath(sDetectedDir, sMKVMergeExeName);
-      if not (g.FilePathMKVMerge.Exists and
-        ToolRunsOK(g.WineMKVMerge, g.FilePathMKVMerge.Value, '--version')) then
-      begin
-        StatusBar.Panels[0].Text :=
-          Format(rsMKVMergeNotFound, [g.FilePathMKVMerge.Value]);
-        g.FileNameMKVMerge := EmptyStr;
-        g.WineMKVMerge := EmptyStr;
-        g.FilePathMKVMerge := EmptyStr;
-      end;
-    end;
-  end;
+  // The finding and checking itself: uToolDiscovery.DiscoverAllTools.
+  Tools := DiscoverAllTools(g.OpPath.Value, g.IsLinux,
+    @ExtractToolsFromSourceZip, sRejectedMKVMerge);
+  g.FilePathFFProbe := Tools[etFFProbe].Path;
+  g.WineFFProbe := Tools[etFFProbe].WinePrefix;
+  g.FileNameFFProbe := Tools[etFFProbe].FileName;
+  g.FilePathMKVPropEdit := Tools[etMKVPropEdit].Path;
+  g.WineMKVPropEdit := Tools[etMKVPropEdit].WinePrefix;
+  g.FileNameMKVPropEdit := Tools[etMKVPropEdit].FileName;
+  g.FilePathMKVMerge := Tools[etMKVMerge].Path;
+  g.WineMKVMerge := Tools[etMKVMerge].WinePrefix;
+  g.FileNameMKVMerge := Tools[etMKVMerge].FileName;
+  if sRejectedMKVMerge <> EmptyStr then
+    StatusBar.Panels[0].Text := Format(rsMKVMergeNotFound,
+      [sRejectedMKVMerge]);
 end;
 
 procedure TForm1.ViewerHotClick(Sender: TObject; const SRC: ThtString;
@@ -11110,14 +10731,21 @@ begin
   begin
     if FIsShuttingDown then
       AFailure := rsFileyClosing
+    else if g.IsProgressCanceled then
+      AFailure := rsShowsImportCancelled
     else
       AFailure := Format(rsShowsStillEmpty, [g.AllShowsTxt]);
-    LogError('ZapAndRebuildShows: ' + AFailure);
+    // The user's own Cancel isn't an error.
+    if not g.IsProgressCanceled then
+      LogError('ZapAndRebuildShows: ' + AFailure);
   end;
 end;
 
 procedure TForm1.ZipperProgress(Sender: TObject; const Pct: double);
 begin
+  // See ZipperStartFile: the zip stops once this file is done.
+  if g.IsProgressCanceled and Assigned(FActiveZipper) then
+    FActiveZipper.Terminate;
   ProgressBar.Position := EnsureRange(Round(Pct), ProgressBar.Min,
     ProgressBar.Max);
   UI.Check; // Keep UI responsive
@@ -11125,6 +10753,13 @@ end;
 
 procedure TForm1.ZipperStartFile(Sender: TObject; const AFileName: String);
 begin
+  // Cancel, pressed while the last file was being compressed: TZipper
+  // finishes no more files once terminated.
+  if g.IsProgressCanceled and Assigned(FActiveZipper) then
+  begin
+    FActiveZipper.Terminate;
+    Exit;
+  end;
   ProgressLabel.Caption := Format(rsCompressingLabel, [AFileName]);
   StatusBar.Panels[0].Text := Format(rsCompressingStatus, [AFileName]);
   StatusBar.Invalidate;
@@ -11187,8 +10822,8 @@ end;
 // Split from one 227-line procedure into a thin orchestrator plus 8
 // focused private methods, each declared alphabetically among TForm1's
 // other private methods (not grouped together - see their declarations
-// above). Every comment, including the two "TEMPORARY DIAGNOSTIC"
-// blocks, moved verbatim with the code it was attached to; no behavior
+// above). Every comment moved verbatim with the code it was attached
+// to; no behavior
 // changed except one incidental fix noted at DownloadShowsFile's use in
 // SyncShowsDatabase below (raw path '+' concatenation replaced with
 // CombinePath).

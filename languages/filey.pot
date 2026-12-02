@@ -968,6 +968,16 @@ msgid ""
 "Only agree if every file in this folder belongs to \"%s\". Choose No if the folder mixes episodes from more than one show."
 msgstr ""
 
+#: ustrings.rsrenametargetexists
+#, object-pascal-format
+msgid ""
+"Not renamed:\n"
+"%s\n"
+"\n"
+"This file is already there, and would have been replaced:\n"
+"%s"
+msgstr ""
+
 #: ustrings.rsreservedlookalikes
 msgid "look-alikes for : ? * / \\ | < > \""
 msgstr ""
@@ -1025,6 +1035,10 @@ msgstr ""
 msgid "%s %s is empty and read-only because %s, so the shows list cannot be imported."
 msgstr ""
 
+#: ustrings.rsshowsimportcancelled
+msgid "Show list import cancelled. It will be imported again the next time filey starts."
+msgstr ""
+
 #: ustrings.rsshowsstillempty
 #, object-pascal-format
 msgid "SHOWS.DBF is still empty: \"%s\" could not be downloaded or read."
@@ -1038,6 +1052,11 @@ msgstr ""
 #: ustrings.rsskippedonefile
 #, object-pascal-format
 msgid "Skipped %s file."
+msgstr ""
+
+#: ustrings.rsskippedtargetexists
+#, object-pascal-format
+msgid "Skipped: %s already exists"
 msgstr ""
 
 #: ustrings.rssourcecodehint
@@ -1102,6 +1121,10 @@ msgstr ""
 
 #: ustrings.rsstatusofdbffiles
 msgid "Status of DBF files:"
+msgstr ""
+
+#: ustrings.rsstilladdingfiles
+msgid "Still working on the files already added: drop or open these again when it has finished."
 msgstr ""
 
 #: ustrings.rsstoppedwaitingterminal
@@ -1257,6 +1280,18 @@ msgstr ""
 msgid "Zap %s"
 msgstr ""
 
+#: ustrings.rszipcancelled
+msgid "Zip Sources cancelled: no zip was made, the previous one is unchanged."
+msgstr ""
+
+#: ustrings.rszipdone
+msgid "Sources zipped. Rebuild filey to embed the new filey-src.zip."
+msgstr ""
+
+#: ustrings.rszipfailed
+msgid "Zip Sources failed; filey-src.zip is unchanged (see the list for the error)."
+msgstr ""
+
 #: ustrings.rszipmissingfiles
 #, object-pascal-format
 msgid ""
@@ -1267,14 +1302,6 @@ msgstr ""
 
 #: ustrings.rszippingsourcefiles
 msgid "Zipping Source Files..."
-msgstr ""
-
-#: ustrings.rszipresfailed
-msgid "Error: Resource compiler failed."
-msgstr ""
-
-#: ustrings.rszipresupdated
-msgid "Source zipped and .res updated."
 msgstr ""
 
 #: ustrings.rszipshowsnotrebuilt
@@ -1299,4 +1326,3 @@ msgid ""
 "\n"
 "Zip anyway?"
 msgstr ""
-

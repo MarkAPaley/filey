@@ -128,6 +128,13 @@ SRT, SUB, IDX, NFO
 - **External Tools**: ffprobe, mkvpropedit
 - **Architecture**: Cross-platform GUI application
 
+### Building from Source
+
+1. Install [Lazarus](https://www.lazarus-ide.org/) (it includes Free Pascal), with the packages `filey.lpi` uses: HtmlViewer (FrameViewer09), TurboPower Internet Pro, dbflaz and SynEdit.
+2. Clone this repository.
+3. Download [`filey-src.zip`](https://github.com/MarkAPaley/filey/releases/latest/download/filey-src.zip) from the latest release and save it beside `filey.lpi`. Filey embeds this file, which also carries the Windows builds of ffprobe and mkvtoolnix that Filey bundles; it is too large to keep in the repository itself.
+4. Open `filey.lpi` in Lazarus and build it, or run `lazbuild --build-mode="Linux Release" filey.lpi`.
+
 ### System Integration
 
 - Supports drag-and-drop file operations

@@ -1030,6 +1030,21 @@ msgstr ""
 "\n"
 "仅当此文件夹中的每个文件都属于“%s”时才同意。如果文件夹中混有多个节目的剧集，请选择“否”。"
 
+#: ustrings.rsrenametargetexists
+#, object-pascal-format
+msgid ""
+"Not renamed:\n"
+"%s\n"
+"\n"
+"This file is already there, and would have been replaced:\n"
+"%s"
+msgstr ""
+"未重命名:\n"
+"%s\n"
+"\n"
+"此文件已存在，重命名会将其替换:\n"
+"%s"
+
 #: ustrings.rsreservedlookalikes
 msgid "look-alikes for : ? * / \\ | < > \""
 msgstr "用相似字符替代 : ? * / \\ | < > \""
@@ -1091,6 +1106,10 @@ msgstr "正在显示：%s"
 msgid "%s %s is empty and read-only because %s, so the shows list cannot be imported."
 msgstr "%s %s 为空且为只读，原因是%s，因此无法导入节目列表。"
 
+#: ustrings.rsshowsimportcancelled
+msgid "Show list import cancelled. It will be imported again the next time filey starts."
+msgstr "剧集列表导入已取消。下次启动 filey 时将重新导入。"
+
 #: ustrings.rsshowsstillempty
 #, object-pascal-format
 msgid "SHOWS.DBF is still empty: \"%s\" could not be downloaded or read."
@@ -1105,6 +1124,11 @@ msgstr "已跳过 %s 个文件。"
 #, object-pascal-format
 msgid "Skipped %s file."
 msgstr "已跳过 %s 个文件。"
+
+#: ustrings.rsskippedtargetexists
+#, object-pascal-format
+msgid "Skipped: %s already exists"
+msgstr "已跳过: %s 已存在"
 
 #: ustrings.rssourcecodehint
 msgid "Source Code"
@@ -1169,6 +1193,10 @@ msgstr "有效的剧集格式：%s"
 #: ustrings.rsstatusofdbffiles
 msgid "Status of DBF files:"
 msgstr "DBF 文件状态："
+
+#: ustrings.rsstilladdingfiles
+msgid "Still working on the files already added: drop or open these again when it has finished."
+msgstr "仍在处理已添加的文件：完成后请重新拖放或打开这些文件。"
 
 #: ustrings.rsstoppedwaitingterminal
 msgid "Stopped waiting for the terminal"
@@ -1328,6 +1356,18 @@ msgstr "您确定要 Zap（完全删除）并刷新 %s 数据库吗？"
 msgid "Zap %s"
 msgstr "Zap %s"
 
+#: ustrings.rszipcancelled
+msgid "Zip Sources cancelled: no zip was made, the previous one is unchanged."
+msgstr "Zip Sources 已取消：未创建 zip，之前的 zip 保持不变。"
+
+#: ustrings.rszipdone
+msgid "Sources zipped. Rebuild filey to embed the new filey-src.zip."
+msgstr "源代码已打包。请重新构建 filey 以嵌入新的 filey-src.zip。"
+
+#: ustrings.rszipfailed
+msgid "Zip Sources failed; filey-src.zip is unchanged (see the list for the error)."
+msgstr "Zip Sources 失败；filey-src.zip 未更改（错误见列表）。"
+
 #: ustrings.rszipmissingfiles
 #, object-pascal-format
 msgid ""
@@ -1342,14 +1382,6 @@ msgstr ""
 #: ustrings.rszippingsourcefiles
 msgid "Zipping Source Files..."
 msgstr "正在压缩源文件..."
-
-#: ustrings.rszipresfailed
-msgid "Error: Resource compiler failed."
-msgstr "错误：资源编译器失败。"
-
-#: ustrings.rszipresupdated
-msgid "Source zipped and .res updated."
-msgstr "源代码已压缩，.res 已更新。"
 
 #: ustrings.rszipshowsnotrebuilt
 #, object-pascal-format
@@ -1381,4 +1413,3 @@ msgstr ""
 "%s\n"
 "\n"
 "仍然压缩？"
-

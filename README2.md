@@ -22,7 +22,7 @@ Rename TV episode files consistently
 
 - Run-time creation of dBase files here allows easy addition/changing of databases on an ad-hoc basis, rather than utilizing tedious design-time Data Modules.  The Array of DBFs allows quick iteration through all databases, regardless of structure.
 
-- This standalone, self-contained program quite deliberately has **NO DEPENDENCIES** upon external runtimes such as: the Borland Database Engine (BDE), Python, Java, or .NET.  However, Windows *does* require “ssleay32.dll” and “libeay32.dll” to read Internet files -- so those DLLs will be re-created automatically, if not otherwise found.
+- This standalone, self-contained program quite deliberately has **NO DEPENDENCIES** upon external runtimes such as: the Borland Database Engine (BDE), Python, Java, or .NET.  However, Windows *does* require the OpenSSL DLLs (“libssl-3-x64.dll” and “libcrypto-3-x64.dll”, or “libssl-3.dll” and “libcrypto-3.dll” for 32-bit Windows) to read Internet files -- so those DLLs will be re-created automatically, if not otherwise found.
 
 - The executable files at [github.com/MarkAPaley/filey](https://github.com/MarkAPaley/filey) have been aggressively compiled for speed using [Whole Program Optimization](https://wiki.freepascal.org/Whole_Program_Optimization#Concrete_Lazarus_IDE_example).
 
@@ -265,11 +265,11 @@ You should have received a copy of the GNU General Public License along with thi
 
 Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 
-This program contains embedded copies of "ffprobe" (Linux) and "ffprobe.exe" (Windows), also free software redistributable under the GNU General Public License.  See ffprobe's license with the terminal command "ffprobe -L"  or at https://ffmpeg.org/ffprobe.html.
+This program contains an embedded copy of "ffprobe.exe" (Windows): ffprobe from FFmpeg 9.1, free software licensed under the GNU Lesser General Public License, version 2.1 or later, see: https://ffmpeg.org/legal.html. Its source code is at https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz. On Linux, filey uses the system's own ffprobe.
 
 This program contains embedded copies of "mkvpropedit" (Linux) and "mkvpropedit.exe" (Windows),  a tool to update Matroska file tags, licensed under GPLv2, see: https://gitlab.com/mbunkus/mkvtoolnix/-/blob/main/COPYING, downloaded from: https://mkvtoolnix.download.
 
-This program contains embedded copies of "libeay32.dll" and "ssleay32.dll" (Windows), an open source client/server communications library, downloaded from https://github.com/IndySockets/OpenSSL-Binaries, licensed under the Indy Modified BSD License, see: https://www.indyproject.org/license.
+This program contains embedded copies of "libcrypto-3-x64.dll" and "libssl-3-x64.dll" (Windows, 64-bit) and "libcrypto-3.dll" and "libssl-3.dll" (Windows, 32-bit): OpenSSL 3.5.10, an open source TLS/SSL and cryptography library, licensed under the Apache License 2.0, see: https://www.openssl.org/source/license.html. It also contains "cacert.pem" (Windows), the root certificates trusted by Mozilla, used to check web sites' certificates, licensed under the Mozilla Public License 2.0.
 
 In Linux, to install OpenSSL, at the Terminal prompt enter:
 sudo apt-get install openssl

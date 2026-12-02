@@ -692,7 +692,7 @@ begin
         // where exclusive access is a temporary escalation (see PackThisTable /
         // ZapPackTable), not a standing state. Setting Exclusive := True with
         // no matching EndExclusive would lock the dataset for every subsequent
-        // caller in this session (see the same issue noted at fileyfrm.pas:2869).
+        // caller in this session (see the same issue noted at uMain.pas).
         db.Open;
         // Set the aIsInitialized flag to True after successful opening
         ADbfArray[DbIndex].aIsInitialized := True;

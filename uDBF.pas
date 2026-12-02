@@ -16,7 +16,7 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 { ==============================================================================
    uDBF
 
-   The DBF layer extracted from TForm1 (fileyfrm.pas): the TDbType/DBFs
+   The DBF layer extracted from TForm1 (uMain.pas): the TDbType/DBFs
    enumerations and TDBRecord bookkeeping record that describe the tables the
    program keeps, the SetupSchema* routines that define each table's field
    layout, and a handful of small helpers (GetDBFStatus, GetDBStatus, SafeGo,
@@ -165,7 +165,7 @@ type
     // TForm1.DBFRecordCountChanged (wired to every table's AfterPost/
     // AfterDelete in CreateAndOpenDBFs, so ordinary row Post/Delete/Append
     // is covered automatically regardless of which call site triggered
-    // it), plus the filter-toggle and Zap/Pack call sites in fileyfrm.pas
+    // it), plus the filter-toggle and Zap/Pack call sites in uMain.pas
     // that change which rows match without going through Post/Delete.
     aRecCountDirty: Boolean;
     aTabIndex: Integer;

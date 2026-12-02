@@ -1030,6 +1030,21 @@ msgstr ""
 "\n"
 "이 폴더의 모든 파일이 \"%s\"에 속할 때만 동의하세요. 폴더에 여러 쇼의 에피소드가 섞여 있으면 아니요를 선택하세요."
 
+#: ustrings.rsrenametargetexists
+#, object-pascal-format
+msgid ""
+"Not renamed:\n"
+"%s\n"
+"\n"
+"This file is already there, and would have been replaced:\n"
+"%s"
+msgstr ""
+"이름을 바꾸지 않았습니다:\n"
+"%s\n"
+"\n"
+"다음 파일이 이미 있어 덮어쓸 뻔했습니다:\n"
+"%s"
+
 #: ustrings.rsreservedlookalikes
 msgid "look-alikes for : ? * / \\ | < > \""
 msgstr ": ? * / \\ | < > \" 대신 비슷한 문자"
@@ -1091,6 +1106,10 @@ msgstr "표시 중: %s"
 msgid "%s %s is empty and read-only because %s, so the shows list cannot be imported."
 msgstr "%s %s은(는) 비어 있고 읽기 전용이므로(이유: %s) 쇼 목록을 가져올 수 없습니다."
 
+#: ustrings.rsshowsimportcancelled
+msgid "Show list import cancelled. It will be imported again the next time filey starts."
+msgstr "프로그램 목록 가져오기가 취소되었습니다. 다음에 filey를 시작할 때 다시 가져옵니다."
+
 #: ustrings.rsshowsstillempty
 #, object-pascal-format
 msgid "SHOWS.DBF is still empty: \"%s\" could not be downloaded or read."
@@ -1105,6 +1124,11 @@ msgstr "파일 %s개를 건너뛰었습니다."
 #, object-pascal-format
 msgid "Skipped %s file."
 msgstr "파일 %s개를 건너뛰었습니다."
+
+#: ustrings.rsskippedtargetexists
+#, object-pascal-format
+msgid "Skipped: %s already exists"
+msgstr "건너뜀: %s이(가) 이미 있습니다"
 
 #: ustrings.rssourcecodehint
 msgid "Source Code"
@@ -1169,6 +1193,10 @@ msgstr "올바른 에피소드 형식: %s"
 #: ustrings.rsstatusofdbffiles
 msgid "Status of DBF files:"
 msgstr "DBF 파일 상태:"
+
+#: ustrings.rsstilladdingfiles
+msgid "Still working on the files already added: drop or open these again when it has finished."
+msgstr "이미 추가된 파일을 아직 처리하는 중입니다. 끝난 후에 이 파일들을 다시 끌어 놓거나 여세요."
 
 #: ustrings.rsstoppedwaitingterminal
 msgid "Stopped waiting for the terminal"
@@ -1328,6 +1356,18 @@ msgstr "%s 데이터베이스를 Zap(완전히 삭제)하고 새로 고치시겠
 msgid "Zap %s"
 msgstr "%s Zap"
 
+#: ustrings.rszipcancelled
+msgid "Zip Sources cancelled: no zip was made, the previous one is unchanged."
+msgstr "Zip Sources가 취소되었습니다: zip을 만들지 않았으며 이전 파일은 그대로입니다."
+
+#: ustrings.rszipdone
+msgid "Sources zipped. Rebuild filey to embed the new filey-src.zip."
+msgstr "소스를 압축했습니다. 새 filey-src.zip을 포함하려면 filey를 다시 빌드하세요."
+
+#: ustrings.rszipfailed
+msgid "Zip Sources failed; filey-src.zip is unchanged (see the list for the error)."
+msgstr "Zip Sources에 실패했습니다. filey-src.zip은 바뀌지 않았습니다(오류는 목록 참조)."
+
 #: ustrings.rszipmissingfiles
 #, object-pascal-format
 msgid ""
@@ -1342,14 +1382,6 @@ msgstr ""
 #: ustrings.rszippingsourcefiles
 msgid "Zipping Source Files..."
 msgstr "소스 파일 압축 중..."
-
-#: ustrings.rszipresfailed
-msgid "Error: Resource compiler failed."
-msgstr "오류: 리소스 컴파일러가 실패했습니다."
-
-#: ustrings.rszipresupdated
-msgid "Source zipped and .res updated."
-msgstr "소스를 압축하고 .res를 업데이트했습니다."
 
 #: ustrings.rszipshowsnotrebuilt
 #, object-pascal-format
@@ -1381,4 +1413,3 @@ msgstr ""
 "%s\n"
 "\n"
 "그래도 압축하시겠습니까?"
-

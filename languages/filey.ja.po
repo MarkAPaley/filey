@@ -1030,6 +1030,21 @@ msgstr ""
 "\n"
 "このフォルダー内のすべてのファイルが \"%s\" のものである場合にのみ同意してください。複数の番組のエピソードが混在している場合は「いいえ」を選んでください。"
 
+#: ustrings.rsrenametargetexists
+#, object-pascal-format
+msgid ""
+"Not renamed:\n"
+"%s\n"
+"\n"
+"This file is already there, and would have been replaced:\n"
+"%s"
+msgstr ""
+"名前を変更しませんでした:\n"
+"%s\n"
+"\n"
+"次のファイルが既に存在し、置き換えられるところでした:\n"
+"%s"
+
 #: ustrings.rsreservedlookalikes
 msgid "look-alikes for : ? * / \\ | < > \""
 msgstr ": ? * / \\ | < > \" を似た文字に置換"
@@ -1091,6 +1106,10 @@ msgstr "表示中: %s"
 msgid "%s %s is empty and read-only because %s, so the shows list cannot be imported."
 msgstr "%s %s は空で、読み取り専用のため (理由: %s)、番組一覧をインポートできません。"
 
+#: ustrings.rsshowsimportcancelled
+msgid "Show list import cancelled. It will be imported again the next time filey starts."
+msgstr "番組リストのインポートはキャンセルされました。次回 filey を起動したときに再度インポートされます。"
+
 #: ustrings.rsshowsstillempty
 #, object-pascal-format
 msgid "SHOWS.DBF is still empty: \"%s\" could not be downloaded or read."
@@ -1105,6 +1124,11 @@ msgstr "%s 個のファイルをスキップしました。"
 #, object-pascal-format
 msgid "Skipped %s file."
 msgstr "%s 個のファイルをスキップしました。"
+
+#: ustrings.rsskippedtargetexists
+#, object-pascal-format
+msgid "Skipped: %s already exists"
+msgstr "スキップ: %s は既に存在します"
 
 #: ustrings.rssourcecodehint
 msgid "Source Code"
@@ -1169,6 +1193,10 @@ msgstr "有効なエピソード形式: %s"
 #: ustrings.rsstatusofdbffiles
 msgid "Status of DBF files:"
 msgstr "DBF ファイルの状態:"
+
+#: ustrings.rsstilladdingfiles
+msgid "Still working on the files already added: drop or open these again when it has finished."
+msgstr "追加済みのファイルをまだ処理中です。完了してから、これらをもう一度ドロップするか開いてください。"
 
 #: ustrings.rsstoppedwaitingterminal
 msgid "Stopped waiting for the terminal"
@@ -1328,6 +1356,18 @@ msgstr "本当に %s データベースを Zap (完全に削除) して作り直
 msgid "Zap %s"
 msgstr "%s を Zap"
 
+#: ustrings.rszipcancelled
+msgid "Zip Sources cancelled: no zip was made, the previous one is unchanged."
+msgstr "Zip Sources はキャンセルされました: zip は作成されず、以前のものはそのままです。"
+
+#: ustrings.rszipdone
+msgid "Sources zipped. Rebuild filey to embed the new filey-src.zip."
+msgstr "ソースを ZIP にまとめました。新しい filey-src.zip を埋め込むには filey を再ビルドしてください。"
+
+#: ustrings.rszipfailed
+msgid "Zip Sources failed; filey-src.zip is unchanged (see the list for the error)."
+msgstr "Zip Sources に失敗しました。filey-src.zip は変更されていません（エラーは一覧を参照）。"
+
 #: ustrings.rszipmissingfiles
 #, object-pascal-format
 msgid ""
@@ -1342,14 +1382,6 @@ msgstr ""
 #: ustrings.rszippingsourcefiles
 msgid "Zipping Source Files..."
 msgstr "ソースファイルを圧縮中..."
-
-#: ustrings.rszipresfailed
-msgid "Error: Resource compiler failed."
-msgstr "エラー: リソースコンパイラが失敗しました。"
-
-#: ustrings.rszipresupdated
-msgid "Source zipped and .res updated."
-msgstr "ソースを圧縮し、.res を更新しました。"
 
 #: ustrings.rszipshowsnotrebuilt
 #, object-pascal-format
@@ -1381,4 +1413,3 @@ msgstr ""
 "%s\n"
 "\n"
 "それでも圧縮しますか?"
-

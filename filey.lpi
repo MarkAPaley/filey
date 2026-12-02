@@ -46,7 +46,7 @@
     <VersionInfo>
       <UseVersionInfo Value="True"/>
       <MajorVersionNr Value="3"/>
-      <MinorVersionNr Value="4"/>
+      <MinorVersionNr Value="5"/>
       <StringTable CompanyName="Mark A Paley Software" FileDescription="Rename TV episode files consistently" LegalCopyright="Copyright (C) 2026 Mark A. Paley. GNU GPL version 2 or later." ProductName="filey"/>
     </VersionInfo>
     <BuildModes Active="Linux Release">
@@ -684,8 +684,8 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
         <UsageCount Value="82"/>
         <IsVisibleTab Value="True"/>
         <EditorIndex Value="1"/>
-        <TopLine Value="3432"/>
-        <CursorPos X="6" Y="3454"/>
+        <TopLine Value="3444"/>
+        <CursorPos X="49" Y="3451"/>
         <Bookmarks Count="1">
           <Item0 Y="7896" Left="1" Top="7866" ID="1"/>
         </Bookmarks>
@@ -759,9 +759,31 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
       </Unit>
       <Unit>
         <Filename Value="uStrings.pas"/>
+        <UsageCount Value="20"/>
       </Unit>
       <Unit>
         <Filename Value="uLanguage.pas"/>
+        <UsageCount Value="20"/>
+      </Unit>
+      <Unit>
+        <Filename Value="uHTTPTrust.pas"/>
+        <UsageCount Value="20"/>
+      </Unit>
+      <Unit>
+        <Filename Value="uToolDiscovery.pas"/>
+        <UsageCount Value="20"/>
+      </Unit>
+      <Unit>
+        <Filename Value="uRenameEngine.pas"/>
+        <UsageCount Value="20"/>
+      </Unit>
+      <Unit>
+        <Filename Value="uMKVEdit.pas"/>
+        <UsageCount Value="20"/>
+      </Unit>
+      <Unit>
+        <Filename Value="uAboutReport.pas"/>
+        <UsageCount Value="20"/>
       </Unit>
       <Unit>
         <Filename Value="uTerminal.pas"/>

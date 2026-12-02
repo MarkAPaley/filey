@@ -25,7 +25,6 @@ uses
   Classes, SysUtils, Graphics, fphttpclient, IpFileBroker, IpHtml, IpMsg;
 
 const
-  BROWSER_USER_AGENT = 'Mozilla/5.0 (Lazarus; Ubuntu)';
   // Downloads run on background threads, so these only decide when to
   // give up on a server; nothing is frozen while they run.
   BROWSER_CONNECT_TIMEOUT_MS = 10000;
@@ -239,7 +238,7 @@ procedure WaitForBrowserThreads(ATimeoutMs: QWord);
 implementation
 
 uses
-  base64, Math, sockets, ssockets, StrUtils, URIParser, uStrings;
+  base64, Math, sockets, ssockets, StrUtils, URIParser, uHTTPTrust, uStrings;
 
 const
   HTML_NAME_CHARS = ['A'..'Z', 'a'..'z', '0'..'9', '-', ':', '_', '.'];
@@ -1194,7 +1193,7 @@ begin
   FClient.MaxRedirects := 10;
   FClient.ConnectTimeout := FBatch.ConnectTimeoutMs;
   FClient.IOTimeout := FBatch.IOTimeoutMs;
-  FClient.AddHeader('User-Agent', BROWSER_USER_AGENT);
+  FClient.AddHeader('User-Agent', FileyUserAgent);
   if FBatch.IsPage then
     FClient.AddHeader('Accept',
       'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8')
@@ -1203,6 +1202,7 @@ begin
   FClient.OnHeaders := @ClientHeaders;
   FClient.OnDataReceived := @ClientData;
   FClient.OnRedirect := @ClientRedirect;
+  SecureHTTPClient(FClient);
 end;
 
 procedure TBrowserFetcher.ClientData(Sender: TObject;

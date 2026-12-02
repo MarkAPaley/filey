@@ -20,7 +20,7 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
    101, ...) inside a video file name, and to pull the show title, episode
    number, and episode name back out of it.
 
-   This unit was extracted from TForm1 (fileyfrm.pas): TEpisodePattern,
+   This unit was extracted from TForm1 (uMain.pas): TEpisodePattern,
    TEpPatterns, TEpisodeMatch, and every TForm1 method whose job was purely
    pattern-matching an episode out of a string (BuildEpisodeNumber,
    ExtractEpisodeName, ExtractTitleFromFilename, FormatEpStr, GetEpNumName,
@@ -82,8 +82,15 @@ type
 
   TEpisodeMatch = record
     EpName: String;
+    // Normalised: always SnnEnn (S03E01), whatever the file name said.
     EpNum: String;
     Found: Boolean;
+    // The episode marker exactly as it appears in the file name ("3x01",
+    // "101", "S1E5", "S01.E01"). What ExtractTitleFromFilename and
+    // ExtractEpisodeName must look for: EpNum isn't in a name written any
+    // way other than SnnEnn, so searching for it there used to return the
+    // whole file name as the show's title, and no episode name.
+    Matched: String;
   end;
 
   { TEpisodeMatcher }
@@ -108,8 +115,9 @@ type
       MatchStart, MatchLength: Integer): Boolean;
     procedure InitializePatterns;
     // True if Digits (a bare 3- or 4-digit match with no S/E letters) is a
-    // known resolution/codec tag, or - for 4 digits - looks like a release
-    // year (1900-2099). Belt-and-braces alongside HasNumericNeighbourConflict
+    // known resolution/codec tag (720, 1080, x264...). Years are NOT
+    // rejected: "2019" is read as S20E19 - see the implementation for why.
+    // Belt-and-braces alongside HasNumericNeighbourConflict
     // for tokens that no longer have a tell-tale neighbour (e.g. a bare
     // "264" left after other cleanup already stripped the "x").
     function IsKnownNonEpisodeToken(const Digits: String): Boolean;
@@ -133,6 +141,21 @@ type
     property OnSanitizeFileName: TFileNameSanitizeFunc
       read FOnSanitizeFileName write FOnSanitizeFileName;
   end;
+
+// What to put in the shows filter when no show matched by itself and the
+// person has to pick one: words from each of ASources (the title parsed
+// from the file name, then the folder name), cut where the release details
+// start - an episode or season number (S02E04, 2x04, S02), a resolution
+// (1080p) or a year after the first word - and at six words. Most words
+// first, down to one: each as "the institute", which a show's title
+// contains, and (two or more words) as "theinstitute", which its
+// epguides directory does; then the same without a leading "the", "a",
+// "an". A lone word under three letters, or one of those (or "and", "of"),
+// is left out: it matches half the list. No duplicates, whatever the
+// case; ASources' order is kept.
+//   ['The Institute', 'THE.INSTITUTE.S02E04.TRUTH.1080p.WEB-DL']
+//     -> ['The Institute', 'TheInstitute', 'Institute']
+function ShowSearchCandidates(const ASources: array of String): TStringArray;
 
 implementation
 
@@ -234,15 +257,13 @@ begin
     // Step 1: Clean and isolate filename
     CleanFileName := SanitizeFileName(ExtractFileNameOnly(
       SafeExpandFilename(FileName)));
-    // Step 2: Search case-insensitively first (soMatchCase omitted),
-    // so that any capitalisation of the episode code (S01E01 / s01e01)
-    // is found reliably.  Fall back to a case-sensitive search only if
-    // the case-insensitive pass somehow returns nil (should not happen).
+    // Step 2: Search case-insensitively (soMatchCase omitted), so that
+    // any capitalisation of the episode code (S01E01 / s01e01) is found.
+    // soDown: without it SearchBuf searches BACKWARDS from SelStart - here
+    // the very start - so it never found anything, and this always
+    // returned ''.
     p := SearchBuf(PChar(CleanFileName), Length(CleanFileName),
-      0, 0, EpisodeNumber, []);
-    if p = nil then p :=
-        SearchBuf(PChar(CleanFileName), Length(CleanFileName),
-        0, 0, EpisodeNumber, [soMatchCase]);
+      0, 0, EpisodeNumber, [soDown]);
     if p <> nil then
     begin
       EpisodePos := p - PChar(CleanFileName) + 1;
@@ -252,9 +273,7 @@ begin
       // Step 4: Remove leading separators ('.', '-', '_', ' ')
       // TrimLeftSet is very fast and cleaner than a while loop
       NamePart := TrimLeftSet(NamePart, ['.', '-', '_', ' ']);
-      // Step 5: Handle extensions more efficiently
-      // Instead of 5 StringReplaces, we just check if it ends with a common video ext
-      // You can keep this list or use an array with IndexText
+      // No extension to remove: ExtractFileNameOnly took it off above.
       Result := Trim(NamePart);
     end;
   except
@@ -386,6 +405,7 @@ begin
     EpNameCandidate := Copy(curFile, Pattern.Engine.MatchPos[0] +
       Pattern.Engine.MatchLen[0], MaxInt);
     if EpNameCandidate.IsNotEmpty then Result.EpName := EpNameCandidate;
+    Result.Matched := MatchedText;
     Result.Found := True;
     Break;
   end;
@@ -534,6 +554,93 @@ end;
 //jcf:format=on
 
 {$ENDREGION}
+
+function ShowSearchCandidates(const ASources: array of String): TStringArray;
+const
+  cMaxWords = 6;
+var
+  Words: TStringArray;
+  Seen: TStringList;
+  RE: TRegExpr;
+  sSource, sWord, sClean: String;
+  i: Integer;
+
+  procedure AddCandidate(const ACandidate: String);
+  begin
+    if (ACandidate = '') or (Seen.IndexOf(UTF8LowerCase(ACandidate)) >= 0) then
+      Exit;
+    Seen.Add(UTF8LowerCase(ACandidate));
+    SetLength(Result, Length(Result) + 1);
+    Result[High(Result)] := ACandidate;
+  end;
+
+  function IsFillerWord(const AWord: String): Boolean;
+  begin
+    Result := AnsiMatchText(AWord, ['the', 'and', 'of', 'a', 'an']);
+  end;
+
+  // Words[AFirst..ALast] joined by ASep.
+  function Joined(AFirst, ALast: Integer; const ASep: String): String;
+  var
+    k: Integer;
+  begin
+    Result := Words[AFirst];
+    for k := AFirst + 1 to ALast do Result := Result + ASep + Words[k];
+  end;
+
+  // Words[AFirst..] and then fewer of them, as described above.
+  procedure AddFrom(AFirst: Integer);
+  var
+    iLast: Integer;
+  begin
+    for iLast := High(Words) downto AFirst do
+      if iLast > AFirst then
+      begin
+        AddCandidate(Joined(AFirst, iLast, ' '));
+        AddCandidate(Joined(AFirst, iLast, ''));
+      end
+      else if (Length(Words[AFirst]) >= 3) and
+        not IsFillerWord(Words[AFirst]) then
+        AddCandidate(Words[AFirst]);
+  end;
+
+begin
+  Result := nil;
+  Seen := TStringList.Create;
+  RE := TRegExpr.Create;
+  try
+    RE.ModifierI := True;
+    for sSource in ASources do
+    begin
+      // Every ASCII character that isn't a letter or digit separates words
+      // (dots, dashes, underscores, brackets); UTF-8 letters are kept whole.
+      sClean := sSource;
+      for i := 1 to Length(sClean) do
+        if (Ord(sClean[i]) < 128) and
+          not (sClean[i] in ['0'..'9', 'A'..'Z', 'a'..'z']) then
+          sClean[i] := ' ';
+      Words := nil;
+      for sWord in sClean.Split([' '], TStringSplitOptions.ExcludeEmpty) do
+      begin
+        RE.Expression := '^(S\d{1,2}(E\d{1,3})?|E\d{1,3}|\d{1,2}x\d{1,3}|\d{3,4}[pi])$';
+        if RE.Exec(sWord) then Break;
+        RE.Expression := '^(19|20)\d\d$';
+        if (Length(Words) > 0) and RE.Exec(sWord) then Break;
+        SetLength(Words, Length(Words) + 1);
+        Words[High(Words)] := sWord;
+        if Length(Words) = cMaxWords then Break;
+      end;
+      if Length(Words) = 0 then Continue;
+      AddFrom(0);
+      // "The Institute" also as "Institute": the article alone is useless,
+      // and some shows are listed without it.
+      if IsFillerWord(Words[0]) and (Length(Words) > 1) then AddFrom(1);
+    end;
+  finally
+    RE.Free;
+    Seen.Free;
+  end;
+end;
 
 initialization
   DebugLog('uEpisodeMatching.pas initialization');

@@ -76,6 +76,19 @@ type
   // Always invoked on the main thread.
   TRunExBatchCompleteCallback =
     procedure(ASucceededCount, AFailedCount: Integer) of object;
+  // One program and its arguments, kept apart. A single command line has
+  // to be split back into arguments, and TProcess's splitter has no way to
+  // escape a quote - so a file name holding one (allowed on Linux) would
+  // come out as different arguments, and one with a space in an unquoted
+  // part (a tool in "Program Files") as two. With Executable set, Params
+  // go to the program exactly as given; with Executable '', CommandLine is
+  // run the older way. Made by RunExCommand.
+  TRunExCommand = record
+    Executable: String;
+    Params: TStringArray;
+    CommandLine: String;
+  end;
+  TRunExCommandArray = array of TRunExCommand;
 
   // =============================================================================
   //  RunParallel() / RunExBatchAndWait() TYPES
@@ -143,22 +156,22 @@ const
   // HasValidFileNameChars can't quietly drift apart from each other.
   cInvalidFileNameChars: set of char =
     ['<', '>', ':', '"', '/', '\', '|', '?', '*', #0..#31, #127];
-  LIBEAY_NAME = 'libeay32.dll'; //Needed for Windows connectivity
-  SSLEAY_NAME = 'ssleay32.dll';
-  // The entries in filey-src.zip that this build's LIBEAY_NAME and
-  // SSLEAY_NAME are extracted from. The zip carries both CPUs' DLLs (one
-  // filey.res serves every build mode): the x86-64 ones under their own
-  // names, the i386 ones as *-i386.dll. On disk they are always
-  // LIBEAY_NAME/SSLEAY_NAME, so a win32 build run where a win64 build ran
-  // before (same %LOCALAPPDATA%\filey) finds the 64-bit copies not matching
-  // its zip entry, and replaces them - see SourceZipEntryName.
+  // The OpenSSL 3 DLLs, needed for HTTPS on Windows: this build's CPU's
+  // pair. filey-src.zip carries both pairs (one filey.res serves every
+  // build mode), and OpenSSL names them apart itself, so a win32 and a
+  // win64 build sharing %LOCALAPPDATA%\filey each find their own. These
+  // are also the first names FPC's openssl unit tries to load; with them
+  // missing it falls back to OpenSSL 1.1 and then 1.0's libeay32/ssleay32.
   {$IFDEF CPUI386}
-  LIBEAY_ZIP_NAME = 'libeay32-i386.dll';
-  SSLEAY_ZIP_NAME = 'ssleay32-i386.dll';
+  CRYPTO_DLL_NAME = 'libcrypto-3.dll';
+  SSL_DLL_NAME = 'libssl-3.dll';
   {$ELSE}
-  LIBEAY_ZIP_NAME = LIBEAY_NAME;
-  SSLEAY_ZIP_NAME = SSLEAY_NAME;
+  CRYPTO_DLL_NAME = 'libcrypto-3-x64.dll';
+  SSL_DLL_NAME = 'libssl-3-x64.dll';
   {$ENDIF}
+  // Mozilla's trusted root certificates, as one PEM file, for checking
+  // HTTPS certificates on Windows (uHTTPTrust). Linux uses the system's.
+  CA_BUNDLE_NAME = 'cacert.pem';
 
 var
   // These live in uBaseUtils, which sets them up in its initialization
@@ -212,6 +225,28 @@ function efn(const fn: String): String;
 function efnOnly(const fn: String): String;
 function ExpandPathName(const Dir: String): String;
 function ExtractAfterStr(const sFind, s: String): String;
+// True for the exceptions that mean a bug or an exhausted system rather
+// than something that can go wrong in normal use: access violations,
+// invalid pointers and casts, out of memory, stack overflow, abstract
+// calls, failed assertions, range and overflow errors, division by zero.
+// A handler that logs a failure and carries on starts with
+//   if IsProgrammingError(E) then raise;
+// so these reach the LCL's error dialog instead of only error.log, and
+// an expected failure (a locked file, a read-only ini, a dropped
+// connection) is still handled where it happens.
+function IsProgrammingError(E: Exception): Boolean;
+// The resolution a video is labelled with ("1080" for 1080p), from the
+// width and height ffprobe reports, the way release names, Plex and Kodi
+// label it: by class, not stored height. Wide shows are cropped, not
+// shrunk - a 2:1 show encoded at full HD is 1920x960, a 2.39:1 film
+// 1920x800 - so the width says "1080p" where the height alone said "960p".
+// The result is the higher of
+//   * the width's class: 3800+ wide 2160, 2500+ 1440, 1900+ 1080, 1260+ 720;
+//   * the height, snapped down to a standard height (2160, 1440, 1080, 720,
+//     576, 480) when up to 2% above it - encoders pad 1080 to 1088.
+// So 1440x1080 (anamorphic HD) is 1080, 1280x960 (4:3) stays 960, and
+// 720x576 stays 576. A width that isn't a number leaves AHeight as it is.
+function VideoResolutionLabel(const AWidth, AHeight: String): String;
 // AOnProgress (optional) is raised with 0..100 as the entry decompresses,
 // measured against that entry's own uncompressed size.
 function ExtractFileFromZip(const AZipFileName, AArchiveFileName,
@@ -235,7 +270,7 @@ function ExtractFromZipIfStale(
   AOnProgress: Zipper.TProgressEvent = nil): Boolean;
 
 
-// Guarantees libeay32.dll and ssleay32.dll exist on disk in OpPath before
+// Guarantees CRYPTO_DLL_NAME and SSL_DLL_NAME exist on disk in OpPath before
 // any caller (uMain.pas/uManagedUtils.pas) invokes InitSSLInterface. A
 // no-op on non-Windows platforms, where those DLLs are neither needed nor
 // shipped.
@@ -299,9 +334,9 @@ function IsExtractedFileCurrent(
   const AZipFileName, AArchiveFileName, ADiskFileName: String): Boolean;
 
 // The filey-src.zip entry that the file ADiskName (a bare name, as it is
-// called in OpPath) is extracted from: LIBEAY_ZIP_NAME/SSLEAY_ZIP_NAME for
-// the OpenSSL DLLs, which differ by CPU; ADiskName itself for everything
-// else.
+// called in OpPath) is extracted from. Every file is now stored under its
+// own name - the OpenSSL 1.0 DLLs, which had one name for both CPUs, were
+// stored as *-i386.dll for the 32-bit pair - so this is ADiskName.
 function SourceZipEntryName(const ADiskName: String): String;
 
 function IsGridEmpty(const AGrid: TDBGrid): Boolean;
@@ -318,6 +353,13 @@ function MessageDlgEx(const AMsg: String; ADlgType: TMsgDlgType;
 // Windows, an .exe that is running or a .dll that is loaded, by this or
 // another copy of the program.
 function MoveFileOver(const ASourceFileName, ADestFileName: String): Boolean;
+// True if renaming AExisting to ANewName would replace something already
+// there - a file, a folder, or a link, even a broken one. On Linux
+// rename() replaces a file without asking, so a rename must not go ahead
+// when this is True. False when ANewName is AExisting itself under another
+// spelling: a rename that only changes letter case, on Windows or on a
+// case-insensitive mount (FAT, exFAT, NTFS).
+function RenameWouldReplace(const AExisting, ANewName: String): Boolean;
 
 procedure NoOp;
 // True if AFileName is a file an earlier filey wrote by mistake: before
@@ -360,6 +402,14 @@ function RunEx(const sCommandLine: String; out AExitCode: Integer;
   bRedirectErr: Boolean = False): String; overload;
 function RunEx(const AExecutable: String; const AParams: array of String;
   out AExitCode: Integer; bRedirectErr: Boolean = False): String; overload;
+function RunEx(const ACommand: TRunExCommand; out AExitCode: Integer;
+  bRedirectErr: Boolean = False): String; overload;
+// AExecutable run with AParams - or, if AWinePrefix isn't blank, Wine
+// running AExecutable with them (the bundled Windows tools on Linux).
+function RunExCommand(const AWinePrefix, AExecutable: String;
+  const AParams: array of String): TRunExCommand;
+// ACommand as one line, for logs and messages only: it is never run.
+function RunExCommandText(const ACommand: TRunExCommand): String;
 // Fire-and-forget async version of RunEx: launches the command on a
 // background thread and returns immediately, so the caller (typically the
 // UI thread) never blocks. ACallback is invoked once the command finishes,
@@ -395,6 +445,15 @@ function RunExBatchAndWait(const ACommandLines, ACurrentDirs: array of String;
   out AOutputs: TStringArray; out AExitCodes: TIntegerArray;
   AMaxConcurrency: Integer = 4; bRedirectErr: Boolean = False;
   AOnProgress: TParallelProgress = nil; AStallMs: QWord = 120000): Boolean;
+  overload;
+// The same for commands kept as program and arguments (TRunExCommand):
+// what a file name goes into, so it reaches the program unchanged.
+function RunExBatchAndWait(const ACommands: array of TRunExCommand;
+  const ACurrentDirs: array of String;
+  out AOutputs: TStringArray; out AExitCodes: TIntegerArray;
+  AMaxConcurrency: Integer = 4; bRedirectErr: Boolean = False;
+  AOnProgress: TParallelProgress = nil; AStallMs: QWord = 120000): Boolean;
+  overload;
 // Runs AJob(0) .. AJob(ACount - 1) on up to AMaxThreads worker threads
 // and waits for all of them, keeping the window responsive (Application.
 // ProcessMessages). AOnProgress, if given, is told as jobs finish;
@@ -820,11 +879,7 @@ end;
 
 function SourceZipEntryName(const ADiskName: String): String;
 begin
-  // CompareText: the names are ASCII, and Windows (the only place the DLLs
-  // are used) ignores case.
-  if CompareText(ADiskName, LIBEAY_NAME) = 0 then Result := LIBEAY_ZIP_NAME
-  else if CompareText(ADiskName, SSLEAY_NAME) = 0 then Result := SSLEAY_ZIP_NAME
-  else Result := ADiskName;
+  Result := ADiskName;
 end;
 
 function MoveFileOver(const ASourceFileName, ADestFileName: String): Boolean;
@@ -839,6 +894,34 @@ begin
   Result := RenameFile(ASourceFileName, ADestFileName);
   {$ENDIF}
 end;
+
+function RenameWouldReplace(const AExisting, ANewName: String): Boolean;
+{$IFDEF UNIX}
+var
+  StExisting, StNew: Stat;
+begin
+  StExisting := Default(Stat);
+  StNew := Default(Stat);
+  // lstat, not FileExists: a broken symlink is not a file to FileExists,
+  // but rename() would still replace it.
+  if FpLstat(ANewName, StNew) <> 0 then Exit(False);
+  // The same device and inode: the one file, reached by a spelling a
+  // case-insensitive file system treats as the same.
+  if FpLstat(AExisting, StExisting) = 0 then
+    Result := (StExisting.st_dev <> StNew.st_dev) or
+      (StExisting.st_ino <> StNew.st_ino)
+  else
+    Result := True;
+end;
+{$ELSE}
+begin
+  if not (FileExists(ANewName) or DirectoryExists(ANewName)) then
+    Exit(False);
+  // Windows file names ignore case.
+  Result := not SameText(ExpandFileName(AExisting),
+    ExpandFileName(ANewName));
+end;
+{$ENDIF}
 
 function ReplaceFromZip(const AZipFileName, AArchiveFileName,
   ADiskFileName: String; AOnProgress: Zipper.TProgressEvent): Boolean;
@@ -1275,6 +1358,39 @@ begin
   Result := uBaseUtils.DeleteIfExists(AFileName);
 end;
 
+function IsProgrammingError(E: Exception): Boolean;
+begin
+  Result := (E is EAccessViolation) or (E is EInvalidPointer) or
+    (E is EOutOfMemory) or (E is EStackOverflow) or (E is EAbstractError) or
+    (E is EAssertionFailed) or (E is EInvalidCast) or (E is ERangeError) or
+    (E is EIntOverflow) or (E is EDivByZero) or (E is EZeroDivide);
+end;
+
+function VideoResolutionLabel(const AWidth, AHeight: String): String;
+const
+  cHeights: array[0..5] of Integer = (2160, 1440, 1080, 720, 576, 480);
+var
+  iWidth, iHeight, iClass, iStd: Integer;
+begin
+  Result := AHeight;
+  iWidth := StrToIntDef(Trim(AWidth), 0);
+  iHeight := StrToIntDef(Trim(AHeight), 0);
+  if (iWidth <= 0) and (iHeight <= 0) then Exit;
+  if iWidth >= 3800 then iClass := 2160
+  else if iWidth >= 2500 then iClass := 1440
+  else if iWidth >= 1900 then iClass := 1080
+  else if iWidth >= 1260 then iClass := 720
+  else iClass := 0;
+  for iStd in cHeights do
+    if (iHeight >= iStd) and (iHeight <= iStd + iStd div 50) then
+    begin
+      iHeight := iStd;
+      Break;
+    end;
+  if iClass > iHeight then Result := IntToStr(iClass)
+  else if iHeight > 0 then Result := IntToStr(iHeight);
+end;
+
 function ExtractAfterStr(const sFind, s: String): String;
 var
   k, StartPos: Integer;
@@ -1489,7 +1605,7 @@ end;
 
 function EnsureOpenSSLDllsPresent: Boolean;
 var
-  SourceZipFileName, DiskLibeay, DiskSsleay: String;
+  SourceZipFileName, DiskCrypto, DiskSSL: String;
   ResStream: TSmartResourceStream;
   FileStream: TSmartFileStream;
 begin
@@ -1497,12 +1613,12 @@ begin
   // Not needed/shipped on non-Windows platforms.
   Exit(True);
   {$ELSE}
-  DiskLibeay := CombinePath(OpPath, LIBEAY_NAME);
-  DiskSsleay := CombinePath(OpPath, SSLEAY_NAME);
-  Result := FileExists(DiskLibeay) and FileExists(DiskSsleay);
+  DiskCrypto := CombinePath(OpPath, CRYPTO_DLL_NAME);
+  DiskSSL := CombinePath(OpPath, SSL_DLL_NAME);
+  Result := FileExists(DiskCrypto) and FileExists(DiskSSL);
   if Result then Exit;
   DebugLog('EnsureOpenSSLDllsPresent: one or both of "' +
-    DiskLibeay + '"/"' + DiskSsleay + '" missing, attempting extraction');
+    DiskCrypto + '"/"' + DiskSSL + '" missing, attempting extraction');
   try
     // Make sure the embedded source archive itself is on disk in OpPath
     // before trying to pull individual files out of it - mirrors
@@ -1532,26 +1648,26 @@ begin
       FileStream.Setup(CombinePath(OpPath, SourceZipFileName), fmCreate);
       FileStream.Value.CopyFrom(ResStream.Value, ResStream.Value.Size);
     end;
-    // From this CPU's entries (LIBEAY_ZIP_NAME/SSLEAY_ZIP_NAME): a win32
-    // build must never be handed the x86-64 DLLs.
-    if not FileExists(DiskLibeay) then
+    // This CPU's pair: a win32 build must never be handed the x86-64 DLLs.
+    if not FileExists(DiskCrypto) then
       ExtractFromZipIfNotFound(CombinePath(OpPath, SourceZipFileName),
-        LIBEAY_ZIP_NAME, DiskLibeay);
-    if not FileExists(DiskSsleay) then
+        CRYPTO_DLL_NAME, DiskCrypto);
+    if not FileExists(DiskSSL) then
       ExtractFromZipIfNotFound(CombinePath(OpPath, SourceZipFileName),
-        SSLEAY_ZIP_NAME, DiskSsleay);
+        SSL_DLL_NAME, DiskSSL);
   except
     on E: Exception do LogError(
         'EnsureOpenSSLDllsPresent: extraction attempt failed', E);
   end;
   // Re-check regardless of whether the try block above raised - a partial
-  // extraction (e.g. libeay32.dll succeeded, ssleay32.dll didn't) should
+  // extraction (e.g. the crypto DLL succeeded, the SSL one didn't) should
   // still be reflected accurately.
-  Result := FileExists(DiskLibeay) and FileExists(DiskSsleay);
+  Result := FileExists(DiskCrypto) and FileExists(DiskSSL);
   if not Result then LogError(
       'EnsureOpenSSLDllsPresent: still missing after extraction ' +
-      'attempt - libeay32.dll exists=' + IfThen(FileExists(DiskLibeay)) +
-      ', ssleay32.dll exists=' + IfThen(FileExists(DiskSsleay)));
+      'attempt - ' + CRYPTO_DLL_NAME + ' exists=' +
+      IfThen(FileExists(DiskCrypto)) + ', ' + SSL_DLL_NAME + ' exists=' +
+      IfThen(FileExists(DiskSSL)));
   {$ENDIF}
 end;
 
@@ -2329,6 +2445,66 @@ begin
     AStartError);
 end;
 
+// RunExCore for a TRunExCommand: its Params go to the program as they
+// are, with no command line in between to split them again.
+function RunExCoreCommand(const ACommand: TRunExCommand;
+  bRedirectErr: Boolean; out AExitCode: Integer; AStartError: PString = nil;
+  const ACurrentDir: String = ''): String;
+var
+  Proc: TSmartProcess;
+  s: String;
+begin
+  if ACommand.Executable = '' then
+    Exit(RunExCore(ACommand.CommandLine, bRedirectErr, AExitCode,
+      AStartError, ACurrentDir));
+  if IsDebugBuild and not Assigned(AStartError) then
+    DebugLog(sb(['RunEx: ', RunExCommandText(ACommand)]));
+  Proc.Value.Executable := ACommand.Executable;
+  for s in ACommand.Params do Proc.Value.Parameters.Add(s);
+  if ACurrentDir <> '' then Proc.Value.CurrentDirectory := ACurrentDir;
+  Result := RunExDrain(Proc, RunExCommandText(ACommand), bRedirectErr,
+    AExitCode, AStartError);
+end;
+
+function RunExCommand(const AWinePrefix, AExecutable: String;
+  const AParams: array of String): TRunExCommand;
+var
+  i, iFirst: Integer;
+begin
+  Result := Default(TRunExCommand);
+  iFirst := 0;
+  if Trim(AWinePrefix) <> '' then
+  begin
+    Result.Executable := Trim(AWinePrefix);
+    SetLength(Result.Params, Length(AParams) + 1);
+    Result.Params[0] := AExecutable;
+    iFirst := 1;
+  end
+  else
+  begin
+    Result.Executable := AExecutable;
+    SetLength(Result.Params, Length(AParams));
+  end;
+  for i := 0 to High(AParams) do Result.Params[iFirst + i] := AParams[i];
+end;
+
+function RunExCommandText(const ACommand: TRunExCommand): String;
+var
+  s: String;
+begin
+  if ACommand.Executable = '' then Exit(ACommand.CommandLine);
+  Result := ACommand.Executable.Quote;
+  for s in ACommand.Params do Result := sb([Result, ' ', s.Quote]);
+end;
+
+// A one-string command as a TRunExCommand, for the code paths that take
+// both.
+function CommandFromLine(const sCommandLine: String): TRunExCommand;
+begin
+  Result := Default(TRunExCommand);
+  Result.CommandLine := sCommandLine;
+end;
+
 // Main thread only: what RunExCore leaves unlogged on a TRunExThread.
 procedure LogRunExStart(const sCommandLine: String);
 begin
@@ -2351,7 +2527,7 @@ type
   private
     FBatchIndex: Integer;
     FCallback: TRunExCallback;
-    FCommandLine: String;
+    FCommand: TRunExCommand;
     FCurrentDir: String;
     FExitCode: Integer;
     FOutput: String;
@@ -2366,11 +2542,11 @@ type
     procedure Execute; override;
 
   public
-    constructor Create(const ACommandLine: String; ARedirectErr: Boolean;
+    constructor Create(const ACommand: TRunExCommand; ARedirectErr: Boolean;
       ACallback: TRunExCallback; ABatchIndex: Integer = -1;
       const ACurrentDir: String = '');
+    function CommandLine: String; // for logs and callbacks
     property BatchIndex: Integer read FBatchIndex;
-    property CommandLine: String read FCommandLine;
     property ExitCode: Integer read FExitCode;
     property Output: String read FOutput;
     property StartError: String read FStartError;
@@ -2382,7 +2558,7 @@ type
   // completed, so callers never need to (and must not) free it manually.
   TRunExBatchCoordinator = class
   private
-    FCommandLines: array of String;
+    FCommands: TRunExCommandArray;
     FCurrentDirs: array of String;
     FCompleteCallback: TRunExBatchCompleteCallback;
     FCompletedCount: Integer;
@@ -2396,7 +2572,8 @@ type
     procedure ThreadTerminated(Sender: TObject);
 
   public
-    constructor Create(const ACommandLines, ACurrentDirs: array of String;
+    constructor Create(const ACommands: array of TRunExCommand;
+      const ACurrentDirs: array of String;
       AItemCallback: TRunExBatchItemCallback;
       ACompleteCallback: TRunExBatchCompleteCallback;
       AMaxConcurrency: Integer; ARedirectErr: Boolean);
@@ -2430,13 +2607,19 @@ begin
   Result := RunExDrain(Proc, AExecutable, bRedirectErr, AExitCode);
 end;
 
-constructor TRunExThread.Create(const ACommandLine: String;
+function RunEx(const ACommand: TRunExCommand; out AExitCode: Integer;
+  bRedirectErr: Boolean = False): String; overload;
+begin
+  Result := RunExCoreCommand(ACommand, bRedirectErr, AExitCode);
+end;
+
+constructor TRunExThread.Create(const ACommand: TRunExCommand;
   ARedirectErr: Boolean; ACallback: TRunExCallback; ABatchIndex: Integer;
   const ACurrentDir: String);
 begin
   inherited Create(True); // create suspended; caller starts it explicitly
   FreeOnTerminate := True;
-  FCommandLine := ACommandLine;
+  FCommand := ACommand;
   FRedirectErr := ARedirectErr;
   FCallback := ACallback;
   FBatchIndex := ABatchIndex;
@@ -2447,7 +2630,7 @@ end;
 
 procedure TRunExThread.Execute;
 begin
-  FOutput := RunExCore(FCommandLine, FRedirectErr, FExitCode, @FStartError,
+  FOutput := RunExCoreCommand(FCommand, FRedirectErr, FExitCode, @FStartError,
     FCurrentDir);
 end;
 
@@ -2456,19 +2639,26 @@ end;
 // thread and is safe to use for UI updates.
 procedure TRunExThread.DoSingleCallback(Sender: TObject);
 begin
-  LogRunExStartError(FCommandLine, FStartError);
+  LogRunExStartError(CommandLine, FStartError);
   if Assigned(FCallback) then FCallback(FOutput, FExitCode);
+end;
+
+function TRunExThread.CommandLine: String;
+begin
+  Result := RunExCommandText(FCommand);
 end;
 
 procedure RunExAsync(const sCommandLine: String; ACallback: TRunExCallback;
   bRedirectErr: Boolean = False);
 begin
   LogRunExStart(sCommandLine);
-  TRunExThread.Create(sCommandLine, bRedirectErr, ACallback).Start;
+  TRunExThread.Create(CommandFromLine(sCommandLine), bRedirectErr,
+    ACallback).Start;
 end;
 
 constructor TRunExBatchCoordinator.Create(
-  const ACommandLines, ACurrentDirs: array of String;
+  const ACommands: array of TRunExCommand;
+  const ACurrentDirs: array of String;
   AItemCallback: TRunExBatchItemCallback;
   ACompleteCallback: TRunExBatchCompleteCallback; AMaxConcurrency: Integer;
   ARedirectErr: Boolean);
@@ -2476,11 +2666,11 @@ var
   i: Integer;
 begin
   inherited Create;
-  SetLength(FCommandLines, System.Length(ACommandLines));
-  SetLength(FCurrentDirs, System.Length(ACommandLines));
-  for i := 0 to High(ACommandLines) do
+  SetLength(FCommands, System.Length(ACommands));
+  SetLength(FCurrentDirs, System.Length(ACommands));
+  for i := 0 to High(ACommands) do
   begin
-    FCommandLines[i] := ACommandLines[i];
+    FCommands[i] := ACommands[i];
     if i <= High(ACurrentDirs) then FCurrentDirs[i] := ACurrentDirs[i]
     else
       FCurrentDirs[i] := '';
@@ -2503,12 +2693,12 @@ begin
   // Keep the pipeline topped up: launch more until either the concurrency
   // cap is reached or every command line has been submitted.
   while ((FNextIndex - FCompletedCount) < FMaxConcurrency) and
-    (FNextIndex < System.Length(FCommandLines)) do
+    (FNextIndex < System.Length(FCommands)) do
   begin
-    LThread := TRunExThread.Create(FCommandLines[FNextIndex],
+    LThread := TRunExThread.Create(FCommands[FNextIndex],
       FRedirectErr, nil, FNextIndex, FCurrentDirs[FNextIndex]);
     LThread.OnTerminate := @ThreadTerminated;
-    LogRunExStart(FCommandLines[FNextIndex]);
+    LogRunExStart(RunExCommandText(FCommands[FNextIndex]));
     Inc(FNextIndex);
     LThread.Start;
   end;
@@ -2526,7 +2716,7 @@ begin
   if Assigned(FItemCallback) then
     FItemCallback(LThread.BatchIndex, LThread.CommandLine, LThread.Output,
       LThread.ExitCode);
-  if FCompletedCount = System.Length(FCommandLines) then
+  if FCompletedCount = System.Length(FCommands) then
   begin
     if Assigned(FCompleteCallback) then
       FCompleteCallback(FSucceededCount, FFailedCount);
@@ -2538,7 +2728,7 @@ end;
 
 procedure TRunExBatchCoordinator.Start;
 begin
-  if System.Length(FCommandLines) = 0 then
+  if System.Length(FCommands) = 0 then
   begin
     if Assigned(FCompleteCallback) then FCompleteCallback(0, 0);
     Free;
@@ -2547,13 +2737,24 @@ begin
   LaunchNext;
 end;
 
+function CommandsFromLines(
+  const ACommandLines: array of String): TRunExCommandArray;
+var
+  i: Integer;
+begin
+  Result := nil;
+  SetLength(Result, System.Length(ACommandLines));
+  for i := 0 to High(ACommandLines) do
+    Result[i] := CommandFromLine(ACommandLines[i]);
+end;
+
 procedure RunExBatch(const ACommandLines: array of String;
   AItemCallback: TRunExBatchItemCallback;
   ACompleteCallback: TRunExBatchCompleteCallback; AMaxConcurrency: Integer;
   bRedirectErr: Boolean);
 begin
-  TRunExBatchCoordinator.Create(ACommandLines, [], AItemCallback,
-    ACompleteCallback, AMaxConcurrency, bRedirectErr).Start;
+  TRunExBatchCoordinator.Create(CommandsFromLines(ACommandLines), [],
+    AItemCallback, ACompleteCallback, AMaxConcurrency, bRedirectErr).Start;
 end;
 
 procedure RunExBatch(const ACommandLines, ACurrentDirs: array of String;
@@ -2561,8 +2762,9 @@ procedure RunExBatch(const ACommandLines, ACurrentDirs: array of String;
   ACompleteCallback: TRunExBatchCompleteCallback; AMaxConcurrency: Integer;
   bRedirectErr: Boolean);
 begin
-  TRunExBatchCoordinator.Create(ACommandLines, ACurrentDirs, AItemCallback,
-    ACompleteCallback, AMaxConcurrency, bRedirectErr).Start;
+  TRunExBatchCoordinator.Create(CommandsFromLines(ACommandLines),
+    ACurrentDirs, AItemCallback, ACompleteCallback, AMaxConcurrency,
+    bRedirectErr).Start;
 end;
 
 type
@@ -2602,13 +2804,24 @@ function RunExBatchAndWait(const ACommandLines, ACurrentDirs: array of String;
   out AOutputs: TStringArray; out AExitCodes: TIntegerArray;
   AMaxConcurrency: Integer; bRedirectErr: Boolean;
   AOnProgress: TParallelProgress; AStallMs: QWord): Boolean;
+begin
+  Result := RunExBatchAndWait(CommandsFromLines(ACommandLines), ACurrentDirs,
+    AOutputs, AExitCodes, AMaxConcurrency, bRedirectErr, AOnProgress,
+    AStallMs);
+end;
+
+function RunExBatchAndWait(const ACommands: array of TRunExCommand;
+  const ACurrentDirs: array of String;
+  out AOutputs: TStringArray; out AExitCodes: TIntegerArray;
+  AMaxConcurrency: Integer; bRedirectErr: Boolean;
+  AOnProgress: TParallelProgress; AStallMs: QWord): Boolean;
 var
   i, iCount, iLastDone: Integer;
   LastProgress: QWord;
   Waiter: TRunExWaiter;
 begin
   Result := True;
-  iCount := System.Length(ACommandLines);
+  iCount := System.Length(ACommands);
   AOutputs := nil;
   AExitCodes := nil;
   SetLength(AOutputs, iCount);
@@ -2620,8 +2833,8 @@ begin
   SetLength(Waiter.ExitCodes, iCount);
   for i := 0 to iCount - 1 do Waiter.ExitCodes[i] := -1;
   try
-    RunExBatch(ACommandLines, ACurrentDirs, @Waiter.ItemDone,
-      @Waiter.BatchDone, AMaxConcurrency, bRedirectErr);
+    TRunExBatchCoordinator.Create(ACommands, ACurrentDirs, @Waiter.ItemDone,
+      @Waiter.BatchDone, AMaxConcurrency, bRedirectErr).Start;
   except
     on E: Exception do
     begin
@@ -2926,7 +3139,14 @@ begin
   dialogWidth := bmp.Value.Canvas.TextWidth(AMessage) + 100;
   if dialogWidth < minWidth then dialogWidth := minWidth
   else if dialogWidth > MaxWidth then dialogWidth := MaxWidth;
-  if ADialogID.IsEmpty then dlg.Setup('GlobalMessage');
+  if ADialogID.IsEmpty then
+  begin
+    dlg.Setup('GlobalMessage');
+    // No "Don't show again" without an ID of its own: every such message
+    // shares this one, so ticking it on any of them silenced them all -
+    // rename failures included.
+    dlg.Value.VerificationText := '';
+  end;
   dlg.Value.Caption := rsInformation;
   dlg.Value.Text := AMessage;
   dlg.Value.Width := dialogWidth;

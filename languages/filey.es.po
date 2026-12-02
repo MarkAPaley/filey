@@ -1030,6 +1030,21 @@ msgstr ""
 "\n"
 "Acepte solo si todos los archivos de esta carpeta pertenecen a \"%s\". Elija No si la carpeta mezcla episodios de varias series."
 
+#: ustrings.rsrenametargetexists
+#, object-pascal-format
+msgid ""
+"Not renamed:\n"
+"%s\n"
+"\n"
+"This file is already there, and would have been replaced:\n"
+"%s"
+msgstr ""
+"No se ha renombrado:\n"
+"%s\n"
+"\n"
+"Este archivo ya existe y habría sido reemplazado:\n"
+"%s"
+
 #: ustrings.rsreservedlookalikes
 msgid "look-alikes for : ? * / \\ | < > \""
 msgstr "caracteres parecidos para : ? * / \\ | < > \""
@@ -1091,6 +1106,10 @@ msgstr "Mostrando: %s"
 msgid "%s %s is empty and read-only because %s, so the shows list cannot be imported."
 msgstr "%s %s está vacío y es de solo lectura porque %s, así que no se puede importar la lista de series."
 
+#: ustrings.rsshowsimportcancelled
+msgid "Show list import cancelled. It will be imported again the next time filey starts."
+msgstr "Importación de la lista de series cancelada. Se volverá a importar la próxima vez que se inicie filey."
+
 #: ustrings.rsshowsstillempty
 #, object-pascal-format
 msgid "SHOWS.DBF is still empty: \"%s\" could not be downloaded or read."
@@ -1105,6 +1124,11 @@ msgstr "%s archivos omitidos."
 #, object-pascal-format
 msgid "Skipped %s file."
 msgstr "%s archivo omitido."
+
+#: ustrings.rsskippedtargetexists
+#, object-pascal-format
+msgid "Skipped: %s already exists"
+msgstr "Omitido: %s ya existe"
 
 #: ustrings.rssourcecodehint
 msgid "Source Code"
@@ -1169,6 +1193,10 @@ msgstr "Formatos de episodio válidos: %s"
 #: ustrings.rsstatusofdbffiles
 msgid "Status of DBF files:"
 msgstr "Estado de los archivos DBF:"
+
+#: ustrings.rsstilladdingfiles
+msgid "Still working on the files already added: drop or open these again when it has finished."
+msgstr "Aún se están procesando los archivos ya añadidos: arrastre o abra estos de nuevo cuando termine."
 
 #: ustrings.rsstoppedwaitingterminal
 msgid "Stopped waiting for the terminal"
@@ -1328,6 +1356,18 @@ msgstr "¿Está SEGURO de que desea hacer Zap (eliminar por completo) y renovar 
 msgid "Zap %s"
 msgstr "Zap de %s"
 
+#: ustrings.rszipcancelled
+msgid "Zip Sources cancelled: no zip was made, the previous one is unchanged."
+msgstr "Zip Sources cancelado: no se creó ningún zip; el anterior no ha cambiado."
+
+#: ustrings.rszipdone
+msgid "Sources zipped. Rebuild filey to embed the new filey-src.zip."
+msgstr "Fuentes comprimidas. Vuelva a compilar filey para incrustar el nuevo filey-src.zip."
+
+#: ustrings.rszipfailed
+msgid "Zip Sources failed; filey-src.zip is unchanged (see the list for the error)."
+msgstr "Zip Sources falló; filey-src.zip no ha cambiado (vea el error en la lista)."
+
 #: ustrings.rszipmissingfiles
 #, object-pascal-format
 msgid ""
@@ -1342,14 +1382,6 @@ msgstr ""
 #: ustrings.rszippingsourcefiles
 msgid "Zipping Source Files..."
 msgstr "Comprimiendo los archivos fuente..."
-
-#: ustrings.rszipresfailed
-msgid "Error: Resource compiler failed."
-msgstr "Error: falló el compilador de recursos."
-
-#: ustrings.rszipresupdated
-msgid "Source zipped and .res updated."
-msgstr "Fuentes comprimidas y .res actualizado."
 
 #: ustrings.rszipshowsnotrebuilt
 #, object-pascal-format
@@ -1381,4 +1413,3 @@ msgstr ""
 "%s\n"
 "\n"
 "¿Comprimir de todos modos?"
-
