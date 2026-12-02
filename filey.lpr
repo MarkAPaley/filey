@@ -13,7 +13,7 @@ uses
   {$IFDEF UNIX}
   cthreads,
   {$ENDIF}
-  SysUtils, Forms, Interfaces, uCmdLine, uMain, uUtils;
+  SysUtils, Forms, Interfaces, uCmdLine, uLanguage, uMain, uUtils;
 
   {$R *.res}
 
@@ -74,6 +74,10 @@ uses
   end;
 
 begin
+  // The system's language for everything from here on, --help included;
+  // TForm1.Create switches to File > Language's choice once it has read
+  // filey.ini (see uLanguage).
+  ApplyLanguage(SystemLanguage);
   // --version, --license/--licence, --help (and /? on Windows): print,
   // then exit without opening the window (see uCmdLine). ExitCode is
   // already set: 0, or 1 if the text could not be produced.

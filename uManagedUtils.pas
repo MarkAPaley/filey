@@ -923,7 +923,7 @@ uses
   {Character,} DateUtils, fpHTML,
   Generics.Collections, LazFileUtils, LazUTF8, LCLIntf, Math,
   Menus, openssl, sockets,
-  Variants, uBaseUtils;
+  Variants, uBaseUtils, uStrings;
 
   // =============================================================================
   //  LOCAL HELPERS
@@ -980,7 +980,7 @@ constructor TManagedDialogForm.CreateNew(AOwner: TComponent; Num: Integer);
 begin
   inherited CreateNew(AOwner, Num);
 
-  Self.Caption := 'Information';
+  Self.Caption := rsInformation;
   Self.SetBounds(0, 0, 600, 450);
   Self.Position := poMainFormCenter;
 
@@ -1006,7 +1006,7 @@ begin
   BitBtnOK.Parent := PanelBottom;
   BitBtnOK.Kind := bkOK;
   BitBtnOK.ModalResult := mrOk;
-  BitBtnOK.Caption := '&OK';
+  BitBtnOK.Caption := rsOKButton;
   BitBtnOK.AutoSize := True;
   BitBtnOK.Cancel := True;  { Enables Escape Key }
 end;
@@ -1929,7 +1929,7 @@ begin
   if not Assigned(FInstance) then
   begin
     if (FMode <> fmCreate) and not Exists then
-      raise EFOpenError.Create('Missing: ' + FFileName);
+      raise EFOpenError.CreateFmt(rsFileMissing, [FFileName]);
     FInstance := TFileStream.Create(FFileName, FMode);
   end;
   Result := FInstance;
@@ -2056,7 +2056,7 @@ begin
     FResponseCode := FClient.ResponseStatusCode;
     Result := (FResponseCode = 200) or (FResponseCode = 202);
     if not Result then FLastError :=
-        'Unexpected Status: ' + IntToStr(FResponseCode);
+        Format(rsUnexpectedHttpStatus, [FResponseCode]);
   except
     on E: Exception do
     begin
@@ -2528,7 +2528,7 @@ begin
   if Assigned(FInstance) then FreeAndNil(FInstance);
   FInstance := TTaskDialog.Create(AOwner);
   FInstance.Flags := FInstance.Flags + [tfEnableHyperlinks];
-  FInstance.VerificationText := 'Don''t show this message again';
+  FInstance.VerificationText := rsDontShowAgain;
   Value.OnHyperlinkClicked := @HandleHyperlink;
 end;
 

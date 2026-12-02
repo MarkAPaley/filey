@@ -1,0 +1,1384 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: filey\n"
+"PO-Revision-Date: 2026-12-02 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ko\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: ustrings.rsaboutbundledtoolmissing
+msgid "The bundled copy could not be extracted or would not run"
+msgstr "포함된 사본을 추출할 수 없거나 실행되지 않았습니다"
+
+#: ustrings.rsaboutcompanyname
+msgid "CompanyName:"
+msgstr "회사 이름:"
+
+#: ustrings.rsaboutcountinmemory
+#, object-pascal-format
+msgid "%s (in memory)"
+msgstr "%s (메모리 내)"
+
+#: ustrings.rsaboutdebugbuild
+msgid " [DEBUG build]"
+msgstr " [DEBUG 빌드]"
+
+#: ustrings.rsaboutexists
+msgid " [exists]"
+msgstr " [있음]"
+
+#: ustrings.rsaboutfiledescription
+msgid "File description:"
+msgstr "파일 설명:"
+
+#: ustrings.rsaboutfilename
+msgid "FileName:"
+msgstr "파일 이름:"
+
+#: ustrings.rsaboutinmemory
+msgid "(in memory)"
+msgstr "(메모리 내)"
+
+#: ustrings.rsaboutinstalltip
+msgid "double-click to copy, right-click for more"
+msgstr "두 번 클릭하면 복사, 오른쪽 클릭하면 더 보기"
+
+#: ustrings.rsaboutnopath
+msgid "[no path]"
+msgstr "[경로 없음]"
+
+#: ustrings.rsaboutnotfound
+msgid " [NOT FOUND]"
+msgstr " [찾을 수 없음]"
+
+#: ustrings.rsaboutnotneeded
+msgid " [not needed]"
+msgstr " [필요 없음]"
+
+#: ustrings.rsaboutreadonly
+msgid " [READ-ONLY]"
+msgstr " [읽기 전용]"
+
+#: ustrings.rsabouttablenotopen
+#, object-pascal-format
+msgid "%s [NOT OPEN]"
+msgstr "%s [열리지 않음]"
+
+#: ustrings.rsabouttotalmemory
+msgid "Total Allocated Memory"
+msgstr "할당된 총 메모리"
+
+#: ustrings.rsaboutversion
+#, object-pascal-format
+msgid "%s (version: %s%s)"
+msgstr "%s (버전: %s%s)"
+
+#: ustrings.rsaboutviawine
+#, object-pascal-format
+msgid "%s (via Wine)"
+msgstr "%s (Wine 사용)"
+
+#: ustrings.rsaboutwinelaunchers
+msgid "Wine launchers"
+msgstr "Wine 실행기"
+
+#: ustrings.rsaboutwinenottried
+msgid "not tried yet this run"
+msgstr "이번 실행에서는 아직 시도하지 않음"
+
+#: ustrings.rsaboutworkingcopy
+msgid " [WORKING COPY]"
+msgstr " [작업 사본]"
+
+#: ustrings.rsaboutwpobuild
+msgid " [WPO build]"
+msgstr " [WPO 빌드]"
+
+#: ustrings.rsaboutzapaction
+msgid "\"Zap Shows and Episodes, rebuild from new allshows.txt\""
+msgstr "\"Shows 및 Episodes Zap, 새 allshows.txt에서 다시 만들기\""
+
+#: ustrings.rsaddfilestorename
+msgid "Add files to rename"
+msgstr "이름을 바꿀 파일 추가"
+
+#: ustrings.rsallshowsemptyoffline
+msgid "SHOWS.DBF is empty and filey is offline. Connect to the internet, then restart filey to download it from epguides.com"
+msgstr "SHOWS.DBF가 비어 있고 filey가 오프라인입니다. 인터넷에 연결한 다음 filey를 다시 시작하여 epguides.com에서 다운로드하세요"
+
+#: ustrings.rsallshowsemptyonline
+#, object-pascal-format
+msgid "SHOWS.DBF is empty. Restart filey, or use %s, to download it from epguides.com"
+msgstr "SHOWS.DBF가 비어 있습니다. filey를 다시 시작하거나 %s을(를) 사용하여 epguides.com에서 다운로드하세요"
+
+#: ustrings.rsallshowsnotneeded
+#, object-pascal-format
+msgid "SHOWS.DBF already has the shows list. It is downloaded again only by %s"
+msgstr "SHOWS.DBF에 이미 쇼 목록이 있습니다. 다시 다운로드하려면 다음을 사용하세요: %s"
+
+#: ustrings.rsalreadythere
+msgid "It is already there."
+msgstr "이미 그 위치에 있습니다."
+
+#: ustrings.rsappimagemoved
+#, object-pascal-format
+msgid ""
+"filey is now in\n"
+"  %s\n"
+"\n"
+"Start it from there, from the application menu or from its desktop launcher from now on. This copy keeps running until you close it."
+msgstr ""
+"filey가 이제 다음 위치에 있습니다:\n"
+"  %s\n"
+"\n"
+"앞으로는 그 위치나 애플리케이션 메뉴, 바탕 화면 실행기에서 시작하세요. 이 사본은 닫을 때까지 계속 실행됩니다."
+
+#: ustrings.rsappimagemovefailed
+#, object-pascal-format
+msgid ""
+"filey could not be moved to %s.\n"
+"\n"
+"%s"
+msgstr ""
+"filey를 %s(으)로 옮길 수 없습니다.\n"
+"\n"
+"%s"
+
+#: ustrings.rsattemptrenameto
+#, object-pascal-format
+msgid "Attempt rename to: %s"
+msgstr "이름 바꾸기 시도: %s"
+
+#: ustrings.rsattributionhtml
+#, object-pascal-format
+msgid "<div>Attribution:</div><div>TV Icon made by %s from %s</div>"
+msgstr "<div>저작자 표시:</div><div>TV 아이콘 제작: %s (%s)</div>"
+
+#: ustrings.rsbackhint
+msgctxt "ustrings.rsbackhint"
+msgid "Back"
+msgstr "뒤로"
+
+#: ustrings.rsbatchprogress
+#, object-pascal-format
+msgid "%s (%d of %d) ..."
+msgstr "%s (%d / %d) ..."
+
+#: ustrings.rscanceled
+msgid "Canceled."
+msgstr "취소되었습니다."
+
+#: ustrings.rscannotbackupfile
+#, object-pascal-format
+msgid "Unable to backup file \"%s\" to \"%s\"!"
+msgstr "파일 \"%s\"을(를) \"%s\"에 백업할 수 없습니다!"
+
+#: ustrings.rscannotopreadonly
+#, object-pascal-format
+msgid "Cannot %s: %s is read-only because %s."
+msgstr "%s 작업을 할 수 없습니다: %s은(는) 읽기 전용입니다(이유: %s)."
+
+#: ustrings.rscannotremoveoldbackup
+#, object-pascal-format
+msgid "Unable to remove old backup file \"%s\"!"
+msgstr "이전 백업 파일 \"%s\"을(를) 삭제할 수 없습니다!"
+
+#: ustrings.rscannotrenamefile
+#, object-pascal-format
+msgid "Unable to rename file \"%s\" to \"%s\"!"
+msgstr "파일 \"%s\"의 이름을 \"%s\"(으)로 바꿀 수 없습니다!"
+
+#: ustrings.rscannotzapreadonly
+#, object-pascal-format
+msgid "Cannot Zap %s: it is read-only because %s."
+msgstr "%s을(를) Zap 할 수 없습니다: 읽기 전용입니다(이유: %s)."
+
+#: ustrings.rscaptionappimage
+msgid " (AppImage)"
+msgstr " (AppImage)"
+
+#: ustrings.rschangeeditorfont
+msgid "Change Editor Font"
+msgstr "편집기 글꼴 변경"
+
+#: ustrings.rschangefonts
+msgid "Change Fonts"
+msgstr "글꼴 변경"
+
+#: ustrings.rschangemainfonts
+msgid "Change Main Fonts"
+msgstr "기본 글꼴 변경"
+
+#: ustrings.rschangestatusbarfont
+msgid "Change StatusBar Font"
+msgstr "상태 표시줄 글꼴 변경"
+
+#: ustrings.rscheckinginternet
+msgid "Checking internet connection..."
+msgstr "인터넷 연결 확인 중..."
+
+#: ustrings.rscheckingtools
+msgid "Checking ffprobe, mkvmerge and mkvpropedit..."
+msgstr "ffprobe, mkvmerge, mkvpropedit 확인 중..."
+
+#: ustrings.rsclearfindhint
+msgid "Clear Find"
+msgstr "찾기 지우기"
+
+#: ustrings.rscmdhelp
+#, object-pascal-format
+msgid ""
+"Usage: %0:s [option]\n"
+"\n"
+"With no option, the %0:s window opens.\n"
+"\n"
+"Options:\n"
+"  --version   show the version and licence summary, then exit\n"
+"  --license   show the full licence text, then exit\n"
+"  --help      show this help, then exit\n"
+msgstr ""
+"사용법: %0:s [옵션]\n"
+"\n"
+"옵션 없이 실행하면 %0:s 창이 열립니다.\n"
+"\n"
+"옵션:\n"
+"  --version   버전과 라이선스 요약을 표시하고 종료\n"
+"  --license   라이선스 전문을 표시하고 종료\n"
+"  --help      이 도움말을 표시하고 종료\n"
+
+#: ustrings.rscmdlicensesummary
+msgid ""
+"License GPLv2+: GNU GPL version 2 or later <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,\n"
+"with an exception for OpenSSL (see filey --license)."
+msgstr ""
+"라이선스 GPLv2+: GNU GPL 버전 2 이상 <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,\n"
+"OpenSSL 예외 포함 (filey --license 참조)."
+
+#: ustrings.rscmdlicenseunreadable
+#, object-pascal-format
+msgid "%s: the licence text could not be read from this executable."
+msgstr "%s: 이 실행 파일에서 라이선스 텍스트를 읽을 수 없습니다."
+
+#: ustrings.rscmdnowarranty
+msgid ""
+"This is free software: you are free to change and redistribute it.\n"
+"There is NO WARRANTY, to the extent permitted by law."
+msgstr ""
+"이 프로그램은 자유 소프트웨어입니다: 자유롭게 수정하고 재배포할 수 있습니다.\n"
+"법이 허용하는 범위에서 어떠한 보증도 없습니다."
+
+#: ustrings.rscmdversionunknown
+msgid "(version unknown)"
+msgstr "(버전 알 수 없음)"
+
+#: ustrings.rscommandonclipboard
+#, object-pascal-format
+msgid "%s The command is on the clipboard: paste it into a terminal (Ctrl+Shift+V) and press Enter."
+msgstr "%s 명령이 클립보드에 있습니다: 터미널에 붙여 넣고(Ctrl+Shift+V) Enter를 누르세요."
+
+#: ustrings.rscompressinglabel
+#, object-pascal-format
+msgid "Compressing: %s"
+msgstr "압축 중: %s"
+
+#: ustrings.rscompressingstatus
+#, object-pascal-format
+msgid "Compressing %s"
+msgstr "%s 압축 중"
+
+#: ustrings.rsconfirminsert
+msgid "Confirm Insert"
+msgstr "삽입 확인"
+
+#: ustrings.rscopiedcommand
+#, object-pascal-format
+msgid "Copied: %s  - paste it into a terminal (Ctrl+Shift+V) and press Enter"
+msgstr "복사함: %s  - 터미널에 붙여 넣고(Ctrl+Shift+V) Enter를 누르세요"
+
+#: ustrings.rscouldnotcopyitto
+#, object-pascal-format
+msgid "Could not copy it to \"%s\"."
+msgstr "\"%s\"에 복사할 수 없습니다."
+
+#: ustrings.rscouldnotcreatedir
+#, object-pascal-format
+msgid "Could not create \"%s\"."
+msgstr "\"%s\"을(를) 만들 수 없습니다."
+
+#: ustrings.rscouldnotdelete
+#, object-pascal-format
+msgid "Could not delete %s"
+msgstr "%s을(를) 삭제할 수 없습니다"
+
+#: ustrings.rscouldnotmoveintoplace
+#, object-pascal-format
+msgid "Could not move it into place: %s."
+msgstr "제자리로 옮길 수 없습니다: %s."
+
+#: ustrings.rscouldnotmoveit
+#, object-pascal-format
+msgid "Could not move it: %s."
+msgstr "옮길 수 없습니다: %s."
+
+#: ustrings.rscouldnotopenurl
+#, object-pascal-format
+msgid "Could not open %s: %s"
+msgstr "%s을(를) 열 수 없습니다: %s"
+
+#: ustrings.rscouldnotpost
+#, object-pascal-format
+msgid "Error: could not post to %s - %s"
+msgstr "오류: %s에 저장할 수 없습니다 - %s"
+
+#: ustrings.rscouldnotrenamefolder
+#, object-pascal-format
+msgid "Could not rename folder: %s"
+msgstr "폴더 이름을 바꿀 수 없습니다: %s"
+
+#: ustrings.rsdbstatusfilter
+msgid "Filter:"
+msgstr "필터:"
+
+#: ustrings.rsdbstatusrecno
+msgid "RecNo:"
+msgstr "레코드 번호:"
+
+#: ustrings.rsdbstatusrecs
+msgid "Recs:"
+msgstr "레코드 수:"
+
+#: ustrings.rsdbstatusselecthelp
+msgid "Select All (Ctrl+A), Select None (Ctrl+Z)"
+msgstr "모두 선택 (Ctrl+A), 선택 해제 (Ctrl+Z)"
+
+#: ustrings.rsdbstatussort
+msgid "Sort:"
+msgstr "정렬:"
+
+#: ustrings.rsdbstatusunique
+msgid "Unique"
+msgstr "고유"
+
+#: ustrings.rsdeleteinifilecaption
+#, object-pascal-format
+msgid "Delete %s configuration file"
+msgstr "%s 구성 파일 삭제"
+
+#: ustrings.rsdestinationinvalid
+#, object-pascal-format
+msgid "Error: Destination path invalid - %s"
+msgstr "오류: 대상 경로가 잘못됨 - %s"
+
+#: ustrings.rsdontaskagainbutton
+msgid "Don't ask again"
+msgstr "다시 묻지 않음"
+
+#: ustrings.rsdontshowagain
+msgid "Don't show this message again"
+msgstr "이 메시지를 다시 표시하지 않음"
+
+#: ustrings.rsdotsmenu
+#, object-pascal-format
+msgid "Words separated by dots:  %s"
+msgstr "단어를 점으로 구분:  %s"
+
+#: ustrings.rsdownloadingepisodenames
+msgid "Downloading Episode Names..."
+msgstr "에피소드 이름 다운로드 중..."
+
+#: ustrings.rsdownloadingshowslist
+msgid "Downloading shows list..."
+msgstr "쇼 목록 다운로드 중..."
+
+#: ustrings.rsdownloadstopped
+msgid "Stopped"
+msgstr "중지됨"
+
+#: ustrings.rsdropfileshint
+msgid "Drop here files to be renamed"
+msgstr "이름을 바꿀 파일을 여기에 놓으세요"
+
+#: ustrings.rsenvironmentvariables
+msgid "Environment Variables:"
+msgstr "환경 변수:"
+
+#: ustrings.rsepisodesnotcopiedreadonly
+#, object-pascal-format
+msgid "%s Episodes not copied: %s is read-only because %s"
+msgstr "%s 에피소드를 복사하지 않았습니다: %s은(는) 읽기 전용입니다(이유: %s)"
+
+#: ustrings.rsepisodesnotupdatedoffline
+msgid "EPISODES NOT UPDATED! -- NO INTERNET CONNECTION!"
+msgstr "에피소드가 업데이트되지 않았습니다! -- 인터넷 연결이 없습니다!"
+
+#: ustrings.rserrorloadingresource
+#, object-pascal-format
+msgid "Error loading resource: %s"
+msgstr "리소스 불러오기 오류: %s"
+
+#: ustrings.rserrorprefix
+#, object-pascal-format
+msgid "Error: %s"
+msgstr "오류: %s"
+
+#: ustrings.rserrorupdatingfield
+#, object-pascal-format
+msgid "Error updating %s.%s to \"%s\": %s"
+msgstr "%s.%s을(를) \"%s\"(으)로 업데이트하는 중 오류: %s"
+
+#: ustrings.rsextractingfile
+#, object-pascal-format
+msgid "Extracting: %s"
+msgstr "추출 중: %s"
+
+#: ustrings.rsextractingfileto
+#, object-pascal-format
+msgid "Extracting %s to %s"
+msgstr "%s을(를) %s에 추출하는 중"
+
+#: ustrings.rsextractingresourcefiles
+msgid "Extracting resource files"
+msgstr "리소스 파일 추출 중"
+
+#: ustrings.rsextractionerror
+msgid "Extraction Error"
+msgstr "추출 오류"
+
+#: ustrings.rsfailedtoextract
+#, object-pascal-format
+msgid "Failed to extract %s"
+msgstr "%s을(를) 추출하지 못했습니다"
+
+#: ustrings.rsfieldwidthchars
+#, object-pascal-format
+msgid "%4d chars"
+msgstr "%4d자"
+
+#: ustrings.rsfilemissing
+#, object-pascal-format
+msgid "Missing: %s"
+msgstr "없음: %s"
+
+#: ustrings.rsfilenolongerat
+#, object-pascal-format
+msgid "The file is no longer at \"%s\"."
+msgstr "파일이 더 이상 \"%s\"에 없습니다."
+
+#: ustrings.rsfilesnotrenamed
+msgid "Files NOT renamed."
+msgstr "파일 이름을 바꾸지 않았습니다."
+
+#: ustrings.rsfileszippedto
+#, object-pascal-format
+msgid "%s files zipped to: %s"
+msgstr "파일 %s개를 압축했습니다: %s"
+
+#: ustrings.rsfileyclosing
+msgid "Filey is closing."
+msgstr "Filey를 닫는 중입니다."
+
+#: ustrings.rsfinalizingindexes
+msgid "Finalizing indexes..."
+msgstr "인덱스 마무리 중..."
+
+#: ustrings.rsfindnexthint
+msgid "Find Next"
+msgstr "다음 찾기"
+
+#: ustrings.rsfindprevioushint
+msgid "Find Previous"
+msgstr "이전 찾기"
+
+#: ustrings.rsfindtexthint
+msgid "Find Text"
+msgstr "텍스트 찾기"
+
+#: ustrings.rsforwardhint
+msgid "Forward"
+msgstr "앞으로"
+
+#: ustrings.rsgohint
+msgid "Open the address in the box (reloads the page showing)"
+msgstr "상자에 있는 주소 열기 (표시 중인 페이지를 새로 고침)"
+
+#: ustrings.rshintreadonlybecause
+#, object-pascal-format
+msgid "Read-only: %s cannot be changed because %s."
+msgstr "읽기 전용: %s을(를) 변경할 수 없습니다(이유: %s)."
+
+#: ustrings.rshintreadonlybyprogram
+#, object-pascal-format
+msgid "Read-only: %s has been set read-only by the program."
+msgstr "읽기 전용: 프로그램이 %s을(를) 읽기 전용으로 설정했습니다."
+
+#: ustrings.rshintreadonlycodepage
+#, object-pascal-format
+msgid "Read-only: %s uses a language driver (codepage) that is not available, so it can only be read."
+msgstr "읽기 전용: %s은(는) 사용할 수 없는 언어 드라이버(코드 페이지)를 사용하므로 읽기만 할 수 있습니다."
+
+#: ustrings.rshintworkingcopy
+#, object-pascal-format
+msgid "Working copy: the original %s in \"%s\" is read-only (%s), so it was copied to \"%s\". Changes are NOT saved back to the original."
+msgstr "작업 사본: 원본 %s(\"%s\" 안)은(는) 읽기 전용(%s)이므로 \"%s\"에 복사했습니다. 변경 내용은 원본에 저장되지 않습니다."
+
+#: ustrings.rsimagesnotloaded
+#, object-pascal-format
+msgid "%s   (%d of its images could not be loaded)"
+msgstr "%s   (이미지 %d개를 불러올 수 없음)"
+
+#: ustrings.rsimportprogress
+#, object-pascal-format
+msgid "%d/%d (%d sec)"
+msgstr "%d/%d (%d초)"
+
+#: ustrings.rsinformation
+msgid "Information"
+msgstr "정보"
+
+#: ustrings.rsinstallcancelled
+msgid "Install cancelled."
+msgstr "설치가 취소되었습니다."
+
+#: ustrings.rsinstallexitcode
+#, object-pascal-format
+msgid "The install command ended with exit code %d"
+msgstr "설치 명령이 종료 코드 %d(으)로 끝났습니다"
+
+#: ustrings.rsinstallfinished
+msgid "Install finished"
+msgstr "설치가 끝났습니다"
+
+#: ustrings.rsinstallhintprefix
+msgid "Install with: "
+msgstr "설치 명령: "
+
+#: ustrings.rsinstallmenucheck
+msgid "Check again for missing programs"
+msgstr "없는 프로그램 다시 확인"
+
+#: ustrings.rsinstallmenucopy
+msgid "Copy"
+msgstr "복사"
+
+#: ustrings.rsinstallmenucopycommand
+#, object-pascal-format
+msgid "Copy:  %s"
+msgstr "복사:  %s"
+
+#: ustrings.rsinstallmenuterminal
+msgid "Open in Terminal (press Enter there to run it)"
+msgstr "터미널에서 열기 (터미널에서 Enter를 눌러 실행)"
+
+#: ustrings.rsinstallpackagehint
+#, object-pascal-format
+msgid "Install the \"%s\" package with your package manager"
+msgstr "패키지 관리자로 \"%s\" 패키지를 설치하세요"
+
+#: ustrings.rskilobytes
+#, object-pascal-format
+msgid "%d KB"
+msgstr "%d KB"
+
+#: ustrings.rslanguageautomatic
+#, object-pascal-format
+msgid "Automatic (system language: %s)"
+msgstr "자동 (시스템 언어: %s)"
+
+#: ustrings.rslanguagechanged
+#, object-pascal-format
+msgid "Language: %s. Texts already on screen change the next time filey starts."
+msgstr "언어: %s. 이미 화면에 표시된 텍스트는 다음에 filey를 시작할 때 바뀝니다."
+
+#: ustrings.rslanguagemenu
+msgid "Language"
+msgstr "언어"
+
+#: ustrings.rsloadingimagesfor
+#, object-pascal-format
+msgid "Loading images for %s"
+msgstr "%s의 이미지 불러오는 중"
+
+#: ustrings.rsloadingurl
+#, object-pascal-format
+msgid "Loading %s ..."
+msgstr "%s 불러오는 중 ..."
+
+#: ustrings.rslongestfieldwidths
+msgid "Longest widths of fields:"
+msgstr "필드의 최대 너비:"
+
+#: ustrings.rslookalikesmenu
+#, object-pascal-format
+msgid "Look-alikes for  : ? * / \" and the rest:   %s"
+msgstr ": ? * / \" 등 대신 비슷한 문자:   %s"
+
+#: ustrings.rsmeasurefieldwidths
+msgid "Measure field widths"
+msgstr "필드 너비 측정"
+
+#: ustrings.rsminfieldwidths
+msgid "Minimum required field widths:"
+msgstr "필요한 최소 필드 너비:"
+
+#: ustrings.rsmkvmergenotfound
+#, object-pascal-format
+msgid "Warning: mkvmerge not found or would not run at %s"
+msgstr "경고: %s에서 mkvmerge를 찾을 수 없거나 실행되지 않습니다"
+
+#: ustrings.rsmkvprogress
+#, object-pascal-format
+msgid "%s: %d of %d..."
+msgstr "%s: %d / %d..."
+
+#: ustrings.rsmoveappimagequestion
+#, object-pascal-format
+msgid ""
+"filey is running from\n"
+"  %s\n"
+"\n"
+"Files there are often cleaned out. Move filey to\n"
+"  %s\n"
+"\n"
+"filey keeps running, and its desktop launcher and menu entry will start it from the new place."
+msgstr ""
+"filey가 다음 위치에서 실행 중입니다:\n"
+"  %s\n"
+"\n"
+"이 위치의 파일은 자주 정리됩니다. filey를 다음 위치로 옮기시겠습니까?\n"
+"  %s\n"
+"\n"
+"filey는 계속 실행되며, 바탕 화면 실행기와 메뉴 항목은 새 위치에서 filey를 시작합니다."
+
+#: ustrings.rsmoveappimagetitle
+msgid "Keep filey somewhere it will stay?"
+msgstr "filey를 계속 남아 있을 위치로 옮기시겠습니까?"
+
+#: ustrings.rsmoveitbutton
+msgid "Move it"
+msgstr "옮기기"
+
+#: ustrings.rsnewfilenamesmenu
+msgid "New file names"
+msgstr "새 파일 이름"
+
+#: ustrings.rsnewfilenamesstatus
+#, object-pascal-format
+msgid "New file names: %s, words separated by %s. Names already in the list keep their style; Clear and add the files again to restyle them."
+msgstr "새 파일 이름: %s, 단어 구분: %s. 이미 목록에 있는 이름은 원래 스타일을 유지합니다. 스타일을 바꾸려면 목록을 지우고 파일을 다시 추가하세요."
+
+#: ustrings.rsno
+msgid "No"
+msgstr "아니요"
+
+#: ustrings.rsnoexclusiveaccess
+#, object-pascal-format
+msgid "Could not get exclusive access to \"%s\" to %s. Close any other running program that has this table open, then try again."
+msgstr "\"%s\"에 대한 단독 액세스를 얻지 못해 %s 작업을 할 수 없습니다. 이 테이블을 열어 둔 다른 프로그램을 모두 닫고 다시 시도하세요."
+
+#: ustrings.rsnointernetcannotshow
+#, object-pascal-format
+msgid "No internet connection, so %s cannot be shown."
+msgstr "인터넷 연결이 없어 %s을(를) 표시할 수 없습니다."
+
+#: ustrings.rsnoprogramtoopen
+#, object-pascal-format
+msgid "No program is set up to open %s"
+msgstr "%s을(를) 열 프로그램이 설정되어 있지 않습니다"
+
+#: ustrings.rsnotnowbutton
+msgid "Not now"
+msgstr "나중에"
+
+#: ustrings.rsnotsavedfieldreadonly
+#, object-pascal-format
+msgid "%s Not saved: %s.%s - %s"
+msgstr "%s 저장하지 않았습니다: %s.%s - %s"
+
+#: ustrings.rsnotsavedlocked
+#, object-pascal-format
+msgid "%s Not saved: %s"
+msgstr "%s 저장하지 않았습니다: %s"
+
+#: ustrings.rsnotsavedreadonly
+#, object-pascal-format
+msgid "%s Not saved: %s is read-only because %s"
+msgstr "%s 저장하지 않았습니다: %s은(는) 읽기 전용입니다(이유: %s)"
+
+#: ustrings.rsnotwebaddress
+#, object-pascal-format
+msgid "Not a web address: \"%s\". Only http:// and https:// pages can be shown here."
+msgstr "웹 주소가 아닙니다: \"%s\". 여기에는 http:// 및 https:// 페이지만 표시할 수 있습니다."
+
+#: ustrings.rsnotwebpagenoprogram
+#, object-pascal-format
+msgid "Not a web page, and no program is set up to open it: %s"
+msgstr "웹 페이지가 아니며, 열 프로그램도 설정되어 있지 않습니다: %s"
+
+#: ustrings.rsnotwebpageopenedoutside
+#, object-pascal-format
+msgid "Not a web page, so it was opened outside %s: %s"
+msgstr "웹 페이지가 아니므로 %s 밖에서 열었습니다: %s"
+
+#: ustrings.rsnoversionfound
+msgid " [No Version Found]"
+msgstr " [버전을 찾을 수 없음]"
+
+#: ustrings.rsokbutton
+msgid "&OK"
+msgstr "확인(&O)"
+
+#: ustrings.rsonlylinuxappimagesmoved
+msgid "Only AppImages on Linux are moved."
+msgstr "Linux의 AppImage만 옮깁니다."
+
+#: ustrings.rsopaddrecord
+msgid "add a record"
+msgstr "레코드 추가"
+
+#: ustrings.rsopcreateindex
+#, object-pascal-format
+msgid "create index %s"
+msgstr "인덱스 %s 만들기"
+
+#: ustrings.rsopdeleterecord
+msgid "delete this record"
+msgstr "이 레코드 삭제"
+
+#: ustrings.rsopdropindex
+#, object-pascal-format
+msgid "drop index %s"
+msgstr "인덱스 %s 삭제"
+
+#: ustrings.rsopeditrecord
+msgid "edit this record"
+msgstr "이 레코드 편집"
+
+#: ustrings.rsopendialogfailed
+#, object-pascal-format
+msgid "The Open dialog could not be shown (error $%.4x). Drag and drop files onto the list instead."
+msgstr "열기 대화 상자를 표시할 수 없습니다(오류 $%.4x). 대신 파일을 목록으로 끌어다 놓으세요."
+
+#: ustrings.rsopendialognotshown
+msgid "The Open dialog could not be shown. Drag and drop files onto the list instead."
+msgstr "열기 대화 상자를 표시할 수 없습니다. 대신 파일을 목록으로 끌어다 놓으세요."
+
+#: ustrings.rsopendialograised
+#, object-pascal-format
+msgid "Could not show the Open dialog: %s"
+msgstr "열기 대화 상자를 표시할 수 없습니다: %s"
+
+#: ustrings.rsopenedoutside
+#, object-pascal-format
+msgid "Opened outside %s: %s"
+msgstr "%s 밖에서 열었습니다: %s"
+
+#: ustrings.rsopeningdatabases
+msgid "Opening databases..."
+msgstr "데이터베이스 여는 중..."
+
+#: ustrings.rsopenitem
+#, object-pascal-format
+msgid "Open %s"
+msgstr "%s 열기"
+
+#: ustrings.rsopensslloadednoversion
+msgid "Loaded (version not reported)"
+msgstr "로드됨 (버전 정보 없음)"
+
+#: ustrings.rsopensslnotloaded
+msgid "NOT LOADED - downloads will fail"
+msgstr "로드되지 않음 - 다운로드가 실패합니다"
+
+#: ustrings.rsopensslnotloadedhint
+#, object-pascal-format
+msgid "NOT LOADED - downloads will fail. %s"
+msgstr "로드되지 않음 - 다운로드가 실패합니다. %s"
+
+#: ustrings.rsopensslnotloadedyet
+msgid "Not loaded yet (it loads on the first download)"
+msgstr "아직 로드되지 않음 (첫 다운로드 때 로드됨)"
+
+#: ustrings.rsoppacktable
+msgid "pack the table"
+msgstr "테이블 압축"
+
+#: ustrings.rsopzaptable
+msgid "empty (zap) the table"
+msgstr "테이블 비우기(zap)"
+
+#: ustrings.rsprocessedepisodes
+#, object-pascal-format
+msgid "Processed %d episodes successfully"
+msgstr "에피소드 %d개를 처리했습니다"
+
+#: ustrings.rsprocessedfiles
+#, object-pascal-format
+msgid "Processed %s files successfully"
+msgstr "파일 %s개를 처리했습니다"
+
+#: ustrings.rsprocessingepisodes
+#, object-pascal-format
+msgid "Processing %d of %d episodes..."
+msgstr "에피소드 처리 중 (%d / %d)..."
+
+#: ustrings.rsprocessingfileof
+#, object-pascal-format
+msgid "Processing file %s of %s..."
+msgstr "파일 처리 중 (%s / %s)..."
+
+#: ustrings.rsprocessingfiles
+#, object-pascal-format
+msgid "Processing %s files..."
+msgstr "파일 %s개 처리 중..."
+
+#: ustrings.rsreadingfiledetails
+#, object-pascal-format
+msgid "Reading file details: %d of %d..."
+msgstr "파일 정보 읽는 중: %d / %d..."
+
+#: ustrings.rsreadingmkvtracks
+msgid "Reading MKV subtitle tracks"
+msgstr "MKV 자막 트랙 읽는 중"
+
+#: ustrings.rsreadingshowslist
+#, object-pascal-format
+msgid "Reading shows list: %d%%"
+msgstr "쇼 목록 읽는 중: %d%%"
+
+#: ustrings.rsreadmeback
+msgctxt "ustrings.rsreadmeback"
+msgid "Back"
+msgstr "뒤로"
+
+#: ustrings.rsreadmebackhint
+msgid "Back to the previous document"
+msgstr "이전 문서로 돌아가기"
+
+#: ustrings.rsready
+msgid "Ready"
+msgstr "준비"
+
+#: ustrings.rsreasoncannotopenforwriting
+#, object-pascal-format
+msgid "it cannot be opened for writing (%s)"
+msgstr "쓰기용으로 열 수 없습니다 (%s)"
+
+#: ustrings.rsreasoncannotread
+#, object-pascal-format
+msgid "it cannot be read (%s)"
+msgstr "읽을 수 없습니다 (%s)"
+
+#: ustrings.rsreasondrivenotready
+msgid "the drive is not ready (no disc, or the media was removed)"
+msgstr "드라이브가 준비되지 않았습니다 (디스크가 없거나 미디어를 꺼냈습니다)"
+
+#: ustrings.rsreasonfilebusy
+msgid "the file is busy"
+msgstr "파일이 사용 중입니다"
+
+#: ustrings.rsreasonfoldernotwritable
+msgid "its folder cannot be written to (read-only share or folder permissions)"
+msgstr "폴더에 쓸 수 없습니다 (읽기 전용 공유 또는 폴더 권한)"
+
+#: ustrings.rsreasonfoldernotwritablewin
+msgid "its folder cannot be written to (optical disc, read-only share, or folder permissions)"
+msgstr "폴더에 쓸 수 없습니다 (광 디스크, 읽기 전용 공유 또는 폴더 권한)"
+
+#: ustrings.rsreasonmarkedreadonly
+msgid "the file is marked read-only (Properties > Read-only)"
+msgstr "파일이 읽기 전용으로 표시되어 있습니다 (속성 > 읽기 전용)"
+
+#: ustrings.rsreasonmountedreadonly
+msgid "the disc or drive is mounted read-only"
+msgstr "디스크나 드라이브가 읽기 전용으로 마운트되어 있습니다"
+
+#: ustrings.rsreasonnopermission
+msgid "you do not have permission to change it"
+msgstr "변경할 권한이 없습니다"
+
+#: ustrings.rsreasonopenexclusively
+msgid "another program has it open exclusively"
+msgstr "다른 프로그램이 단독으로 열어 두었습니다"
+
+#: ustrings.rsreasonpreventingchanges
+msgid "another program has it open and is preventing changes"
+msgstr "다른 프로그램이 열어 두고 변경을 막고 있습니다"
+
+#: ustrings.rsreasonwriteprotected
+msgid "the disc or drive is write-protected"
+msgstr "디스크나 드라이브가 쓰기 금지되어 있습니다"
+
+#: ustrings.rsrecordcountmany
+#, object-pascal-format
+msgid "%d records"
+msgstr "레코드 %d개"
+
+#: ustrings.rsrecordcountone
+#, object-pascal-format
+msgid "%d record"
+msgstr "레코드 %d개"
+
+#: ustrings.rsrecordcountunavailable
+msgid "record count unavailable"
+msgstr "레코드 수를 알 수 없음"
+
+#: ustrings.rsrecordlocked
+#, object-pascal-format
+msgid "Record %d of %s is locked by another user or program. Try again in a moment."
+msgstr "레코드 %d (%s)이(가) 다른 사용자나 프로그램에 의해 잠겨 있습니다. 잠시 후 다시 시도하세요."
+
+#: ustrings.rsrecordsfiltered
+#, object-pascal-format
+msgid "%d / %d filtered/records"
+msgstr "%d / %d 필터됨/레코드"
+
+#: ustrings.rsrenameconfirm
+#, object-pascal-format
+msgid ""
+"Rename?\n"
+"\n"
+"From:\n"
+"%s\n"
+"To:\n"
+"%s"
+msgstr ""
+"이름을 바꾸시겠습니까?\n"
+"\n"
+"원래 이름:\n"
+"%s\n"
+"새 이름:\n"
+"%s"
+
+#: ustrings.rsrenamedfiles
+#, object-pascal-format
+msgid "Renamed %s files."
+msgstr "파일 %s개의 이름을 바꿨습니다."
+
+#: ustrings.rsrenamedfolder
+#, object-pascal-format
+msgid "Renamed folder to \"%s\" (%d pending item(s) updated)."
+msgstr "폴더 이름을 \"%s\"(으)로 바꿨습니다(대기 중인 항목 %d개 업데이트)."
+
+#: ustrings.rsrenamednotloggedreadonly
+#, object-pascal-format
+msgid "%s Renamed, but not logged for Undo: %s is read-only because %s"
+msgstr "%s 이름을 바꿨지만 실행 취소용으로 기록하지 못했습니다: %s은(는) 읽기 전용입니다(이유: %s)"
+
+#: ustrings.rsrenamedonefile
+#, object-pascal-format
+msgid "Renamed %s file."
+msgstr "파일 %s개의 이름을 바꿨습니다."
+
+#: ustrings.rsrenameepisodeconfirm
+#, object-pascal-format
+msgid ""
+"Rename this episode?\n"
+"\n"
+"From:\n"
+"%s\n"
+"To:\n"
+"%s"
+msgstr ""
+"이 에피소드의 이름을 바꾸시겠습니까?\n"
+"\n"
+"원래 이름:\n"
+"%s\n"
+"새 이름:\n"
+"%s"
+
+#: ustrings.rsrenamefailed
+#, object-pascal-format
+msgid ""
+"Failed to rename.\n"
+"Reason: %s (Code %d)\n"
+"\n"
+"From: %s\n"
+"To: %s"
+msgstr ""
+"이름을 바꾸지 못했습니다.\n"
+"이유: %s (코드 %d)\n"
+"\n"
+"원래 이름: %s\n"
+"새 이름: %s"
+
+#: ustrings.rsrenamefolderconfirm
+#, object-pascal-format
+msgid ""
+"Rename this folder to match \"%s\"?\n"
+"\n"
+"From:\n"
+"%s\n"
+"To:\n"
+"%s\n"
+"\n"
+"This renames the folder on disk so future episodes inside it are found automatically, without asking again.\n"
+"\n"
+"Only agree if every file in this folder belongs to \"%s\". Choose No if the folder mixes episodes from more than one show."
+msgstr ""
+"이 폴더 이름을 \"%s\"에 맞게 바꾸시겠습니까?\n"
+"\n"
+"원래 이름:\n"
+"%s\n"
+"새 이름:\n"
+"%s\n"
+"\n"
+"디스크의 폴더 이름이 바뀌므로, 앞으로 이 폴더 안의 에피소드는 다시 묻지 않고 자동으로 찾습니다.\n"
+"\n"
+"이 폴더의 모든 파일이 \"%s\"에 속할 때만 동의하세요. 폴더에 여러 쇼의 에피소드가 섞여 있으면 아니요를 선택하세요."
+
+#: ustrings.rsreservedlookalikes
+msgid "look-alikes for : ? * / \\ | < > \""
+msgstr ": ? * / \\ | < > \" 대신 비슷한 문자"
+
+#: ustrings.rsreservedunderscores
+msgid "underscores for : ? * / \\ | < > \""
+msgstr ": ? * / \\ | < > \" 대신 밑줄"
+
+#: ustrings.rssearchingtitlebyepisode
+msgid "Searching for Title by Episode Name..."
+msgstr "에피소드 이름으로 제목 찾는 중..."
+
+#: ustrings.rssearchkeysupdatedmany
+#, object-pascal-format
+msgid "Search keys updated for %d shows"
+msgstr "쇼 %d개의 검색 키를 업데이트했습니다"
+
+#: ustrings.rssearchkeysupdatedone
+#, object-pascal-format
+msgid "Search keys updated for %d show"
+msgstr "쇼 %d개의 검색 키를 업데이트했습니다"
+
+#: ustrings.rsselectashow
+msgid ""
+"Did not match Series Name\n"
+"based upon Title or Episode Names.\n"
+"\n"
+"Select series, or Cancel."
+msgstr ""
+"제목이나 에피소드 이름으로\n"
+"시리즈 이름을 찾지 못했습니다.\n"
+"\n"
+"시리즈를 선택하거나 취소하세요."
+
+#: ustrings.rsselectashowstatus
+msgid "SELECT A SHOW"
+msgstr "쇼를 선택하세요"
+
+#: ustrings.rsseparatordots
+msgid "dots"
+msgstr "점"
+
+#: ustrings.rsseparatorspaces
+msgid "spaces"
+msgstr "공백"
+
+#: ustrings.rsserveranswered
+#, object-pascal-format
+msgid "The server answered %d %s"
+msgstr "서버 응답: %d %s"
+
+#: ustrings.rsshowingurlhint
+#, object-pascal-format
+msgid "Showing: %s"
+msgstr "표시 중: %s"
+
+#: ustrings.rsshowsemptyreadonly
+#, object-pascal-format
+msgid "%s %s is empty and read-only because %s, so the shows list cannot be imported."
+msgstr "%s %s은(는) 비어 있고 읽기 전용이므로(이유: %s) 쇼 목록을 가져올 수 없습니다."
+
+#: ustrings.rsshowsstillempty
+#, object-pascal-format
+msgid "SHOWS.DBF is still empty: \"%s\" could not be downloaded or read."
+msgstr "SHOWS.DBF가 아직 비어 있습니다: \"%s\"을(를) 다운로드하거나 읽을 수 없습니다."
+
+#: ustrings.rsskippedfiles
+#, object-pascal-format
+msgid "Skipped %s files."
+msgstr "파일 %s개를 건너뛰었습니다."
+
+#: ustrings.rsskippedonefile
+#, object-pascal-format
+msgid "Skipped %s file."
+msgstr "파일 %s개를 건너뛰었습니다."
+
+#: ustrings.rssourcecodehint
+msgid "Source Code"
+msgstr "소스 코드"
+
+#: ustrings.rssourcefilemissing
+#, object-pascal-format
+msgid "Error: Source file missing - %s"
+msgstr "오류: 원본 파일 없음 - %s"
+
+#: ustrings.rssourceposition
+#, object-pascal-format
+msgid "%s Ln %s/%s Col %s"
+msgstr "%s 줄 %s/%s 열 %s"
+
+#: ustrings.rsspacesmenu
+#, object-pascal-format
+msgid "Words separated by spaces:  %s"
+msgstr "단어를 공백으로 구분:  %s"
+
+#: ustrings.rsstatsheader
+msgid "Episode Parsing Statistics:"
+msgstr "에피소드 분석 통계:"
+
+#: ustrings.rsstatsparsedfiles
+#, object-pascal-format
+msgid "Files with episode numbers: %s"
+msgstr "에피소드 번호가 있는 파일: %s"
+
+#: ustrings.rsstatsparserate
+#, object-pascal-format
+msgid "Parse success rate: %.1f%%"
+msgstr "분석 성공률: %.1f%%"
+
+#: ustrings.rsstatsparseratena
+msgid "Parse success rate: n/a (no files loaded)"
+msgstr "분석 성공률: 해당 없음 (불러온 파일 없음)"
+
+#: ustrings.rsstatstitle
+msgid "Episode Statistics"
+msgstr "에피소드 통계"
+
+#: ustrings.rsstatstotalfiles
+#, object-pascal-format
+msgid "Total files: %s"
+msgstr "전체 파일: %s"
+
+#: ustrings.rsstatsvalidationrate
+#, object-pascal-format
+msgid "Validation success rate: %.1f%%"
+msgstr "검증 성공률: %.1f%%"
+
+#: ustrings.rsstatsvalidationratena
+msgid "Validation success rate: n/a (no episode numbers found)"
+msgstr "검증 성공률: 해당 없음 (에피소드 번호 없음)"
+
+#: ustrings.rsstatsvalidepisodes
+#, object-pascal-format
+msgid "Valid episode formats: %s"
+msgstr "올바른 에피소드 형식: %s"
+
+#: ustrings.rsstatusofdbffiles
+msgid "Status of DBF files:"
+msgstr "DBF 파일 상태:"
+
+#: ustrings.rsstoppedwaitingterminal
+msgid "Stopped waiting for the terminal"
+msgstr "터미널 기다리기를 중단했습니다"
+
+#: ustrings.rssyncedrecords
+#, object-pascal-format
+msgid "Synced %d records in %d seconds"
+msgstr "레코드 %d개를 %d초 만에 동기화했습니다"
+
+#: ustrings.rssystemerrorcouldnotrename
+#, object-pascal-format
+msgid "System Error: Could not rename %s"
+msgstr "시스템 오류: %s의 이름을 바꿀 수 없습니다"
+
+#: ustrings.rstermcouldnotstart
+#, object-pascal-format
+msgid "Could not start %s: %s"
+msgstr "%s을(를) 시작할 수 없습니다: %s"
+
+#: ustrings.rstermdone
+msgid "Done. filey will check for the program again."
+msgstr "완료. filey가 프로그램을 다시 확인합니다."
+
+#: ustrings.rstermeditfirst
+msgid "You can edit it first, or press Ctrl+C to cancel."
+msgstr "먼저 편집하거나 Ctrl+C를 눌러 취소할 수 있습니다."
+
+#: ustrings.rstermexitcode
+msgid "The command ended with exit code"
+msgstr "명령 종료 코드:"
+
+#: ustrings.rsterminalclosed
+msgid "Terminal closed"
+msgstr "터미널이 닫혔습니다"
+
+#: ustrings.rsterminalopened
+#, object-pascal-format
+msgid "Opened %s: press Enter there to run \"%s\". filey looks for the programs again when it has finished."
+msgstr "%s을(를) 열었습니다: 거기서 Enter를 누르면 \"%s\"이(가) 실행됩니다. 끝나면 filey가 프로그램을 다시 찾습니다."
+
+#: ustrings.rsterminalopenfailed
+#, object-pascal-format
+msgid "%s could not open the command (exit code %d). It is on the clipboard: paste it into a terminal and press Enter."
+msgstr "%s에서 명령을 열 수 없습니다(종료 코드 %d). 명령은 클립보드에 있습니다: 터미널에 붙여 넣고 Enter를 누르세요."
+
+#: ustrings.rstermlinuxonly
+msgid "Opening a terminal is only done on Linux."
+msgstr "터미널은 Linux에서만 엽니다."
+
+#: ustrings.rstermnobash
+msgid "bash was not found, so the command cannot be typed in for you."
+msgstr "bash를 찾을 수 없어 명령을 대신 입력할 수 없습니다."
+
+#: ustrings.rstermnocommand
+msgid "There is no command to run."
+msgstr "실행할 명령이 없습니다."
+
+#: ustrings.rstermnoterminal
+msgid "No terminal program was found."
+msgstr "터미널 프로그램을 찾을 수 없습니다."
+
+#: ustrings.rstermpressenter
+msgid "filey: press Enter to run this command."
+msgstr "filey: 이 명령을 실행하려면 Enter를 누르세요."
+
+#: ustrings.rstermpressentertoclose
+msgid "Press Enter to close this window."
+msgstr "이 창을 닫으려면 Enter를 누르세요."
+
+#: ustrings.rstoolarge
+#, object-pascal-format
+msgid "Too large (over %d MB)"
+msgstr "너무 큼 (%d MB 초과)"
+
+#: ustrings.rstoolsallfound
+#, object-pascal-format
+msgid "%s. All external programs were found."
+msgstr "%s. 외부 프로그램을 모두 찾았습니다."
+
+#: ustrings.rstoolscheckedagain
+msgid "Checked again"
+msgstr "다시 확인했습니다"
+
+#: ustrings.rstoolssomefound
+#, object-pascal-format
+msgid "%s. Some were found; still missing: %s."
+msgstr "%s. 일부를 찾았습니다. 아직 없는 프로그램: %s."
+
+#: ustrings.rstoolsstillmissing
+#, object-pascal-format
+msgid "%s. Still not found: %s."
+msgstr "%s. 여전히 찾을 수 없음: %s."
+
+#: ustrings.rstypewebaddresshint
+msgid "Type a web address, then press Enter or click Go!"
+msgstr "웹 주소를 입력한 다음 Enter를 누르거나 Go!를 클릭하세요"
+
+#: ustrings.rsunderscoresmenu
+#, object-pascal-format
+msgid "Underscores for  : ? * / \" and the rest:   %s"
+msgstr ": ? * / \" 등 대신 밑줄:   %s"
+
+#: ustrings.rsunexpectedhttpstatus
+#, object-pascal-format
+msgid "Unexpected Status: %d"
+msgstr "예기치 않은 상태: %d"
+
+#: ustrings.rsunexpectedsafesetdbfield
+#, object-pascal-format
+msgid "Unexpected error in SafeSetDbField: %s"
+msgstr "SafeSetDbField에서 예기치 않은 오류: %s"
+
+#: ustrings.rsupdatingmkvtitles
+msgid "Updating MKV titles and subtitles"
+msgstr "MKV 제목 및 자막 업데이트 중"
+
+#: ustrings.rsupdatingsearchkeys
+#, object-pascal-format
+msgid "Updating search keys in %s..."
+msgstr "%s의 검색 키 업데이트 중..."
+
+#: ustrings.rszapcancelled
+msgid "Zap cancelled."
+msgstr "Zap이 취소되었습니다."
+
+#: ustrings.rszapconfirm
+msgid ""
+"Zap?\n"
+"Delete, Re-Download, and then re-create the Shows and Episodes databases?"
+msgstr ""
+"Zap 하시겠습니까?\n"
+"Shows 및 Episodes 데이터베이스를 삭제하고 다시 다운로드한 다음 다시 만드시겠습니까?"
+
+#: ustrings.rszapcouldnotproceed
+#, object-pascal-format
+msgid ""
+"Zap could not proceed:\n"
+"\n"
+"%s"
+msgstr ""
+"Zap을 진행할 수 없습니다:\n"
+"\n"
+"%s"
+
+#: ustrings.rszapping
+msgid "ZAPPING..."
+msgstr "ZAP 하는 중..."
+
+#: ustrings.rszaptableconfirm
+#, object-pascal-format
+msgid "Are you CERTAIN that you want to Zap (completely delete) and refresh the %s database?"
+msgstr "%s 데이터베이스를 Zap(완전히 삭제)하고 새로 고치시겠습니까? 정말 확실합니까?"
+
+#: ustrings.rszaptablehint
+#, object-pascal-format
+msgid "Zap %s"
+msgstr "%s Zap"
+
+#: ustrings.rszipmissingfiles
+#, object-pascal-format
+msgid ""
+"Nothing was zipped. These files are listed in actZipSourcesExecute, but are not in \"%s\":\n"
+"\n"
+"%s"
+msgstr ""
+"아무것도 압축하지 않았습니다. 다음 파일은 actZipSourcesExecute에 나열되어 있지만 \"%s\"에 없습니다:\n"
+"\n"
+"%s"
+
+#: ustrings.rszippingsourcefiles
+msgid "Zipping Source Files..."
+msgstr "소스 파일 압축 중..."
+
+#: ustrings.rszipresfailed
+msgid "Error: Resource compiler failed."
+msgstr "오류: 리소스 컴파일러가 실패했습니다."
+
+#: ustrings.rszipresupdated
+msgid "Source zipped and .res updated."
+msgstr "소스를 압축하고 .res를 업데이트했습니다."
+
+#: ustrings.rszipshowsnotrebuilt
+#, object-pascal-format
+msgid ""
+"Nothing was zipped: SHOWS.DBF could not be rebuilt.\n"
+"\n"
+"%s"
+msgstr ""
+"아무것도 압축하지 않았습니다: SHOWS.DBF를 다시 만들 수 없습니다.\n"
+"\n"
+"%s"
+
+#: ustrings.rszipsnapshotfailed
+#, object-pascal-format
+msgid "Could not snapshot \"%sSHOWS.DBF\" to \"%s\" for zipping."
+msgstr "압축을 위해 \"%sSHOWS.DBF\"을(를) \"%s\"에 복사할 수 없습니다."
+
+#: ustrings.rszipunlistedfiles
+#, object-pascal-format
+msgid ""
+"These files in \"%s\" are not in actZipSourcesExecute's cSourceFiles, so the zip would leave them out:\n"
+"\n"
+"%s\n"
+"\n"
+"Zip anyway?"
+msgstr ""
+"\"%s\"에 있는 다음 파일은 actZipSourcesExecute의 cSourceFiles에 없으므로 zip에서 빠집니다:\n"
+"\n"
+"%s\n"
+"\n"
+"그래도 압축하시겠습니까?"
+

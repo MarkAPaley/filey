@@ -49,7 +49,7 @@ uses
   {$IFDEF WINDOWS}
   Windows,
   {$ENDIF}
-  Classes, SysUtils, uManagedUtils;
+  Classes, SysUtils, uManagedUtils, uStrings;
 
 const
   APP_NAME = 'filey';
@@ -57,13 +57,6 @@ const
   LICENSE_FILE_NAME = 'license.txt';
   // Used only if the version resource has no LegalCopyright string.
   FALLBACK_COPYRIGHT = 'Copyright (C) Mark A Paley Software';
-  LICENSE_SUMMARY =
-    'License GPLv2+: GNU GPL version 2 or later ' +
-    '<https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,' +
-    LineEnding + 'with an exception for OpenSSL (see filey --license).';
-  NO_WARRANTY =
-    'This is free software: you are free to change and redistribute it.' +
-    LineEnding + 'There is NO WARRANTY, to the extent permitted by law.';
   UTF8_BOM = #$EF#$BB#$BF;
 
 type
@@ -125,13 +118,13 @@ begin
   // An unreadable version gives a first line whose second word is not a
   // version number, so bundleme.sh stops with a clear message instead of
   // naming the AppImage after a made-up one.
-  if not Result then Ver := '(version unknown)';
+  if not Result then Ver := rsCmdVersionUnknown;
   SB := TStringBuilder.Create;
   try
     SB.Append(APP_NAME).Append(' ').Append(Ver).Append(LineEnding);
     SB.Append(GetCopyright).Append(LineEnding);
-    SB.Append(LICENSE_SUMMARY).Append(LineEnding);
-    SB.Append(NO_WARRANTY).Append(LineEnding);
+    SB.Append(rsCmdLicenseSummary).Append(LineEnding);
+    SB.Append(rsCmdNoWarranty).Append(LineEnding);
     AText := SB.ToString;
   finally
     SB.Free;
@@ -186,25 +179,8 @@ begin
 end;
 
 function HelpText: String;
-var
-  SB: TStringBuilder;
 begin
-  SB := TStringBuilder.Create;
-  try
-    SB.Append('Usage: ').Append(APP_NAME).Append(' [option]')
-      .Append(LineEnding).Append(LineEnding);
-    SB.Append('With no option, the ').Append(APP_NAME)
-      .Append(' window opens.').Append(LineEnding).Append(LineEnding);
-    SB.Append('Options:').Append(LineEnding);
-    SB.Append('  --version   show the version and licence summary, then exit')
-      .Append(LineEnding);
-    SB.Append('  --license   show the full licence text, then exit')
-      .Append(LineEnding);
-    SB.Append('  --help      show this help, then exit').Append(LineEnding);
-    Result := SB.ToString;
-  finally
-    SB.Free;
-  end;
+  Result := Format(rsCmdHelp, [APP_NAME]);
 end;
 
 // --- Output -------------------------------------------------------------
@@ -343,8 +319,8 @@ begin
       else
       begin
         ExitCode := 1;
-        WriteOut(APP_NAME + ': the licence text could not be read from ' +
-          'this executable.' + LineEnding + LICENSE_SUMMARY + LineEnding, True);
+        WriteOut(Format(rsCmdLicenseUnreadable, [APP_NAME]) + LineEnding +
+          rsCmdLicenseSummary + LineEnding, True);
       end;
     caHelp:
       WriteOut(HelpText, False);

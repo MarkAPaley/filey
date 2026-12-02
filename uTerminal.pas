@@ -131,7 +131,7 @@ procedure BuildCleanEnvironment(const AAppDir: String; AEnv: TStrings);
 implementation
 
 uses
-  FileUtil, LazFileUtils, uUtils;
+  FileUtil, LazFileUtils, uStrings, uUtils;
 
 type
   TKnownTerminal = record
@@ -189,9 +189,9 @@ begin
     // reading, so Ctrl+C would appear to do nothing.)
     SB.Append('trap ''printf %s 130 > "$m"; exit 130'' INT').Append(#10);
     SB.Append('printf ''%s\n%s\n\n'' ')
-      .Append(ShellQuote('filey: press Enter to run this command.'))
+      .Append(ShellQuote(rsTermPressEnter))
       .Append(' ')
-      .Append(ShellQuote('You can edit it first, or press Ctrl+C to cancel.'))
+      .Append(ShellQuote(rsTermEditFirst))
       .Append(#10);
     SB.Append('rc=130').Append(#10);
     SB.Append('if IFS= read -r -e -i ').Append(ShellQuote(ACommand))
@@ -205,15 +205,15 @@ begin
     SB.Append('printf %s "$rc" > "$m"').Append(#10);
     SB.Append('if [ "$rc" = 0 ]; then').Append(#10);
     SB.Append('  printf ''\n%s\n'' ')
-      .Append(ShellQuote('Done. filey will check for the program again.'))
+      .Append(ShellQuote(rsTermDone))
       .Append(#10);
     SB.Append('else').Append(#10);
     SB.Append('  printf ''\n%s %s\n'' ')
-      .Append(ShellQuote('The command ended with exit code'))
+      .Append(ShellQuote(rsTermExitCode))
       .Append(' "$rc."').Append(#10);
     SB.Append('fi').Append(#10);
     SB.Append('printf ''%s'' ')
-      .Append(ShellQuote('Press Enter to close this window.')).Append(#10);
+      .Append(ShellQuote(rsTermPressEnterToClose)).Append(#10);
     SB.Append('IFS= read -r _').Append(#10);
     Result := SB.ToString;
   finally
@@ -550,23 +550,23 @@ begin
   FCommand := ACommand;
   if not TerminalSupported then
   begin
-    AError := 'Opening a terminal is only done on Linux.';
+    AError := rsTermLinuxOnly;
     Exit;
   end;
   if Trim(ACommand) = '' then
   begin
-    AError := 'There is no command to run.';
+    AError := rsTermNoCommand;
     Exit;
   end;
   if not FindTerminal(FTerminal) then
   begin
-    AError := 'No terminal program was found.';
+    AError := rsTermNoTerminal;
     Exit;
   end;
   sBash := ExeOnPath(BASH_NAME);
   if sBash = '' then
   begin
-    AError := 'bash was not found, so the command cannot be typed in for you.';
+    AError := rsTermNoBash;
     Exit;
   end;
   // Unique per launch: the process ID tells two running copies of filey
@@ -593,7 +593,7 @@ begin
   except
     on E: Exception do
     begin
-      AError := sb(['Could not start ', FTerminal.Name, ': ', E.Message]);
+      AError := Format(rsTermCouldNotStart, [FTerminal.Name, E.Message]);
       LogError('uTerminal.Start: ' + AError);
       FreeAndNil(FProcess);
     end;

@@ -1,0 +1,1384 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: filey\n"
+"PO-Revision-Date: 2026-12-02 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ja\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: ustrings.rsaboutbundledtoolmissing
+msgid "The bundled copy could not be extracted or would not run"
+msgstr "同梱のコピーを展開できなかったか、実行できませんでした"
+
+#: ustrings.rsaboutcompanyname
+msgid "CompanyName:"
+msgstr "会社名:"
+
+#: ustrings.rsaboutcountinmemory
+#, object-pascal-format
+msgid "%s (in memory)"
+msgstr "%s (メモリ上)"
+
+#: ustrings.rsaboutdebugbuild
+msgid " [DEBUG build]"
+msgstr " [DEBUG ビルド]"
+
+#: ustrings.rsaboutexists
+msgid " [exists]"
+msgstr " [あり]"
+
+#: ustrings.rsaboutfiledescription
+msgid "File description:"
+msgstr "ファイルの説明:"
+
+#: ustrings.rsaboutfilename
+msgid "FileName:"
+msgstr "ファイル名:"
+
+#: ustrings.rsaboutinmemory
+msgid "(in memory)"
+msgstr "(メモリ上)"
+
+#: ustrings.rsaboutinstalltip
+msgid "double-click to copy, right-click for more"
+msgstr "ダブルクリックでコピー、右クリックでその他の操作"
+
+#: ustrings.rsaboutnopath
+msgid "[no path]"
+msgstr "[パスなし]"
+
+#: ustrings.rsaboutnotfound
+msgid " [NOT FOUND]"
+msgstr " [見つかりません]"
+
+#: ustrings.rsaboutnotneeded
+msgid " [not needed]"
+msgstr " [不要]"
+
+#: ustrings.rsaboutreadonly
+msgid " [READ-ONLY]"
+msgstr " [読み取り専用]"
+
+#: ustrings.rsabouttablenotopen
+#, object-pascal-format
+msgid "%s [NOT OPEN]"
+msgstr "%s [開いていません]"
+
+#: ustrings.rsabouttotalmemory
+msgid "Total Allocated Memory"
+msgstr "割り当て済みメモリの合計"
+
+#: ustrings.rsaboutversion
+#, object-pascal-format
+msgid "%s (version: %s%s)"
+msgstr "%s (バージョン: %s%s)"
+
+#: ustrings.rsaboutviawine
+#, object-pascal-format
+msgid "%s (via Wine)"
+msgstr "%s (Wine 経由)"
+
+#: ustrings.rsaboutwinelaunchers
+msgid "Wine launchers"
+msgstr "Wine ランチャー"
+
+#: ustrings.rsaboutwinenottried
+msgid "not tried yet this run"
+msgstr "今回の実行ではまだ試していません"
+
+#: ustrings.rsaboutworkingcopy
+msgid " [WORKING COPY]"
+msgstr " [作業用コピー]"
+
+#: ustrings.rsaboutwpobuild
+msgid " [WPO build]"
+msgstr " [WPO ビルド]"
+
+#: ustrings.rsaboutzapaction
+msgid "\"Zap Shows and Episodes, rebuild from new allshows.txt\""
+msgstr "「Shows と Episodes を Zap し、新しい allshows.txt から再構築」"
+
+#: ustrings.rsaddfilestorename
+msgid "Add files to rename"
+msgstr "名前を変更するファイルを追加"
+
+#: ustrings.rsallshowsemptyoffline
+msgid "SHOWS.DBF is empty and filey is offline. Connect to the internet, then restart filey to download it from epguides.com"
+msgstr "SHOWS.DBF は空で、filey はオフラインです。インターネットに接続してから filey を再起動し、epguides.com からダウンロードしてください"
+
+#: ustrings.rsallshowsemptyonline
+#, object-pascal-format
+msgid "SHOWS.DBF is empty. Restart filey, or use %s, to download it from epguides.com"
+msgstr "SHOWS.DBF は空です。filey を再起動するか、%s を使って epguides.com からダウンロードしてください"
+
+#: ustrings.rsallshowsnotneeded
+#, object-pascal-format
+msgid "SHOWS.DBF already has the shows list. It is downloaded again only by %s"
+msgstr "SHOWS.DBF には既に番組一覧があります。再ダウンロードは %s でのみ行われます"
+
+#: ustrings.rsalreadythere
+msgid "It is already there."
+msgstr "既にそこにあります。"
+
+#: ustrings.rsappimagemoved
+#, object-pascal-format
+msgid ""
+"filey is now in\n"
+"  %s\n"
+"\n"
+"Start it from there, from the application menu or from its desktop launcher from now on. This copy keeps running until you close it."
+msgstr ""
+"filey は次の場所に移動しました:\n"
+"  %s\n"
+"\n"
+"今後はそこから、アプリケーションメニューから、またはデスクトップのランチャーから起動してください。このコピーは閉じるまで実行を続けます。"
+
+#: ustrings.rsappimagemovefailed
+#, object-pascal-format
+msgid ""
+"filey could not be moved to %s.\n"
+"\n"
+"%s"
+msgstr ""
+"filey を %s に移動できませんでした。\n"
+"\n"
+"%s"
+
+#: ustrings.rsattemptrenameto
+#, object-pascal-format
+msgid "Attempt rename to: %s"
+msgstr "名前の変更を試行: %s"
+
+#: ustrings.rsattributionhtml
+#, object-pascal-format
+msgid "<div>Attribution:</div><div>TV Icon made by %s from %s</div>"
+msgstr "<div>クレジット:</div><div>TV アイコンの作者: %s (%s)</div>"
+
+#: ustrings.rsbackhint
+msgctxt "ustrings.rsbackhint"
+msgid "Back"
+msgstr "戻る"
+
+#: ustrings.rsbatchprogress
+#, object-pascal-format
+msgid "%s (%d of %d) ..."
+msgstr "%s (%d / %d) ..."
+
+#: ustrings.rscanceled
+msgid "Canceled."
+msgstr "キャンセルしました。"
+
+#: ustrings.rscannotbackupfile
+#, object-pascal-format
+msgid "Unable to backup file \"%s\" to \"%s\"!"
+msgstr "ファイル \"%s\" を \"%s\" にバックアップできません!"
+
+#: ustrings.rscannotopreadonly
+#, object-pascal-format
+msgid "Cannot %s: %s is read-only because %s."
+msgstr "%s はできません: %s は読み取り専用です (理由: %s)。"
+
+#: ustrings.rscannotremoveoldbackup
+#, object-pascal-format
+msgid "Unable to remove old backup file \"%s\"!"
+msgstr "古いバックアップファイル \"%s\" を削除できません!"
+
+#: ustrings.rscannotrenamefile
+#, object-pascal-format
+msgid "Unable to rename file \"%s\" to \"%s\"!"
+msgstr "ファイル \"%s\" の名前を \"%s\" に変更できません!"
+
+#: ustrings.rscannotzapreadonly
+#, object-pascal-format
+msgid "Cannot Zap %s: it is read-only because %s."
+msgstr "%s を Zap できません: 読み取り専用です (理由: %s)。"
+
+#: ustrings.rscaptionappimage
+msgid " (AppImage)"
+msgstr " (AppImage)"
+
+#: ustrings.rschangeeditorfont
+msgid "Change Editor Font"
+msgstr "エディターのフォントの変更"
+
+#: ustrings.rschangefonts
+msgid "Change Fonts"
+msgstr "フォントの変更"
+
+#: ustrings.rschangemainfonts
+msgid "Change Main Fonts"
+msgstr "メインフォントの変更"
+
+#: ustrings.rschangestatusbarfont
+msgid "Change StatusBar Font"
+msgstr "ステータスバーのフォントの変更"
+
+#: ustrings.rscheckinginternet
+msgid "Checking internet connection..."
+msgstr "インターネット接続を確認中..."
+
+#: ustrings.rscheckingtools
+msgid "Checking ffprobe, mkvmerge and mkvpropedit..."
+msgstr "ffprobe、mkvmerge、mkvpropedit を確認中..."
+
+#: ustrings.rsclearfindhint
+msgid "Clear Find"
+msgstr "検索をクリア"
+
+#: ustrings.rscmdhelp
+#, object-pascal-format
+msgid ""
+"Usage: %0:s [option]\n"
+"\n"
+"With no option, the %0:s window opens.\n"
+"\n"
+"Options:\n"
+"  --version   show the version and licence summary, then exit\n"
+"  --license   show the full licence text, then exit\n"
+"  --help      show this help, then exit\n"
+msgstr ""
+"使い方: %0:s [オプション]\n"
+"\n"
+"オプションなしの場合は %0:s のウィンドウが開きます。\n"
+"\n"
+"オプション:\n"
+"  --version   バージョンとライセンスの概要を表示して終了\n"
+"  --license   ライセンスの全文を表示して終了\n"
+"  --help      このヘルプを表示して終了\n"
+
+#: ustrings.rscmdlicensesummary
+msgid ""
+"License GPLv2+: GNU GPL version 2 or later <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,\n"
+"with an exception for OpenSSL (see filey --license)."
+msgstr ""
+"ライセンス GPLv2+: GNU GPL バージョン 2 以降 <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>、\n"
+"OpenSSL に関する例外付き (filey --license を参照)。"
+
+#: ustrings.rscmdlicenseunreadable
+#, object-pascal-format
+msgid "%s: the licence text could not be read from this executable."
+msgstr "%s: この実行ファイルからライセンス文を読み込めませんでした。"
+
+#: ustrings.rscmdnowarranty
+msgid ""
+"This is free software: you are free to change and redistribute it.\n"
+"There is NO WARRANTY, to the extent permitted by law."
+msgstr ""
+"これはフリーソフトウェアです: 自由に変更および再配布できます。\n"
+"法律で認められる範囲で、一切の保証はありません。"
+
+#: ustrings.rscmdversionunknown
+msgid "(version unknown)"
+msgstr "(バージョン不明)"
+
+#: ustrings.rscommandonclipboard
+#, object-pascal-format
+msgid "%s The command is on the clipboard: paste it into a terminal (Ctrl+Shift+V) and press Enter."
+msgstr "%s コマンドはクリップボードにあります。端末に貼り付けて (Ctrl+Shift+V) Enter を押してください。"
+
+#: ustrings.rscompressinglabel
+#, object-pascal-format
+msgid "Compressing: %s"
+msgstr "圧縮中: %s"
+
+#: ustrings.rscompressingstatus
+#, object-pascal-format
+msgid "Compressing %s"
+msgstr "%s を圧縮中"
+
+#: ustrings.rsconfirminsert
+msgid "Confirm Insert"
+msgstr "挿入の確認"
+
+#: ustrings.rscopiedcommand
+#, object-pascal-format
+msgid "Copied: %s  - paste it into a terminal (Ctrl+Shift+V) and press Enter"
+msgstr "コピーしました: %s  - 端末に貼り付けて (Ctrl+Shift+V) Enter を押してください"
+
+#: ustrings.rscouldnotcopyitto
+#, object-pascal-format
+msgid "Could not copy it to \"%s\"."
+msgstr "\"%s\" にコピーできませんでした。"
+
+#: ustrings.rscouldnotcreatedir
+#, object-pascal-format
+msgid "Could not create \"%s\"."
+msgstr "\"%s\" を作成できませんでした。"
+
+#: ustrings.rscouldnotdelete
+#, object-pascal-format
+msgid "Could not delete %s"
+msgstr "%s を削除できませんでした"
+
+#: ustrings.rscouldnotmoveintoplace
+#, object-pascal-format
+msgid "Could not move it into place: %s."
+msgstr "所定の場所に移動できませんでした: %s。"
+
+#: ustrings.rscouldnotmoveit
+#, object-pascal-format
+msgid "Could not move it: %s."
+msgstr "移動できませんでした: %s。"
+
+#: ustrings.rscouldnotopenurl
+#, object-pascal-format
+msgid "Could not open %s: %s"
+msgstr "%s を開けませんでした: %s"
+
+#: ustrings.rscouldnotpost
+#, object-pascal-format
+msgid "Error: could not post to %s - %s"
+msgstr "エラー: %s に保存できませんでした - %s"
+
+#: ustrings.rscouldnotrenamefolder
+#, object-pascal-format
+msgid "Could not rename folder: %s"
+msgstr "フォルダーの名前を変更できませんでした: %s"
+
+#: ustrings.rsdbstatusfilter
+msgid "Filter:"
+msgstr "フィルター:"
+
+#: ustrings.rsdbstatusrecno
+msgid "RecNo:"
+msgstr "レコード番号:"
+
+#: ustrings.rsdbstatusrecs
+msgid "Recs:"
+msgstr "件数:"
+
+#: ustrings.rsdbstatusselecthelp
+msgid "Select All (Ctrl+A), Select None (Ctrl+Z)"
+msgstr "すべて選択 (Ctrl+A)、選択解除 (Ctrl+Z)"
+
+#: ustrings.rsdbstatussort
+msgid "Sort:"
+msgstr "並べ替え:"
+
+#: ustrings.rsdbstatusunique
+msgid "Unique"
+msgstr "一意"
+
+#: ustrings.rsdeleteinifilecaption
+#, object-pascal-format
+msgid "Delete %s configuration file"
+msgstr "%s の設定ファイルを削除"
+
+#: ustrings.rsdestinationinvalid
+#, object-pascal-format
+msgid "Error: Destination path invalid - %s"
+msgstr "エラー: 変更先のパスが無効です - %s"
+
+#: ustrings.rsdontaskagainbutton
+msgid "Don't ask again"
+msgstr "今後確認しない"
+
+#: ustrings.rsdontshowagain
+msgid "Don't show this message again"
+msgstr "今後このメッセージを表示しない"
+
+#: ustrings.rsdotsmenu
+#, object-pascal-format
+msgid "Words separated by dots:  %s"
+msgstr "単語をドットで区切る:  %s"
+
+#: ustrings.rsdownloadingepisodenames
+msgid "Downloading Episode Names..."
+msgstr "エピソード名をダウンロード中..."
+
+#: ustrings.rsdownloadingshowslist
+msgid "Downloading shows list..."
+msgstr "番組一覧をダウンロード中..."
+
+#: ustrings.rsdownloadstopped
+msgid "Stopped"
+msgstr "停止しました"
+
+#: ustrings.rsdropfileshint
+msgid "Drop here files to be renamed"
+msgstr "名前を変更するファイルをここにドロップ"
+
+#: ustrings.rsenvironmentvariables
+msgid "Environment Variables:"
+msgstr "環境変数:"
+
+#: ustrings.rsepisodesnotcopiedreadonly
+#, object-pascal-format
+msgid "%s Episodes not copied: %s is read-only because %s"
+msgstr "%s エピソードはコピーされませんでした: %s は読み取り専用です (理由: %s)"
+
+#: ustrings.rsepisodesnotupdatedoffline
+msgid "EPISODES NOT UPDATED! -- NO INTERNET CONNECTION!"
+msgstr "エピソードは更新されていません! -- インターネットに接続されていません!"
+
+#: ustrings.rserrorloadingresource
+#, object-pascal-format
+msgid "Error loading resource: %s"
+msgstr "リソースの読み込みエラー: %s"
+
+#: ustrings.rserrorprefix
+#, object-pascal-format
+msgid "Error: %s"
+msgstr "エラー: %s"
+
+#: ustrings.rserrorupdatingfield
+#, object-pascal-format
+msgid "Error updating %s.%s to \"%s\": %s"
+msgstr "%s.%s を \"%s\" に更新中のエラー: %s"
+
+#: ustrings.rsextractingfile
+#, object-pascal-format
+msgid "Extracting: %s"
+msgstr "展開中: %s"
+
+#: ustrings.rsextractingfileto
+#, object-pascal-format
+msgid "Extracting %s to %s"
+msgstr "%s を %s に展開中"
+
+#: ustrings.rsextractingresourcefiles
+msgid "Extracting resource files"
+msgstr "リソースファイルを展開中"
+
+#: ustrings.rsextractionerror
+msgid "Extraction Error"
+msgstr "展開エラー"
+
+#: ustrings.rsfailedtoextract
+#, object-pascal-format
+msgid "Failed to extract %s"
+msgstr "%s を展開できませんでした"
+
+#: ustrings.rsfieldwidthchars
+#, object-pascal-format
+msgid "%4d chars"
+msgstr "%4d 文字"
+
+#: ustrings.rsfilemissing
+#, object-pascal-format
+msgid "Missing: %s"
+msgstr "ありません: %s"
+
+#: ustrings.rsfilenolongerat
+#, object-pascal-format
+msgid "The file is no longer at \"%s\"."
+msgstr "ファイルはもう \"%s\" にありません。"
+
+#: ustrings.rsfilesnotrenamed
+msgid "Files NOT renamed."
+msgstr "ファイルの名前は変更されていません。"
+
+#: ustrings.rsfileszippedto
+#, object-pascal-format
+msgid "%s files zipped to: %s"
+msgstr "%s 個のファイルを圧縮しました: %s"
+
+#: ustrings.rsfileyclosing
+msgid "Filey is closing."
+msgstr "Filey を終了しています。"
+
+#: ustrings.rsfinalizingindexes
+msgid "Finalizing indexes..."
+msgstr "インデックスを仕上げています..."
+
+#: ustrings.rsfindnexthint
+msgid "Find Next"
+msgstr "次を検索"
+
+#: ustrings.rsfindprevioushint
+msgid "Find Previous"
+msgstr "前を検索"
+
+#: ustrings.rsfindtexthint
+msgid "Find Text"
+msgstr "テキストを検索"
+
+#: ustrings.rsforwardhint
+msgid "Forward"
+msgstr "進む"
+
+#: ustrings.rsgohint
+msgid "Open the address in the box (reloads the page showing)"
+msgstr "ボックス内のアドレスを開く (表示中のページを再読み込み)"
+
+#: ustrings.rshintreadonlybecause
+#, object-pascal-format
+msgid "Read-only: %s cannot be changed because %s."
+msgstr "読み取り専用: %s は変更できません (理由: %s)。"
+
+#: ustrings.rshintreadonlybyprogram
+#, object-pascal-format
+msgid "Read-only: %s has been set read-only by the program."
+msgstr "読み取り専用: %s はプログラムによって読み取り専用に設定されています。"
+
+#: ustrings.rshintreadonlycodepage
+#, object-pascal-format
+msgid "Read-only: %s uses a language driver (codepage) that is not available, so it can only be read."
+msgstr "読み取り専用: %s は利用できない言語ドライバー (コードページ) を使っているため、読み取りのみ可能です。"
+
+#: ustrings.rshintworkingcopy
+#, object-pascal-format
+msgid "Working copy: the original %s in \"%s\" is read-only (%s), so it was copied to \"%s\". Changes are NOT saved back to the original."
+msgstr "作業用コピー: 元の %s (\"%s\" 内) は読み取り専用 (%s) のため、\"%s\" にコピーしました。変更は元のファイルには保存されません。"
+
+#: ustrings.rsimagesnotloaded
+#, object-pascal-format
+msgid "%s   (%d of its images could not be loaded)"
+msgstr "%s   (画像 %d 個を読み込めませんでした)"
+
+#: ustrings.rsimportprogress
+#, object-pascal-format
+msgid "%d/%d (%d sec)"
+msgstr "%d/%d (%d 秒)"
+
+#: ustrings.rsinformation
+msgid "Information"
+msgstr "情報"
+
+#: ustrings.rsinstallcancelled
+msgid "Install cancelled."
+msgstr "インストールはキャンセルされました。"
+
+#: ustrings.rsinstallexitcode
+#, object-pascal-format
+msgid "The install command ended with exit code %d"
+msgstr "インストールコマンドは終了コード %d で終了しました"
+
+#: ustrings.rsinstallfinished
+msgid "Install finished"
+msgstr "インストールが完了しました"
+
+#: ustrings.rsinstallhintprefix
+msgid "Install with: "
+msgstr "インストール方法: "
+
+#: ustrings.rsinstallmenucheck
+msgid "Check again for missing programs"
+msgstr "見つからないプログラムを再確認"
+
+#: ustrings.rsinstallmenucopy
+msgid "Copy"
+msgstr "コピー"
+
+#: ustrings.rsinstallmenucopycommand
+#, object-pascal-format
+msgid "Copy:  %s"
+msgstr "コピー:  %s"
+
+#: ustrings.rsinstallmenuterminal
+msgid "Open in Terminal (press Enter there to run it)"
+msgstr "端末で開く (端末で Enter を押すと実行)"
+
+#: ustrings.rsinstallpackagehint
+#, object-pascal-format
+msgid "Install the \"%s\" package with your package manager"
+msgstr "パッケージマネージャーで \"%s\" パッケージをインストールしてください"
+
+#: ustrings.rskilobytes
+#, object-pascal-format
+msgid "%d KB"
+msgstr "%d KB"
+
+#: ustrings.rslanguageautomatic
+#, object-pascal-format
+msgid "Automatic (system language: %s)"
+msgstr "自動 (システムの言語: %s)"
+
+#: ustrings.rslanguagechanged
+#, object-pascal-format
+msgid "Language: %s. Texts already on screen change the next time filey starts."
+msgstr "言語: %s。既に表示されているテキストは、次回 filey を起動したときに切り替わります。"
+
+#: ustrings.rslanguagemenu
+msgid "Language"
+msgstr "言語"
+
+#: ustrings.rsloadingimagesfor
+#, object-pascal-format
+msgid "Loading images for %s"
+msgstr "%s の画像を読み込み中"
+
+#: ustrings.rsloadingurl
+#, object-pascal-format
+msgid "Loading %s ..."
+msgstr "%s を読み込み中 ..."
+
+#: ustrings.rslongestfieldwidths
+msgid "Longest widths of fields:"
+msgstr "フィールドの最大幅:"
+
+#: ustrings.rslookalikesmenu
+#, object-pascal-format
+msgid "Look-alikes for  : ? * / \" and the rest:   %s"
+msgstr ": ? * / \" などを似た文字に:   %s"
+
+#: ustrings.rsmeasurefieldwidths
+msgid "Measure field widths"
+msgstr "フィールド幅の測定"
+
+#: ustrings.rsminfieldwidths
+msgid "Minimum required field widths:"
+msgstr "必要な最小フィールド幅:"
+
+#: ustrings.rsmkvmergenotfound
+#, object-pascal-format
+msgid "Warning: mkvmerge not found or would not run at %s"
+msgstr "警告: mkvmerge が %s に見つからないか、実行できません"
+
+#: ustrings.rsmkvprogress
+#, object-pascal-format
+msgid "%s: %d of %d..."
+msgstr "%s: %d / %d..."
+
+#: ustrings.rsmoveappimagequestion
+#, object-pascal-format
+msgid ""
+"filey is running from\n"
+"  %s\n"
+"\n"
+"Files there are often cleaned out. Move filey to\n"
+"  %s\n"
+"\n"
+"filey keeps running, and its desktop launcher and menu entry will start it from the new place."
+msgstr ""
+"filey は次の場所から実行されています:\n"
+"  %s\n"
+"\n"
+"この場所のファイルはよく削除されます。filey を次の場所に移動しますか?\n"
+"  %s\n"
+"\n"
+"filey は実行を続け、デスクトップのランチャーとメニュー項目は新しい場所から起動するようになります。"
+
+#: ustrings.rsmoveappimagetitle
+msgid "Keep filey somewhere it will stay?"
+msgstr "filey を消えない場所に置きますか?"
+
+#: ustrings.rsmoveitbutton
+msgid "Move it"
+msgstr "移動する"
+
+#: ustrings.rsnewfilenamesmenu
+msgid "New file names"
+msgstr "新しいファイル名"
+
+#: ustrings.rsnewfilenamesstatus
+#, object-pascal-format
+msgid "New file names: %s, words separated by %s. Names already in the list keep their style; Clear and add the files again to restyle them."
+msgstr "新しいファイル名: %s、単語の区切り: %s。一覧に既にある名前はそのままのスタイルです。スタイルを変えるには、一覧をクリアしてファイルを追加し直してください。"
+
+#: ustrings.rsno
+msgid "No"
+msgstr "いいえ"
+
+#: ustrings.rsnoexclusiveaccess
+#, object-pascal-format
+msgid "Could not get exclusive access to \"%s\" to %s. Close any other running program that has this table open, then try again."
+msgstr "\"%s\" への排他アクセスを取得できなかったため、%s を実行できません。このテーブルを開いている他のプログラムを閉じてから、もう一度お試しください。"
+
+#: ustrings.rsnointernetcannotshow
+#, object-pascal-format
+msgid "No internet connection, so %s cannot be shown."
+msgstr "インターネットに接続されていないため、%s を表示できません。"
+
+#: ustrings.rsnoprogramtoopen
+#, object-pascal-format
+msgid "No program is set up to open %s"
+msgstr "%s を開くプログラムが設定されていません"
+
+#: ustrings.rsnotnowbutton
+msgid "Not now"
+msgstr "今はしない"
+
+#: ustrings.rsnotsavedfieldreadonly
+#, object-pascal-format
+msgid "%s Not saved: %s.%s - %s"
+msgstr "%s 保存されませんでした: %s.%s - %s"
+
+#: ustrings.rsnotsavedlocked
+#, object-pascal-format
+msgid "%s Not saved: %s"
+msgstr "%s 保存されませんでした: %s"
+
+#: ustrings.rsnotsavedreadonly
+#, object-pascal-format
+msgid "%s Not saved: %s is read-only because %s"
+msgstr "%s 保存されませんでした: %s は読み取り専用です (理由: %s)"
+
+#: ustrings.rsnotwebaddress
+#, object-pascal-format
+msgid "Not a web address: \"%s\". Only http:// and https:// pages can be shown here."
+msgstr "Web アドレスではありません: \"%s\"。ここに表示できるのは http:// と https:// のページだけです。"
+
+#: ustrings.rsnotwebpagenoprogram
+#, object-pascal-format
+msgid "Not a web page, and no program is set up to open it: %s"
+msgstr "Web ページではなく、開くためのプログラムも設定されていません: %s"
+
+#: ustrings.rsnotwebpageopenedoutside
+#, object-pascal-format
+msgid "Not a web page, so it was opened outside %s: %s"
+msgstr "Web ページではないため、%s の外で開きました: %s"
+
+#: ustrings.rsnoversionfound
+msgid " [No Version Found]"
+msgstr " [バージョンが見つかりません]"
+
+#: ustrings.rsokbutton
+msgid "&OK"
+msgstr "&OK"
+
+#: ustrings.rsonlylinuxappimagesmoved
+msgid "Only AppImages on Linux are moved."
+msgstr "移動するのは Linux 上の AppImage だけです。"
+
+#: ustrings.rsopaddrecord
+msgid "add a record"
+msgstr "レコードの追加"
+
+#: ustrings.rsopcreateindex
+#, object-pascal-format
+msgid "create index %s"
+msgstr "インデックス %s の作成"
+
+#: ustrings.rsopdeleterecord
+msgid "delete this record"
+msgstr "このレコードの削除"
+
+#: ustrings.rsopdropindex
+#, object-pascal-format
+msgid "drop index %s"
+msgstr "インデックス %s の削除"
+
+#: ustrings.rsopeditrecord
+msgid "edit this record"
+msgstr "このレコードの編集"
+
+#: ustrings.rsopendialogfailed
+#, object-pascal-format
+msgid "The Open dialog could not be shown (error $%.4x). Drag and drop files onto the list instead."
+msgstr "「開く」ダイアログを表示できませんでした (エラー $%.4x)。代わりにファイルを一覧にドラッグ＆ドロップしてください。"
+
+#: ustrings.rsopendialognotshown
+msgid "The Open dialog could not be shown. Drag and drop files onto the list instead."
+msgstr "「開く」ダイアログを表示できませんでした。代わりにファイルを一覧にドラッグ＆ドロップしてください。"
+
+#: ustrings.rsopendialograised
+#, object-pascal-format
+msgid "Could not show the Open dialog: %s"
+msgstr "「開く」ダイアログを表示できませんでした: %s"
+
+#: ustrings.rsopenedoutside
+#, object-pascal-format
+msgid "Opened outside %s: %s"
+msgstr "%s の外で開きました: %s"
+
+#: ustrings.rsopeningdatabases
+msgid "Opening databases..."
+msgstr "データベースを開いています..."
+
+#: ustrings.rsopenitem
+#, object-pascal-format
+msgid "Open %s"
+msgstr "%s を開く"
+
+#: ustrings.rsopensslloadednoversion
+msgid "Loaded (version not reported)"
+msgstr "読み込み済み (バージョン不明)"
+
+#: ustrings.rsopensslnotloaded
+msgid "NOT LOADED - downloads will fail"
+msgstr "読み込まれていません - ダウンロードは失敗します"
+
+#: ustrings.rsopensslnotloadedhint
+#, object-pascal-format
+msgid "NOT LOADED - downloads will fail. %s"
+msgstr "読み込まれていません - ダウンロードは失敗します。%s"
+
+#: ustrings.rsopensslnotloadedyet
+msgid "Not loaded yet (it loads on the first download)"
+msgstr "未読み込み (最初のダウンロード時に読み込まれます)"
+
+#: ustrings.rsoppacktable
+msgid "pack the table"
+msgstr "テーブルのパック"
+
+#: ustrings.rsopzaptable
+msgid "empty (zap) the table"
+msgstr "テーブルを空にする (zap)"
+
+#: ustrings.rsprocessedepisodes
+#, object-pascal-format
+msgid "Processed %d episodes successfully"
+msgstr "%d 件のエピソードを処理しました"
+
+#: ustrings.rsprocessedfiles
+#, object-pascal-format
+msgid "Processed %s files successfully"
+msgstr "%s 個のファイルを処理しました"
+
+#: ustrings.rsprocessingepisodes
+#, object-pascal-format
+msgid "Processing %d of %d episodes..."
+msgstr "エピソードを処理中 (%d / %d)..."
+
+#: ustrings.rsprocessingfileof
+#, object-pascal-format
+msgid "Processing file %s of %s..."
+msgstr "ファイルを処理中 (%s / %s)..."
+
+#: ustrings.rsprocessingfiles
+#, object-pascal-format
+msgid "Processing %s files..."
+msgstr "%s 個のファイルを処理中..."
+
+#: ustrings.rsreadingfiledetails
+#, object-pascal-format
+msgid "Reading file details: %d of %d..."
+msgstr "ファイルの詳細を読み込み中: %d / %d..."
+
+#: ustrings.rsreadingmkvtracks
+msgid "Reading MKV subtitle tracks"
+msgstr "MKV の字幕トラックを読み込み中"
+
+#: ustrings.rsreadingshowslist
+#, object-pascal-format
+msgid "Reading shows list: %d%%"
+msgstr "番組一覧を読み込み中: %d%%"
+
+#: ustrings.rsreadmeback
+msgctxt "ustrings.rsreadmeback"
+msgid "Back"
+msgstr "戻る"
+
+#: ustrings.rsreadmebackhint
+msgid "Back to the previous document"
+msgstr "前の文書に戻る"
+
+#: ustrings.rsready
+msgid "Ready"
+msgstr "準備完了"
+
+#: ustrings.rsreasoncannotopenforwriting
+#, object-pascal-format
+msgid "it cannot be opened for writing (%s)"
+msgstr "書き込み用に開けません (%s)"
+
+#: ustrings.rsreasoncannotread
+#, object-pascal-format
+msgid "it cannot be read (%s)"
+msgstr "読み込めません (%s)"
+
+#: ustrings.rsreasondrivenotready
+msgid "the drive is not ready (no disc, or the media was removed)"
+msgstr "ドライブの準備ができていません (ディスクがないか、メディアが取り出されました)"
+
+#: ustrings.rsreasonfilebusy
+msgid "the file is busy"
+msgstr "ファイルが使用中です"
+
+#: ustrings.rsreasonfoldernotwritable
+msgid "its folder cannot be written to (read-only share or folder permissions)"
+msgstr "フォルダーに書き込めません (読み取り専用の共有、またはフォルダーのアクセス許可)"
+
+#: ustrings.rsreasonfoldernotwritablewin
+msgid "its folder cannot be written to (optical disc, read-only share, or folder permissions)"
+msgstr "フォルダーに書き込めません (光ディスク、読み取り専用の共有、またはフォルダーのアクセス許可)"
+
+#: ustrings.rsreasonmarkedreadonly
+msgid "the file is marked read-only (Properties > Read-only)"
+msgstr "ファイルが読み取り専用に設定されています (プロパティ > 読み取り専用)"
+
+#: ustrings.rsreasonmountedreadonly
+msgid "the disc or drive is mounted read-only"
+msgstr "ディスクまたはドライブが読み取り専用でマウントされています"
+
+#: ustrings.rsreasonnopermission
+msgid "you do not have permission to change it"
+msgstr "変更する権限がありません"
+
+#: ustrings.rsreasonopenexclusively
+msgid "another program has it open exclusively"
+msgstr "別のプログラムが排他的に開いています"
+
+#: ustrings.rsreasonpreventingchanges
+msgid "another program has it open and is preventing changes"
+msgstr "別のプログラムが開いていて、変更を妨げています"
+
+#: ustrings.rsreasonwriteprotected
+msgid "the disc or drive is write-protected"
+msgstr "ディスクまたはドライブが書き込み禁止です"
+
+#: ustrings.rsrecordcountmany
+#, object-pascal-format
+msgid "%d records"
+msgstr "%d レコード"
+
+#: ustrings.rsrecordcountone
+#, object-pascal-format
+msgid "%d record"
+msgstr "%d レコード"
+
+#: ustrings.rsrecordcountunavailable
+msgid "record count unavailable"
+msgstr "レコード数を取得できません"
+
+#: ustrings.rsrecordlocked
+#, object-pascal-format
+msgid "Record %d of %s is locked by another user or program. Try again in a moment."
+msgstr "レコード %d (%s) は別のユーザーまたはプログラムによってロックされています。しばらくしてからやり直してください。"
+
+#: ustrings.rsrecordsfiltered
+#, object-pascal-format
+msgid "%d / %d filtered/records"
+msgstr "%d / %d フィルター後/レコード"
+
+#: ustrings.rsrenameconfirm
+#, object-pascal-format
+msgid ""
+"Rename?\n"
+"\n"
+"From:\n"
+"%s\n"
+"To:\n"
+"%s"
+msgstr ""
+"名前を変更しますか?\n"
+"\n"
+"変更前:\n"
+"%s\n"
+"変更後:\n"
+"%s"
+
+#: ustrings.rsrenamedfiles
+#, object-pascal-format
+msgid "Renamed %s files."
+msgstr "%s 個のファイルの名前を変更しました。"
+
+#: ustrings.rsrenamedfolder
+#, object-pascal-format
+msgid "Renamed folder to \"%s\" (%d pending item(s) updated)."
+msgstr "フォルダーの名前を \"%s\" に変更しました (保留中の項目 %d 件を更新)。"
+
+#: ustrings.rsrenamednotloggedreadonly
+#, object-pascal-format
+msgid "%s Renamed, but not logged for Undo: %s is read-only because %s"
+msgstr "%s 名前を変更しましたが、元に戻すための記録はされていません: %s は読み取り専用です (理由: %s)"
+
+#: ustrings.rsrenamedonefile
+#, object-pascal-format
+msgid "Renamed %s file."
+msgstr "%s 個のファイルの名前を変更しました。"
+
+#: ustrings.rsrenameepisodeconfirm
+#, object-pascal-format
+msgid ""
+"Rename this episode?\n"
+"\n"
+"From:\n"
+"%s\n"
+"To:\n"
+"%s"
+msgstr ""
+"このエピソードの名前を変更しますか?\n"
+"\n"
+"変更前:\n"
+"%s\n"
+"変更後:\n"
+"%s"
+
+#: ustrings.rsrenamefailed
+#, object-pascal-format
+msgid ""
+"Failed to rename.\n"
+"Reason: %s (Code %d)\n"
+"\n"
+"From: %s\n"
+"To: %s"
+msgstr ""
+"名前を変更できませんでした。\n"
+"理由: %s (コード %d)\n"
+"\n"
+"変更前: %s\n"
+"変更後: %s"
+
+#: ustrings.rsrenamefolderconfirm
+#, object-pascal-format
+msgid ""
+"Rename this folder to match \"%s\"?\n"
+"\n"
+"From:\n"
+"%s\n"
+"To:\n"
+"%s\n"
+"\n"
+"This renames the folder on disk so future episodes inside it are found automatically, without asking again.\n"
+"\n"
+"Only agree if every file in this folder belongs to \"%s\". Choose No if the folder mixes episodes from more than one show."
+msgstr ""
+"このフォルダーの名前を \"%s\" に合わせて変更しますか?\n"
+"\n"
+"変更前:\n"
+"%s\n"
+"変更後:\n"
+"%s\n"
+"\n"
+"ディスク上のフォルダー名が変更され、今後このフォルダー内のエピソードは確認なしで自動的に見つかるようになります。\n"
+"\n"
+"このフォルダー内のすべてのファイルが \"%s\" のものである場合にのみ同意してください。複数の番組のエピソードが混在している場合は「いいえ」を選んでください。"
+
+#: ustrings.rsreservedlookalikes
+msgid "look-alikes for : ? * / \\ | < > \""
+msgstr ": ? * / \\ | < > \" を似た文字に置換"
+
+#: ustrings.rsreservedunderscores
+msgid "underscores for : ? * / \\ | < > \""
+msgstr ": ? * / \\ | < > \" をアンダースコアに置換"
+
+#: ustrings.rssearchingtitlebyepisode
+msgid "Searching for Title by Episode Name..."
+msgstr "エピソード名からタイトルを検索中..."
+
+#: ustrings.rssearchkeysupdatedmany
+#, object-pascal-format
+msgid "Search keys updated for %d shows"
+msgstr "%d 番組の検索キーを更新しました"
+
+#: ustrings.rssearchkeysupdatedone
+#, object-pascal-format
+msgid "Search keys updated for %d show"
+msgstr "%d 番組の検索キーを更新しました"
+
+#: ustrings.rsselectashow
+msgid ""
+"Did not match Series Name\n"
+"based upon Title or Episode Names.\n"
+"\n"
+"Select series, or Cancel."
+msgstr ""
+"タイトルやエピソード名から\n"
+"番組名を特定できませんでした。\n"
+"\n"
+"番組を選択するか、キャンセルしてください。"
+
+#: ustrings.rsselectashowstatus
+msgid "SELECT A SHOW"
+msgstr "番組を選択してください"
+
+#: ustrings.rsseparatordots
+msgid "dots"
+msgstr "ドット"
+
+#: ustrings.rsseparatorspaces
+msgid "spaces"
+msgstr "スペース"
+
+#: ustrings.rsserveranswered
+#, object-pascal-format
+msgid "The server answered %d %s"
+msgstr "サーバーの応答: %d %s"
+
+#: ustrings.rsshowingurlhint
+#, object-pascal-format
+msgid "Showing: %s"
+msgstr "表示中: %s"
+
+#: ustrings.rsshowsemptyreadonly
+#, object-pascal-format
+msgid "%s %s is empty and read-only because %s, so the shows list cannot be imported."
+msgstr "%s %s は空で、読み取り専用のため (理由: %s)、番組一覧をインポートできません。"
+
+#: ustrings.rsshowsstillempty
+#, object-pascal-format
+msgid "SHOWS.DBF is still empty: \"%s\" could not be downloaded or read."
+msgstr "SHOWS.DBF はまだ空です: \"%s\" をダウンロードまたは読み込みできませんでした。"
+
+#: ustrings.rsskippedfiles
+#, object-pascal-format
+msgid "Skipped %s files."
+msgstr "%s 個のファイルをスキップしました。"
+
+#: ustrings.rsskippedonefile
+#, object-pascal-format
+msgid "Skipped %s file."
+msgstr "%s 個のファイルをスキップしました。"
+
+#: ustrings.rssourcecodehint
+msgid "Source Code"
+msgstr "ソースコード"
+
+#: ustrings.rssourcefilemissing
+#, object-pascal-format
+msgid "Error: Source file missing - %s"
+msgstr "エラー: 元のファイルがありません - %s"
+
+#: ustrings.rssourceposition
+#, object-pascal-format
+msgid "%s Ln %s/%s Col %s"
+msgstr "%s 行 %s/%s 列 %s"
+
+#: ustrings.rsspacesmenu
+#, object-pascal-format
+msgid "Words separated by spaces:  %s"
+msgstr "単語をスペースで区切る:  %s"
+
+#: ustrings.rsstatsheader
+msgid "Episode Parsing Statistics:"
+msgstr "エピソード解析の統計:"
+
+#: ustrings.rsstatsparsedfiles
+#, object-pascal-format
+msgid "Files with episode numbers: %s"
+msgstr "エピソード番号のあるファイル: %s"
+
+#: ustrings.rsstatsparserate
+#, object-pascal-format
+msgid "Parse success rate: %.1f%%"
+msgstr "解析成功率: %.1f%%"
+
+#: ustrings.rsstatsparseratena
+msgid "Parse success rate: n/a (no files loaded)"
+msgstr "解析成功率: 該当なし (ファイルが読み込まれていません)"
+
+#: ustrings.rsstatstitle
+msgid "Episode Statistics"
+msgstr "エピソードの統計"
+
+#: ustrings.rsstatstotalfiles
+#, object-pascal-format
+msgid "Total files: %s"
+msgstr "ファイルの合計: %s"
+
+#: ustrings.rsstatsvalidationrate
+#, object-pascal-format
+msgid "Validation success rate: %.1f%%"
+msgstr "検証成功率: %.1f%%"
+
+#: ustrings.rsstatsvalidationratena
+msgid "Validation success rate: n/a (no episode numbers found)"
+msgstr "検証成功率: 該当なし (エピソード番号が見つかりません)"
+
+#: ustrings.rsstatsvalidepisodes
+#, object-pascal-format
+msgid "Valid episode formats: %s"
+msgstr "有効なエピソード形式: %s"
+
+#: ustrings.rsstatusofdbffiles
+msgid "Status of DBF files:"
+msgstr "DBF ファイルの状態:"
+
+#: ustrings.rsstoppedwaitingterminal
+msgid "Stopped waiting for the terminal"
+msgstr "端末の待機を中止しました"
+
+#: ustrings.rssyncedrecords
+#, object-pascal-format
+msgid "Synced %d records in %d seconds"
+msgstr "%d 件のレコードを %d 秒で同期しました"
+
+#: ustrings.rssystemerrorcouldnotrename
+#, object-pascal-format
+msgid "System Error: Could not rename %s"
+msgstr "システムエラー: %s の名前を変更できませんでした"
+
+#: ustrings.rstermcouldnotstart
+#, object-pascal-format
+msgid "Could not start %s: %s"
+msgstr "%s を起動できませんでした: %s"
+
+#: ustrings.rstermdone
+msgid "Done. filey will check for the program again."
+msgstr "完了しました。filey はプログラムを再確認します。"
+
+#: ustrings.rstermeditfirst
+msgid "You can edit it first, or press Ctrl+C to cancel."
+msgstr "先に編集することも、Ctrl+C でキャンセルすることもできます。"
+
+#: ustrings.rstermexitcode
+msgid "The command ended with exit code"
+msgstr "コマンドの終了コード:"
+
+#: ustrings.rsterminalclosed
+msgid "Terminal closed"
+msgstr "端末が閉じられました"
+
+#: ustrings.rsterminalopened
+#, object-pascal-format
+msgid "Opened %s: press Enter there to run \"%s\". filey looks for the programs again when it has finished."
+msgstr "%s を開きました: そこで Enter を押すと \"%s\" が実行されます。完了すると filey はプログラムを再確認します。"
+
+#: ustrings.rsterminalopenfailed
+#, object-pascal-format
+msgid "%s could not open the command (exit code %d). It is on the clipboard: paste it into a terminal and press Enter."
+msgstr "%s はコマンドを開けませんでした (終了コード %d)。コマンドはクリップボードにあります。端末に貼り付けて Enter を押してください。"
+
+#: ustrings.rstermlinuxonly
+msgid "Opening a terminal is only done on Linux."
+msgstr "端末を開くのは Linux の場合だけです。"
+
+#: ustrings.rstermnobash
+msgid "bash was not found, so the command cannot be typed in for you."
+msgstr "bash が見つからないため、コマンドを代わりに入力できません。"
+
+#: ustrings.rstermnocommand
+msgid "There is no command to run."
+msgstr "実行するコマンドがありません。"
+
+#: ustrings.rstermnoterminal
+msgid "No terminal program was found."
+msgstr "端末プログラムが見つかりませんでした。"
+
+#: ustrings.rstermpressenter
+msgid "filey: press Enter to run this command."
+msgstr "filey: Enter を押すとこのコマンドを実行します。"
+
+#: ustrings.rstermpressentertoclose
+msgid "Press Enter to close this window."
+msgstr "Enter を押すとこのウィンドウを閉じます。"
+
+#: ustrings.rstoolarge
+#, object-pascal-format
+msgid "Too large (over %d MB)"
+msgstr "大きすぎます (%d MB 超)"
+
+#: ustrings.rstoolsallfound
+#, object-pascal-format
+msgid "%s. All external programs were found."
+msgstr "%s。外部プログラムはすべて見つかりました。"
+
+#: ustrings.rstoolscheckedagain
+msgid "Checked again"
+msgstr "再確認しました"
+
+#: ustrings.rstoolssomefound
+#, object-pascal-format
+msgid "%s. Some were found; still missing: %s."
+msgstr "%s。一部は見つかりました。まだ見つからないもの: %s。"
+
+#: ustrings.rstoolsstillmissing
+#, object-pascal-format
+msgid "%s. Still not found: %s."
+msgstr "%s。まだ見つかりません: %s。"
+
+#: ustrings.rstypewebaddresshint
+msgid "Type a web address, then press Enter or click Go!"
+msgstr "Web アドレスを入力し、Enter を押すか Go! をクリックしてください"
+
+#: ustrings.rsunderscoresmenu
+#, object-pascal-format
+msgid "Underscores for  : ? * / \" and the rest:   %s"
+msgstr ": ? * / \" などをアンダースコアに:   %s"
+
+#: ustrings.rsunexpectedhttpstatus
+#, object-pascal-format
+msgid "Unexpected Status: %d"
+msgstr "予期しないステータス: %d"
+
+#: ustrings.rsunexpectedsafesetdbfield
+#, object-pascal-format
+msgid "Unexpected error in SafeSetDbField: %s"
+msgstr "SafeSetDbField で予期しないエラー: %s"
+
+#: ustrings.rsupdatingmkvtitles
+msgid "Updating MKV titles and subtitles"
+msgstr "MKV のタイトルと字幕を更新中"
+
+#: ustrings.rsupdatingsearchkeys
+#, object-pascal-format
+msgid "Updating search keys in %s..."
+msgstr "%s の検索キーを更新中..."
+
+#: ustrings.rszapcancelled
+msgid "Zap cancelled."
+msgstr "Zap はキャンセルされました。"
+
+#: ustrings.rszapconfirm
+msgid ""
+"Zap?\n"
+"Delete, Re-Download, and then re-create the Shows and Episodes databases?"
+msgstr ""
+"Zap しますか?\n"
+"Shows と Episodes のデータベースを削除し、再ダウンロードしてから作り直しますか?"
+
+#: ustrings.rszapcouldnotproceed
+#, object-pascal-format
+msgid ""
+"Zap could not proceed:\n"
+"\n"
+"%s"
+msgstr ""
+"Zap を実行できませんでした:\n"
+"\n"
+"%s"
+
+#: ustrings.rszapping
+msgid "ZAPPING..."
+msgstr "Zap 中..."
+
+#: ustrings.rszaptableconfirm
+#, object-pascal-format
+msgid "Are you CERTAIN that you want to Zap (completely delete) and refresh the %s database?"
+msgstr "本当に %s データベースを Zap (完全に削除) して作り直しますか?"
+
+#: ustrings.rszaptablehint
+#, object-pascal-format
+msgid "Zap %s"
+msgstr "%s を Zap"
+
+#: ustrings.rszipmissingfiles
+#, object-pascal-format
+msgid ""
+"Nothing was zipped. These files are listed in actZipSourcesExecute, but are not in \"%s\":\n"
+"\n"
+"%s"
+msgstr ""
+"何も圧縮されませんでした。次のファイルは actZipSourcesExecute に記載されていますが、\"%s\" にありません:\n"
+"\n"
+"%s"
+
+#: ustrings.rszippingsourcefiles
+msgid "Zipping Source Files..."
+msgstr "ソースファイルを圧縮中..."
+
+#: ustrings.rszipresfailed
+msgid "Error: Resource compiler failed."
+msgstr "エラー: リソースコンパイラが失敗しました。"
+
+#: ustrings.rszipresupdated
+msgid "Source zipped and .res updated."
+msgstr "ソースを圧縮し、.res を更新しました。"
+
+#: ustrings.rszipshowsnotrebuilt
+#, object-pascal-format
+msgid ""
+"Nothing was zipped: SHOWS.DBF could not be rebuilt.\n"
+"\n"
+"%s"
+msgstr ""
+"何も圧縮されませんでした: SHOWS.DBF を再構築できませんでした。\n"
+"\n"
+"%s"
+
+#: ustrings.rszipsnapshotfailed
+#, object-pascal-format
+msgid "Could not snapshot \"%sSHOWS.DBF\" to \"%s\" for zipping."
+msgstr "圧縮のために \"%sSHOWS.DBF\" を \"%s\" にコピーできませんでした。"
+
+#: ustrings.rszipunlistedfiles
+#, object-pascal-format
+msgid ""
+"These files in \"%s\" are not in actZipSourcesExecute's cSourceFiles, so the zip would leave them out:\n"
+"\n"
+"%s\n"
+"\n"
+"Zip anyway?"
+msgstr ""
+"\"%s\" 内の次のファイルは actZipSourcesExecute の cSourceFiles にないため、zip に含まれません:\n"
+"\n"
+"%s\n"
+"\n"
+"それでも圧縮しますか?"
+

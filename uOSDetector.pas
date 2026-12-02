@@ -67,10 +67,8 @@ type
     WineVersion: String;
   end;
 
-const
-  // How InstallHint starts when it has an exact command; ExtractInstallCommand
-  // looks for it.
-  INSTALL_HINT_PREFIX = 'Install with: ';
+// InstallHint starts with uStrings.rsInstallHintPrefix when it has an exact
+// command; ExtractInstallCommand looks for it.
 
 function GetPreciseOSInfo: TOSReport;
 
@@ -140,7 +138,7 @@ implementation
 
 uses
   {$IFDEF UNIX}FileUtil,{$ENDIF}
-  uUtils;
+  uStrings, uUtils;
 
 {$IFDEF LINUX}
 function GetOSReleaseValue(const Key: String): String;
@@ -430,10 +428,9 @@ var
 begin
   sCmd := InstallCommand(AFamily, AWhat);
   if sCmd <> '' then
-    Result := INSTALL_HINT_PREFIX + sCmd
+    Result := rsInstallHintPrefix + sCmd
   else
-    Result := 'Install the "' + PackageNames[AWhat] +
-      '" package with your package manager';
+    Result := Format(rsInstallPackageHint, [PackageNames[AWhat]]);
 end;
 
 function ExtractInstallCommand(const AText: String): String;
@@ -442,9 +439,9 @@ var
 begin
   Result := '';
   // All ASCII markers, so byte positions are exact in UTF-8 text.
-  p := Pos(INSTALL_HINT_PREFIX, AText);
+  p := Pos(rsInstallHintPrefix, AText);
   if p = 0 then Exit;
-  Result := Copy(AText, p + Length(INSTALL_HINT_PREFIX), MaxInt);
+  Result := Copy(AText, p + Length(rsInstallHintPrefix), MaxInt);
   p := Pos('  (', Result);
   if p > 0 then SetLength(Result, p - 1);
   Result := Trim(Result);
@@ -565,17 +562,17 @@ begin
   ADest := CombinePath(ADestDir, ExtractFileName(ASource));
   if ExpandFileName(ASource) = ExpandFileName(ADest) then
   begin
-    AError := 'It is already there.';
+    AError := rsAlreadyThere;
     Exit;
   end;
   if not FileExists(ASource) then
   begin
-    AError := 'The file is no longer at "' + ASource + '".';
+    AError := Format(rsFileNoLongerAt, [ASource]);
     Exit;
   end;
   if not ForceDirectories(ADestDir) then
   begin
-    AError := 'Could not create "' + ADestDir + '".';
+    AError := Format(rsCouldNotCreateDir, [ADestDir]);
     Exit;
   end;
   // Same filesystem: one atomic rename(), which also replaces a copy of
@@ -587,7 +584,7 @@ begin
   end
   else if fpGetErrno <> ESysEXDEV then
   begin
-    AError := sb(['Could not move it: ', SysErrorMessage(fpGetErrno), '.']);
+    AError := Format(rsCouldNotMoveIt, [SysErrorMessage(fpGetErrno)]);
     Exit;
   end
   else
@@ -598,13 +595,12 @@ begin
     if not FileUtil.CopyFile(ASource, sTemp, [cffOverwriteFile]) then
     begin
       DeleteFile(sTemp);
-      AError := 'Could not copy it to "' + ADestDir + '".';
+      AError := Format(rsCouldNotCopyItTo, [ADestDir]);
       Exit;
     end;
     if fpRename(sTemp, ADest) <> 0 then
     begin
-      AError := sb(['Could not move it into place: ',
-        SysErrorMessage(fpGetErrno), '.']);
+      AError := Format(rsCouldNotMoveIntoPlace, [SysErrorMessage(fpGetErrno)]);
       DeleteFile(sTemp);
       Exit;
     end;
@@ -623,7 +619,7 @@ end;
 {$ELSE}
 begin
   ADest := '';
-  AError := 'Only AppImages on Linux are moved.';
+  AError := rsOnlyLinuxAppImagesMoved;
   Result := False;
 end;
 {$ENDIF}

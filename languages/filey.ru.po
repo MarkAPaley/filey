@@ -1,0 +1,1384 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: filey\n"
+"PO-Revision-Date: 2026-12-02 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ru\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: ustrings.rsaboutbundledtoolmissing
+msgid "The bundled copy could not be extracted or would not run"
+msgstr "Встроенную копию не удалось извлечь или запустить"
+
+#: ustrings.rsaboutcompanyname
+msgid "CompanyName:"
+msgstr "Компания:"
+
+#: ustrings.rsaboutcountinmemory
+#, object-pascal-format
+msgid "%s (in memory)"
+msgstr "%s (в памяти)"
+
+#: ustrings.rsaboutdebugbuild
+msgid " [DEBUG build]"
+msgstr " [сборка DEBUG]"
+
+#: ustrings.rsaboutexists
+msgid " [exists]"
+msgstr " [существует]"
+
+#: ustrings.rsaboutfiledescription
+msgid "File description:"
+msgstr "Описание файла:"
+
+#: ustrings.rsaboutfilename
+msgid "FileName:"
+msgstr "Имя файла:"
+
+#: ustrings.rsaboutinmemory
+msgid "(in memory)"
+msgstr "(в памяти)"
+
+#: ustrings.rsaboutinstalltip
+msgid "double-click to copy, right-click for more"
+msgstr "двойной щелчок — копировать, правый щелчок — другие действия"
+
+#: ustrings.rsaboutnopath
+msgid "[no path]"
+msgstr "[нет пути]"
+
+#: ustrings.rsaboutnotfound
+msgid " [NOT FOUND]"
+msgstr " [НЕ НАЙДЕНО]"
+
+#: ustrings.rsaboutnotneeded
+msgid " [not needed]"
+msgstr " [не требуется]"
+
+#: ustrings.rsaboutreadonly
+msgid " [READ-ONLY]"
+msgstr " [ТОЛЬКО ЧТЕНИЕ]"
+
+#: ustrings.rsabouttablenotopen
+#, object-pascal-format
+msgid "%s [NOT OPEN]"
+msgstr "%s [НЕ ОТКРЫТА]"
+
+#: ustrings.rsabouttotalmemory
+msgid "Total Allocated Memory"
+msgstr "Всего выделено памяти"
+
+#: ustrings.rsaboutversion
+#, object-pascal-format
+msgid "%s (version: %s%s)"
+msgstr "%s (версия: %s%s)"
+
+#: ustrings.rsaboutviawine
+#, object-pascal-format
+msgid "%s (via Wine)"
+msgstr "%s (через Wine)"
+
+#: ustrings.rsaboutwinelaunchers
+msgid "Wine launchers"
+msgstr "Ярлыки запуска Wine"
+
+#: ustrings.rsaboutwinenottried
+msgid "not tried yet this run"
+msgstr "в этом сеансе ещё не проверялось"
+
+#: ustrings.rsaboutworkingcopy
+msgid " [WORKING COPY]"
+msgstr " [РАБОЧАЯ КОПИЯ]"
+
+#: ustrings.rsaboutwpobuild
+msgid " [WPO build]"
+msgstr " [сборка WPO]"
+
+#: ustrings.rsaboutzapaction
+msgid "\"Zap Shows and Episodes, rebuild from new allshows.txt\""
+msgstr "\"Zap Shows и Episodes, перестроить из нового allshows.txt\""
+
+#: ustrings.rsaddfilestorename
+msgid "Add files to rename"
+msgstr "Добавить файлы для переименования"
+
+#: ustrings.rsallshowsemptyoffline
+msgid "SHOWS.DBF is empty and filey is offline. Connect to the internet, then restart filey to download it from epguides.com"
+msgstr "SHOWS.DBF пуст, а filey не подключён к сети. Подключитесь к интернету и перезапустите filey, чтобы загрузить его с epguides.com"
+
+#: ustrings.rsallshowsemptyonline
+#, object-pascal-format
+msgid "SHOWS.DBF is empty. Restart filey, or use %s, to download it from epguides.com"
+msgstr "SHOWS.DBF пуст. Перезапустите filey или используйте %s, чтобы загрузить его с epguides.com"
+
+#: ustrings.rsallshowsnotneeded
+#, object-pascal-format
+msgid "SHOWS.DBF already has the shows list. It is downloaded again only by %s"
+msgstr "В SHOWS.DBF уже есть список сериалов. Он загружается заново только через %s"
+
+#: ustrings.rsalreadythere
+msgid "It is already there."
+msgstr "Он уже там."
+
+#: ustrings.rsappimagemoved
+#, object-pascal-format
+msgid ""
+"filey is now in\n"
+"  %s\n"
+"\n"
+"Start it from there, from the application menu or from its desktop launcher from now on. This copy keeps running until you close it."
+msgstr ""
+"filey теперь находится в\n"
+"  %s\n"
+"\n"
+"В дальнейшем запускайте его оттуда, из меню приложений или с ярлыка на рабочем столе. Эта копия работает, пока вы её не закроете."
+
+#: ustrings.rsappimagemovefailed
+#, object-pascal-format
+msgid ""
+"filey could not be moved to %s.\n"
+"\n"
+"%s"
+msgstr ""
+"Не удалось переместить filey в %s.\n"
+"\n"
+"%s"
+
+#: ustrings.rsattemptrenameto
+#, object-pascal-format
+msgid "Attempt rename to: %s"
+msgstr "Попытка переименования в: %s"
+
+#: ustrings.rsattributionhtml
+#, object-pascal-format
+msgid "<div>Attribution:</div><div>TV Icon made by %s from %s</div>"
+msgstr "<div>Авторство:</div><div>Значок ТВ создан %s с сайта %s</div>"
+
+#: ustrings.rsbackhint
+msgctxt "ustrings.rsbackhint"
+msgid "Back"
+msgstr "Назад"
+
+#: ustrings.rsbatchprogress
+#, object-pascal-format
+msgid "%s (%d of %d) ..."
+msgstr "%s (%d из %d) ..."
+
+#: ustrings.rscanceled
+msgid "Canceled."
+msgstr "Отменено."
+
+#: ustrings.rscannotbackupfile
+#, object-pascal-format
+msgid "Unable to backup file \"%s\" to \"%s\"!"
+msgstr "Не удаётся создать резервную копию файла \"%s\" в \"%s\"!"
+
+#: ustrings.rscannotopreadonly
+#, object-pascal-format
+msgid "Cannot %s: %s is read-only because %s."
+msgstr "Невозможно %s: %s доступен только для чтения, потому что %s."
+
+#: ustrings.rscannotremoveoldbackup
+#, object-pascal-format
+msgid "Unable to remove old backup file \"%s\"!"
+msgstr "Не удаётся удалить старую резервную копию \"%s\"!"
+
+#: ustrings.rscannotrenamefile
+#, object-pascal-format
+msgid "Unable to rename file \"%s\" to \"%s\"!"
+msgstr "Не удаётся переименовать файл \"%s\" в \"%s\"!"
+
+#: ustrings.rscannotzapreadonly
+#, object-pascal-format
+msgid "Cannot Zap %s: it is read-only because %s."
+msgstr "Невозможно выполнить Zap для %s: только для чтения, потому что %s."
+
+#: ustrings.rscaptionappimage
+msgid " (AppImage)"
+msgstr " (AppImage)"
+
+#: ustrings.rschangeeditorfont
+msgid "Change Editor Font"
+msgstr "Изменить шрифт редактора"
+
+#: ustrings.rschangefonts
+msgid "Change Fonts"
+msgstr "Изменить шрифты"
+
+#: ustrings.rschangemainfonts
+msgid "Change Main Fonts"
+msgstr "Изменить основные шрифты"
+
+#: ustrings.rschangestatusbarfont
+msgid "Change StatusBar Font"
+msgstr "Изменить шрифт строки состояния"
+
+#: ustrings.rscheckinginternet
+msgid "Checking internet connection..."
+msgstr "Проверка подключения к интернету..."
+
+#: ustrings.rscheckingtools
+msgid "Checking ffprobe, mkvmerge and mkvpropedit..."
+msgstr "Проверка ffprobe, mkvmerge и mkvpropedit..."
+
+#: ustrings.rsclearfindhint
+msgid "Clear Find"
+msgstr "Очистить поиск"
+
+#: ustrings.rscmdhelp
+#, object-pascal-format
+msgid ""
+"Usage: %0:s [option]\n"
+"\n"
+"With no option, the %0:s window opens.\n"
+"\n"
+"Options:\n"
+"  --version   show the version and licence summary, then exit\n"
+"  --license   show the full licence text, then exit\n"
+"  --help      show this help, then exit\n"
+msgstr ""
+"Использование: %0:s [параметр]\n"
+"\n"
+"Без параметров открывается окно %0:s.\n"
+"\n"
+"Параметры:\n"
+"  --version   показать версию и краткие сведения о лицензии и выйти\n"
+"  --license   показать полный текст лицензии и выйти\n"
+"  --help      показать эту справку и выйти\n"
+
+#: ustrings.rscmdlicensesummary
+msgid ""
+"License GPLv2+: GNU GPL version 2 or later <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,\n"
+"with an exception for OpenSSL (see filey --license)."
+msgstr ""
+"Лицензия GPLv2+: GNU GPL версии 2 или более поздней <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,\n"
+"с исключением для OpenSSL (см. filey --license)."
+
+#: ustrings.rscmdlicenseunreadable
+#, object-pascal-format
+msgid "%s: the licence text could not be read from this executable."
+msgstr "%s: не удалось прочитать текст лицензии из этого исполняемого файла."
+
+#: ustrings.rscmdnowarranty
+msgid ""
+"This is free software: you are free to change and redistribute it.\n"
+"There is NO WARRANTY, to the extent permitted by law."
+msgstr ""
+"Это свободное программное обеспечение: вы можете изменять и распространять его.\n"
+"НЕТ НИКАКИХ ГАРАНТИЙ в пределах, допустимых законом."
+
+#: ustrings.rscmdversionunknown
+msgid "(version unknown)"
+msgstr "(версия неизвестна)"
+
+#: ustrings.rscommandonclipboard
+#, object-pascal-format
+msgid "%s The command is on the clipboard: paste it into a terminal (Ctrl+Shift+V) and press Enter."
+msgstr "%s Команда в буфере обмена: вставьте её в терминал (Ctrl+Shift+V) и нажмите Enter."
+
+#: ustrings.rscompressinglabel
+#, object-pascal-format
+msgid "Compressing: %s"
+msgstr "Сжатие: %s"
+
+#: ustrings.rscompressingstatus
+#, object-pascal-format
+msgid "Compressing %s"
+msgstr "Сжатие %s"
+
+#: ustrings.rsconfirminsert
+msgid "Confirm Insert"
+msgstr "Подтвердите вставку"
+
+#: ustrings.rscopiedcommand
+#, object-pascal-format
+msgid "Copied: %s  - paste it into a terminal (Ctrl+Shift+V) and press Enter"
+msgstr "Скопировано: %s  - вставьте в терминал (Ctrl+Shift+V) и нажмите Enter"
+
+#: ustrings.rscouldnotcopyitto
+#, object-pascal-format
+msgid "Could not copy it to \"%s\"."
+msgstr "Не удалось скопировать в \"%s\"."
+
+#: ustrings.rscouldnotcreatedir
+#, object-pascal-format
+msgid "Could not create \"%s\"."
+msgstr "Не удалось создать \"%s\"."
+
+#: ustrings.rscouldnotdelete
+#, object-pascal-format
+msgid "Could not delete %s"
+msgstr "Не удалось удалить %s"
+
+#: ustrings.rscouldnotmoveintoplace
+#, object-pascal-format
+msgid "Could not move it into place: %s."
+msgstr "Не удалось поместить на место: %s."
+
+#: ustrings.rscouldnotmoveit
+#, object-pascal-format
+msgid "Could not move it: %s."
+msgstr "Не удалось переместить: %s."
+
+#: ustrings.rscouldnotopenurl
+#, object-pascal-format
+msgid "Could not open %s: %s"
+msgstr "Не удалось открыть %s: %s"
+
+#: ustrings.rscouldnotpost
+#, object-pascal-format
+msgid "Error: could not post to %s - %s"
+msgstr "Ошибка: не удалось сохранить в %s - %s"
+
+#: ustrings.rscouldnotrenamefolder
+#, object-pascal-format
+msgid "Could not rename folder: %s"
+msgstr "Не удалось переименовать папку: %s"
+
+#: ustrings.rsdbstatusfilter
+msgid "Filter:"
+msgstr "Фильтр:"
+
+#: ustrings.rsdbstatusrecno
+msgid "RecNo:"
+msgstr "№ зап.:"
+
+#: ustrings.rsdbstatusrecs
+msgid "Recs:"
+msgstr "Зап.:"
+
+#: ustrings.rsdbstatusselecthelp
+msgid "Select All (Ctrl+A), Select None (Ctrl+Z)"
+msgstr "Выделить всё (Ctrl+A), Снять выделение (Ctrl+Z)"
+
+#: ustrings.rsdbstatussort
+msgid "Sort:"
+msgstr "Сортировка:"
+
+#: ustrings.rsdbstatusunique
+msgid "Unique"
+msgstr "Уникальные"
+
+#: ustrings.rsdeleteinifilecaption
+#, object-pascal-format
+msgid "Delete %s configuration file"
+msgstr "Удалить файл настроек %s"
+
+#: ustrings.rsdestinationinvalid
+#, object-pascal-format
+msgid "Error: Destination path invalid - %s"
+msgstr "Ошибка: недопустимый путь назначения - %s"
+
+#: ustrings.rsdontaskagainbutton
+msgid "Don't ask again"
+msgstr "Больше не спрашивать"
+
+#: ustrings.rsdontshowagain
+msgid "Don't show this message again"
+msgstr "Больше не показывать это сообщение"
+
+#: ustrings.rsdotsmenu
+#, object-pascal-format
+msgid "Words separated by dots:  %s"
+msgstr "Слова разделены точками:  %s"
+
+#: ustrings.rsdownloadingepisodenames
+msgid "Downloading Episode Names..."
+msgstr "Загрузка названий эпизодов..."
+
+#: ustrings.rsdownloadingshowslist
+msgid "Downloading shows list..."
+msgstr "Загрузка списка сериалов..."
+
+#: ustrings.rsdownloadstopped
+msgid "Stopped"
+msgstr "Остановлено"
+
+#: ustrings.rsdropfileshint
+msgid "Drop here files to be renamed"
+msgstr "Перетащите сюда файлы для переименования"
+
+#: ustrings.rsenvironmentvariables
+msgid "Environment Variables:"
+msgstr "Переменные окружения:"
+
+#: ustrings.rsepisodesnotcopiedreadonly
+#, object-pascal-format
+msgid "%s Episodes not copied: %s is read-only because %s"
+msgstr "%s Эпизоды не скопированы: %s доступен только для чтения, потому что %s"
+
+#: ustrings.rsepisodesnotupdatedoffline
+msgid "EPISODES NOT UPDATED! -- NO INTERNET CONNECTION!"
+msgstr "ЭПИЗОДЫ НЕ ОБНОВЛЕНЫ! -- НЕТ ПОДКЛЮЧЕНИЯ К ИНТЕРНЕТУ!"
+
+#: ustrings.rserrorloadingresource
+#, object-pascal-format
+msgid "Error loading resource: %s"
+msgstr "Ошибка загрузки ресурса: %s"
+
+#: ustrings.rserrorprefix
+#, object-pascal-format
+msgid "Error: %s"
+msgstr "Ошибка: %s"
+
+#: ustrings.rserrorupdatingfield
+#, object-pascal-format
+msgid "Error updating %s.%s to \"%s\": %s"
+msgstr "Ошибка изменения %s.%s на \"%s\": %s"
+
+#: ustrings.rsextractingfile
+#, object-pascal-format
+msgid "Extracting: %s"
+msgstr "Извлечение: %s"
+
+#: ustrings.rsextractingfileto
+#, object-pascal-format
+msgid "Extracting %s to %s"
+msgstr "Извлечение %s в %s"
+
+#: ustrings.rsextractingresourcefiles
+msgid "Extracting resource files"
+msgstr "Извлечение файлов ресурсов"
+
+#: ustrings.rsextractionerror
+msgid "Extraction Error"
+msgstr "Ошибка извлечения"
+
+#: ustrings.rsfailedtoextract
+#, object-pascal-format
+msgid "Failed to extract %s"
+msgstr "Не удалось извлечь %s"
+
+#: ustrings.rsfieldwidthchars
+#, object-pascal-format
+msgid "%4d chars"
+msgstr "%4d симв."
+
+#: ustrings.rsfilemissing
+#, object-pascal-format
+msgid "Missing: %s"
+msgstr "Отсутствует: %s"
+
+#: ustrings.rsfilenolongerat
+#, object-pascal-format
+msgid "The file is no longer at \"%s\"."
+msgstr "Файла больше нет в \"%s\"."
+
+#: ustrings.rsfilesnotrenamed
+msgid "Files NOT renamed."
+msgstr "Файлы НЕ переименованы."
+
+#: ustrings.rsfileszippedto
+#, object-pascal-format
+msgid "%s files zipped to: %s"
+msgstr "Упаковано файлов: %s в: %s"
+
+#: ustrings.rsfileyclosing
+msgid "Filey is closing."
+msgstr "Filey закрывается."
+
+#: ustrings.rsfinalizingindexes
+msgid "Finalizing indexes..."
+msgstr "Завершение индексов..."
+
+#: ustrings.rsfindnexthint
+msgid "Find Next"
+msgstr "Найти далее"
+
+#: ustrings.rsfindprevioushint
+msgid "Find Previous"
+msgstr "Найти назад"
+
+#: ustrings.rsfindtexthint
+msgid "Find Text"
+msgstr "Найти текст"
+
+#: ustrings.rsforwardhint
+msgid "Forward"
+msgstr "Вперёд"
+
+#: ustrings.rsgohint
+msgid "Open the address in the box (reloads the page showing)"
+msgstr "Открыть адрес из поля (перезагружает показанную страницу)"
+
+#: ustrings.rshintreadonlybecause
+#, object-pascal-format
+msgid "Read-only: %s cannot be changed because %s."
+msgstr "Только чтение: %s нельзя изменить, потому что %s."
+
+#: ustrings.rshintreadonlybyprogram
+#, object-pascal-format
+msgid "Read-only: %s has been set read-only by the program."
+msgstr "Только чтение: программа сделала %s доступным только для чтения."
+
+#: ustrings.rshintreadonlycodepage
+#, object-pascal-format
+msgid "Read-only: %s uses a language driver (codepage) that is not available, so it can only be read."
+msgstr "Только чтение: %s использует языковой драйвер (кодовую страницу), который недоступен, поэтому его можно только читать."
+
+#: ustrings.rshintworkingcopy
+#, object-pascal-format
+msgid "Working copy: the original %s in \"%s\" is read-only (%s), so it was copied to \"%s\". Changes are NOT saved back to the original."
+msgstr "Рабочая копия: оригинал %s в \"%s\" доступен только для чтения (%s), поэтому он скопирован в \"%s\". Изменения НЕ сохраняются в оригинал."
+
+#: ustrings.rsimagesnotloaded
+#, object-pascal-format
+msgid "%s   (%d of its images could not be loaded)"
+msgstr "%s   (не удалось загрузить изображений: %d)"
+
+#: ustrings.rsimportprogress
+#, object-pascal-format
+msgid "%d/%d (%d sec)"
+msgstr "%d/%d (%d с)"
+
+#: ustrings.rsinformation
+msgid "Information"
+msgstr "Информация"
+
+#: ustrings.rsinstallcancelled
+msgid "Install cancelled."
+msgstr "Установка отменена."
+
+#: ustrings.rsinstallexitcode
+#, object-pascal-format
+msgid "The install command ended with exit code %d"
+msgstr "Команда установки завершилась с кодом выхода %d"
+
+#: ustrings.rsinstallfinished
+msgid "Install finished"
+msgstr "Установка завершена"
+
+#: ustrings.rsinstallhintprefix
+msgid "Install with: "
+msgstr "Установить командой: "
+
+#: ustrings.rsinstallmenucheck
+msgid "Check again for missing programs"
+msgstr "Снова проверить отсутствующие программы"
+
+#: ustrings.rsinstallmenucopy
+msgid "Copy"
+msgstr "Копировать"
+
+#: ustrings.rsinstallmenucopycommand
+#, object-pascal-format
+msgid "Copy:  %s"
+msgstr "Копировать:  %s"
+
+#: ustrings.rsinstallmenuterminal
+msgid "Open in Terminal (press Enter there to run it)"
+msgstr "Открыть в терминале (нажмите там Enter, чтобы выполнить)"
+
+#: ustrings.rsinstallpackagehint
+#, object-pascal-format
+msgid "Install the \"%s\" package with your package manager"
+msgstr "Установите пакет \"%s\" с помощью вашего менеджера пакетов"
+
+#: ustrings.rskilobytes
+#, object-pascal-format
+msgid "%d KB"
+msgstr "%d КБ"
+
+#: ustrings.rslanguageautomatic
+#, object-pascal-format
+msgid "Automatic (system language: %s)"
+msgstr "Автоматически (язык системы: %s)"
+
+#: ustrings.rslanguagechanged
+#, object-pascal-format
+msgid "Language: %s. Texts already on screen change the next time filey starts."
+msgstr "Язык: %s. Тексты, уже показанные на экране, изменятся при следующем запуске filey."
+
+#: ustrings.rslanguagemenu
+msgid "Language"
+msgstr "Язык"
+
+#: ustrings.rsloadingimagesfor
+#, object-pascal-format
+msgid "Loading images for %s"
+msgstr "Загрузка изображений для %s"
+
+#: ustrings.rsloadingurl
+#, object-pascal-format
+msgid "Loading %s ..."
+msgstr "Загрузка %s ..."
+
+#: ustrings.rslongestfieldwidths
+msgid "Longest widths of fields:"
+msgstr "Наибольшая ширина полей:"
+
+#: ustrings.rslookalikesmenu
+#, object-pascal-format
+msgid "Look-alikes for  : ? * / \" and the rest:   %s"
+msgstr "Похожие символы вместо  : ? * / \" и остальных:   %s"
+
+#: ustrings.rsmeasurefieldwidths
+msgid "Measure field widths"
+msgstr "Измерить ширину полей"
+
+#: ustrings.rsminfieldwidths
+msgid "Minimum required field widths:"
+msgstr "Минимально необходимая ширина полей:"
+
+#: ustrings.rsmkvmergenotfound
+#, object-pascal-format
+msgid "Warning: mkvmerge not found or would not run at %s"
+msgstr "Предупреждение: mkvmerge не найден или не запускается в %s"
+
+#: ustrings.rsmkvprogress
+#, object-pascal-format
+msgid "%s: %d of %d..."
+msgstr "%s: %d из %d..."
+
+#: ustrings.rsmoveappimagequestion
+#, object-pascal-format
+msgid ""
+"filey is running from\n"
+"  %s\n"
+"\n"
+"Files there are often cleaned out. Move filey to\n"
+"  %s\n"
+"\n"
+"filey keeps running, and its desktop launcher and menu entry will start it from the new place."
+msgstr ""
+"filey запущен из\n"
+"  %s\n"
+"\n"
+"Файлы там часто удаляются. Переместить filey в\n"
+"  %s?\n"
+"\n"
+"filey продолжит работать, а ярлык на рабочем столе и пункт меню будут запускать его из нового места."
+
+#: ustrings.rsmoveappimagetitle
+msgid "Keep filey somewhere it will stay?"
+msgstr "Переместить filey в постоянное место?"
+
+#: ustrings.rsmoveitbutton
+msgid "Move it"
+msgstr "Переместить"
+
+#: ustrings.rsnewfilenamesmenu
+msgid "New file names"
+msgstr "Новые имена файлов"
+
+#: ustrings.rsnewfilenamesstatus
+#, object-pascal-format
+msgid "New file names: %s, words separated by %s. Names already in the list keep their style; Clear and add the files again to restyle them."
+msgstr "Новые имена файлов: %s, слова разделены %s. Имена, уже находящиеся в списке, сохраняют свой стиль; очистите список и добавьте файлы снова, чтобы изменить его."
+
+#: ustrings.rsno
+msgid "No"
+msgstr "Нет"
+
+#: ustrings.rsnoexclusiveaccess
+#, object-pascal-format
+msgid "Could not get exclusive access to \"%s\" to %s. Close any other running program that has this table open, then try again."
+msgstr "Не удалось получить монопольный доступ к \"%s\", чтобы %s. Закройте все другие программы, в которых открыта эта таблица, и повторите попытку."
+
+#: ustrings.rsnointernetcannotshow
+#, object-pascal-format
+msgid "No internet connection, so %s cannot be shown."
+msgstr "Нет подключения к интернету, поэтому %s нельзя показать."
+
+#: ustrings.rsnoprogramtoopen
+#, object-pascal-format
+msgid "No program is set up to open %s"
+msgstr "Нет программы, настроенной для открытия %s"
+
+#: ustrings.rsnotnowbutton
+msgid "Not now"
+msgstr "Не сейчас"
+
+#: ustrings.rsnotsavedfieldreadonly
+#, object-pascal-format
+msgid "%s Not saved: %s.%s - %s"
+msgstr "%s Не сохранено: %s.%s - %s"
+
+#: ustrings.rsnotsavedlocked
+#, object-pascal-format
+msgid "%s Not saved: %s"
+msgstr "%s Не сохранено: %s"
+
+#: ustrings.rsnotsavedreadonly
+#, object-pascal-format
+msgid "%s Not saved: %s is read-only because %s"
+msgstr "%s Не сохранено: %s доступен только для чтения, потому что %s"
+
+#: ustrings.rsnotwebaddress
+#, object-pascal-format
+msgid "Not a web address: \"%s\". Only http:// and https:// pages can be shown here."
+msgstr "Это не веб-адрес: \"%s\". Здесь можно показывать только страницы http:// и https://."
+
+#: ustrings.rsnotwebpagenoprogram
+#, object-pascal-format
+msgid "Not a web page, and no program is set up to open it: %s"
+msgstr "Это не веб-страница, и нет программы, настроенной для её открытия: %s"
+
+#: ustrings.rsnotwebpageopenedoutside
+#, object-pascal-format
+msgid "Not a web page, so it was opened outside %s: %s"
+msgstr "Это не веб-страница, поэтому она открыта вне %s: %s"
+
+#: ustrings.rsnoversionfound
+msgid " [No Version Found]"
+msgstr " [Версия не найдена]"
+
+#: ustrings.rsokbutton
+msgid "&OK"
+msgstr "&OK"
+
+#: ustrings.rsonlylinuxappimagesmoved
+msgid "Only AppImages on Linux are moved."
+msgstr "Перемещаются только AppImage в Linux."
+
+#: ustrings.rsopaddrecord
+msgid "add a record"
+msgstr "добавить запись"
+
+#: ustrings.rsopcreateindex
+#, object-pascal-format
+msgid "create index %s"
+msgstr "создать индекс %s"
+
+#: ustrings.rsopdeleterecord
+msgid "delete this record"
+msgstr "удалить эту запись"
+
+#: ustrings.rsopdropindex
+#, object-pascal-format
+msgid "drop index %s"
+msgstr "удалить индекс %s"
+
+#: ustrings.rsopeditrecord
+msgid "edit this record"
+msgstr "изменить эту запись"
+
+#: ustrings.rsopendialogfailed
+#, object-pascal-format
+msgid "The Open dialog could not be shown (error $%.4x). Drag and drop files onto the list instead."
+msgstr "Не удалось показать окно открытия файлов (ошибка $%.4x). Вместо этого перетащите файлы в список."
+
+#: ustrings.rsopendialognotshown
+msgid "The Open dialog could not be shown. Drag and drop files onto the list instead."
+msgstr "Не удалось показать окно открытия файлов. Вместо этого перетащите файлы в список."
+
+#: ustrings.rsopendialograised
+#, object-pascal-format
+msgid "Could not show the Open dialog: %s"
+msgstr "Не удалось показать окно открытия файлов: %s"
+
+#: ustrings.rsopenedoutside
+#, object-pascal-format
+msgid "Opened outside %s: %s"
+msgstr "Открыто вне %s: %s"
+
+#: ustrings.rsopeningdatabases
+msgid "Opening databases..."
+msgstr "Открытие баз данных..."
+
+#: ustrings.rsopenitem
+#, object-pascal-format
+msgid "Open %s"
+msgstr "Открыть %s"
+
+#: ustrings.rsopensslloadednoversion
+msgid "Loaded (version not reported)"
+msgstr "Загружена (версия не сообщается)"
+
+#: ustrings.rsopensslnotloaded
+msgid "NOT LOADED - downloads will fail"
+msgstr "НЕ ЗАГРУЖЕНА - загрузки не будут работать"
+
+#: ustrings.rsopensslnotloadedhint
+#, object-pascal-format
+msgid "NOT LOADED - downloads will fail. %s"
+msgstr "НЕ ЗАГРУЖЕНА - загрузки не будут работать. %s"
+
+#: ustrings.rsopensslnotloadedyet
+msgid "Not loaded yet (it loads on the first download)"
+msgstr "Ещё не загружена (загружается при первой загрузке файла)"
+
+#: ustrings.rsoppacktable
+msgid "pack the table"
+msgstr "упаковать таблицу"
+
+#: ustrings.rsopzaptable
+msgid "empty (zap) the table"
+msgstr "очистить (zap) таблицу"
+
+#: ustrings.rsprocessedepisodes
+#, object-pascal-format
+msgid "Processed %d episodes successfully"
+msgstr "Успешно обработано эпизодов: %d"
+
+#: ustrings.rsprocessedfiles
+#, object-pascal-format
+msgid "Processed %s files successfully"
+msgstr "Успешно обработано файлов: %s"
+
+#: ustrings.rsprocessingepisodes
+#, object-pascal-format
+msgid "Processing %d of %d episodes..."
+msgstr "Обработка эпизода %d из %d..."
+
+#: ustrings.rsprocessingfileof
+#, object-pascal-format
+msgid "Processing file %s of %s..."
+msgstr "Обработка файла %s из %s..."
+
+#: ustrings.rsprocessingfiles
+#, object-pascal-format
+msgid "Processing %s files..."
+msgstr "Обработка файлов: %s..."
+
+#: ustrings.rsreadingfiledetails
+#, object-pascal-format
+msgid "Reading file details: %d of %d..."
+msgstr "Чтение сведений о файлах: %d из %d..."
+
+#: ustrings.rsreadingmkvtracks
+msgid "Reading MKV subtitle tracks"
+msgstr "Чтение дорожек субтитров MKV"
+
+#: ustrings.rsreadingshowslist
+#, object-pascal-format
+msgid "Reading shows list: %d%%"
+msgstr "Чтение списка сериалов: %d%%"
+
+#: ustrings.rsreadmeback
+msgctxt "ustrings.rsreadmeback"
+msgid "Back"
+msgstr "Назад"
+
+#: ustrings.rsreadmebackhint
+msgid "Back to the previous document"
+msgstr "Назад к предыдущему документу"
+
+#: ustrings.rsready
+msgid "Ready"
+msgstr "Готово"
+
+#: ustrings.rsreasoncannotopenforwriting
+#, object-pascal-format
+msgid "it cannot be opened for writing (%s)"
+msgstr "его невозможно открыть для записи (%s)"
+
+#: ustrings.rsreasoncannotread
+#, object-pascal-format
+msgid "it cannot be read (%s)"
+msgstr "его невозможно прочитать (%s)"
+
+#: ustrings.rsreasondrivenotready
+msgid "the drive is not ready (no disc, or the media was removed)"
+msgstr "диск не готов (нет диска, или носитель извлечён)"
+
+#: ustrings.rsreasonfilebusy
+msgid "the file is busy"
+msgstr "файл занят"
+
+#: ustrings.rsreasonfoldernotwritable
+msgid "its folder cannot be written to (read-only share or folder permissions)"
+msgstr "в его папку невозможно записывать (общий ресурс только для чтения или права на папку)"
+
+#: ustrings.rsreasonfoldernotwritablewin
+msgid "its folder cannot be written to (optical disc, read-only share, or folder permissions)"
+msgstr "в его папку невозможно записывать (оптический диск, общий ресурс только для чтения или права на папку)"
+
+#: ustrings.rsreasonmarkedreadonly
+msgid "the file is marked read-only (Properties > Read-only)"
+msgstr "файл помечен как доступный только для чтения (Свойства > Только чтение)"
+
+#: ustrings.rsreasonmountedreadonly
+msgid "the disc or drive is mounted read-only"
+msgstr "диск или накопитель смонтирован только для чтения"
+
+#: ustrings.rsreasonnopermission
+msgid "you do not have permission to change it"
+msgstr "у вас нет прав на его изменение"
+
+#: ustrings.rsreasonopenexclusively
+msgid "another program has it open exclusively"
+msgstr "другая программа открыла его в монопольном режиме"
+
+#: ustrings.rsreasonpreventingchanges
+msgid "another program has it open and is preventing changes"
+msgstr "другая программа открыла его и не допускает изменений"
+
+#: ustrings.rsreasonwriteprotected
+msgid "the disc or drive is write-protected"
+msgstr "диск или накопитель защищён от записи"
+
+#: ustrings.rsrecordcountmany
+#, object-pascal-format
+msgid "%d records"
+msgstr "записей: %d"
+
+#: ustrings.rsrecordcountone
+#, object-pascal-format
+msgid "%d record"
+msgstr "%d запись"
+
+#: ustrings.rsrecordcountunavailable
+msgid "record count unavailable"
+msgstr "число записей недоступно"
+
+#: ustrings.rsrecordlocked
+#, object-pascal-format
+msgid "Record %d of %s is locked by another user or program. Try again in a moment."
+msgstr "Запись %d в %s заблокирована другим пользователем или программой. Повторите попытку чуть позже."
+
+#: ustrings.rsrecordsfiltered
+#, object-pascal-format
+msgid "%d / %d filtered/records"
+msgstr "%d / %d отфильтровано/записей"
+
+#: ustrings.rsrenameconfirm
+#, object-pascal-format
+msgid ""
+"Rename?\n"
+"\n"
+"From:\n"
+"%s\n"
+"To:\n"
+"%s"
+msgstr ""
+"Переименовать?\n"
+"\n"
+"Из:\n"
+"%s\n"
+"В:\n"
+"%s"
+
+#: ustrings.rsrenamedfiles
+#, object-pascal-format
+msgid "Renamed %s files."
+msgstr "Переименовано файлов: %s."
+
+#: ustrings.rsrenamedfolder
+#, object-pascal-format
+msgid "Renamed folder to \"%s\" (%d pending item(s) updated)."
+msgstr "Папка переименована в \"%s\" (обновлено ожидающих элементов: %d)."
+
+#: ustrings.rsrenamednotloggedreadonly
+#, object-pascal-format
+msgid "%s Renamed, but not logged for Undo: %s is read-only because %s"
+msgstr "%s Переименовано, но не записано для отмены: %s доступен только для чтения, потому что %s"
+
+#: ustrings.rsrenamedonefile
+#, object-pascal-format
+msgid "Renamed %s file."
+msgstr "Переименован %s файл."
+
+#: ustrings.rsrenameepisodeconfirm
+#, object-pascal-format
+msgid ""
+"Rename this episode?\n"
+"\n"
+"From:\n"
+"%s\n"
+"To:\n"
+"%s"
+msgstr ""
+"Переименовать этот эпизод?\n"
+"\n"
+"Из:\n"
+"%s\n"
+"В:\n"
+"%s"
+
+#: ustrings.rsrenamefailed
+#, object-pascal-format
+msgid ""
+"Failed to rename.\n"
+"Reason: %s (Code %d)\n"
+"\n"
+"From: %s\n"
+"To: %s"
+msgstr ""
+"Не удалось переименовать.\n"
+"Причина: %s (код %d)\n"
+"\n"
+"Из: %s\n"
+"В: %s"
+
+#: ustrings.rsrenamefolderconfirm
+#, object-pascal-format
+msgid ""
+"Rename this folder to match \"%s\"?\n"
+"\n"
+"From:\n"
+"%s\n"
+"To:\n"
+"%s\n"
+"\n"
+"This renames the folder on disk so future episodes inside it are found automatically, without asking again.\n"
+"\n"
+"Only agree if every file in this folder belongs to \"%s\". Choose No if the folder mixes episodes from more than one show."
+msgstr ""
+"Переименовать эту папку в соответствии с \"%s\"?\n"
+"\n"
+"Из:\n"
+"%s\n"
+"В:\n"
+"%s\n"
+"\n"
+"Папка будет переименована на диске, чтобы будущие эпизоды в ней находились автоматически, без повторных вопросов.\n"
+"\n"
+"Соглашайтесь, только если каждый файл в этой папке относится к \"%s\". Выберите Нет, если в папке смешаны эпизоды разных сериалов."
+
+#: ustrings.rsreservedlookalikes
+msgid "look-alikes for : ? * / \\ | < > \""
+msgstr "похожие символы вместо : ? * / \\ | < > \""
+
+#: ustrings.rsreservedunderscores
+msgid "underscores for : ? * / \\ | < > \""
+msgstr "подчёркивания вместо : ? * / \\ | < > \""
+
+#: ustrings.rssearchingtitlebyepisode
+msgid "Searching for Title by Episode Name..."
+msgstr "Поиск названия по имени эпизода..."
+
+#: ustrings.rssearchkeysupdatedmany
+#, object-pascal-format
+msgid "Search keys updated for %d shows"
+msgstr "Ключи поиска обновлены, сериалов: %d"
+
+#: ustrings.rssearchkeysupdatedone
+#, object-pascal-format
+msgid "Search keys updated for %d show"
+msgstr "Ключи поиска обновлены для %d сериала"
+
+#: ustrings.rsselectashow
+msgid ""
+"Did not match Series Name\n"
+"based upon Title or Episode Names.\n"
+"\n"
+"Select series, or Cancel."
+msgstr ""
+"Название сериала не определено\n"
+"по заголовку или названиям эпизодов.\n"
+"\n"
+"Выберите сериал или нажмите Отмена."
+
+#: ustrings.rsselectashowstatus
+msgid "SELECT A SHOW"
+msgstr "ВЫБЕРИТЕ СЕРИАЛ"
+
+#: ustrings.rsseparatordots
+msgid "dots"
+msgstr "точками"
+
+#: ustrings.rsseparatorspaces
+msgid "spaces"
+msgstr "пробелами"
+
+#: ustrings.rsserveranswered
+#, object-pascal-format
+msgid "The server answered %d %s"
+msgstr "Сервер ответил %d %s"
+
+#: ustrings.rsshowingurlhint
+#, object-pascal-format
+msgid "Showing: %s"
+msgstr "Показано: %s"
+
+#: ustrings.rsshowsemptyreadonly
+#, object-pascal-format
+msgid "%s %s is empty and read-only because %s, so the shows list cannot be imported."
+msgstr "%s %s пуст и доступен только для чтения, потому что %s, поэтому список сериалов нельзя импортировать."
+
+#: ustrings.rsshowsstillempty
+#, object-pascal-format
+msgid "SHOWS.DBF is still empty: \"%s\" could not be downloaded or read."
+msgstr "SHOWS.DBF по-прежнему пуст: не удалось загрузить или прочитать \"%s\"."
+
+#: ustrings.rsskippedfiles
+#, object-pascal-format
+msgid "Skipped %s files."
+msgstr "Пропущено файлов: %s."
+
+#: ustrings.rsskippedonefile
+#, object-pascal-format
+msgid "Skipped %s file."
+msgstr "Пропущен %s файл."
+
+#: ustrings.rssourcecodehint
+msgid "Source Code"
+msgstr "Исходный код"
+
+#: ustrings.rssourcefilemissing
+#, object-pascal-format
+msgid "Error: Source file missing - %s"
+msgstr "Ошибка: исходный файл отсутствует - %s"
+
+#: ustrings.rssourceposition
+#, object-pascal-format
+msgid "%s Ln %s/%s Col %s"
+msgstr "%s Стр %s/%s Кол %s"
+
+#: ustrings.rsspacesmenu
+#, object-pascal-format
+msgid "Words separated by spaces:  %s"
+msgstr "Слова разделены пробелами:  %s"
+
+#: ustrings.rsstatsheader
+msgid "Episode Parsing Statistics:"
+msgstr "Статистика распознавания эпизодов:"
+
+#: ustrings.rsstatsparsedfiles
+#, object-pascal-format
+msgid "Files with episode numbers: %s"
+msgstr "Файлов с номером эпизода: %s"
+
+#: ustrings.rsstatsparserate
+#, object-pascal-format
+msgid "Parse success rate: %.1f%%"
+msgstr "Доля успешного распознавания: %.1f%%"
+
+#: ustrings.rsstatsparseratena
+msgid "Parse success rate: n/a (no files loaded)"
+msgstr "Доля успешного распознавания: н/д (файлы не загружены)"
+
+#: ustrings.rsstatstitle
+msgid "Episode Statistics"
+msgstr "Статистика эпизодов"
+
+#: ustrings.rsstatstotalfiles
+#, object-pascal-format
+msgid "Total files: %s"
+msgstr "Всего файлов: %s"
+
+#: ustrings.rsstatsvalidationrate
+#, object-pascal-format
+msgid "Validation success rate: %.1f%%"
+msgstr "Доля успешной проверки: %.1f%%"
+
+#: ustrings.rsstatsvalidationratena
+msgid "Validation success rate: n/a (no episode numbers found)"
+msgstr "Доля успешной проверки: н/д (номера эпизодов не найдены)"
+
+#: ustrings.rsstatsvalidepisodes
+#, object-pascal-format
+msgid "Valid episode formats: %s"
+msgstr "Допустимых форматов эпизодов: %s"
+
+#: ustrings.rsstatusofdbffiles
+msgid "Status of DBF files:"
+msgstr "Состояние файлов DBF:"
+
+#: ustrings.rsstoppedwaitingterminal
+msgid "Stopped waiting for the terminal"
+msgstr "Ожидание терминала прекращено"
+
+#: ustrings.rssyncedrecords
+#, object-pascal-format
+msgid "Synced %d records in %d seconds"
+msgstr "Синхронизировано записей: %d за %d с"
+
+#: ustrings.rssystemerrorcouldnotrename
+#, object-pascal-format
+msgid "System Error: Could not rename %s"
+msgstr "Системная ошибка: не удалось переименовать %s"
+
+#: ustrings.rstermcouldnotstart
+#, object-pascal-format
+msgid "Could not start %s: %s"
+msgstr "Не удалось запустить %s: %s"
+
+#: ustrings.rstermdone
+msgid "Done. filey will check for the program again."
+msgstr "Готово. filey снова проверит наличие программы."
+
+#: ustrings.rstermeditfirst
+msgid "You can edit it first, or press Ctrl+C to cancel."
+msgstr "Можно сначала её изменить или нажать Ctrl+C для отмены."
+
+#: ustrings.rstermexitcode
+msgid "The command ended with exit code"
+msgstr "Команда завершилась с кодом выхода"
+
+#: ustrings.rsterminalclosed
+msgid "Terminal closed"
+msgstr "Терминал закрыт"
+
+#: ustrings.rsterminalopened
+#, object-pascal-format
+msgid "Opened %s: press Enter there to run \"%s\". filey looks for the programs again when it has finished."
+msgstr "Открыт %s: нажмите там Enter, чтобы выполнить \"%s\". После завершения filey снова поищет программы."
+
+#: ustrings.rsterminalopenfailed
+#, object-pascal-format
+msgid "%s could not open the command (exit code %d). It is on the clipboard: paste it into a terminal and press Enter."
+msgstr "%s не удалось открыть команду (код выхода %d). Она в буфере обмена: вставьте её в терминал и нажмите Enter."
+
+#: ustrings.rstermlinuxonly
+msgid "Opening a terminal is only done on Linux."
+msgstr "Терминал открывается только в Linux."
+
+#: ustrings.rstermnobash
+msgid "bash was not found, so the command cannot be typed in for you."
+msgstr "bash не найден, поэтому команду нельзя ввести за вас."
+
+#: ustrings.rstermnocommand
+msgid "There is no command to run."
+msgstr "Нет команды для выполнения."
+
+#: ustrings.rstermnoterminal
+msgid "No terminal program was found."
+msgstr "Программа терминала не найдена."
+
+#: ustrings.rstermpressenter
+msgid "filey: press Enter to run this command."
+msgstr "filey: нажмите Enter, чтобы выполнить эту команду."
+
+#: ustrings.rstermpressentertoclose
+msgid "Press Enter to close this window."
+msgstr "Нажмите Enter, чтобы закрыть это окно."
+
+#: ustrings.rstoolarge
+#, object-pascal-format
+msgid "Too large (over %d MB)"
+msgstr "Слишком большой (более %d МБ)"
+
+#: ustrings.rstoolsallfound
+#, object-pascal-format
+msgid "%s. All external programs were found."
+msgstr "%s. Все внешние программы найдены."
+
+#: ustrings.rstoolscheckedagain
+msgid "Checked again"
+msgstr "Проверено снова"
+
+#: ustrings.rstoolssomefound
+#, object-pascal-format
+msgid "%s. Some were found; still missing: %s."
+msgstr "%s. Некоторые найдены; всё ещё отсутствуют: %s."
+
+#: ustrings.rstoolsstillmissing
+#, object-pascal-format
+msgid "%s. Still not found: %s."
+msgstr "%s. По-прежнему не найдены: %s."
+
+#: ustrings.rstypewebaddresshint
+msgid "Type a web address, then press Enter or click Go!"
+msgstr "Введите веб-адрес, затем нажмите Enter или кнопку Go!"
+
+#: ustrings.rsunderscoresmenu
+#, object-pascal-format
+msgid "Underscores for  : ? * / \" and the rest:   %s"
+msgstr "Подчёркивания вместо  : ? * / \" и остальных:   %s"
+
+#: ustrings.rsunexpectedhttpstatus
+#, object-pascal-format
+msgid "Unexpected Status: %d"
+msgstr "Непредвиденный статус: %d"
+
+#: ustrings.rsunexpectedsafesetdbfield
+#, object-pascal-format
+msgid "Unexpected error in SafeSetDbField: %s"
+msgstr "Непредвиденная ошибка в SafeSetDbField: %s"
+
+#: ustrings.rsupdatingmkvtitles
+msgid "Updating MKV titles and subtitles"
+msgstr "Обновление названий и субтитров MKV"
+
+#: ustrings.rsupdatingsearchkeys
+#, object-pascal-format
+msgid "Updating search keys in %s..."
+msgstr "Обновление ключей поиска в %s..."
+
+#: ustrings.rszapcancelled
+msgid "Zap cancelled."
+msgstr "Zap отменён."
+
+#: ustrings.rszapconfirm
+msgid ""
+"Zap?\n"
+"Delete, Re-Download, and then re-create the Shows and Episodes databases?"
+msgstr ""
+"Zap?\n"
+"Удалить, заново загрузить и затем пересоздать базы данных Shows и Episodes?"
+
+#: ustrings.rszapcouldnotproceed
+#, object-pascal-format
+msgid ""
+"Zap could not proceed:\n"
+"\n"
+"%s"
+msgstr ""
+"Не удалось выполнить Zap:\n"
+"\n"
+"%s"
+
+#: ustrings.rszapping
+msgid "ZAPPING..."
+msgstr "ВЫПОЛНЯЕТСЯ ZAP..."
+
+#: ustrings.rszaptableconfirm
+#, object-pascal-format
+msgid "Are you CERTAIN that you want to Zap (completely delete) and refresh the %s database?"
+msgstr "Вы ТОЧНО хотите выполнить Zap (полностью удалить) и обновить базу данных %s?"
+
+#: ustrings.rszaptablehint
+#, object-pascal-format
+msgid "Zap %s"
+msgstr "Zap %s"
+
+#: ustrings.rszipmissingfiles
+#, object-pascal-format
+msgid ""
+"Nothing was zipped. These files are listed in actZipSourcesExecute, but are not in \"%s\":\n"
+"\n"
+"%s"
+msgstr ""
+"Ничего не упаковано. Эти файлы перечислены в actZipSourcesExecute, но отсутствуют в \"%s\":\n"
+"\n"
+"%s"
+
+#: ustrings.rszippingsourcefiles
+msgid "Zipping Source Files..."
+msgstr "Упаковка исходных файлов..."
+
+#: ustrings.rszipresfailed
+msgid "Error: Resource compiler failed."
+msgstr "Ошибка: компилятор ресурсов завершился неудачно."
+
+#: ustrings.rszipresupdated
+msgid "Source zipped and .res updated."
+msgstr "Исходники упакованы, .res обновлён."
+
+#: ustrings.rszipshowsnotrebuilt
+#, object-pascal-format
+msgid ""
+"Nothing was zipped: SHOWS.DBF could not be rebuilt.\n"
+"\n"
+"%s"
+msgstr ""
+"Ничего не упаковано: не удалось перестроить SHOWS.DBF.\n"
+"\n"
+"%s"
+
+#: ustrings.rszipsnapshotfailed
+#, object-pascal-format
+msgid "Could not snapshot \"%sSHOWS.DBF\" to \"%s\" for zipping."
+msgstr "Не удалось скопировать \"%sSHOWS.DBF\" в \"%s\" для упаковки."
+
+#: ustrings.rszipunlistedfiles
+#, object-pascal-format
+msgid ""
+"These files in \"%s\" are not in actZipSourcesExecute's cSourceFiles, so the zip would leave them out:\n"
+"\n"
+"%s\n"
+"\n"
+"Zip anyway?"
+msgstr ""
+"Этих файлов из \"%s\" нет в cSourceFiles в actZipSourcesExecute, поэтому они не попадут в zip:\n"
+"\n"
+"%s\n"
+"\n"
+"Упаковать всё равно?"
+

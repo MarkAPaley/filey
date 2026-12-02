@@ -13,12 +13,35 @@
       <UseAppBundle Value="False"/>
       <ResourceType Value="res"/>
       <Icon Value="0"/>
-      <Resources Count="1">
+      <Resources Count="23">
         <Resource_0 FileName="filey-src.zip" Type="RCDATA" ResourceName="FILEY-SRC.ZIP"/>
+        <Resource_1 FileName="languages/filey.de.po" Type="RCDATA" ResourceName="FILEY.DE.PO"/>
+        <Resource_2 FileName="languages/filey.es.po" Type="RCDATA" ResourceName="FILEY.ES.PO"/>
+        <Resource_3 FileName="languages/filey.fr.po" Type="RCDATA" ResourceName="FILEY.FR.PO"/>
+        <Resource_4 FileName="languages/filey.it.po" Type="RCDATA" ResourceName="FILEY.IT.PO"/>
+        <Resource_5 FileName="languages/filey.ja.po" Type="RCDATA" ResourceName="FILEY.JA.PO"/>
+        <Resource_6 FileName="languages/filey.ko.po" Type="RCDATA" ResourceName="FILEY.KO.PO"/>
+        <Resource_7 FileName="languages/filey.nl.po" Type="RCDATA" ResourceName="FILEY.NL.PO"/>
+        <Resource_8 FileName="languages/filey.pl.po" Type="RCDATA" ResourceName="FILEY.PL.PO"/>
+        <Resource_9 FileName="languages/filey.pt_BR.po" Type="RCDATA" ResourceName="FILEY.PT_BR.PO"/>
+        <Resource_10 FileName="languages/filey.ru.po" Type="RCDATA" ResourceName="FILEY.RU.PO"/>
+        <Resource_11 FileName="languages/filey.zh_CN.po" Type="RCDATA" ResourceName="FILEY.ZH_CN.PO"/>
+        <Resource_12 FileName="languages/lclstrconsts.de.po" Type="RCDATA" ResourceName="LCLSTRCONSTS.DE.PO"/>
+        <Resource_13 FileName="languages/lclstrconsts.es.po" Type="RCDATA" ResourceName="LCLSTRCONSTS.ES.PO"/>
+        <Resource_14 FileName="languages/lclstrconsts.fr.po" Type="RCDATA" ResourceName="LCLSTRCONSTS.FR.PO"/>
+        <Resource_15 FileName="languages/lclstrconsts.it.po" Type="RCDATA" ResourceName="LCLSTRCONSTS.IT.PO"/>
+        <Resource_16 FileName="languages/lclstrconsts.ja.po" Type="RCDATA" ResourceName="LCLSTRCONSTS.JA.PO"/>
+        <Resource_17 FileName="languages/lclstrconsts.ko.po" Type="RCDATA" ResourceName="LCLSTRCONSTS.KO.PO"/>
+        <Resource_18 FileName="languages/lclstrconsts.nl.po" Type="RCDATA" ResourceName="LCLSTRCONSTS.NL.PO"/>
+        <Resource_19 FileName="languages/lclstrconsts.pl.po" Type="RCDATA" ResourceName="LCLSTRCONSTS.PL.PO"/>
+        <Resource_20 FileName="languages/lclstrconsts.pt_BR.po" Type="RCDATA" ResourceName="LCLSTRCONSTS.PT_BR.PO"/>
+        <Resource_21 FileName="languages/lclstrconsts.ru.po" Type="RCDATA" ResourceName="LCLSTRCONSTS.RU.PO"/>
+        <Resource_22 FileName="languages/lclstrconsts.zh_CN.po" Type="RCDATA" ResourceName="LCLSTRCONSTS.ZH_CN.PO"/>
       </Resources>
     </General>
     <i18n>
-      <EnableI18N LFM="False"/>
+      <EnableI18N Value="True" LFM="False"/>
+      <OutDir Value="languages"/>
     </i18n>
     <VersionInfo>
       <UseVersionInfo Value="True"/>
@@ -733,6 +756,12 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
         <WindowIndex Value="-1"/>
         <TopLine Value="-1"/>
         <CursorPos X="-1" Y="-1"/>
+      </Unit>
+      <Unit>
+        <Filename Value="uStrings.pas"/>
+      </Unit>
+      <Unit>
+        <Filename Value="uLanguage.pas"/>
       </Unit>
       <Unit>
         <Filename Value="uTerminal.pas"/>

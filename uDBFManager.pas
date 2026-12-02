@@ -161,7 +161,8 @@ procedure ZapPackTable(const aDB: TDbf; AOnStatus: TDBFStatusEvent = nil);
 implementation
 
 uses
-  FileUtil, LazFileUtils, LazUTF8, StrUtils, TypInfo, uManagedUtils, uUtils;
+  FileUtil, LazFileUtils, LazUTF8, StrUtils, TypInfo, uManagedUtils,
+  uStrings, uUtils;
 
 // Escalates aDB (already open) to exclusive access in place - no
 // Close/Open cycle needed. TryExclusive attempts the lock without raising;
@@ -189,8 +190,7 @@ begin
   begin
     aDB.ReadOnly := Result;
     raise EDatabaseError.CreateFmt(
-      'Could not get exclusive access to "%s" to %s. Close any other ' +
-      'running program that has this table open, then try again.',
+      rsNoExclusiveAccess,
       [aDB.TableName, AOperation]);
   end;
 end;
@@ -724,7 +724,7 @@ procedure AddIndexExclusive(const aDB: TDbf;
 var
   WasReadOnly: Boolean;
 begin
-  WasReadOnly := AcquireExclusive(aDB, 'create index ' + AIndexName);
+  WasReadOnly := AcquireExclusive(aDB, Format(rsOpCreateIndex, [AIndexName]));
   try
     aDB.AddIndex(AIndexName, AFields, AOptions);
   finally
@@ -739,13 +739,13 @@ var
 begin
   // Before anything else - including clearing IndexName below, which
   // would otherwise leave a read-only table unsorted for nothing.
-  RequireWritable(aDB, 'drop index ' + AIndexName);
+  RequireWritable(aDB, Format(rsOpDropIndex, [AIndexName]));
   if not DbfHasIndex(aDB, AIndexName) then Exit;
   // aDB.IndexName can't still point at the index we're about to drop -
   // clearing it first also means we're not left navigating by a
   // now-nonexistent index afterward.
   if SameText(aDB.IndexName, AIndexName) then aDB.IndexName := '';
-  WasReadOnly := AcquireExclusive(aDB, 'drop index ' + AIndexName);
+  WasReadOnly := AcquireExclusive(aDB, Format(rsOpDropIndex, [AIndexName]));
   try
     aDB.DeleteIndex(AIndexName);
   finally
@@ -766,7 +766,7 @@ begin
   // and the memory is freed when the table closes.
   if aDB.Storage = stoMemory then Exit;
 
-  WasReadOnly := AcquireExclusive(aDB, 'pack the table');
+  WasReadOnly := AcquireExclusive(aDB, rsOpPackTable);
   try
     aDB.PackTable;
   finally
@@ -786,7 +786,7 @@ begin
   // Zap + PackTable physically rewrite the table on disk, so -- unlike a
   // mere export -- this genuinely needs exclusive access: proceeding
   // without it risks corrupting the file for whoever else has it open.
-  WasReadOnly := AcquireExclusive(aDB, 'empty (zap) the table');
+  WasReadOnly := AcquireExclusive(aDB, rsOpZapTable);
   aDB.Active := True;
   aDB.ShowDeleted := True;
   // CopyFile(TableName, TableName + '.bak');}{BackupFileForWrite(TableName);}

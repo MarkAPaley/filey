@@ -358,6 +358,14 @@ type
     // File menu > New file names: look-alikes, underscores, spaces, dots -
     // indexed by NAME_STYLE_* (see SetupNameStyleMenu).
     FNameStyleItems: array[0..3] of TMenuItem;
+    // File menu > Language: the submenu, its Automatic item, and one item
+    // per uLanguage.FILEY_LANGUAGES row (nil for a language whose
+    // translation isn't embedded). See SetupLanguageMenu.
+    FLanguageMenu: TMenuItem;
+    FLanguageAutoItem: TMenuItem;
+    FLanguageItems: array of TMenuItem;
+    // [Main] Language as the ini holds it: LANGUAGE_AUTO or a language code.
+    FLanguageSetting: String;
     // What uDesktopIntegration's Wine launchers did this run, as
     // "what=outcome" lines (written, up to date, or why not), one About >
     // Info row each. Empty when they haven't run (always, except under Wine).
@@ -549,6 +557,7 @@ type
     // True once aDbType's table exists and is open. Handlers that can fire
     // before DeferredStartup has opened the tables (resize, show) check it.
     function IsDbOpen(aDbType: TDbType): Boolean;
+    procedure LanguageMenuClick(Sender: TObject);
     procedure LazyLoadSourceCode;
     function LoadBrowserImages(const APageURL: String;
       ASources: TStrings): Integer;
@@ -668,6 +677,10 @@ type
     // The File menu's "New file names" submenu (FNameStyleItems), made once
     // by SetupUI.
     procedure SetupNameStyleMenu;
+    // The File menu's "Language" submenu, made once by SetupUI, and its
+    // captions and check marks from FLanguageSetting.
+    procedure SetupLanguageMenu;
+    procedure SyncLanguageMenu;
     // File menu > New file names, from and to the ini ([Main]
     // ReservedCharacters and WordSeparator), and the submenu's check marks
     // from g.ReservedCharStyle / g.WordSeparator.
@@ -999,7 +1012,7 @@ uses
   FileUtil, fpDBExport, fpHTML, HtmlView,
   LazEditHighlighter, LazFileUtils, LazUTF8, LCLIntf,
   LCLProc, LCLType, LConvEncoding, LResources, Math,
-  openssl, sockets, StrUtils, Themes, uReleaseGroup,
+  openssl, sockets, StrUtils, Themes, uLanguage, uReleaseGroup, uStrings,
   Variants, fpjson, jsonparser, ZStream {for clmax};
 
 {$IFDEF WINDOWS}
@@ -1070,6 +1083,8 @@ const
   INI_KEY_HEIGHT = 'Height';
   INI_KEY_INI_VERSION = 'IniVersion';
   INI_KEY_INITIAL_DIR = 'InitialDir';
+  // File menu > Language: uLanguage.LANGUAGE_AUTO or a language code.
+  INI_KEY_LANGUAGE = 'Language';
   INI_KEY_LEFT = 'Left';
   INI_KEY_SEARCH_KEY_VERSION = 'SearchKeyVersion';
   INI_KEY_STATUSBAR_FONT_BOLD = 'StatusBar.Canvas.Font.Bold';
@@ -1357,7 +1372,7 @@ begin
     s := FileVerInfo.VersionString;
     Caption := sb([Application.Title,
       IfThen((s <> '') and (s <> '0.0.0.0'), ' ' + s, ''),
-      IfThen(g.IsAppImage, ' (AppImage)', ''),
+      IfThen(g.IsAppImage, rsCaptionAppImage, ''),
       {$IFDEF DEBUG}' [DEBUG]',{$ENDIF} '']);
     g.ProgramPath := ExtractFilePath(Application.ExeName);
     // g.IsInternetConnected is now set in DeferredStartup: the probe can
@@ -1392,9 +1407,16 @@ begin
       Ord(poDesigned), Ord(poScreenCenter)));
     AppIni.Setup(g.IniFileName);
     UpgradeIniFile;
+    // The chosen language, before anything below puts texts on screen.
+    // (filey.lpr has already applied the system's, for --help and for a
+    // first run.)
+    FLanguageSetting := Trim(AppIni.Value.ReadString(INI_MAIN,
+      INI_KEY_LANGUAGE, LANGUAGE_AUTO));
+    if ResolveLanguage(FLanguageSetting) <> CurrentLanguage then
+      ApplyLanguage(ResolveLanguage(FLanguageSetting));
     LoadConfiguration(AppIni.Value);
     actDeleteIniFile.Caption :=
-      sb(['Delete ', g.IniFileName, ' configuration file']);
+      Format(rsDeleteIniFileCaption, [g.IniFileName]);
 
     SetupUI;
     // CreateDesktopShortcut moved to DeferredStartup: the Linux version
@@ -1512,7 +1534,7 @@ begin
   FDbf[dbList].aRecCountDirty := True;
   ShowsFilterEdit.Text := '';
   SetTabSheetListButtons;
-  DBGridList.Hint := 'Drop here files to be renamed';
+  DBGridList.Hint := rsDropFilesHint;
   DBGridList.Enabled := True;
   g.FoundTitle := '';
   g.LastTitleFound := '';
@@ -1531,7 +1553,7 @@ begin
   // SaveConfiguration, so the next start uses the defaults.
   if AppIni.RemoveFile then g.IsIniFileDeleted := True
   else
-    StatusBar.Panels[0].Text := 'Could not delete ' + g.IniFileName;
+    StatusBar.Panels[0].Text := Format(rsCouldNotDelete, [g.IniFileName]);
 end;
 
 procedure TForm1.actExitExecute(Sender: TObject);
@@ -1577,7 +1599,7 @@ var
 begin
   FontDialog.Font.Assign(Self.Canvas.Font);
   // Using 'Self' is cleaner than 'Form1' inside its own method
-  FontDialog.Title := 'Change Main Fonts';
+  FontDialog.Title := rsChangeMainFonts;
   if FontDialog.Execute then
   begin
     // The Enumerator handles the list of components automatically
@@ -1669,7 +1691,7 @@ begin
           Inc(ProcessedCount);
           // Update progress
           if Assigned(StatusBar) then StatusBar.Panels[0].Text :=
-              Format('Processing %d of %d episodes...',
+              Format(rsProcessingEpisodes,
               [ProcessedCount, TotalCount]);
         end;
         db.Next;
@@ -1691,7 +1713,7 @@ begin
   end;
   SetTabSheetListButtons;
   if Assigned(StatusBar) then StatusBar.Panels[0].Text :=
-      Format('Processed %d episodes successfully', [ProcessedCount]);
+      Format(rsProcessedEpisodes, [ProcessedCount]);
 end;
 
 procedure TForm1.actMeasureExecute(Sender: TObject);
@@ -1713,7 +1735,7 @@ begin
   ProgressBitBtn.Enabled := True; //set AFTER switching ActivePage
   ProgressBitBtn.Kind := bkCancel;
   ProgressBar.Max := db.PhysicalRecordCount;
-  ProgressPanelHeader.Caption := 'Measure field widths';
+  ProgressPanelHeader.Caption := rsMeasureFieldWidths;
   db.First;
   while (not db.EOF) and (not g.IsProgressCanceled) do
   begin
@@ -1725,15 +1747,15 @@ begin
       Format('%d/%d', [db.PhysicalRecNo, db.PhysicalRecordCount]);
     UI.Check;
   end;
-  OutStrings.Value.Add(#9 + 'Minimum required field widths:');
+  OutStrings.Value.Add(#9 + rsMinFieldWidths);
   OutStrings.Value.Add('');
   for LField in db.Fields do
   begin
     s := #9 + Format('%-11s', [LField.FieldName]) + '= ' + #9 +
-      Format('%4d', [w[LField.Index]]) + ' chars';
+      Format(rsFieldWidthChars, [w[LField.Index]]);
     OutStrings.Value.Add(s);
   end;
-  DForm.Setup('Longest widths of fields:', Self.Canvas.Font);
+  DForm.Setup(rsLongestFieldWidths, Self.Canvas.Font);
   for s in OutStrings.Value do DForm.Value.DialogMemo.Lines.Add(s);
   DForm.ShowModal;
 end;
@@ -1754,9 +1776,8 @@ begin
   if IsPhysicallyReadOnly(FDbf[dbEps].aDB) then
   begin
     StatusBar.Panels[0].Text :=
-      sb([STATUS_READONLY_TAG, ' Episodes not copied: ',
-      FDbf[dbEps].aDB.TableName, ' is read-only because ',
-      DbfReadOnlyReason(FDbf[dbEps].aDB)]);
+      Format(rsEpisodesNotCopiedReadOnly, [STATUS_READONLY_TAG,
+      FDbf[dbEps].aDB.TableName, DbfReadOnlyReason(FDbf[dbEps].aDB)]);
     Exit;
   end;
   TEps := FDbf[dbTempEps].aDB;
@@ -1859,8 +1880,7 @@ var
       on E: Exception do
       begin
         LogError('actOpenExecute: OpenDialog.Execute raised', E);
-        StatusBar.Panels[0].Text := 'Could not show the Open dialog: ' +
-          E.Message;
+        StatusBar.Panels[0].Text := Format(rsOpenDialogRaised, [E.Message]);
       end;
     end;
     AElapsedMs := GetTickCount64 - StartTick;
@@ -1900,8 +1920,7 @@ begin
     if (not bOK) and (Err = 0) and (ElapsedMs < QUICK_FAIL_MS) then
     begin
       LogError('actOpenExecute: the other dialog style did not open either');
-      StatusBar.Panels[0].Text := 'The Open dialog could not be shown. ' +
-        'Drag and drop files onto the list instead.';
+      StatusBar.Panels[0].Text := rsOpenDialogNotShown;
     end;
   end;
   // Not 0: the classic dialog refused to open, and says why.
@@ -1909,9 +1928,7 @@ begin
   begin
     LogError(Format('actOpenExecute: the Open dialog failed, ' +
       'CommDlgExtendedError = $%.4x', [Err]));
-    StatusBar.Panels[0].Text := Format('The Open dialog could not be ' +
-      'shown (error $%.4x). Drag and drop files onto the list instead.',
-      [Err]);
+    StatusBar.Panels[0].Text := Format(rsOpenDialogFailed, [Err]);
   end;
   {$ENDIF}
   if bOK then
@@ -1988,7 +2005,7 @@ procedure TForm1.actSelectExecute(Sender: TObject);
   begin
     Guard := TDataLayoutGuard.Create(FDbf[dbEps].aDB);
     if not g.IsInternetConnected then StatusBar.Panels[0].Text :=
-        'EPISODES NOT UPDATED! -- NO INTERNET CONNECTION!'
+        rsEpisodesNotUpdatedOffline
     else if GetDbField(dbShows, 'LOOKUPDATE') <> g.Today then
     begin
       // Not loaded into the Browser tab here: that would download the page
@@ -2049,7 +2066,7 @@ begin
       LEdit := TSynEdit(LComp);
       FontDialog.Font.Assign(LEdit.Font);
       if LEdit.Font.Size < 6 then FontDialog.Font.Size := 10;
-      FontDialog.Title := 'Change Editor Font';
+      FontDialog.Title := rsChangeEditorFont;
       FontDialog.Options :=
         [fdFixedPitchOnly, fdForceFontExist, fdLimitSize];
       if FontDialog.Execute then
@@ -2067,7 +2084,7 @@ end;
 
 procedure TForm1.actStatusBarFontExecute(Sender: TObject);
 begin
-  FontDialog.Title := 'Change StatusBar Font';
+  FontDialog.Title := rsChangeStatusBarFont;
   FontDialog.Font.Assign(StatusBar.Canvas.Font);
   FontDialog.Options :=
     [fdFixedPitchOnly, fdForceFontExist, fdLimitSize];
@@ -2100,23 +2117,23 @@ procedure TForm1.actZapExecute(Sender: TObject);
 var
   sFailure: String;
 begin
-  if MessageDlgEx('Zap?' + LE +
-    'Delete, Re-Download, and then re-create the Shows and Episodes databases?',
+  if MessageDlgEx(rsZapConfirm,
     mtConfirmation, [mbYes, mbCancel]) <> mrYes then Exit;
   if not ZapAndRebuildShows(sFailure) then
-    ShowMessage(sb(['Zap could not proceed:', LE, LE, sFailure]),
+    ShowMessage(Format(rsZapCouldNotProceed, [sFailure]),
       False, 'Zap Failed');
 end;
 
 procedure TForm1.actZipSourcesExecute(Sender: TObject);
 const
-  cSourceFiles: array[0..23] of String = (
+  cSourceFiles: array[0..25] of String = (
     'uMain.pas', 'uMain.lfm', 'uBaseUtils.pas', 'uManagedUtils.pas',
     'uUtils.pas',
     'uDBF.pas', 'uDBFManager.pas', 'uDesktopIntegration.pas',
     'uEpGuideScraping.pas',
     'uEpisodeMatching.pas', 'uBrowser.pas',
     'uReleaseGroup.pas', 'uOSDetector.pas', 'uTerminal.pas', 'uCmdLine.pas',
+    'uStrings.pas', 'uLanguage.pas',
     'filey.lpi',
     'filey.lpr', 'filey64.png', 'license.txt', 'Privacy_Policy.html',
     'README.html', 'README.md', 'README2.html', 'README2.md');
@@ -2137,7 +2154,7 @@ var
   TempShowsDir: String;
   NewEntry: TFullZipFileEntry;
   z: TZipper;
-  zList: TSmartStrings;
+  zLanguages, zList: TSmartStrings;
   zSmartZipper: TSmartZipper;
 
   // cSourceFiles is in the order the SourceCode tab shows the files, not
@@ -2168,9 +2185,8 @@ var
         Missing.Value.Add(CombinePath('resources', sName));
     if Missing.Value.Count > 0 then
     begin
-      MessageDlgEx(sb(['Nothing was zipped. These files are listed in ',
-        'actZipSourcesExecute, but are not in "', SP, '":', LE, LE,
-        TrimRight(Missing.Value.Text)]), mtError, [mbOK]);
+      MessageDlgEx(Format(rsZipMissingFiles,
+        [SP, TrimRight(Missing.Value.Text)]), mtError, [mbOK]);
       Exit(False);
     end;
     FindAllFiles(Found.Value, SP, cSourceMasks, False);
@@ -2180,10 +2196,9 @@ var
       if not IsListed(sName) then Unlisted.Value.Add(sName);
     end;
     Result := (Unlisted.Value.Count = 0) or
-      (MessageDlgEx(sb(['These files in "', SP, '" are not in ',
-      'actZipSourcesExecute''s cSourceFiles, so the zip would leave them ',
-      'out:', LE, LE, TrimRight(Unlisted.Value.Text), LE, LE,
-      'Zip anyway?']), mtWarning, [mbYes, mbCancel]) = mrYes);
+      (MessageDlgEx(Format(rsZipUnlistedFiles,
+      [SP, TrimRight(Unlisted.Value.Text)]), mtWarning,
+      [mbYes, mbCancel]) = mrYes);
   end;
 
 begin
@@ -2198,8 +2213,8 @@ begin
   // than zip the SHOWS.DBF already there.
   if not ZapAndRebuildShows(sFailure) then
   begin
-    ShowMessage(sb(['Nothing was zipped: SHOWS.DBF could not be rebuilt.',
-      LE, LE, sFailure]), False, 'ZipSourcesZapFailed');
+    ShowMessage(Format(rsZipShowsNotRebuilt, [sFailure]), False,
+      'ZipSourcesZapFailed');
     Exit;
   end;
   z := zSmartZipper.Value;
@@ -2213,7 +2228,7 @@ begin
     FProgressUpdateCounter := 0;
     pcMain.ActivePage := tsList;
     StatusBar.Visible := True;
-    StatusBar.Panels[0].Text := 'Zipping Source Files...';
+    StatusBar.Panels[0].Text := rsZippingSourceFiles;
     z.OnProgress := @ZipperProgress;
     z.OnStartFile := @ZipperStartFile;
     z.FileName := CombinePath(SP, g.SourceZipFileName);
@@ -2223,8 +2238,8 @@ begin
       FDbf[dbShows].aDB.Post;
     if not CopyFileForceDir(CombinePath(g.OpPath, 'SHOWS.DBF'),
       TempShowsDBF) then
-      raise Exception.Create(sb(['Could not snapshot "', g.OpPath.Value,
-        'SHOWS.DBF" to "', TempShowsDBF, '" for zipping.']));
+      raise Exception.Create(Format(rsZipSnapshotFailed,
+        [g.OpPath.Value, TempShowsDBF]));
     zList.Value.Add(TempShowsDBF);
     pcMain.ActivePage := tsProgress;
     ProgressBar.Min := 0;
@@ -2239,25 +2254,35 @@ begin
       NewEntry.ArchiveFileName := efn(s);
       NewEntry.CompressionLevel := clmax;
     end;
+    // The translations keep their folder in the archive: filey.lpi embeds
+    // them from languages/, so a build from the zip needs them there.
+    FindAllFiles(zLanguages.Value, CombinePath(SP, 'languages'),
+      '*.po;*.pot', False);
+    for s in zLanguages.Value do
+    begin
+      lg := sb([lg, LE, s]);
+      NewEntry := TFullZipFileEntry(z.Entries.AddFileEntry(s));
+      NewEntry.ArchiveFileName := 'languages/' + efn(s);
+      NewEntry.CompressionLevel := clmax;
+    end;
     z.ZipAllFiles;
     CopyFile(z.FileName, g.FilePathSourceZip);
   except
     on E: Exception do
     begin
-      lg := sb([lg, LE, LE, 'Error: ', E.Message]);
+      lg := sb([lg, LE, LE, Format(rsErrorPrefix, [E.Message])]);
       LogError('actZipSourcesExecute failed', E);
     end;
   end;
   DeleteIfExists(TempShowsDBF);
   if DirectoryExists(TempShowsDir) then RemoveDir(TempShowsDir);
-  ShowMessage(sb([lg, LE, LE, ns(z.Entries.Count), ' files zipped to: ',
-    z.FileName]), False, 'ZipSources');
+  ShowMessage(sb([lg, LE, LE, Format(rsFilesZippedTo,
+    [ns(z.Entries.Count), z.FileName])]), False, 'ZipSources');
   Output := RunEx('/usr/bin/windres',
     ['-i', CombinePath(SP, 'filey.rc'), '-o', CombinePath(SP, 'filey.res')],
     ExitCode, True);
   StatusBar.Panels[0].Text :=
-    IfThen(ExitCode = 0, 'Source zipped and .res updated.',
-    'Error: Resource compiler failed.');
+    IfThen(ExitCode = 0, rsZipResUpdated, rsZipResFailed);
   if (ExitCode <> 0) and Output.IsNotEmpty then
     LogError('actZipSourcesExecute: windres failed - ' + Output);
   //ExtractZipResourceIfStale(g.SourceZipFileName);
@@ -2338,13 +2363,10 @@ begin
     Exit;
   end;
   sDestDir := AppImageHomeDir;
-  case QuestionDlg('Keep filey somewhere it will stay?',
-      sb(['filey is running from', LE, '  ', g.AppImagePath, LE, LE,
-      'Files there are often cleaned out. Move filey to', LE, '  ', sDestDir,
-      LE, LE, 'filey keeps running, and its desktop launcher and menu ',
-      'entry will start it from the new place.']),
-      mtConfirmation, [mrYes, 'Move it', mrNo, 'Not now',
-      mrIgnore, 'Don''t ask again'], 0) of
+  case QuestionDlg(rsMoveAppImageTitle,
+      Format(rsMoveAppImageQuestion, [g.AppImagePath, sDestDir]),
+      mtConfirmation, [mrYes, rsMoveItButton, mrNo, rsNotNowButton,
+      mrIgnore, rsDontAskAgainButton], 0) of
     mrYes: ;
     mrIgnore:
       begin
@@ -2361,8 +2383,8 @@ begin
   if not MoveAppImage(sOld, sDestDir, sDest, sError) then
   begin
     LogError('AskToMoveAppImage: ' + sError);
-    MessageDlgEx(sb(['filey could not be moved to ', sDestDir, '.', LE, LE,
-      sError]), mtError, [mbOK]);
+    MessageDlgEx(Format(rsAppImageMoveFailed, [sDestDir, sError]), mtError,
+      [mbOK]);
     Exit;
   end;
   g.AppImagePath := sDest;
@@ -2376,10 +2398,7 @@ begin
     SetupDbAbout;
     AdjustColumns(DBGridAbout);
   end;
-  MessageDlgEx(sb(['filey is now in', LE, '  ', sDest, LE, LE,
-    'Start it from there, from the application menu or from its desktop ',
-    'launcher from now on. ',
-    'This copy keeps running until you close it.']), mtInformation, [mbOK]);
+  MessageDlgEx(Format(rsAppImageMoved, [sDest]), mtInformation, [mbOK]);
 end;
 
 procedure TForm1.CleanUpStrayFiles;
@@ -2484,8 +2503,7 @@ begin
   if ACommand = '' then Exit;
   Clipboard.AsText := ACommand;
   FToolRecheckUntil := GetTickCount64 + TOOL_RECHECK_WINDOW_MS;
-  StatusBar.Panels[0].Text := sb(['Copied: ', ACommand,
-    '  - paste it into a terminal (Ctrl+Shift+V) and press Enter']);
+  StatusBar.Panels[0].Text := Format(rsCopiedCommand, [ACommand]);
 end;
 
 function TForm1.CurrentAboutInstallCommand: String;
@@ -2516,7 +2534,7 @@ begin
     FToolRecheckUntil := 0;
     Exit;
   end;
-  RecheckExternalTools('Checked again');
+  RecheckExternalTools(rsToolsCheckedAgain);
 end;
 
 procedure TForm1.EnsureInstallMenu;
@@ -2533,16 +2551,15 @@ begin
   if Assigned(FInstallMenu) then Exit;
   FInstallMenu := TPopupMenu.Create(Self);
   // Order must match INSTALL_MENU_COPY / INSTALL_MENU_TERMINAL.
-  AddItem('Copy', @InstallMenuCopyClick);
-  AddItem('Open in Terminal (press Enter there to run it)',
-    @InstallMenuTerminalClick);
+  AddItem(rsInstallMenuCopy, @InstallMenuCopyClick);
+  AddItem(rsInstallMenuTerminal, @InstallMenuTerminalClick);
   AddItem('-', nil);
-  AddItem('Check again for missing programs', @InstallMenuCheckClick);
+  AddItem(rsInstallMenuCheck, @InstallMenuCheckClick);
 end;
 
 procedure TForm1.InstallMenuCheckClick(Sender: TObject);
 begin
-  RecheckExternalTools('Checked again');
+  RecheckExternalTools(rsToolsCheckedAgain);
 end;
 
 procedure TForm1.InstallMenuCopyClick(Sender: TObject);
@@ -2575,21 +2592,18 @@ begin
   case State of
     tlsDone:
       case iExit of
-        0: RecheckExternalTools('Install finished');
-        129: RecheckExternalTools('Terminal closed');
-        130: StatusBar.Panels[0].Text := 'Install cancelled.';
+        0: RecheckExternalTools(rsInstallFinished);
+        129: RecheckExternalTools(rsTerminalClosed);
+        130: StatusBar.Panels[0].Text := rsInstallCancelled;
         else
-          RecheckExternalTools(sb(['The install command ended with exit ',
-            'code ', iExit]));
+          RecheckExternalTools(Format(rsInstallExitCode, [iExit]));
       end;
     tlsFailed:
-      StatusBar.Panels[0].Text := sb([sName,
-        ' could not open the command (exit code ', iExit,
-        '). It is on the clipboard: paste it into a terminal and press ',
-        'Enter.']);
+      StatusBar.Panels[0].Text := Format(rsTerminalOpenFailed,
+        [sName, iExit]);
     else
       // Still open after INSTALL_WAIT_MAX_MS: stop waiting, look once.
-      RecheckExternalTools('Stopped waiting for the terminal');
+      RecheckExternalTools(rsStoppedWaitingTerminal);
   end;
 end;
 
@@ -2640,11 +2654,11 @@ begin
     AdjustColumns(DBGridAbout);
   end;
   if sAfter = '' then
-    sMessage := sb([AWhy, '. All external programs were found.'])
+    sMessage := Format(rsToolsAllFound, [AWhy])
   else if sAfter <> sBefore then
-    sMessage := sb([AWhy, '. Some were found; still missing: ', sAfter, '.'])
+    sMessage := Format(rsToolsSomeFound, [AWhy, sAfter])
   else
-    sMessage := sb([AWhy, '. Still not found: ', sAfter, '.']);
+    sMessage := Format(rsToolsStillMissing, [AWhy, sAfter]);
   DebugLog('RecheckExternalTools: ' + sMessage);
   StatusBar.Panels[0].Text := sMessage;
 end;
@@ -2666,8 +2680,7 @@ begin
   if not FInstallTerminal.Start(ACommand, sAppDir, sError) then
   begin
     FreeAndNil(FInstallTerminal);
-    StatusBar.Panels[0].Text := sb([sError, ' The command is on the ',
-      'clipboard: paste it into a terminal (Ctrl+Shift+V) and press Enter.']);
+    StatusBar.Panels[0].Text := Format(rsCommandOnClipboard, [sError]);
     Exit;
   end;
   if not Assigned(FInstallTimer) then
@@ -2678,9 +2691,8 @@ begin
     FInstallTimer.OnTimer := @InstallTimerTimer;
   end;
   FInstallTimer.Enabled := True;
-  StatusBar.Panels[0].Text := sb(['Opened ', FInstallTerminal.Terminal.Name,
-    ': press Enter there to run "', ACommand,
-    '". filey looks for the programs again when it has finished.']);
+  StatusBar.Panels[0].Text := Format(rsTerminalOpened,
+    [FInstallTerminal.Terminal.Name, ACommand]);
 end;
 
 function TForm1.AddtsSourceCode(pc: TPageControl;
@@ -2720,7 +2732,7 @@ begin
   eb.Align := alLeft;
   eb.AutoSelect := True;
   eb.AutoSize := True;
-  eb.ButtonHint := 'Clear Find';
+  eb.ButtonHint := rsClearFindHint;
   eb.ButtonWidth := 38;
   eb.Button.Caption := '';
   //remove the '..'
@@ -2729,7 +2741,7 @@ begin
   eb.DirectInput := True;
   eb.Enabled := True;
   eb.Height := 44;
-  eb.Hint := 'Find Text';
+  eb.Hint := rsFindTextHint;
   eb.ImageIndex := 3;
   eb.Images := ImageListFiley;
   eb.ImageWidth := 32;
@@ -2754,7 +2766,7 @@ begin
   bn.BorderSpacing.CellAlignVertical := ccaFill;
   bn.GlyphShowMode := gsmApplication;
   bn.Height := 50;
-  bn.Hint := 'Find Next';
+  bn.Hint := rsFindNextHint;
   bn.ImageIndex := 18;
   bn.Images := ImageListFiley;
   bn.ImageWidth := 32;
@@ -2774,7 +2786,7 @@ begin
   bp.BorderSpacing.CellAlignVertical := ccaFill;
   bp.GlyphShowMode := gsmAlways;
   bp.Height := 44;
-  bp.Hint := 'Find Previous';
+  bp.Hint := rsFindPreviousHint;
   bp.ImageIndex := 19;
   bp.Images := ImageListFiley;
   bp.ImageWidth := 32;
@@ -2796,7 +2808,7 @@ begin
   TSynEdit(se).Gutter.Color := $00F0F0F0;
   se.Gutter.LineNumberPart.Index := $00AF912B;
   se.Highlighter := SynFreePascalSyn1;
-  se.Hint := 'Source Code';
+  se.Hint := rsSourceCodeHint;
   se.PopupMenu := MenuSourceCode;
   se.ReadOnly := True;
   se.MouseOptions := [emCtrlWheelZoom];
@@ -3233,8 +3245,7 @@ begin
   begin
     if AURL.IsNotBlank then
     begin
-      FBrowserStatus := sb(['Not a web address: "', Trim(AURL),
-        '". Only http:// and https:// pages can be shown here.']);
+      FBrowserStatus := Format(rsNotWebAddress, [Trim(AURL)]);
       ShowStatusBrowser;
     end;
     Exit;
@@ -3244,7 +3255,7 @@ begin
   FBrowserCancel := False;
   FBrowserHandedOff := False;
   edUrl.Text := sURL; // also clears edUrl.Modified - see edUrlEditingDone
-  FBrowserStatus := sb(['Loading ', sURL, ' ...']);
+  FBrowserStatus := Format(rsLoadingUrl, [sURL]);
   ShowStatusBrowser;
   // The window keeps responding while a page loads (RunBrowserDownloads),
   // hence the "busy in the background" cursor rather than the hourglass.
@@ -3273,7 +3284,7 @@ begin
       on E: Exception do
       begin
         // edUrl keeps the address, so a typo can be corrected.
-        FBrowserStatus := sb(['Could not open ', sURL, ': ', E.Message]);
+        FBrowserStatus := Format(rsCouldNotOpenUrl, [sURL, E.Message]);
         LogError('BrowseToURL: could not open ' + sURL, E);
       end;
     end;
@@ -3315,19 +3326,19 @@ var
   pHTML: TSmartHtmlViewer;
   s: String;
   vStrings: TStrings;
-const
-  sNF = ' [NOT FOUND]';
-  // Follows an "Install with: ..." hint. ExtractInstallCommand stops at the
-  // two spaces and '(' this starts with.
-  INSTALL_TIP = '  (double-click to copy, right-click for more)';
+var
+  sNF: String;
 
   // InstallHint for AWhat on this distro, plus how to use the command when
   // there is an exact one.
   function InstallHintWithTip(AWhat: TInstallable): String;
   begin
     Result := InstallHint(g.PkgFamily, AWhat);
+    // Follows an "Install with: ..." hint. ExtractInstallCommand stops at
+    // the two spaces and '(' this starts with, so they stay out of the
+    // translatable text.
     if InstallCommand(g.PkgFamily, AWhat) <> '' then
-      Result := Result + INSTALL_TIP;
+      Result := Result + '  (' + rsAboutInstallTip + ')';
   end;
 
   // AName is what the row is called when fn is '' (nothing was found, so
@@ -3339,8 +3350,8 @@ const
   begin
     sName := efn(fn);
     if sName = '' then sName := AName;
-    AddRow(sName + IfExists(fn, ' [exists]', sNF),
-      IfThen(fn <> '', fn, '[no path]'));
+    AddRow(sName + IfExists(fn, rsAboutExists, sNF),
+      IfThen(fn <> '', fn, rsAboutNoPath));
   end;
 
   // First line the tool prints for AVersionArg. A bundled Windows .exe on
@@ -3352,10 +3363,10 @@ const
     SL: TSmartStrings;
   begin
     if Trim(AWinePrefix) = '' then Exit(GetToolVer(APath, AVersionArg));
-    Result := ' [No Version Found]';
+    Result := rsNoVersionFound;
     SL.Value.Text := Trim(RunEx('wine', [APath, AVersionArg], iExit));
     if (iExit <> -1) and (SL.Value.Count > 0) then
-      Result := SL.Value[0] + ' (via Wine)';
+      Result := Format(rsAboutViaWine, [SL.Value[0]]);
   end;
 
   // One row per external tool. Missing: the row still names the tool, and
@@ -3373,14 +3384,13 @@ const
       if g.IsLinux then
         AddRow(AToolName + sNF, InstallHintWithTip(AWhat))
       else
-        AddRow(AToolName + sNF,
-          'The bundled copy could not be extracted or would not run');
+        AddRow(AToolName + sNF, rsAboutBundledToolMissing);
       Exit;
     end;
     sVer := ToolVersion(sPath, AWinePrefix, AVersionArg);
     // "ffprobe version 6.1.1-3ubuntu5 Copyright..." -> "ffprobe version 6.1.1"
     if AFirstDashField then sVer := ExtractDelimited(1, sVer, ['-']);
-    AddRow(efn(sPath) + IfExists(sPath, ' [exists]', sNF), sVer);
+    AddRow(efn(sPath) + IfExists(sPath, rsAboutExists, sNF), sVer);
   end;
 
   // The OpenSSL library filey's HTTPS downloads use, as loaded right now.
@@ -3394,7 +3404,7 @@ const
       // in uManagedUtils' initialization section). It loads by itself on
       // the first download.
       if not IsSSLloaded then
-        Exit('Not loaded yet (it loads on the first download)');
+        Exit(rsOpenSSLNotLoadedYet);
       {$ENDIF}
       // OpenSSL 1.1 and 3.x. Loads the library first if it isn't yet.
       Result := OpenSSLGetVersion(0);
@@ -3408,18 +3418,11 @@ const
         LogError('BuildAboutReport: OpenSSL version check failed', E);
     end;
     if Result <> '' then Exit;
-    if IsSSLloaded then Exit('Loaded (version not reported)');
+    if IsSSLloaded then Exit(rsOpenSSLLoadedNoVersion);
     if g.IsLinux then
-      Result := 'NOT LOADED - downloads will fail. ' +
-        InstallHintWithTip(instOpenSSL)
+      Result := Format(rsOpenSSLNotLoadedHint, [InstallHintWithTip(instOpenSSL)])
     else
-      Result := 'NOT LOADED - downloads will fail';
-  end;
-
-  function Plural(ACount: Integer; const AWord: String): String;
-  begin
-    Result := IntToStr(ACount) + ' ' + AWord;
-    if ACount <> 1 then Result := Result + 's';
+      Result := rsOpenSSLNotLoaded;
   end;
 
   // How many records ADbType's table has, e.g. '12345 records'. Unfiltered,
@@ -3434,18 +3437,20 @@ const
     db := FDbf[ADbType].aDB;
     try
       if db.Filtered then
-        Exit(sb([db.ExactRecordCount, ' / ', db.PhysicalRecordCount, ' filtered/records']));
+        Exit(Format(rsRecordsFiltered,
+          [db.ExactRecordCount, db.PhysicalRecordCount]));
       if FDbf[ADbType].aRecCountDirty then
       begin
         FDbf[ADbType].aCachedRecCount := db.ExactRecordCount;
         FDbf[ADbType].aRecCountDirty := False;
       end;
-      Result := Plural(FDbf[ADbType].aCachedRecCount, 'record');
+      Result := Format(IfThen(FDbf[ADbType].aCachedRecCount = 1,
+        rsRecordCountOne, rsRecordCountMany), [FDbf[ADbType].aCachedRecCount]);
     except
       on E: Exception do
       begin
         LogError('BuildAboutReport: could not count ' + db.TableName, E);
-        Result := 'record count unavailable';
+        Result := rsRecordCountUnavailable;
       end;
     end;
   end;
@@ -3463,16 +3468,17 @@ const
     sFile := CombinePath(db.FilePathFull, db.TableName);
     if not db.Active then
     begin
-      AddRow(db.TableName + ' [NOT OPEN]',
-        IfThen(db.Storage = stoMemory, '(in memory)', sFile));
+      AddRow(Format(rsAboutTableNotOpen, [db.TableName]),
+        IfThen(db.Storage = stoMemory, rsAboutInMemory, sFile));
       Exit;
     end;
     if db.Storage = stoMemory then
-      AddRow(db.TableName, RecordCountText(ADbType) + ' (in memory)')
+      AddRow(db.TableName, Format(rsAboutCountInMemory,
+        [RecordCountText(ADbType)]))
     else
       AddRow(sb([db.TableName, ' (', RecordCountText(ADbType), ')',
-        IfThen(IsPhysicallyReadOnly(db), ' [READ-ONLY]', ''),
-        IfThen(IsWorkingCopy(db), ' [WORKING COPY]', '')]), sFile);
+        IfThen(IsPhysicallyReadOnly(db), rsAboutReadOnly, ''),
+        IfThen(IsWorkingCopy(db), rsAboutWorkingCopy, '')]), sFile);
   end;
 
   // What uDesktopIntegration's Wine launchers did this run, one row per
@@ -3485,7 +3491,7 @@ const
     SL := FWineLauncherStatus.Value;
     if SL.Count = 0 then
     begin
-      AddRow('Wine launchers', 'not tried yet this run');
+      AddRow(rsAboutWineLaunchers, rsAboutWineNotTried);
       Exit;
     end;
     for i := 0 to SL.Count - 1 do
@@ -3496,8 +3502,6 @@ const
   // normally arrives ready-made), so its absence is usually fine - the row
   // says which case this is rather than a bare "[NOT FOUND]".
   procedure AddAllShowsRow;
-  const
-    ZAP_ACTION = '"Zap Shows and Episodes, rebuild from new allshows.txt"';
   var
     dbS: TDbf;
     sFile: String;
@@ -3505,20 +3509,18 @@ const
     sFile := CombinePath(g.OpPath, g.AllShowsTxt);
     if FileExists(sFile) then
     begin
-      AddRow(g.AllShowsTxt + ' [exists]', sFile);
+      AddRow(g.AllShowsTxt + rsAboutExists, sFile);
       Exit;
     end;
     dbS := FDbf[dbShows].aDB;
     if Assigned(dbS) and dbS.Active and not dbS.IsEmpty then
-      AddRow(g.AllShowsTxt + ' [not needed]', sb(['SHOWS.DBF already has ',
-        'the shows list. It is downloaded again only by ', ZAP_ACTION]))
+      AddRow(g.AllShowsTxt + rsAboutNotNeeded,
+        Format(rsAllShowsNotNeeded, [rsAboutZapAction]))
     else if g.IsInternetConnected then
-      AddRow(g.AllShowsTxt + sNF, sb(['SHOWS.DBF is empty. Restart filey, ',
-        'or use ', ZAP_ACTION, ', to download it from epguides.com']))
+      AddRow(g.AllShowsTxt + sNF,
+        Format(rsAllShowsEmptyOnline, [rsAboutZapAction]))
     else
-      AddRow(g.AllShowsTxt + sNF, 'SHOWS.DBF is empty and filey is ' +
-        'offline. Connect to the internet, then restart filey to ' +
-        'download it from epguides.com');
+      AddRow(g.AllShowsTxt + sNF, rsAllShowsEmptyOffline);
   end;
 
 begin
@@ -3531,6 +3533,7 @@ begin
   // cursor position at best, and silently discard the real "where the
   // user was" value at worst. Restoring is left entirely to the caller
   // (SetupDbAbout), once this rebuild has fully finished.
+  sNF := rsAboutNotFound;
   DBGridAbout.DataSource := FDbf[dbAbout].ADataSource;
   StatusBar.Visible := False;
   ZapPackTable(FDbf[dbAbout].aDB);
@@ -3538,13 +3541,13 @@ begin
   if FileVerInfo.LoadLocalFileInfo then
   begin
     vStrings := FileVerInfo.Value.VersionStrings;
-    s := sb([efn(Application.ExeName), ' (version: ',
-      vStrings.Values['FileVersion'],
-      {$IFDEF WPO}' [WPO build]',{$ENDIF}
-      {$IFDEF DEBUG}' [DEBUG build]',{$ENDIF} ')']);
-    AddRow('FileName:', s);
-    AddRow('File description:', vStrings.Values['FileDescription']);
-    AddRow('CompanyName:', vStrings.Values['CompanyName']);
+    s := Format(rsAboutVersion, [efn(Application.ExeName),
+      vStrings.Values['FileVersion'], ''
+      {$IFDEF WPO} + rsAboutWpoBuild{$ENDIF}
+      {$IFDEF DEBUG} + rsAboutDebugBuild{$ENDIF}]);
+    AddRow(rsAboutFileName, s);
+    AddRow(rsAboutFileDescription, vStrings.Values['FileDescription']);
+    AddRow(rsAboutCompanyName, vStrings.Values['CompanyName']);
   end;
   AddRow('IsInternetConnected', IfThen(g.IsInternetConnected));
   // One positive statement instead of IsLinux/IsWindows/IsWine rows, two
@@ -3553,7 +3556,7 @@ begin
   // IsWine were both True and easy to misread.
   AddRow('Platform', g.PlatformText);
   if g.IsLinux then
-    AddRow('AppImage', IfThen(g.IsAppImage, g.AppImagePath, 'No'));
+    AddRow('AppImage', IfThen(g.IsAppImage, g.AppImagePath, rsNo));
   if g.IsWine then
     AddWineLauncherRows;
   AddRow('ThemesEnabled', IfThen(ThemeServices.ThemesEnabled));
@@ -3581,8 +3584,8 @@ begin
     AddRowIfExists(g.FilePathssleay, SSLEAY_NAME);
   end;
   AddRow('PATH', GetEnvironmentVariable('PATH'));
-  s := IntToStr(GetHeapStatus.TotalAllocated div 1024) + ' KB';
-  AddRow('Total Allocated Memory', s);
+  s := Format(rsKilobytes, [GetHeapStatus.TotalAllocated div 1024]);
+  AddRow(rsAboutTotalMemory, s);
   StatusBar.Visible := True;
 end;
 
@@ -3716,8 +3719,7 @@ begin
     // Each tool's version check (through Wine, for the bundled Windows
     // builds on Linux) can take seconds and pumps no messages, so say what
     // is happening before it starts.
-    StatusBar.Panels[0].Text :=
-      'Checking ffprobe, mkvmerge and mkvpropedit...';
+    StatusBar.Panels[0].Text := rsCheckingTools;
     if pcMain.ActivePage = tsProgress then
     begin
       ProgressBar.Position := 0;
@@ -3941,13 +3943,12 @@ begin
   // Say so up front, instead of asking "are you CERTAIN?" and then failing.
   if IsPhysicallyReadOnly(aDB) then
   begin
-    MessageDlgEx(sb(['Cannot Zap ', aDB.TableName, ': it is read-only ',
-      'because ', DbfReadOnlyReason(aDB), '.']), mtInformation, [mbOK]);
+    MessageDlgEx(Format(rsCannotZapReadOnly, [aDB.TableName,
+      DbfReadOnlyReason(aDB)]), mtInformation, [mbOK]);
     Exit;
   end;
-  if MessageDlgEx(sb([
-    'Are you CERTAIN that you want to Zap (completely delete) and refresh the ',
-    aDB.TableName, ' database?']), mtConfirmation, [mbCancel, mbYes]) = mrYes then
+  if MessageDlgEx(Format(rsZapTableConfirm, [aDB.TableName]), mtConfirmation,
+    [mbCancel, mbYes]) = mrYes then
   begin
     SetAllCursors(crHourGlass);
     aDBGuard := TDataLayoutGuard.Create(aDB);
@@ -4091,14 +4092,15 @@ begin
       FInstallMenuCommand := sCommand;
       // '&' would otherwise underline the next letter instead of showing.
       FInstallMenu.Items[INSTALL_MENU_COPY].Caption :=
-        'Copy:  ' + StringReplace(sCommand, '&', '&&', [rfReplaceAll]);
+        Format(rsInstallMenuCopyCommand,
+        [StringReplace(sCommand, '&', '&&', [rfReplaceAll])]);
       FInstallMenu.Items[INSTALL_MENU_TERMINAL].Enabled := TerminalSupported;
       FInstallMenu.PopUp;
       Exit;
     end;
     s := SafeExpandFileName(s);
     OpenDialog.FileName := s;
-    MenuItemOpenFolder.Caption := 'Open ' + s;
+    MenuItemOpenFolder.Caption := Format(rsOpenItem, [s]);
     if FileExists(s) or DirectoryExists(s) then PopupMenuAbout.PopUp;
   end;
 end;
@@ -4773,11 +4775,11 @@ var
     if StartupAborted then Exit;
     CleanUpStrayFiles;
     CreateDesktopShortcut;
-    StatusBar.Panels[0].Text := 'Checking internet connection...';
+    StatusBar.Panels[0].Text := rsCheckingInternet;
     Application.ProcessMessages;
     g.IsInternetConnected := HasInternetConnection;
     if StartupAborted then Exit;
-    StatusBar.Panels[0].Text := 'Opening databases...';
+    StatusBar.Panels[0].Text := rsOpeningDatabases;
     Application.ProcessMessages;
     InitializeDBFs;
     Completed := True;
@@ -4903,7 +4905,7 @@ var
 begin
   if not g.IsInternetConnected then Exit;
   if GetShowsTitle.IsEmpty then Exit;
-  StatusBar.Panels[0].Text := 'Downloading Episode Names...';
+  StatusBar.Panels[0].Text := rsDownloadingEpisodeNames;
   if GetShowsLookUpDate = g.Today then Exit;
   // only 1 Lookup per day per show
   Busy := TSmartBusyState.Start(Form1, nil, StatusBar, False);
@@ -4923,7 +4925,7 @@ var
   RawText: TSmartStrings; // RAII: scratch buffer for the raw HTTP payload
 begin
   Result := False;
-  ProgressLabel.Caption := 'Downloading shows list...';
+  ProgressLabel.Caption := rsDownloadingShowsList;
   UI.Check; // Keep UI responsive during download
 
   if not InitializeShowsDownloadSSL then Exit;
@@ -5032,15 +5034,14 @@ begin
 end;
 
 procedure TForm1.edUrlMouseEnter(Sender: TObject);
-const
-  TYPE_HINT = 'Type a web address, then press Enter or click Go!';
 begin
   // Used to copy g.URL into the box, which threw away whatever was being
   // typed there. Shows the full address of the page in the hint instead,
   // for when it is wider than the box.
-  if g.LastURL.IsEmpty then edUrl.Hint := TYPE_HINT
+  if g.LastURL.IsEmpty then edUrl.Hint := rsTypeWebAddressHint
   else
-    edUrl.Hint := sb(['Showing: ', g.LastURL, LE, TYPE_HINT]);
+    edUrl.Hint := sb([Format(rsShowingUrlHint, [g.LastURL]), LE,
+      rsTypeWebAddressHint]);
 end;
 
 function TForm1.EnsureMKVToolsAvailable(ANeedMKVMerge,
@@ -5280,12 +5281,12 @@ begin
     on E: Exception do
     begin
       // Update the status bar as requested
-      StatusBar.Panels[0].Text := 'Error: ' + E.Message;
+      StatusBar.Panels[0].Text := Format(rsErrorPrefix, [E.Message]);
       // Use your DialogID system instead of haphazard booleans
       dlg.Setup('ExtractFail_' + AFileName);
       // Unique ID based on the file
-      dlg.Value.Caption := 'Extraction Error';
-      dlg.Value.Text := 'Failed to extract ' + AFileName.Value;
+      dlg.Value.Caption := rsExtractionError;
+      dlg.Value.Text := Format(rsFailedToExtract, [AFileName.Value]);
       dlg.Value.ExpandedText := E.Message;
       dlg.Value.MainIcon := tdiError;
       // Execute will automatically check the INI to see if this ID is "Silenced"
@@ -5532,7 +5533,7 @@ end;
 procedure TForm1.FinalizeShowsImport(aDB: TDbf; ProcessedCount: Integer;
   const StartTime: TDateTime);
 begin
-  ProgressLabel.Caption := 'Finalizing indexes...';
+  ProgressLabel.Caption := rsFinalizingIndexes;
   UI.Check;
   PackThisTable(aDB);
   DBFRecordCountChanged(aDB);
@@ -5544,7 +5545,7 @@ begin
   // RefreshShowsSearchKeys has nothing to do.
   SearchKeysAreCurrent;
   StatusBar.Panels[0].Text :=
-    Format('Synced %d records in %d seconds',
+    Format(rsSyncedRecords,
     [ProcessedCount, SecondsBetween(Now, StartTime)]);
   pcMain.ActivePage := tsShows;
   DebugLog('SyncShowsDatabase completed - end.');
@@ -5642,7 +5643,7 @@ begin
   if (sFind = '') or SameText(sFind, 'Pilot') then Exit;
   db := FDbf[dbEps].aDB;
   Guard := TDataLayoutGuard.Create(db);
-  StatusBar.Panels[0].Text := 'Searching for Title by Episode Name...';
+  StatusBar.Panels[0].Text := rsSearchingTitleByEpisode;
   FDbf[dbEps].aFilterText := GetListTitle;
   SetFilterEpsOnTitle;
   DownLoadEps;
@@ -6077,11 +6078,10 @@ procedure TForm1.HandBrowserPageToSystem(const AURL: String);
 begin
   FBrowserHandedOff := True;
   if LCLIntf.OpenURL(AURL) then
-    FBrowserStatus := sb(['Not a web page, so it was opened outside ',
-      Application.Title, ': ', AURL])
+    FBrowserStatus := Format(rsNotWebPageOpenedOutside,
+      [Application.Title, AURL])
   else
-    FBrowserStatus := sb(['Not a web page, and no program is set up to ',
-      'open it: ', AURL]);
+    FBrowserStatus := Format(rsNotWebPageNoProgram, [AURL]);
   // The page on show hasn't changed, so neither should the address.
   if g.LastURL.IsNotBlank then edUrl.Text := g.LastURL;
 end;
@@ -6152,7 +6152,7 @@ end;
 procedure TForm1.ImportParseProgress(ADone, ATotal: Integer);
 begin
   if ATotal <= 0 then Exit;
-  ProgressLabel.Caption := Format('Reading shows list: %d%%',
+  ProgressLabel.Caption := Format(rsReadingShowsList,
     [Round(ADone * 100 / ATotal)]);
 end;
 
@@ -6376,9 +6376,9 @@ begin
   begin
     // mailto: and the like
     if LCLIntf.OpenURL(sURL) then
-      FBrowserStatus := sb(['Opened outside ', Application.Title, ': ', sURL])
+      FBrowserStatus := Format(rsOpenedOutside, [Application.Title, sURL])
     else
-      FBrowserStatus := sb(['No program is set up to open ', sURL]);
+      FBrowserStatus := Format(rsNoProgramToOpen, [sURL]);
     ShowStatusBrowser;
     Exit;
   end;
@@ -6459,7 +6459,7 @@ begin
   Batch := TBrowserDownloadBatch.Create(Wanted.Value, False);
   try
     RunBrowserDownloads(Batch, BROWSER_IMAGE_WORKERS,
-      BROWSER_IMAGES_TIME_LIMIT_MS, sb(['Loading images for ', APageURL]));
+      BROWSER_IMAGES_TIME_LIMIT_MS, Format(rsLoadingImagesFor, [APageURL]));
     for i := 0 to Batch.Count - 1 do
     begin
       Item := Batch.Finished(i);
@@ -6599,8 +6599,9 @@ begin
   except
     on E: Exception do
       // Return error info so you can see it in the THtmlViewer
-      Result := '<html><body>Error loading resource: ' +
-        ResourceName + '<br>' + E.Message + '</body></html>';
+      Result := '<html><body>' +
+        Format(rsErrorLoadingResource, [ResourceName]) + '<br>' + E.Message +
+        '</body></html>';
   end;
 end;
 
@@ -6680,8 +6681,8 @@ begin
   begin
     // The rename itself succeeded; only the undo record can't be kept.
     StatusBar.Panels[0].Text :=
-      sb([STATUS_READONLY_TAG, ' Renamed, but not logged for Undo: ',
-      db.TableName, ' is read-only because ', DbfReadOnlyReason(db)]);
+      Format(rsRenamedNotLoggedReadOnly, [STATUS_READONLY_TAG, db.TableName,
+      DbfReadOnlyReason(db)]);
     Exit;
   end;
   Guard := TDataLayoutGuard.Create(db, DBGridLog, nil);
@@ -6790,7 +6791,7 @@ end;
 
 procedure TForm1.MenuItemInsertClick(Sender: TObject);
 begin
-  if MessageDlg('Confirm Insert', 'Confirm Insert', mtConfirmation,
+  if MessageDlg(rsConfirmInsert, rsConfirmInsert, mtConfirmation,
     [mbYes, mbNo], 0) = mrYes then DBNavigatorShows.BtnClick(nbInsert);
 end;
 
@@ -6814,12 +6815,12 @@ begin
     sb(sAccum, [DOS.EnvStr(i), LE]);
     if (i > 0) and (i mod 32 = 0) then
     begin
-      MessageDlgEx(sb(['Environment Variables:', LE, LE, sAccum]),
+      MessageDlgEx(sb([rsEnvironmentVariables, LE, LE, sAccum]),
         mtConfirmation, [mbOK]);
       sAccum := '';
     end;
   end;
-  MessageDlgEx(sb(['Environment Variables:', LE, LE, sAccum]),
+  MessageDlgEx(sb([rsEnvironmentVariables, LE, LE, sAccum]),
     mtConfirmation, [mbOK]);
 end;
 
@@ -6868,14 +6869,14 @@ begin
   //if not g.IsHideRenamedCount then
   begin
     if (Op.CopiedCount > 0) then
-      sb(sResult, ['Renamed ', ns(Op.CopiedCount), IfThen(
-        (Op.CopiedCount = 1), ' file.', ' files.')]);
+      sb(sResult, Format(IfThen(Op.CopiedCount = 1, rsRenamedOneFile,
+        rsRenamedFiles), [ns(Op.CopiedCount)]));
     if (Op.CopiedCount = 0) and (Op.buttonSelected <> mrCancel) then
-      sb(sResult, ['Files NOT renamed.', LE]);
+      sb(sResult, [rsFilesNotRenamed, LE]);
     if (Op.CopiedCount = 0) and (Op.buttonSelected = mrCancel) then
-      sb(sResult, ['Canceled.', LE]);
-    s := 'Skipped ' + ns(Op.SkipCount) + ' file' + IfThen(
-      (Op.SkipCount = 1), '.', 's.');
+      sb(sResult, [rsCanceled, LE]);
+    s := Format(IfThen(Op.SkipCount = 1, rsSkippedOneFile, rsSkippedFiles),
+      [ns(Op.SkipCount)]);
     sb(sResult, [LE, IfThen(Op.SkipCount > 0, s, '')]);
     //Op.IsHideRenamedCount := ShowMessage(sResult, Op.IsHideRenamedCount);
     //ShowMessage(sResult, False, 'HideRenamedCount');
@@ -6897,10 +6898,8 @@ begin
 end;
 
 procedure TForm1.NameStyleMenuClick(Sender: TObject);
-const
-  RESERVED_TEXT: array[TReservedCharStyle] of String = (
-    'look-alikes for : ? * / \ | < > "', 'underscores for : ? * / \ | < > "');
-  SEP_TEXT: array[TWordSeparator] of String = ('spaces', 'dots');
+var
+  sReserved, sSeparator: String;
 begin
   if not (Sender is TMenuItem) then Exit;
   case TMenuItem(Sender).Tag of
@@ -6919,11 +6918,18 @@ begin
     on E: Exception do LogError('NameStyleMenuClick: could not save', E);
   end;
   // Names already in the list were composed with the old style.
-  StatusBar.Panels[0].Text := sb(['New file names: ',
-    RESERVED_TEXT[g.ReservedCharStyle],
-    ', words separated by ', SEP_TEXT[g.WordSeparator],
-    '. Names already in the list keep their style; Clear and add the ',
-    'files again to restyle them.']);
+  case g.ReservedCharStyle of
+    rcsLookalike: sReserved := rsReservedLookalikes;
+    else
+      sReserved := rsReservedUnderscores;
+  end;
+  case g.WordSeparator of
+    wsSpace: sSeparator := rsSeparatorSpaces;
+    else
+      sSeparator := rsSeparatorDots;
+  end;
+  StatusBar.Panels[0].Text := Format(rsNewFileNamesStatus,
+    [sReserved, sSeparator]);
 end;
 
 // Go! and Enter in the address box. If another page is still loading, that
@@ -7044,17 +7050,12 @@ begin
   // Nothing to do if we couldn't build a usable name, or the folder is
   // already named after the show.
   if NewDirName.IsEmpty or SameText(OldDirName, NewDirName) then Exit;
-  if MessageDlgEx(sb(['Rename this folder to match "', g.FoundTitle,
-    '"?', LE, LE, 'From:', LE, OldDirName, LE, 'To:', LE,
-    NewDirName, LE, LE,
-    'This renames the folder on disk so future episodes inside it are ',
-    'found automatically, without asking again.', LE, LE,
-    'Only agree if every file in this folder belongs to "',
-    g.FoundTitle, '". Choose No if the folder mixes episodes from ',
-    'more than one show.']), mtConfirmation, [mbYes, mbNo]) <> mrYes then Exit;
+  if MessageDlgEx(Format(rsRenameFolderConfirm, [g.FoundTitle, OldDirName,
+    NewDirName, g.FoundTitle]), mtConfirmation, [mbYes, mbNo]) <> mrYes then
+    Exit;
   if not OldFolder.Rename(TFilePath(NewDirName)) then
   begin
-    StatusBar.Panels[0].Text := 'Could not rename folder: ' + OldDirPath;
+    StatusBar.Panels[0].Text := Format(rsCouldNotRenameFolder, [OldDirPath]);
     Exit;
   end;
   NewDirPath := OldFolder.Value; // Rename() updates Value on success
@@ -7096,8 +7097,7 @@ begin
     db.EnableControls;
   end;
   StatusBar.Panels[0].Text :=
-    sb(['Renamed folder to "', NewDirName, '" (', IntToStr(UpdatedCount),
-    ' pending item(s) updated).']);
+    Format(rsRenamedFolder, [NewDirName, UpdatedCount]);
 end;
 
 // Callback for uUtils.ExtractFileFromZip's callback overload - fires once
@@ -7181,8 +7181,7 @@ var
       if (ProcessedCount mod 25) = 0 then
       begin
         StatusBar.Panels[0].Text :=
-          sb(['Processing file ', ns(ProcessedCount), ' of ',
-          ns(TotalCount), '...']);
+          Format(rsProcessingFileOf, [ns(ProcessedCount), ns(TotalCount)]);
         StatusBar.Repaint;
       end;
       db.Next;
@@ -7195,7 +7194,7 @@ begin
   TotalCount := db.RecordCount;
   ProcessedCount := 0;
   StatusBar.Panels[0].Text :=
-    sb(['Processing ', ns(TotalCount), ' files...']);
+    Format(rsProcessingFiles, [ns(TotalCount)]);
   UI.Check;
   // Every video file's ffprobe at once, so ParsePass doesn't wait for
   // them one after another. The results are only for ParsePass, and are
@@ -7214,7 +7213,7 @@ begin
   db.RegenerateIndexes;
   // reindexing this stoMemory dbf should be very fast
   StatusBar.Panels[0].Text :=
-    sb(['Processed ', ns(ProcessedCount), ' files successfully']);
+    Format(rsProcessedFiles, [ns(ProcessedCount)]);
 end;
 
 // Fetches the EpGuides page at g.URL, scrapes it (uEpGuideScraping) and
@@ -7453,8 +7452,8 @@ begin
   begin
     if aDB.State in dsEditModes then aDB.Cancel;
     StatusBar.Panels[0].Text :=
-      sb([STATUS_READONLY_TAG, ' Not saved: ', aDB.TableName,
-      ' is read-only because ', DbfReadOnlyReason(aDB)]);
+      Format(rsNotSavedReadOnly, [STATUS_READONLY_TAG, aDB.TableName,
+      DbfReadOnlyReason(aDB)]);
     Exit;
   end;
   bReadOnly := aDB.ReadOnly;
@@ -7479,7 +7478,7 @@ begin
         // logged.
         if aDB.State in dsEditModes then aDB.Cancel;
         StatusBar.Panels[0].Text :=
-          sb([STATUS_LOCKED_TAG, ' Not saved: ', E.Message]);
+          Format(rsNotSavedLocked, [STATUS_LOCKED_TAG, E.Message]);
       end;
       on E: Exception do
       begin
@@ -7487,7 +7486,7 @@ begin
         // dsEdit, which is what made the NEXT Post fail too.
         if aDB.State in dsEditModes then aDB.Cancel;
         StatusBar.Panels[0].Text :=
-          sb(['Error: could not post to ', aDB.TableName, ' - ', E.Message]);
+          Format(rsCouldNotPost, [aDB.TableName, E.Message]);
         LogError(sb(['PostRecord failed on ', aDB.TableName,
           LE, GetDBFStatus(aDB)]), E);
       end;
@@ -7793,7 +7792,7 @@ procedure TForm1.ProbeProgress(ADone, ATotal: Integer);
 begin
   if FIsShuttingDown then Exit;
   StatusBar.Panels[0].Text :=
-    sb(['Reading file details: ', ADone, ' of ', ATotal, '...']);
+    Format(rsReadingFileDetails, [ADone, ATotal]);
 end;
 
 // The ffprobe command for one file. The caller has already checked
@@ -7871,8 +7870,8 @@ begin
   Op.ToPath := Op.FromPath;
   //{put new in same dir as old}
   if (Op.buttonSelected <> mrAll) then Op.buttonSelected :=
-      MessageDlgEx(sb(['Rename?', LE, LE, 'From:', LE,
-      Op.FromPath.Value, Op.From, LE, 'To:', LE, Op.ToPath.Value, Op.sTo]),
+      MessageDlgEx(Format(rsRenameConfirm, [Op.FromPath.Value + Op.From,
+      Op.ToPath.Value + Op.sTo]),
       mtConfirmation, [mbYes, mbNo, mbAll, mbCancel]);
   // See RenameThisList: mrCancel had no button to produce it and mrNone
   // (window close box) matched nothinOp. Op.IsCancel lets DealWithSpecialFiles'
@@ -8034,7 +8033,7 @@ begin
   bWasFiltered := db.Filtered;
   sPrevStatus := StatusBar.Panels[0].Text;
   StatusBar.Panels[0].Text :=
-    sb(['Updating search keys in ', db.TableName, '...']);
+    Format(rsUpdatingSearchKeys, [db.TableName]);
   UI.Check;
   try
     try
@@ -8087,8 +8086,8 @@ begin
     ' rows given version ', SEARCH_KEY_VERSION, ' search keys']));
   if iChanged = 0 then StatusBar.Panels[0].Text := sPrevStatus
   else
-    StatusBar.Panels[0].Text := sb(['Search keys updated for ', iChanged,
-      IfThen(iChanged = 1, ' show', ' shows')]);
+    StatusBar.Panels[0].Text := Format(IfThen(iChanged = 1,
+      rsSearchKeysUpdatedOne, rsSearchKeysUpdatedMany), [iChanged]);
 end;
 
 procedure TForm1.RegenerateResourceFile(const ARCFile, AResFile: String);
@@ -8132,7 +8131,7 @@ begin
   if not FileExists(sFullFrom) then
   begin
     StatusBar.Panels[0].Text :=
-      'Error: Source file missing - ' + Op.From;
+      Format(rsSourceFileMissing, [Op.From]);
     DebugLog(StatusBar.Panels[0].Text);
     Inc(Op.SkipCount);
     Exit; // Exit early if source doesn't exist
@@ -8142,7 +8141,7 @@ begin
   if not DirectoryExists(Op.ToPath.Value) then
   begin
     StatusBar.Panels[0].Text :=
-      'Error: Destination path invalid - ' + Op.ToPath.Value;
+      Format(rsDestinationInvalid, [Op.ToPath.Value]);
     DebugLog(StatusBar.Panels[0].Text);
     Inc(Op.SkipCount);
     Exit; // Exit early if destination doesn't exist
@@ -8152,7 +8151,7 @@ begin
     sOriginalDir := GetCurrentDir;
     SetCurrentDir(Op.FromPath.Value); //shorten relative path
 
-    StatusBar.Panels[0].Text := 'Attempt rename to: ' + Op.sTo;
+    StatusBar.Panels[0].Text := Format(rsAttemptRenameTo, [Op.sTo]);
     // 3. Attempt the actual rename, in relative path
     //Result := RenameFile(sFullFrom, sFullTo);
     Result := RenameFile(Op.From, Op.sTo);
@@ -8199,13 +8198,11 @@ begin
   // read once into a local rather than calling GetLastOSError twice in one
   // expression, which could yield two different values for the message and
   // the code.
-  s := sb(['Failed to rename.', LE, 'Reason: ',
-    SysErrorMessage(LLastError), ' (Code ', IntToStr(LLastError),
-    ')', LE, LE, 'From: ', Op.FromPath.Value, Op.From, LE, 'To: ',
-    Op.ToPath.Value, Op.sTo]);
+  s := Format(rsRenameFailed, [SysErrorMessage(LLastError), LLastError,
+    Op.FromPath.Value + Op.From, Op.ToPath.Value + Op.sTo]);
   ShowMessage(s, g.IsHideBadPath);
   StatusBar.Panels[0].Text :=
-    'System Error: Could not rename ' + Op.From;
+    Format(rsSystemErrorCouldNotRename, [Op.From]);
   DebugLog(StatusBar.Panels[0].Text);
   // SetLogUndo(False) removed. It edits and posts LOG.DBF's CURRENT row -
   // but on the LIST.DBF path nothing was logged for this file, so it was
@@ -8284,8 +8281,7 @@ begin
       else
       begin
         if Op.buttonSelected <> mrAll then Op.buttonSelected :=
-            MessageDlgEx(sb(['Rename this episode?', LE, LE,
-            'From:', LE, Op.From, LE, 'To:', LE, Op.sTo]),
+            MessageDlgEx(Format(rsRenameEpisodeConfirm, [Op.From, Op.sTo]),
             mtConfirmation, [mbYes, mbNo, mbAll, mbCancel]);
         // mrCancel is the Cancel button, which the dialog previously did
         // not offer at all - so this test could never fire and a 200-file
@@ -8350,7 +8346,7 @@ procedure TForm1.ReportShowsImportProgress(
 begin
   ProgressBar.Position := CurrentLine;
   ProgressLabel.Caption :=
-    Format('%d/%d (%d sec)', [ProcessedCount, TotalLines,
+    Format(rsImportProgress, [ProcessedCount, TotalLines,
     SecondsBetween(Now, StartTime)]);
 end;
 
@@ -8422,8 +8418,8 @@ begin
     end;
     if (AStatus <> '') and (GetTickCount64 - LastShown >= 250) then
     begin
-      FBrowserStatus := sb([AStatus, ' (', ABatch.DoneCount, ' of ',
-        ABatch.Count, ') ...']);
+      FBrowserStatus := Format(rsBatchProgress, [AStatus, ABatch.DoneCount,
+        ABatch.Count]);
       ShowStatusBrowser;
       LastShown := GetTickCount64;
     end;
@@ -8466,8 +8462,9 @@ begin
   if IsPhysicallyReadOnly(FDbf[aDbType].aDB) then
   begin
     StatusBar.Panels[0].Text :=
-      sb([STATUS_READONLY_TAG, ' Not saved: ', FDbf[aDbType].aDB.TableName,
-      '.', aField, ' - ', DbfReadOnlyReason(FDbf[aDbType].aDB)]);
+      Format(rsNotSavedFieldReadOnly, [STATUS_READONLY_TAG,
+      FDbf[aDbType].aDB.TableName, aField,
+      DbfReadOnlyReason(FDbf[aDbType].aDB)]);
     Exit;
   end;
   try
@@ -8485,7 +8482,7 @@ begin
       begin
         db.Cancel;
         raise EFileyDatabaseException.CreateFmt(
-          'Error updating %s.%s to "%s": %s',
+          rsErrorUpdatingField,
           [db.TableName, aField, AValue, E.Message]);
       end;
     end;
@@ -8493,7 +8490,7 @@ begin
   except
     on E: EFileyDatabaseException do raise;
     on E: Exception do raise EFileyDatabaseException.CreateFmt(
-        'Unexpected error in SafeSetDbField: %s', [E.Message]);
+        rsUnexpectedSafeSetDbField, [E.Message]);
   end;
 end;
 
@@ -8640,14 +8637,12 @@ begin
     actFilterEditCancel]);
   AdjustColumns(DBGridShows);
   g.IsHideSelectAShow :=
-    ShowMessage('Did not match Series Name' + LE +
-    'based upon Title or Episode Names.' + LE + LE +
-    'Select series, or Cancel.', g.IsHideSelectAShow);
+    ShowMessage(rsSelectAShow, g.IsHideSelectAShow);
   g.IsModalWait := True;
   // (The former PanelSelect/BitBtnSelect/BitBtnCancel.Cursor := crDefault
   // lines were treating the hourglass symptom of the same busy state;
   // PickScope.Enable now sets and later restores those cursors.)
-  StatusBar.Panels[0].Text := 'SELECT A SHOW';
+  StatusBar.Panels[0].Text := rsSelectAShowStatus;
   ShowsFilterEdit.Text := FDbf[dbShows].aFilterText;
   if ShowsFilterEdit.Showing then SafeSetFocus(ShowsFilterEdit);
   FDbf[dbShows].aDB.Filtered := True;
@@ -8936,13 +8931,13 @@ begin
   // an action without one disabled - and btForward to nothing at all.
   btBack.Action := nil;
   btBack.OnClick := @acBackExecute;
-  btBack.Hint := 'Back';
+  btBack.Hint := rsBackHint;
   btForward.OnClick := @acForwardExecute;
-  btForward.Hint := 'Forward';
-  btGo.Hint := 'Open the address in the box (reloads the page showing)';
+  btForward.Hint := rsForwardHint;
+  btGo.Hint := rsGoHint;
   // The .lfm's 'http://epguides.com/' looked like a page that was showing.
   edUrl.Text := '';
-  edUrl.TextHint := 'Type a web address, then press Enter or click Go!';
+  edUrl.TextHint := rsTypeWebAddressHint;
   FBrowserHistoryIndex := -1;
   UpdateBrowserButtons;
 end;
@@ -9055,7 +9050,7 @@ begin
   // db.TableName never changes for the life of the app, so this hint only
   // needs to be set once, here - not re-set on every hover/resize/scroll.
   THackDBNavigator(DBNavigatorEps).Buttons[nbRefresh].Hint :=
-    'Zap ' + db.TableName;
+    Format(rsZapTableHint, [db.TableName]);
   FDbf[dbEps].aTabIndex := tsEps.TabIndex;
   if Assigned(FDbf[dbTempEps].aDB) then FDbf[dbTempEps].aTabIndex := -1;
   db.First;
@@ -9099,7 +9094,7 @@ begin
   Grid.Visible := True;
   Grid.AutoAdvance := aaDown;
   PanelFilesGrid.ShowHint := True;
-  PanelFilesGrid.Hint := 'Drop here files to be renamed';
+  PanelFilesGrid.Hint := rsDropFilesHint;
   actClearExecute(db);
   db.First;
   DBGridListSetColumnWidths;
@@ -9127,7 +9122,7 @@ begin
   // See the matching comment in SetupDbEps: this hint is static for the
   // life of the app, so it's set once here rather than repeatedly.
   THackDBNavigator(DBNavigatorLog).Buttons[nbRefresh].Hint :=
-    'Zap ' + db.TableName;
+    Format(rsZapTableHint, [db.TableName]);
   Grid.DataSource := FDbf[dbLog].ADataSource;
   SafeClearGridColumns(Grid);
   // Looked up once each instead of twice (Field, then FieldName below).
@@ -9327,25 +9322,25 @@ var
 begin
   if Assigned(FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE]) then Exit;
   Sub := TMenuItem.Create(Self);
-  Sub.Caption := 'New file names';
+  Sub.Caption := rsNewFileNamesMenu;
   // The captions show the result, so a menu font without the look-alike
   // shows that straight away.
   // RESERVED_LOOKALIKES[0] is the colon's look-alike.
   FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE] := AddItem(Sub,
-    'Look-alikes for  : ? * / " and the rest:   Star Trek' +
-    RESERVED_LOOKALIKES[0].Lookalike + ' Strange New Worlds',
+    Format(rsLookalikesMenu, ['Star Trek' + RESERVED_LOOKALIKES[0].Lookalike +
+    ' Strange New Worlds']),
     NAME_STYLE_RESERVED_LOOKALIKE, 1);
   FNameStyleItems[NAME_STYLE_RESERVED_UNDERSCORE] := AddItem(Sub,
-    'Underscores for  : ? * / " and the rest:   Star Trek_ Strange New Worlds',
+    Format(rsUnderscoresMenu, ['Star Trek_ Strange New Worlds']),
     NAME_STYLE_RESERVED_UNDERSCORE, 1);
   Divider := TMenuItem.Create(Self);
   Divider.Caption := '-';
   Sub.Add(Divider);
   FNameStyleItems[NAME_STYLE_SPACES] := AddItem(Sub,
-    'Words separated by spaces:  Show S01E01 Episode Name 1080p.mkv',
+    Format(rsSpacesMenu, ['Show S01E01 Episode Name 1080p.mkv']),
     NAME_STYLE_SPACES, 2);
   FNameStyleItems[NAME_STYLE_DOTS] := AddItem(Sub,
-    'Words separated by dots:  Show.S01E01.Episode.Name.1080p.mkv',
+    Format(rsDotsMenu, ['Show.S01E01.Episode.Name.1080p.mkv']),
     NAME_STYLE_DOTS, 2);
   // LoadConfiguration (ReadNameStyle) ran before SetupUI, so these show
   // what the ini held.
@@ -9379,6 +9374,99 @@ begin
       g.WordSeparator := ws;
       Break;
     end;
+end;
+
+// File menu > Language, below New file names: Automatic (the system's
+// language), then each language whose translation is embedded, in its own
+// words. Made here rather than in uMain.lfm, like New file names.
+procedure TForm1.SetupLanguageMenu;
+
+  function AddItem(const ACaption: String; ATag: Integer): TMenuItem;
+  begin
+    Result := TMenuItem.Create(Self);
+    Result.Caption := ACaption;
+    Result.Tag := ATag;
+    Result.RadioItem := True;
+    Result.GroupIndex := 1;
+    Result.OnClick := @LanguageMenuClick;
+    FLanguageMenu.Add(Result);
+  end;
+
+var
+  Divider: TMenuItem;
+  i: Integer;
+begin
+  if Assigned(FLanguageMenu) then Exit;
+  FLanguageMenu := TMenuItem.Create(Self);
+  // Tag -1 is Automatic; the others are FILEY_LANGUAGES indices.
+  FLanguageAutoItem := AddItem('', -1);
+  Divider := TMenuItem.Create(Self);
+  Divider.Caption := '-';
+  FLanguageMenu.Add(Divider);
+  SetLength(FLanguageItems, Length(FILEY_LANGUAGES));
+  for i := Low(FILEY_LANGUAGES) to High(FILEY_LANGUAGES) do
+    if HasTranslation(FILEY_LANGUAGES[i].Code) then
+      FLanguageItems[i] := AddItem(FILEY_LANGUAGES[i].NativeName, i)
+    else
+      FLanguageItems[i] := nil;
+  SyncLanguageMenu;
+  MenuItem1.Insert(MenuItemSeparator.MenuIndex, FLanguageMenu);
+end;
+
+// The captions that are translated, and the check mark on
+// FLanguageSetting's item. A no-op until SetupLanguageMenu has run.
+procedure TForm1.SyncLanguageMenu;
+var
+  i: Integer;
+begin
+  if not Assigned(FLanguageMenu) then Exit;
+  // "Sprache (Language)": findable by someone who picked a language they
+  // can't read.
+  FLanguageMenu.Caption := rsLanguageMenu;
+  if rsLanguageMenu <> 'Language' then
+    FLanguageMenu.Caption := rsLanguageMenu + ' (Language)';
+  FLanguageAutoItem.Caption := Format(rsLanguageAutomatic,
+    [LanguageNativeName(SystemLanguage)]);
+  FLanguageAutoItem.Checked := SameText(FLanguageSetting, LANGUAGE_AUTO);
+  for i := Low(FLanguageItems) to High(FLanguageItems) do
+    if Assigned(FLanguageItems[i]) then
+      FLanguageItems[i].Checked :=
+        SameText(FLanguageSetting, FILEY_LANGUAGES[i].Code);
+  // A setting no item matches (misspelt, or a translation since removed)
+  // means what ResolveLanguage makes of it: English, unless it's Automatic.
+  if not SameText(FLanguageSetting, LANGUAGE_AUTO) and
+    (ResolveLanguage(FLanguageSetting) = LANGUAGE_ENGLISH) then
+    for i := Low(FLanguageItems) to High(FLanguageItems) do
+      if Assigned(FLanguageItems[i]) and
+        (FILEY_LANGUAGES[i].Code = LANGUAGE_ENGLISH) then
+        FLanguageItems[i].Checked := True;
+end;
+
+procedure TForm1.LanguageMenuClick(Sender: TObject);
+var
+  sSetting: String;
+begin
+  if not (Sender is TMenuItem) then Exit;
+  if TMenuItem(Sender).Tag < 0 then
+    sSetting := LANGUAGE_AUTO
+  else
+    sSetting := FILEY_LANGUAGES[TMenuItem(Sender).Tag].Code;
+  if SameText(sSetting, FLanguageSetting) then Exit;
+  FLanguageSetting := sSetting;
+  // Saved now, not only on exit, like the New file names choice.
+  if not g.IsIniFileDeleted then
+    try
+      AppIni.Value.WriteString(INI_MAIN, INI_KEY_LANGUAGE, FLanguageSetting);
+    except
+      on E: Exception do LogError('LanguageMenuClick: could not save', E);
+    end;
+  // Every message from here on is in the new language; texts already set
+  // (hints, captions, this status bar's older messages) keep theirs until
+  // filey is restarted.
+  ApplyLanguage(ResolveLanguage(FLanguageSetting));
+  SyncLanguageMenu;
+  StatusBar.Panels[0].Text := Format(rsLanguageChanged,
+    [LanguageNativeName(CurrentLanguage)]);
 end;
 
 // The submenu's radio items from g. A no-op until SetupNameStyleMenu has
@@ -9423,8 +9511,8 @@ procedure TForm1.SetupReadmeBack;
 begin
   if Assigned(FReadmeBack) then Exit;
   FReadmeBack := TBitBtn.Create(Self);
-  FReadmeBack.Caption := 'Back';
-  FReadmeBack.Hint := 'Back to the previous document';
+  FReadmeBack.Caption := rsReadmeBack;
+  FReadmeBack.Hint := rsReadmeBackHint;
   FReadmeBack.Glyph.Assign(btBack.Glyph);
   FReadmeBack.AutoSize := True;
   FReadmeBack.Enabled := False;
@@ -9481,6 +9569,7 @@ begin
   TabSheetAlignButtons;
   SetupBrowser;
   SetupNameStyleMenu;
+  SetupLanguageMenu;
   // Set here, overriding uMain.lfm. The .lfm's set included ofShowHelp,
   // which makes Windows add a Help button that posts its click to the
   // owner window - nothing here handles it, and the classic XP-era dialog
@@ -9490,7 +9579,7 @@ begin
   // ofFileMustExist.
   OpenDialog.Options := [ofAllowMultiSelect, ofFileMustExist,
     ofPathMustExist, ofHideReadOnly, ofEnableSizing, ofViewDetail];
-  OpenDialog.Title := 'Add files to rename';
+  OpenDialog.Title := rsAddFilesToRename;
   //FitStatusBarHeight;
 end;
 
@@ -9543,8 +9632,7 @@ begin
   FBrowserStatus := IfThen(sTitle.IsEmpty, g.LastURL,
     sb([sTitle, '  -  ', g.LastURL]));
   if iMissing > 0 then
-    FBrowserStatus := sb([FBrowserStatus, '   (', iMissing,
-      ' of its images could not be loaded)']);
+    FBrowserStatus := Format(rsImagesNotLoaded, [FBrowserStatus, iMissing]);
 end;
 
 // sanity check to ShowMessage DBF's current condition
@@ -9575,7 +9663,7 @@ var
   DForm: TSmartDialogForm; // RAII
   DbIndex: TDbType;
 begin
-  DForm.Setup('Status of DBF files:', Self.Canvas.Font);
+  DForm.Setup(rsStatusOfDbfFiles, Self.Canvas.Font);
   for DbIndex in TDbType do
   begin
     DForm.Value.DialogMemo.Lines.Add(
@@ -9623,24 +9711,22 @@ begin
     db.Next;
   end;
   s := StatsList.Value;
-  s.Add('Episode Parsing Statistics:');
+  s.Add(rsStatsHeader);
   s.Add('=========================');
-  s.Add(sb(['Total files: ', ns(TotalFiles)]));
-  s.Add(sb(['Files with episode numbers: ', ns(ParsedFiles)]));
-  s.Add(sb(['Valid episode formats: ', ns(ValidEpisodes)]));
+  s.Add(Format(rsStatsTotalFiles, [ns(TotalFiles)]));
+  s.Add(Format(rsStatsParsedFiles, [ns(ParsedFiles)]));
+  s.Add(Format(rsStatsValidEpisodes, [ns(ValidEpisodes)]));
   // Both denominators are 0 on an empty (or entirely unparsed) List table,
   // which is the normal state right after a Clear.
   if TotalFiles > 0 then
-    s.Add(sb(['Parse success rate: ', Format('%.1f%%',
-      [(ParsedFiles / TotalFiles) * 100])]))
+    s.Add(Format(rsStatsParseRate, [(ParsedFiles / TotalFiles) * 100]))
   else
-    s.Add('Parse success rate: n/a (no files loaded)');
+    s.Add(rsStatsParseRateNA);
   if ParsedFiles > 0 then
-    s.Add(sb(['Validation success rate: ', Format('%.1f%%',
-      [(ValidEpisodes / ParsedFiles) * 100])]))
+    s.Add(Format(rsStatsValidationRate, [(ValidEpisodes / ParsedFiles) * 100]))
   else
-    s.Add('Validation success rate: n/a (no episode numbers found)');
-  MessageList('Episode Statistics', s);
+    s.Add(rsStatsValidationRateNA);
+  MessageList(rsStatsTitle, s);
 end;
 
 // Shows one file's extraction on the Progress page the way
@@ -9653,13 +9739,13 @@ begin
   // to CheckResourceFiles: on an ordinary launch everything is already on
   // disk, and flashing an empty Progress page every time would be noise.
   if pcMain.ActivePage <> tsProgress then pcMain.ActivePage := tsProgress;
-  ProgressPanelHeader.Caption := 'Extracting resource files';
+  ProgressPanelHeader.Caption := rsExtractingResourceFiles;
   ProgressBar.Min := 0;
   ProgressBar.Max := 100;
   ProgressBar.Position := 0;
-  ProgressLabel.Caption := 'Extracting: ' + AFileName;
+  ProgressLabel.Caption := Format(rsExtractingFile, [AFileName]);
   StatusBar.Panels[0].Text :=
-    sb(['Extracting ', AFileName, ' to ', g.OpPath.Value]);
+    Format(rsExtractingFileTo, [AFileName, g.OpPath.Value]);
   // Unthrottled, unlike UI.Check: this runs once per file, and the new name
   // belongs on screen before a multi-megabyte entry starts decompressing.
   StatusBar.Invalidate;
@@ -9728,7 +9814,7 @@ begin
   if pcMain.ActivePage <> tsBrowser then Exit;
   StatusBar.Visible := True;
   s := FBrowserStatus;
-  if s.IsEmpty then s := 'Type a web address, then press Enter or click Go!';
+  if s.IsEmpty then s := rsTypeWebAddressHint;
   StatusBar.Panels[0].Text := s;
   StatusBar.Hint := s;
 end;
@@ -9785,9 +9871,9 @@ begin
   // sheets not built yet; UpdateStatusBar retries
   StatusBar.Visible := True;
   StatusBar.Panels[0].Text :=
-    sb([IfThen(se.ReadOnly, STATUS_READONLY_TAG + ' ', ''),
-    pcSourceCode.ActivePage.Caption, ' Ln ', ns(se.CaretY),
-    '/', ns(se.Lines.Count), ' Col ', ns(se.CaretX)]);
+    IfThen(se.ReadOnly, STATUS_READONLY_TAG + ' ', '') +
+    Format(rsSourcePosition, [pcSourceCode.ActivePage.Caption,
+    ns(se.CaretY), ns(se.Lines.Count), ns(se.CaretX)]);
   StatusBar.Hint := StatusBar.Panels[0].Text;
 end;
 
@@ -9944,7 +10030,7 @@ procedure TForm1.MKVProgress(ADone, ATotal: Integer);
 begin
   if FIsShuttingDown then Exit;
   StatusBar.Panels[0].Text :=
-    sb([FMKVPhase, ': ', ADone, ' of ', ATotal, '...']);
+    Format(rsMKVProgress, [FMKVPhase, ADone, ATotal]);
 end;
 
 // mkvmerge's JSON listing of AFileName's tracks (relative to the folder the
@@ -10108,7 +10194,7 @@ begin
       Identify[j] := MKVMergeIdentifyCommandLine(Files[IdentifyIdx[j]]);
       IdentifyDirs[j] := Dirs[IdentifyIdx[j]];
     end;
-    FMKVPhase := 'Reading MKV subtitle tracks';
+    FMKVPhase := rsReadingMKVTracks;
     Outputs := nil;
     RunExBatchAndWait(Identify, IdentifyDirs, Outputs, ExitCodes,
       ParallelThreadCount(4), False, @MKVProgress);
@@ -10140,7 +10226,7 @@ begin
     end;
     Edits[i] := sCommandLine;
   end;
-  FMKVPhase := 'Updating MKV titles and subtitles';
+  FMKVPhase := rsUpdatingMKVTitles;
   bFinished := RunExBatchAndWait(Edits, Dirs, Outputs, ExitCodes,
     ParallelThreadCount(4), True, @MKVProgress);
   // A tags file is only removed once its mkvpropedit has finished with it;
@@ -10238,9 +10324,8 @@ begin
   if IsPhysicallyReadOnly(db) then
   begin
     StatusBar.Panels[0].Text :=
-      sb([STATUS_READONLY_TAG, ' ', db.TableName,
-      ' is empty and read-only because ', DbfReadOnlyReason(db),
-      ', so the shows list cannot be imported.']);
+      Format(rsShowsEmptyReadOnly, [STATUS_READONLY_TAG, db.TableName,
+      DbfReadOnlyReason(db)]);
     Exit;
   end;
 
@@ -10423,8 +10508,7 @@ begin
   if g.URL.IsEmpty or (g.URL = FBrowserSourceURL) then Exit;
   if not g.IsInternetConnected then
   begin
-    FBrowserStatus := sb(['No internet connection, so ', g.URL,
-      ' cannot be shown.']);
+    FBrowserStatus := Format(rsNoInternetCannotShow, [g.URL]);
     ShowStatusBrowser;
     Exit;
   end;
@@ -10484,11 +10568,10 @@ var
   MS: TSmartMemoryStream; // Manages the extracted memory
   SrcStream: TMemoryStream;
 begin
-  s := sb(['<div>Attribution:</div>',
-    '<div>TV Icon made by <a href="https://www.flaticon.com',
-    '/authors/photo3idea-studio" title="photo3idea_studio">',
-    'photo3idea_studio</a> from <a href="https://www.flaticon',
-    '.com/" title="Flaticon">www.flaticon.com</a></div>',
+  s := sb([Format(rsAttributionHtml,
+    ['<a href="https://www.flaticon.com/authors/photo3idea-studio" ' +
+    'title="photo3idea_studio">photo3idea_studio</a>',
+    '<a href="https://www.flaticon.com/" title="Flaticon">www.flaticon.com</a>']),
     '<div><a href="https://www.flaticon.com/free-icon/',
     'television_926087">https://www.flaticon.com/free-icon',
     '/television_926087</a>']);
@@ -10719,7 +10802,7 @@ begin
     // it must not be overwritten here.
     if not HasStatus then
     begin
-      if StatusBar.Panels.Count > 0 then StatusBar.Panels[0].Text := 'Ready';
+      if StatusBar.Panels.Count > 0 then StatusBar.Panels[0].Text := rsReady;
       StatusBar.Hint := '';
     end;
 
@@ -10939,8 +11022,7 @@ begin
         ToolRunsOK(g.WineMKVMerge, g.FilePathMKVMerge.Value, '--version')) then
       begin
         StatusBar.Panels[0].Text :=
-          sb(['Warning: mkvmerge not found or would not run at ',
-          g.FilePathMKVMerge.Value]);
+          Format(rsMKVMergeNotFound, [g.FilePathMKVMerge.Value]);
         g.FileNameMKVMerge := EmptyStr;
         g.WineMKVMerge := EmptyStr;
         g.FilePathMKVMerge := EmptyStr;
@@ -10982,7 +11064,7 @@ begin
   Result := False;
   AFailure := '';
   db := FDbf[dbShows].aDB;
-  StatusBar.Panels[0].Text := 'ZAPPING...';
+  StatusBar.Panels[0].Text := rsZapping;
   try
     // Perform the heavy lifting. Same "confirmed, destructive, worth an
     // audit trail" case as ConfirmThenZapPackTable - see uDBFManager's
@@ -10999,7 +11081,7 @@ begin
     on E: EDatabaseError do
     begin
       LogError('ZapAndRebuildShows: ZapPackTable failed', E);
-      StatusBar.Panels[0].Text := 'Zap cancelled.';
+      StatusBar.Panels[0].Text := rsZapCancelled;
       AFailure := E.Message;
       Exit;
     end;
@@ -11023,14 +11105,13 @@ begin
   // downloaded or read, and stops part-way if Filey is closing.
   Result := IsDbOpen(dbShows) and not db.IsEmpty and not FIsShuttingDown;
   if Result then
-    StatusBar.Panels[0].Text := 'Ready'
+    StatusBar.Panels[0].Text := rsReady
   else
   begin
     if FIsShuttingDown then
-      AFailure := 'Filey is closing.'
+      AFailure := rsFileyClosing
     else
-      AFailure := sb(['SHOWS.DBF is still empty: "', g.AllShowsTxt,
-        '" could not be downloaded or read.']);
+      AFailure := Format(rsShowsStillEmpty, [g.AllShowsTxt]);
     LogError('ZapAndRebuildShows: ' + AFailure);
   end;
 end;
@@ -11044,8 +11125,8 @@ end;
 
 procedure TForm1.ZipperStartFile(Sender: TObject; const AFileName: String);
 begin
-  ProgressLabel.Caption := 'Compressing: ' + AFileName;
-  StatusBar.Panels[0].Text := sb(['Compressing ', AFileName]);
+  ProgressLabel.Caption := Format(rsCompressingLabel, [AFileName]);
+  StatusBar.Panels[0].Text := Format(rsCompressingStatus, [AFileName]);
   StatusBar.Invalidate;
   Inc(FProgressUpdateCounter);
   UI.Check; // Keep UI responsive

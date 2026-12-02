@@ -239,7 +239,7 @@ procedure WaitForBrowserThreads(ATimeoutMs: QWord);
 implementation
 
 uses
-  base64, Math, sockets, ssockets, StrUtils, URIParser;
+  base64, Math, sockets, ssockets, StrUtils, URIParser, uStrings;
 
 const
   HTML_NAME_CHARS = ['A'..'Z', 'a'..'z', '0'..'9', '-', ':', '_', '.'];
@@ -1212,7 +1212,7 @@ begin
     FClient.Terminate
   else if (FItem <> nil) and (CurrentPos > FBatch.MaxBytes) then
   begin
-    FItem.ErrorText := Format('Too large (over %d MB)',
+    FItem.ErrorText := Format(rsTooLarge,
       [FBatch.MaxBytes div (1024 * 1024)]);
     FClient.Terminate;
   end;
@@ -1239,7 +1239,7 @@ begin
     FClient.ResponseHeaders, 'Content-Length')), -1);
   if iLength > FBatch.MaxBytes then
   begin
-    FItem.ErrorText := Format('Too large (over %d MB)',
+    FItem.ErrorText := Format(rsTooLarge,
       [FBatch.MaxBytes div (1024 * 1024)]);
     FClient.Terminate;
   end;
@@ -1273,7 +1273,7 @@ begin
         // Registered first, so a Cancel from now on reaches this client.
         if FBatch.Cancelled then
         begin
-          AItem.ErrorText := 'Stopped';
+          AItem.ErrorText := rsDownloadStopped;
           Exit;
         end;
         // [] accepts any status; it is checked below.
@@ -1288,13 +1288,13 @@ begin
       if AItem.NotViewable or (AItem.ErrorText <> '') then Exit;
       if FBatch.Cancelled then
       begin
-        AItem.ErrorText := 'Stopped';
+        AItem.ErrorText := rsDownloadStopped;
         Exit;
       end;
       Code := FClient.ResponseStatusCode;
       if (Code < 200) or (Code > 299) then
       begin
-        AItem.ErrorText := Trim(Format('The server answered %d %s',
+        AItem.ErrorText := Trim(Format(rsServerAnswered,
           [Code, FClient.ResponseStatusText]));
         Exit;
       end;

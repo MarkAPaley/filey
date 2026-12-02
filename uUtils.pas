@@ -460,7 +460,7 @@ implementation
 uses
   Character, crc, db, FileUtil, Graphics, LazFileUtils, LazUTF8,
   LConvEncoding, Math, Process, StrUtils, SynEdit, TypInfo,
-  Variants, uManagedUtils, URIParser; //, ZStream {for clmax};
+  Variants, uManagedUtils, uStrings, URIParser; //, ZStream {for clmax};
 
 var
   // Serializes ReadManifestEntry and WriteManifestEntry: each reads
@@ -931,7 +931,7 @@ var
   LComp: TComponent;
 begin
   AFontDialog.Font.Assign(AForm.Canvas.Font);
-  AFontDialog.Title := 'Change Fonts';
+  AFontDialog.Title := rsChangeFonts;
   if AFontDialog.Execute then
   begin
     for LComp in AForm do if (LComp is TControl) and not
@@ -974,7 +974,7 @@ begin
     repeat
       if FileExists(CounterFileName) then if not DeleteFile(CounterFileName) then
         begin
-          AText := Format('Unable to remove old backup file "%s"!',
+          AText := Format(rsCannotRemoveOldBackup,
             [CounterFileName]);
           Result := MessageDlgEx(AText, mtError, [mbAbort, mbRetry, mbIgnore]);
           if Result = mrAbort then Exit;
@@ -990,7 +990,7 @@ begin
       if not RenameFile(BackupFileName + ns(i), BackupFileName +
         ns(i + 1)) then
       begin
-        AText := Format('Unable to rename file "%s" to "%s"!',
+        AText := Format(rsCannotRenameFile,
           [BackupFileName + IntToStr(i), BackupFileName +
           IntToStr(i + 1)]);
         Result := MessageDlgEx(AText, mtError, [mbAbort, mbRetry, mbIgnore]);
@@ -1009,7 +1009,7 @@ begin
   repeat
     if not CopyFile(FileName, CounterFileName) then
     begin
-      AText := Format('Unable to backup file "%s" to "%s"!',
+      AText := Format(rsCannotBackupFile,
         [FileName, CounterFileName]);
       Result := MessageDlgEx(AText, mtError, [mbAbort, mbRetry, mbIgnore]);
       if Result = mrAbort then Exit;
@@ -1781,7 +1781,7 @@ var
   iExitCode: Integer;
   SL: TSmartStrings; // Managed record - no .Free required!
 begin
-  Result := ' [No Version Found]';
+  Result := rsNoVersionFound;
   sOut := RunEx(AExecutable, [AVersionArg], iExitCode);
   if iExitCode <> -1 then // -1 means RunEx couldn't even start the process
   begin
@@ -2927,7 +2927,7 @@ begin
   if dialogWidth < minWidth then dialogWidth := minWidth
   else if dialogWidth > MaxWidth then dialogWidth := MaxWidth;
   if ADialogID.IsEmpty then dlg.Setup('GlobalMessage');
-  dlg.Value.Caption := 'Information';
+  dlg.Value.Caption := rsInformation;
   dlg.Value.Text := AMessage;
   dlg.Value.Width := dialogWidth;
   dlg.Value.CommonButtons := [tcbOK];

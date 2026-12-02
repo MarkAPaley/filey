@@ -1,0 +1,1384 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: filey\n"
+"PO-Revision-Date: 2026-12-02 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: zh_CN\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: ustrings.rsaboutbundledtoolmissing
+msgid "The bundled copy could not be extracted or would not run"
+msgstr "无法解压随附的副本，或其无法运行"
+
+#: ustrings.rsaboutcompanyname
+msgid "CompanyName:"
+msgstr "公司名称："
+
+#: ustrings.rsaboutcountinmemory
+#, object-pascal-format
+msgid "%s (in memory)"
+msgstr "%s（在内存中）"
+
+#: ustrings.rsaboutdebugbuild
+msgid " [DEBUG build]"
+msgstr " [DEBUG 构建]"
+
+#: ustrings.rsaboutexists
+msgid " [exists]"
+msgstr " [存在]"
+
+#: ustrings.rsaboutfiledescription
+msgid "File description:"
+msgstr "文件描述："
+
+#: ustrings.rsaboutfilename
+msgid "FileName:"
+msgstr "文件名："
+
+#: ustrings.rsaboutinmemory
+msgid "(in memory)"
+msgstr "（在内存中）"
+
+#: ustrings.rsaboutinstalltip
+msgid "double-click to copy, right-click for more"
+msgstr "双击复制，右击查看更多"
+
+#: ustrings.rsaboutnopath
+msgid "[no path]"
+msgstr "[无路径]"
+
+#: ustrings.rsaboutnotfound
+msgid " [NOT FOUND]"
+msgstr " [未找到]"
+
+#: ustrings.rsaboutnotneeded
+msgid " [not needed]"
+msgstr " [不需要]"
+
+#: ustrings.rsaboutreadonly
+msgid " [READ-ONLY]"
+msgstr " [只读]"
+
+#: ustrings.rsabouttablenotopen
+#, object-pascal-format
+msgid "%s [NOT OPEN]"
+msgstr "%s [未打开]"
+
+#: ustrings.rsabouttotalmemory
+msgid "Total Allocated Memory"
+msgstr "已分配内存总量"
+
+#: ustrings.rsaboutversion
+#, object-pascal-format
+msgid "%s (version: %s%s)"
+msgstr "%s（版本：%s%s）"
+
+#: ustrings.rsaboutviawine
+#, object-pascal-format
+msgid "%s (via Wine)"
+msgstr "%s（通过 Wine）"
+
+#: ustrings.rsaboutwinelaunchers
+msgid "Wine launchers"
+msgstr "Wine 启动器"
+
+#: ustrings.rsaboutwinenottried
+msgid "not tried yet this run"
+msgstr "本次运行尚未尝试"
+
+#: ustrings.rsaboutworkingcopy
+msgid " [WORKING COPY]"
+msgstr " [工作副本]"
+
+#: ustrings.rsaboutwpobuild
+msgid " [WPO build]"
+msgstr " [WPO 构建]"
+
+#: ustrings.rsaboutzapaction
+msgid "\"Zap Shows and Episodes, rebuild from new allshows.txt\""
+msgstr "“Zap Shows 和 Episodes，从新的 allshows.txt 重建”"
+
+#: ustrings.rsaddfilestorename
+msgid "Add files to rename"
+msgstr "添加要重命名的文件"
+
+#: ustrings.rsallshowsemptyoffline
+msgid "SHOWS.DBF is empty and filey is offline. Connect to the internet, then restart filey to download it from epguides.com"
+msgstr "SHOWS.DBF 为空，且 filey 处于离线状态。请连接互联网，然后重新启动 filey，从 epguides.com 下载"
+
+#: ustrings.rsallshowsemptyonline
+#, object-pascal-format
+msgid "SHOWS.DBF is empty. Restart filey, or use %s, to download it from epguides.com"
+msgstr "SHOWS.DBF 为空。请重新启动 filey，或使用 %s，从 epguides.com 下载"
+
+#: ustrings.rsallshowsnotneeded
+#, object-pascal-format
+msgid "SHOWS.DBF already has the shows list. It is downloaded again only by %s"
+msgstr "SHOWS.DBF 已包含节目列表。只有通过 %s 才会重新下载"
+
+#: ustrings.rsalreadythere
+msgid "It is already there."
+msgstr "它已经在那里了。"
+
+#: ustrings.rsappimagemoved
+#, object-pascal-format
+msgid ""
+"filey is now in\n"
+"  %s\n"
+"\n"
+"Start it from there, from the application menu or from its desktop launcher from now on. This copy keeps running until you close it."
+msgstr ""
+"filey 现在位于\n"
+"  %s\n"
+"\n"
+"今后请从该位置、应用程序菜单或桌面启动器启动它。此副本会一直运行，直到您关闭它。"
+
+#: ustrings.rsappimagemovefailed
+#, object-pascal-format
+msgid ""
+"filey could not be moved to %s.\n"
+"\n"
+"%s"
+msgstr ""
+"无法将 filey 移动到 %s。\n"
+"\n"
+"%s"
+
+#: ustrings.rsattemptrenameto
+#, object-pascal-format
+msgid "Attempt rename to: %s"
+msgstr "尝试重命名为：%s"
+
+#: ustrings.rsattributionhtml
+#, object-pascal-format
+msgid "<div>Attribution:</div><div>TV Icon made by %s from %s</div>"
+msgstr "<div>署名：</div><div>电视图标由 %s 制作，来自 %s</div>"
+
+#: ustrings.rsbackhint
+msgctxt "ustrings.rsbackhint"
+msgid "Back"
+msgstr "后退"
+
+#: ustrings.rsbatchprogress
+#, object-pascal-format
+msgid "%s (%d of %d) ..."
+msgstr "%s（%d / %d）..."
+
+#: ustrings.rscanceled
+msgid "Canceled."
+msgstr "已取消。"
+
+#: ustrings.rscannotbackupfile
+#, object-pascal-format
+msgid "Unable to backup file \"%s\" to \"%s\"!"
+msgstr "无法将文件“%s”备份到“%s”！"
+
+#: ustrings.rscannotopreadonly
+#, object-pascal-format
+msgid "Cannot %s: %s is read-only because %s."
+msgstr "无法%s：%s 为只读，原因是%s。"
+
+#: ustrings.rscannotremoveoldbackup
+#, object-pascal-format
+msgid "Unable to remove old backup file \"%s\"!"
+msgstr "无法删除旧的备份文件“%s”！"
+
+#: ustrings.rscannotrenamefile
+#, object-pascal-format
+msgid "Unable to rename file \"%s\" to \"%s\"!"
+msgstr "无法将文件“%s”重命名为“%s”！"
+
+#: ustrings.rscannotzapreadonly
+#, object-pascal-format
+msgid "Cannot Zap %s: it is read-only because %s."
+msgstr "无法 Zap %s：它为只读，原因是%s。"
+
+#: ustrings.rscaptionappimage
+msgid " (AppImage)"
+msgstr " (AppImage)"
+
+#: ustrings.rschangeeditorfont
+msgid "Change Editor Font"
+msgstr "更改编辑器字体"
+
+#: ustrings.rschangefonts
+msgid "Change Fonts"
+msgstr "更改字体"
+
+#: ustrings.rschangemainfonts
+msgid "Change Main Fonts"
+msgstr "更改主字体"
+
+#: ustrings.rschangestatusbarfont
+msgid "Change StatusBar Font"
+msgstr "更改状态栏字体"
+
+#: ustrings.rscheckinginternet
+msgid "Checking internet connection..."
+msgstr "正在检查互联网连接..."
+
+#: ustrings.rscheckingtools
+msgid "Checking ffprobe, mkvmerge and mkvpropedit..."
+msgstr "正在检查 ffprobe、mkvmerge 和 mkvpropedit..."
+
+#: ustrings.rsclearfindhint
+msgid "Clear Find"
+msgstr "清除查找"
+
+#: ustrings.rscmdhelp
+#, object-pascal-format
+msgid ""
+"Usage: %0:s [option]\n"
+"\n"
+"With no option, the %0:s window opens.\n"
+"\n"
+"Options:\n"
+"  --version   show the version and licence summary, then exit\n"
+"  --license   show the full licence text, then exit\n"
+"  --help      show this help, then exit\n"
+msgstr ""
+"用法：%0:s [选项]\n"
+"\n"
+"不带选项时，打开 %0:s 窗口。\n"
+"\n"
+"选项：\n"
+"  --version   显示版本和许可证摘要，然后退出\n"
+"  --license   显示完整的许可证文本，然后退出\n"
+"  --help      显示此帮助，然后退出\n"
+
+#: ustrings.rscmdlicensesummary
+msgid ""
+"License GPLv2+: GNU GPL version 2 or later <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,\n"
+"with an exception for OpenSSL (see filey --license)."
+msgstr ""
+"许可证 GPLv2+：GNU GPL 第 2 版或更高版本 <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>，\n"
+"附有 OpenSSL 例外（参见 filey --license）。"
+
+#: ustrings.rscmdlicenseunreadable
+#, object-pascal-format
+msgid "%s: the licence text could not be read from this executable."
+msgstr "%s：无法从此可执行文件中读取许可证文本。"
+
+#: ustrings.rscmdnowarranty
+msgid ""
+"This is free software: you are free to change and redistribute it.\n"
+"There is NO WARRANTY, to the extent permitted by law."
+msgstr ""
+"这是自由软件：您可以自由地修改和重新发布它。\n"
+"在法律允许的范围内，不提供任何担保。"
+
+#: ustrings.rscmdversionunknown
+msgid "(version unknown)"
+msgstr "（版本未知）"
+
+#: ustrings.rscommandonclipboard
+#, object-pascal-format
+msgid "%s The command is on the clipboard: paste it into a terminal (Ctrl+Shift+V) and press Enter."
+msgstr "%s 命令已在剪贴板中：请将其粘贴到终端（Ctrl+Shift+V）并按 Enter。"
+
+#: ustrings.rscompressinglabel
+#, object-pascal-format
+msgid "Compressing: %s"
+msgstr "正在压缩：%s"
+
+#: ustrings.rscompressingstatus
+#, object-pascal-format
+msgid "Compressing %s"
+msgstr "正在压缩 %s"
+
+#: ustrings.rsconfirminsert
+msgid "Confirm Insert"
+msgstr "确认插入"
+
+#: ustrings.rscopiedcommand
+#, object-pascal-format
+msgid "Copied: %s  - paste it into a terminal (Ctrl+Shift+V) and press Enter"
+msgstr "已复制：%s  - 请粘贴到终端（Ctrl+Shift+V）并按 Enter"
+
+#: ustrings.rscouldnotcopyitto
+#, object-pascal-format
+msgid "Could not copy it to \"%s\"."
+msgstr "无法将它复制到“%s”。"
+
+#: ustrings.rscouldnotcreatedir
+#, object-pascal-format
+msgid "Could not create \"%s\"."
+msgstr "无法创建“%s”。"
+
+#: ustrings.rscouldnotdelete
+#, object-pascal-format
+msgid "Could not delete %s"
+msgstr "无法删除 %s"
+
+#: ustrings.rscouldnotmoveintoplace
+#, object-pascal-format
+msgid "Could not move it into place: %s."
+msgstr "无法将它移到目标位置：%s。"
+
+#: ustrings.rscouldnotmoveit
+#, object-pascal-format
+msgid "Could not move it: %s."
+msgstr "无法移动它：%s。"
+
+#: ustrings.rscouldnotopenurl
+#, object-pascal-format
+msgid "Could not open %s: %s"
+msgstr "无法打开 %s：%s"
+
+#: ustrings.rscouldnotpost
+#, object-pascal-format
+msgid "Error: could not post to %s - %s"
+msgstr "错误：无法保存到 %s - %s"
+
+#: ustrings.rscouldnotrenamefolder
+#, object-pascal-format
+msgid "Could not rename folder: %s"
+msgstr "无法重命名文件夹：%s"
+
+#: ustrings.rsdbstatusfilter
+msgid "Filter:"
+msgstr "筛选："
+
+#: ustrings.rsdbstatusrecno
+msgid "RecNo:"
+msgstr "记录号："
+
+#: ustrings.rsdbstatusrecs
+msgid "Recs:"
+msgstr "记录数："
+
+#: ustrings.rsdbstatusselecthelp
+msgid "Select All (Ctrl+A), Select None (Ctrl+Z)"
+msgstr "全选 (Ctrl+A)，全不选 (Ctrl+Z)"
+
+#: ustrings.rsdbstatussort
+msgid "Sort:"
+msgstr "排序："
+
+#: ustrings.rsdbstatusunique
+msgid "Unique"
+msgstr "唯一"
+
+#: ustrings.rsdeleteinifilecaption
+#, object-pascal-format
+msgid "Delete %s configuration file"
+msgstr "删除 %s 配置文件"
+
+#: ustrings.rsdestinationinvalid
+#, object-pascal-format
+msgid "Error: Destination path invalid - %s"
+msgstr "错误：目标路径无效 - %s"
+
+#: ustrings.rsdontaskagainbutton
+msgid "Don't ask again"
+msgstr "不再询问"
+
+#: ustrings.rsdontshowagain
+msgid "Don't show this message again"
+msgstr "不再显示此消息"
+
+#: ustrings.rsdotsmenu
+#, object-pascal-format
+msgid "Words separated by dots:  %s"
+msgstr "单词以点分隔：  %s"
+
+#: ustrings.rsdownloadingepisodenames
+msgid "Downloading Episode Names..."
+msgstr "正在下载剧集名称..."
+
+#: ustrings.rsdownloadingshowslist
+msgid "Downloading shows list..."
+msgstr "正在下载节目列表..."
+
+#: ustrings.rsdownloadstopped
+msgid "Stopped"
+msgstr "已停止"
+
+#: ustrings.rsdropfileshint
+msgid "Drop here files to be renamed"
+msgstr "将要重命名的文件拖放到这里"
+
+#: ustrings.rsenvironmentvariables
+msgid "Environment Variables:"
+msgstr "环境变量："
+
+#: ustrings.rsepisodesnotcopiedreadonly
+#, object-pascal-format
+msgid "%s Episodes not copied: %s is read-only because %s"
+msgstr "%s 剧集未复制：%s 为只读，原因是%s"
+
+#: ustrings.rsepisodesnotupdatedoffline
+msgid "EPISODES NOT UPDATED! -- NO INTERNET CONNECTION!"
+msgstr "剧集未更新！-- 没有互联网连接！"
+
+#: ustrings.rserrorloadingresource
+#, object-pascal-format
+msgid "Error loading resource: %s"
+msgstr "加载资源时出错：%s"
+
+#: ustrings.rserrorprefix
+#, object-pascal-format
+msgid "Error: %s"
+msgstr "错误：%s"
+
+#: ustrings.rserrorupdatingfield
+#, object-pascal-format
+msgid "Error updating %s.%s to \"%s\": %s"
+msgstr "将 %s.%s 更新为“%s”时出错：%s"
+
+#: ustrings.rsextractingfile
+#, object-pascal-format
+msgid "Extracting: %s"
+msgstr "正在解压：%s"
+
+#: ustrings.rsextractingfileto
+#, object-pascal-format
+msgid "Extracting %s to %s"
+msgstr "正在将 %s 解压到 %s"
+
+#: ustrings.rsextractingresourcefiles
+msgid "Extracting resource files"
+msgstr "正在解压资源文件"
+
+#: ustrings.rsextractionerror
+msgid "Extraction Error"
+msgstr "解压错误"
+
+#: ustrings.rsfailedtoextract
+#, object-pascal-format
+msgid "Failed to extract %s"
+msgstr "无法解压 %s"
+
+#: ustrings.rsfieldwidthchars
+#, object-pascal-format
+msgid "%4d chars"
+msgstr "%4d 个字符"
+
+#: ustrings.rsfilemissing
+#, object-pascal-format
+msgid "Missing: %s"
+msgstr "缺少：%s"
+
+#: ustrings.rsfilenolongerat
+#, object-pascal-format
+msgid "The file is no longer at \"%s\"."
+msgstr "该文件已不在“%s”。"
+
+#: ustrings.rsfilesnotrenamed
+msgid "Files NOT renamed."
+msgstr "文件未重命名。"
+
+#: ustrings.rsfileszippedto
+#, object-pascal-format
+msgid "%s files zipped to: %s"
+msgstr "已将 %s 个文件压缩到：%s"
+
+#: ustrings.rsfileyclosing
+msgid "Filey is closing."
+msgstr "Filey 正在关闭。"
+
+#: ustrings.rsfinalizingindexes
+msgid "Finalizing indexes..."
+msgstr "正在完成索引..."
+
+#: ustrings.rsfindnexthint
+msgid "Find Next"
+msgstr "查找下一个"
+
+#: ustrings.rsfindprevioushint
+msgid "Find Previous"
+msgstr "查找上一个"
+
+#: ustrings.rsfindtexthint
+msgid "Find Text"
+msgstr "查找文本"
+
+#: ustrings.rsforwardhint
+msgid "Forward"
+msgstr "前进"
+
+#: ustrings.rsgohint
+msgid "Open the address in the box (reloads the page showing)"
+msgstr "打开框中的地址（重新加载当前显示的页面）"
+
+#: ustrings.rshintreadonlybecause
+#, object-pascal-format
+msgid "Read-only: %s cannot be changed because %s."
+msgstr "只读：无法更改 %s，原因是%s。"
+
+#: ustrings.rshintreadonlybyprogram
+#, object-pascal-format
+msgid "Read-only: %s has been set read-only by the program."
+msgstr "只读：%s 已被程序设为只读。"
+
+#: ustrings.rshintreadonlycodepage
+#, object-pascal-format
+msgid "Read-only: %s uses a language driver (codepage) that is not available, so it can only be read."
+msgstr "只读：%s 使用的语言驱动程序（代码页）不可用，因此只能读取。"
+
+#: ustrings.rshintworkingcopy
+#, object-pascal-format
+msgid "Working copy: the original %s in \"%s\" is read-only (%s), so it was copied to \"%s\". Changes are NOT saved back to the original."
+msgstr "工作副本：原始 %s（位于“%s”）为只读（%s），因此已复制到“%s”。更改不会保存回原始文件。"
+
+#: ustrings.rsimagesnotloaded
+#, object-pascal-format
+msgid "%s   (%d of its images could not be loaded)"
+msgstr "%s   （其中 %d 张图像无法加载）"
+
+#: ustrings.rsimportprogress
+#, object-pascal-format
+msgid "%d/%d (%d sec)"
+msgstr "%d/%d（%d 秒）"
+
+#: ustrings.rsinformation
+msgid "Information"
+msgstr "信息"
+
+#: ustrings.rsinstallcancelled
+msgid "Install cancelled."
+msgstr "安装已取消。"
+
+#: ustrings.rsinstallexitcode
+#, object-pascal-format
+msgid "The install command ended with exit code %d"
+msgstr "安装命令结束，退出代码为 %d"
+
+#: ustrings.rsinstallfinished
+msgid "Install finished"
+msgstr "安装完成"
+
+#: ustrings.rsinstallhintprefix
+msgid "Install with: "
+msgstr "安装命令： "
+
+#: ustrings.rsinstallmenucheck
+msgid "Check again for missing programs"
+msgstr "再次检查缺少的程序"
+
+#: ustrings.rsinstallmenucopy
+msgid "Copy"
+msgstr "复制"
+
+#: ustrings.rsinstallmenucopycommand
+#, object-pascal-format
+msgid "Copy:  %s"
+msgstr "复制：  %s"
+
+#: ustrings.rsinstallmenuterminal
+msgid "Open in Terminal (press Enter there to run it)"
+msgstr "在终端中打开（在终端中按 Enter 运行）"
+
+#: ustrings.rsinstallpackagehint
+#, object-pascal-format
+msgid "Install the \"%s\" package with your package manager"
+msgstr "请使用包管理器安装“%s”软件包"
+
+#: ustrings.rskilobytes
+#, object-pascal-format
+msgid "%d KB"
+msgstr "%d KB"
+
+#: ustrings.rslanguageautomatic
+#, object-pascal-format
+msgid "Automatic (system language: %s)"
+msgstr "自动（系统语言：%s）"
+
+#: ustrings.rslanguagechanged
+#, object-pascal-format
+msgid "Language: %s. Texts already on screen change the next time filey starts."
+msgstr "语言：%s。屏幕上已显示的文本将在下次启动 filey 时更改。"
+
+#: ustrings.rslanguagemenu
+msgid "Language"
+msgstr "语言"
+
+#: ustrings.rsloadingimagesfor
+#, object-pascal-format
+msgid "Loading images for %s"
+msgstr "正在加载 %s 的图像"
+
+#: ustrings.rsloadingurl
+#, object-pascal-format
+msgid "Loading %s ..."
+msgstr "正在加载 %s ..."
+
+#: ustrings.rslongestfieldwidths
+msgid "Longest widths of fields:"
+msgstr "字段的最大宽度："
+
+#: ustrings.rslookalikesmenu
+#, object-pascal-format
+msgid "Look-alikes for  : ? * / \" and the rest:   %s"
+msgstr "用相似字符替代  : ? * / \" 等：   %s"
+
+#: ustrings.rsmeasurefieldwidths
+msgid "Measure field widths"
+msgstr "测量字段宽度"
+
+#: ustrings.rsminfieldwidths
+msgid "Minimum required field widths:"
+msgstr "所需的最小字段宽度："
+
+#: ustrings.rsmkvmergenotfound
+#, object-pascal-format
+msgid "Warning: mkvmerge not found or would not run at %s"
+msgstr "警告：在 %s 未找到 mkvmerge 或无法运行"
+
+#: ustrings.rsmkvprogress
+#, object-pascal-format
+msgid "%s: %d of %d..."
+msgstr "%s：%d / %d..."
+
+#: ustrings.rsmoveappimagequestion
+#, object-pascal-format
+msgid ""
+"filey is running from\n"
+"  %s\n"
+"\n"
+"Files there are often cleaned out. Move filey to\n"
+"  %s\n"
+"\n"
+"filey keeps running, and its desktop launcher and menu entry will start it from the new place."
+msgstr ""
+"filey 当前运行自\n"
+"  %s\n"
+"\n"
+"该位置的文件经常会被清理。将 filey 移动到\n"
+"  %s？\n"
+"\n"
+"filey 会继续运行，其桌面启动器和菜单项将从新位置启动它。"
+
+#: ustrings.rsmoveappimagetitle
+msgid "Keep filey somewhere it will stay?"
+msgstr "将 filey 放到固定位置？"
+
+#: ustrings.rsmoveitbutton
+msgid "Move it"
+msgstr "移动"
+
+#: ustrings.rsnewfilenamesmenu
+msgid "New file names"
+msgstr "新文件名"
+
+#: ustrings.rsnewfilenamesstatus
+#, object-pascal-format
+msgid "New file names: %s, words separated by %s. Names already in the list keep their style; Clear and add the files again to restyle them."
+msgstr "新文件名：%s，单词以%s分隔。列表中已有的名称保持原样式；清空列表并重新添加文件即可应用新样式。"
+
+#: ustrings.rsno
+msgid "No"
+msgstr "否"
+
+#: ustrings.rsnoexclusiveaccess
+#, object-pascal-format
+msgid "Could not get exclusive access to \"%s\" to %s. Close any other running program that has this table open, then try again."
+msgstr "无法获得对“%s”的独占访问权以%s。请关闭打开此表的其他程序，然后重试。"
+
+#: ustrings.rsnointernetcannotshow
+#, object-pascal-format
+msgid "No internet connection, so %s cannot be shown."
+msgstr "没有互联网连接，因此无法显示 %s。"
+
+#: ustrings.rsnoprogramtoopen
+#, object-pascal-format
+msgid "No program is set up to open %s"
+msgstr "没有设置用于打开 %s 的程序"
+
+#: ustrings.rsnotnowbutton
+msgid "Not now"
+msgstr "以后再说"
+
+#: ustrings.rsnotsavedfieldreadonly
+#, object-pascal-format
+msgid "%s Not saved: %s.%s - %s"
+msgstr "%s 未保存：%s.%s - %s"
+
+#: ustrings.rsnotsavedlocked
+#, object-pascal-format
+msgid "%s Not saved: %s"
+msgstr "%s 未保存：%s"
+
+#: ustrings.rsnotsavedreadonly
+#, object-pascal-format
+msgid "%s Not saved: %s is read-only because %s"
+msgstr "%s 未保存：%s 为只读，原因是%s"
+
+#: ustrings.rsnotwebaddress
+#, object-pascal-format
+msgid "Not a web address: \"%s\". Only http:// and https:// pages can be shown here."
+msgstr "不是网址：“%s”。此处只能显示 http:// 和 https:// 页面。"
+
+#: ustrings.rsnotwebpagenoprogram
+#, object-pascal-format
+msgid "Not a web page, and no program is set up to open it: %s"
+msgstr "不是网页，且没有设置用于打开它的程序：%s"
+
+#: ustrings.rsnotwebpageopenedoutside
+#, object-pascal-format
+msgid "Not a web page, so it was opened outside %s: %s"
+msgstr "不是网页，因此已在 %s 之外打开：%s"
+
+#: ustrings.rsnoversionfound
+msgid " [No Version Found]"
+msgstr " [未找到版本]"
+
+#: ustrings.rsokbutton
+msgid "&OK"
+msgstr "确定(&O)"
+
+#: ustrings.rsonlylinuxappimagesmoved
+msgid "Only AppImages on Linux are moved."
+msgstr "只会移动 Linux 上的 AppImage。"
+
+#: ustrings.rsopaddrecord
+msgid "add a record"
+msgstr "添加记录"
+
+#: ustrings.rsopcreateindex
+#, object-pascal-format
+msgid "create index %s"
+msgstr "创建索引 %s"
+
+#: ustrings.rsopdeleterecord
+msgid "delete this record"
+msgstr "删除此记录"
+
+#: ustrings.rsopdropindex
+#, object-pascal-format
+msgid "drop index %s"
+msgstr "删除索引 %s"
+
+#: ustrings.rsopeditrecord
+msgid "edit this record"
+msgstr "编辑此记录"
+
+#: ustrings.rsopendialogfailed
+#, object-pascal-format
+msgid "The Open dialog could not be shown (error $%.4x). Drag and drop files onto the list instead."
+msgstr "无法显示“打开”对话框（错误 $%.4x）。请改为将文件拖放到列表中。"
+
+#: ustrings.rsopendialognotshown
+msgid "The Open dialog could not be shown. Drag and drop files onto the list instead."
+msgstr "无法显示“打开”对话框。请改为将文件拖放到列表中。"
+
+#: ustrings.rsopendialograised
+#, object-pascal-format
+msgid "Could not show the Open dialog: %s"
+msgstr "无法显示“打开”对话框：%s"
+
+#: ustrings.rsopenedoutside
+#, object-pascal-format
+msgid "Opened outside %s: %s"
+msgstr "已在 %s 之外打开：%s"
+
+#: ustrings.rsopeningdatabases
+msgid "Opening databases..."
+msgstr "正在打开数据库..."
+
+#: ustrings.rsopenitem
+#, object-pascal-format
+msgid "Open %s"
+msgstr "打开 %s"
+
+#: ustrings.rsopensslloadednoversion
+msgid "Loaded (version not reported)"
+msgstr "已加载（未报告版本）"
+
+#: ustrings.rsopensslnotloaded
+msgid "NOT LOADED - downloads will fail"
+msgstr "未加载 - 下载将失败"
+
+#: ustrings.rsopensslnotloadedhint
+#, object-pascal-format
+msgid "NOT LOADED - downloads will fail. %s"
+msgstr "未加载 - 下载将失败。%s"
+
+#: ustrings.rsopensslnotloadedyet
+msgid "Not loaded yet (it loads on the first download)"
+msgstr "尚未加载（首次下载时加载）"
+
+#: ustrings.rsoppacktable
+msgid "pack the table"
+msgstr "压缩表"
+
+#: ustrings.rsopzaptable
+msgid "empty (zap) the table"
+msgstr "清空 (zap) 表"
+
+#: ustrings.rsprocessedepisodes
+#, object-pascal-format
+msgid "Processed %d episodes successfully"
+msgstr "已成功处理 %d 集"
+
+#: ustrings.rsprocessedfiles
+#, object-pascal-format
+msgid "Processed %s files successfully"
+msgstr "已成功处理 %s 个文件"
+
+#: ustrings.rsprocessingepisodes
+#, object-pascal-format
+msgid "Processing %d of %d episodes..."
+msgstr "正在处理第 %d 集，共 %d 集..."
+
+#: ustrings.rsprocessingfileof
+#, object-pascal-format
+msgid "Processing file %s of %s..."
+msgstr "正在处理第 %s 个文件，共 %s 个..."
+
+#: ustrings.rsprocessingfiles
+#, object-pascal-format
+msgid "Processing %s files..."
+msgstr "正在处理 %s 个文件..."
+
+#: ustrings.rsreadingfiledetails
+#, object-pascal-format
+msgid "Reading file details: %d of %d..."
+msgstr "正在读取文件详细信息：%d / %d..."
+
+#: ustrings.rsreadingmkvtracks
+msgid "Reading MKV subtitle tracks"
+msgstr "正在读取 MKV 字幕轨道"
+
+#: ustrings.rsreadingshowslist
+#, object-pascal-format
+msgid "Reading shows list: %d%%"
+msgstr "正在读取节目列表：%d%%"
+
+#: ustrings.rsreadmeback
+msgctxt "ustrings.rsreadmeback"
+msgid "Back"
+msgstr "后退"
+
+#: ustrings.rsreadmebackhint
+msgid "Back to the previous document"
+msgstr "返回上一个文档"
+
+#: ustrings.rsready
+msgid "Ready"
+msgstr "就绪"
+
+#: ustrings.rsreasoncannotopenforwriting
+#, object-pascal-format
+msgid "it cannot be opened for writing (%s)"
+msgstr "无法以写入方式打开它（%s）"
+
+#: ustrings.rsreasoncannotread
+#, object-pascal-format
+msgid "it cannot be read (%s)"
+msgstr "无法读取它（%s）"
+
+#: ustrings.rsreasondrivenotready
+msgid "the drive is not ready (no disc, or the media was removed)"
+msgstr "驱动器未就绪（没有光盘，或介质已被移除）"
+
+#: ustrings.rsreasonfilebusy
+msgid "the file is busy"
+msgstr "该文件正忙"
+
+#: ustrings.rsreasonfoldernotwritable
+msgid "its folder cannot be written to (read-only share or folder permissions)"
+msgstr "无法写入其文件夹（只读共享或文件夹权限）"
+
+#: ustrings.rsreasonfoldernotwritablewin
+msgid "its folder cannot be written to (optical disc, read-only share, or folder permissions)"
+msgstr "无法写入其文件夹（光盘、只读共享或文件夹权限）"
+
+#: ustrings.rsreasonmarkedreadonly
+msgid "the file is marked read-only (Properties > Read-only)"
+msgstr "该文件被标记为只读（属性 > 只读）"
+
+#: ustrings.rsreasonmountedreadonly
+msgid "the disc or drive is mounted read-only"
+msgstr "光盘或驱动器以只读方式挂载"
+
+#: ustrings.rsreasonnopermission
+msgid "you do not have permission to change it"
+msgstr "您没有更改它的权限"
+
+#: ustrings.rsreasonopenexclusively
+msgid "another program has it open exclusively"
+msgstr "另一个程序以独占方式打开了它"
+
+#: ustrings.rsreasonpreventingchanges
+msgid "another program has it open and is preventing changes"
+msgstr "另一个程序打开了它并阻止更改"
+
+#: ustrings.rsreasonwriteprotected
+msgid "the disc or drive is write-protected"
+msgstr "光盘或驱动器处于写保护状态"
+
+#: ustrings.rsrecordcountmany
+#, object-pascal-format
+msgid "%d records"
+msgstr "%d 条记录"
+
+#: ustrings.rsrecordcountone
+#, object-pascal-format
+msgid "%d record"
+msgstr "%d 条记录"
+
+#: ustrings.rsrecordcountunavailable
+msgid "record count unavailable"
+msgstr "记录数不可用"
+
+#: ustrings.rsrecordlocked
+#, object-pascal-format
+msgid "Record %d of %s is locked by another user or program. Try again in a moment."
+msgstr "第 %d 条记录（%s）已被其他用户或程序锁定。请稍后重试。"
+
+#: ustrings.rsrecordsfiltered
+#, object-pascal-format
+msgid "%d / %d filtered/records"
+msgstr "%d / %d 已筛选/记录"
+
+#: ustrings.rsrenameconfirm
+#, object-pascal-format
+msgid ""
+"Rename?\n"
+"\n"
+"From:\n"
+"%s\n"
+"To:\n"
+"%s"
+msgstr ""
+"重命名？\n"
+"\n"
+"原名称：\n"
+"%s\n"
+"新名称：\n"
+"%s"
+
+#: ustrings.rsrenamedfiles
+#, object-pascal-format
+msgid "Renamed %s files."
+msgstr "已重命名 %s 个文件。"
+
+#: ustrings.rsrenamedfolder
+#, object-pascal-format
+msgid "Renamed folder to \"%s\" (%d pending item(s) updated)."
+msgstr "已将文件夹重命名为“%s”（已更新 %d 个待处理项目）。"
+
+#: ustrings.rsrenamednotloggedreadonly
+#, object-pascal-format
+msgid "%s Renamed, but not logged for Undo: %s is read-only because %s"
+msgstr "%s 已重命名，但未记录以供撤消：%s 为只读，原因是%s"
+
+#: ustrings.rsrenamedonefile
+#, object-pascal-format
+msgid "Renamed %s file."
+msgstr "已重命名 %s 个文件。"
+
+#: ustrings.rsrenameepisodeconfirm
+#, object-pascal-format
+msgid ""
+"Rename this episode?\n"
+"\n"
+"From:\n"
+"%s\n"
+"To:\n"
+"%s"
+msgstr ""
+"重命名此剧集？\n"
+"\n"
+"原名称：\n"
+"%s\n"
+"新名称：\n"
+"%s"
+
+#: ustrings.rsrenamefailed
+#, object-pascal-format
+msgid ""
+"Failed to rename.\n"
+"Reason: %s (Code %d)\n"
+"\n"
+"From: %s\n"
+"To: %s"
+msgstr ""
+"重命名失败。\n"
+"原因：%s（代码 %d）\n"
+"\n"
+"原名称：%s\n"
+"新名称：%s"
+
+#: ustrings.rsrenamefolderconfirm
+#, object-pascal-format
+msgid ""
+"Rename this folder to match \"%s\"?\n"
+"\n"
+"From:\n"
+"%s\n"
+"To:\n"
+"%s\n"
+"\n"
+"This renames the folder on disk so future episodes inside it are found automatically, without asking again.\n"
+"\n"
+"Only agree if every file in this folder belongs to \"%s\". Choose No if the folder mixes episodes from more than one show."
+msgstr ""
+"将此文件夹重命名为与“%s”匹配？\n"
+"\n"
+"原名称：\n"
+"%s\n"
+"新名称：\n"
+"%s\n"
+"\n"
+"这将重命名磁盘上的文件夹，以后其中的剧集会被自动识别，无需再次询问。\n"
+"\n"
+"仅当此文件夹中的每个文件都属于“%s”时才同意。如果文件夹中混有多个节目的剧集，请选择“否”。"
+
+#: ustrings.rsreservedlookalikes
+msgid "look-alikes for : ? * / \\ | < > \""
+msgstr "用相似字符替代 : ? * / \\ | < > \""
+
+#: ustrings.rsreservedunderscores
+msgid "underscores for : ? * / \\ | < > \""
+msgstr "用下划线替代 : ? * / \\ | < > \""
+
+#: ustrings.rssearchingtitlebyepisode
+msgid "Searching for Title by Episode Name..."
+msgstr "正在根据剧集名称查找标题..."
+
+#: ustrings.rssearchkeysupdatedmany
+#, object-pascal-format
+msgid "Search keys updated for %d shows"
+msgstr "已更新 %d 个节目的搜索键"
+
+#: ustrings.rssearchkeysupdatedone
+#, object-pascal-format
+msgid "Search keys updated for %d show"
+msgstr "已更新 %d 个节目的搜索键"
+
+#: ustrings.rsselectashow
+msgid ""
+"Did not match Series Name\n"
+"based upon Title or Episode Names.\n"
+"\n"
+"Select series, or Cancel."
+msgstr ""
+"无法根据标题或剧集名称\n"
+"匹配到节目名称。\n"
+"\n"
+"请选择节目，或取消。"
+
+#: ustrings.rsselectashowstatus
+msgid "SELECT A SHOW"
+msgstr "请选择节目"
+
+#: ustrings.rsseparatordots
+msgid "dots"
+msgstr "点"
+
+#: ustrings.rsseparatorspaces
+msgid "spaces"
+msgstr "空格"
+
+#: ustrings.rsserveranswered
+#, object-pascal-format
+msgid "The server answered %d %s"
+msgstr "服务器响应 %d %s"
+
+#: ustrings.rsshowingurlhint
+#, object-pascal-format
+msgid "Showing: %s"
+msgstr "正在显示：%s"
+
+#: ustrings.rsshowsemptyreadonly
+#, object-pascal-format
+msgid "%s %s is empty and read-only because %s, so the shows list cannot be imported."
+msgstr "%s %s 为空且为只读，原因是%s，因此无法导入节目列表。"
+
+#: ustrings.rsshowsstillempty
+#, object-pascal-format
+msgid "SHOWS.DBF is still empty: \"%s\" could not be downloaded or read."
+msgstr "SHOWS.DBF 仍为空：无法下载或读取“%s”。"
+
+#: ustrings.rsskippedfiles
+#, object-pascal-format
+msgid "Skipped %s files."
+msgstr "已跳过 %s 个文件。"
+
+#: ustrings.rsskippedonefile
+#, object-pascal-format
+msgid "Skipped %s file."
+msgstr "已跳过 %s 个文件。"
+
+#: ustrings.rssourcecodehint
+msgid "Source Code"
+msgstr "源代码"
+
+#: ustrings.rssourcefilemissing
+#, object-pascal-format
+msgid "Error: Source file missing - %s"
+msgstr "错误：源文件不存在 - %s"
+
+#: ustrings.rssourceposition
+#, object-pascal-format
+msgid "%s Ln %s/%s Col %s"
+msgstr "%s 行 %s/%s 列 %s"
+
+#: ustrings.rsspacesmenu
+#, object-pascal-format
+msgid "Words separated by spaces:  %s"
+msgstr "单词以空格分隔：  %s"
+
+#: ustrings.rsstatsheader
+msgid "Episode Parsing Statistics:"
+msgstr "剧集解析统计："
+
+#: ustrings.rsstatsparsedfiles
+#, object-pascal-format
+msgid "Files with episode numbers: %s"
+msgstr "含剧集编号的文件：%s"
+
+#: ustrings.rsstatsparserate
+#, object-pascal-format
+msgid "Parse success rate: %.1f%%"
+msgstr "解析成功率：%.1f%%"
+
+#: ustrings.rsstatsparseratena
+msgid "Parse success rate: n/a (no files loaded)"
+msgstr "解析成功率：不适用（未加载文件）"
+
+#: ustrings.rsstatstitle
+msgid "Episode Statistics"
+msgstr "剧集统计"
+
+#: ustrings.rsstatstotalfiles
+#, object-pascal-format
+msgid "Total files: %s"
+msgstr "文件总数：%s"
+
+#: ustrings.rsstatsvalidationrate
+#, object-pascal-format
+msgid "Validation success rate: %.1f%%"
+msgstr "验证成功率：%.1f%%"
+
+#: ustrings.rsstatsvalidationratena
+msgid "Validation success rate: n/a (no episode numbers found)"
+msgstr "验证成功率：不适用（未找到剧集编号）"
+
+#: ustrings.rsstatsvalidepisodes
+#, object-pascal-format
+msgid "Valid episode formats: %s"
+msgstr "有效的剧集格式：%s"
+
+#: ustrings.rsstatusofdbffiles
+msgid "Status of DBF files:"
+msgstr "DBF 文件状态："
+
+#: ustrings.rsstoppedwaitingterminal
+msgid "Stopped waiting for the terminal"
+msgstr "已停止等待终端"
+
+#: ustrings.rssyncedrecords
+#, object-pascal-format
+msgid "Synced %d records in %d seconds"
+msgstr "已同步 %d 条记录，用时 %d 秒"
+
+#: ustrings.rssystemerrorcouldnotrename
+#, object-pascal-format
+msgid "System Error: Could not rename %s"
+msgstr "系统错误：无法重命名 %s"
+
+#: ustrings.rstermcouldnotstart
+#, object-pascal-format
+msgid "Could not start %s: %s"
+msgstr "无法启动 %s：%s"
+
+#: ustrings.rstermdone
+msgid "Done. filey will check for the program again."
+msgstr "完成。filey 将再次检查该程序。"
+
+#: ustrings.rstermeditfirst
+msgid "You can edit it first, or press Ctrl+C to cancel."
+msgstr "您可以先编辑它，或按 Ctrl+C 取消。"
+
+#: ustrings.rstermexitcode
+msgid "The command ended with exit code"
+msgstr "命令结束，退出代码为"
+
+#: ustrings.rsterminalclosed
+msgid "Terminal closed"
+msgstr "终端已关闭"
+
+#: ustrings.rsterminalopened
+#, object-pascal-format
+msgid "Opened %s: press Enter there to run \"%s\". filey looks for the programs again when it has finished."
+msgstr "已打开 %s：在其中按 Enter 运行“%s”。完成后 filey 会再次查找这些程序。"
+
+#: ustrings.rsterminalopenfailed
+#, object-pascal-format
+msgid "%s could not open the command (exit code %d). It is on the clipboard: paste it into a terminal and press Enter."
+msgstr "%s 无法打开该命令（退出代码 %d）。命令已在剪贴板中：请将其粘贴到终端并按 Enter。"
+
+#: ustrings.rstermlinuxonly
+msgid "Opening a terminal is only done on Linux."
+msgstr "只有在 Linux 上才会打开终端。"
+
+#: ustrings.rstermnobash
+msgid "bash was not found, so the command cannot be typed in for you."
+msgstr "未找到 bash，因此无法替您输入命令。"
+
+#: ustrings.rstermnocommand
+msgid "There is no command to run."
+msgstr "没有要运行的命令。"
+
+#: ustrings.rstermnoterminal
+msgid "No terminal program was found."
+msgstr "未找到终端程序。"
+
+#: ustrings.rstermpressenter
+msgid "filey: press Enter to run this command."
+msgstr "filey：按 Enter 运行此命令。"
+
+#: ustrings.rstermpressentertoclose
+msgid "Press Enter to close this window."
+msgstr "按 Enter 关闭此窗口。"
+
+#: ustrings.rstoolarge
+#, object-pascal-format
+msgid "Too large (over %d MB)"
+msgstr "太大（超过 %d MB）"
+
+#: ustrings.rstoolsallfound
+#, object-pascal-format
+msgid "%s. All external programs were found."
+msgstr "%s。已找到所有外部程序。"
+
+#: ustrings.rstoolscheckedagain
+msgid "Checked again"
+msgstr "已重新检查"
+
+#: ustrings.rstoolssomefound
+#, object-pascal-format
+msgid "%s. Some were found; still missing: %s."
+msgstr "%s。已找到部分程序；仍缺少：%s。"
+
+#: ustrings.rstoolsstillmissing
+#, object-pascal-format
+msgid "%s. Still not found: %s."
+msgstr "%s。仍未找到：%s。"
+
+#: ustrings.rstypewebaddresshint
+msgid "Type a web address, then press Enter or click Go!"
+msgstr "输入网址，然后按 Enter 或单击 Go!"
+
+#: ustrings.rsunderscoresmenu
+#, object-pascal-format
+msgid "Underscores for  : ? * / \" and the rest:   %s"
+msgstr "用下划线替代  : ? * / \" 等：   %s"
+
+#: ustrings.rsunexpectedhttpstatus
+#, object-pascal-format
+msgid "Unexpected Status: %d"
+msgstr "意外的状态：%d"
+
+#: ustrings.rsunexpectedsafesetdbfield
+#, object-pascal-format
+msgid "Unexpected error in SafeSetDbField: %s"
+msgstr "SafeSetDbField 中出现意外错误：%s"
+
+#: ustrings.rsupdatingmkvtitles
+msgid "Updating MKV titles and subtitles"
+msgstr "正在更新 MKV 标题和字幕"
+
+#: ustrings.rsupdatingsearchkeys
+#, object-pascal-format
+msgid "Updating search keys in %s..."
+msgstr "正在更新 %s 中的搜索键..."
+
+#: ustrings.rszapcancelled
+msgid "Zap cancelled."
+msgstr "Zap 已取消。"
+
+#: ustrings.rszapconfirm
+msgid ""
+"Zap?\n"
+"Delete, Re-Download, and then re-create the Shows and Episodes databases?"
+msgstr ""
+"Zap？\n"
+"删除、重新下载，然后重新创建 Shows 和 Episodes 数据库？"
+
+#: ustrings.rszapcouldnotproceed
+#, object-pascal-format
+msgid ""
+"Zap could not proceed:\n"
+"\n"
+"%s"
+msgstr ""
+"无法执行 Zap：\n"
+"\n"
+"%s"
+
+#: ustrings.rszapping
+msgid "ZAPPING..."
+msgstr "正在 ZAP..."
+
+#: ustrings.rszaptableconfirm
+#, object-pascal-format
+msgid "Are you CERTAIN that you want to Zap (completely delete) and refresh the %s database?"
+msgstr "您确定要 Zap（完全删除）并刷新 %s 数据库吗？"
+
+#: ustrings.rszaptablehint
+#, object-pascal-format
+msgid "Zap %s"
+msgstr "Zap %s"
+
+#: ustrings.rszipmissingfiles
+#, object-pascal-format
+msgid ""
+"Nothing was zipped. These files are listed in actZipSourcesExecute, but are not in \"%s\":\n"
+"\n"
+"%s"
+msgstr ""
+"未压缩任何内容。这些文件列在 actZipSourcesExecute 中，但不在“%s”中：\n"
+"\n"
+"%s"
+
+#: ustrings.rszippingsourcefiles
+msgid "Zipping Source Files..."
+msgstr "正在压缩源文件..."
+
+#: ustrings.rszipresfailed
+msgid "Error: Resource compiler failed."
+msgstr "错误：资源编译器失败。"
+
+#: ustrings.rszipresupdated
+msgid "Source zipped and .res updated."
+msgstr "源代码已压缩，.res 已更新。"
+
+#: ustrings.rszipshowsnotrebuilt
+#, object-pascal-format
+msgid ""
+"Nothing was zipped: SHOWS.DBF could not be rebuilt.\n"
+"\n"
+"%s"
+msgstr ""
+"未压缩任何内容：无法重建 SHOWS.DBF。\n"
+"\n"
+"%s"
+
+#: ustrings.rszipsnapshotfailed
+#, object-pascal-format
+msgid "Could not snapshot \"%sSHOWS.DBF\" to \"%s\" for zipping."
+msgstr "无法将“%sSHOWS.DBF”复制到“%s”以进行压缩。"
+
+#: ustrings.rszipunlistedfiles
+#, object-pascal-format
+msgid ""
+"These files in \"%s\" are not in actZipSourcesExecute's cSourceFiles, so the zip would leave them out:\n"
+"\n"
+"%s\n"
+"\n"
+"Zip anyway?"
+msgstr ""
+"“%s”中的这些文件不在 actZipSourcesExecute 的 cSourceFiles 中，因此 zip 会遗漏它们：\n"
+"\n"
+"%s\n"
+"\n"
+"仍然压缩？"
+

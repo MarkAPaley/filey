@@ -406,7 +406,7 @@ implementation
 
 uses
   dbf_common, dbf_str, FileUtil, LazFileUtils, LazUTF8, StrUtils,
-  uManagedUtils, uUtils;
+  uManagedUtils, uStrings, uUtils;
 
 function GetDBFStatus(aDB: TDbf): String;
 var
@@ -458,13 +458,13 @@ begin
   // Badge goes FIRST - see the STATUS_*_TAG constants for why.
   Badge := DbfStatusBadge(aDB);
   Result := sb([IfThen(Badge <> '', Badge + ' ', ''),
-    aDB.TableName, ' RecNo:', PadLeft(ns(aDB.PhysicalRecNo), 5),
+    aDB.TableName, ' ', rsDbStatusRecNo, PadLeft(ns(aDB.PhysicalRecNo), 5),
     '/', aDB.PhysicalRecordCount,
-    IfThen(aDB.IndexName.IsNotEmpty, ' Sort:' + aDB.IndexName, ''),
-    IfThen(AEntry.aFilterDescription.IsNotEmpty, ' Filter:' +
-    AEntry.aFilterDescription, ''), IfThen(IsUnique, ' Unique', ' '),
-    'Recs:', AEntry.aCachedRecCount, IfThen(aDB.TableName <>
-    'LOG.DBF', '', '     Select All (Ctrl+A), Select None (Ctrl+Z)')]);
+    IfThen(aDB.IndexName.IsNotEmpty, ' ' + rsDbStatusSort + aDB.IndexName, ''),
+    IfThen(AEntry.aFilterDescription.IsNotEmpty, ' ' + rsDbStatusFilter +
+    AEntry.aFilterDescription, ''), IfThen(IsUnique, ' ' + rsDbStatusUnique, ' '),
+    rsDbStatusRecs, AEntry.aCachedRecCount, IfThen(aDB.TableName <>
+    'LOG.DBF', '', '     ' + rsDbStatusSelectHelp)]);
 end;
 
 function sAddHint(const LField: TField): String;
@@ -658,7 +658,7 @@ end;
 
 procedure TAccessDbf.DoBeforeDelete;
 begin
-  RequireWritable('delete this record');
+  RequireWritable(rsOpDeleteRecord);
   inherited DoBeforeDelete;
 end;
 
@@ -668,13 +668,13 @@ begin
   // write (PostRecord, SafeSetDbField) - that trick is fine for POLICY
   // read-only, but the file itself was opened read-only here and the
   // write would only fail later, deep inside TDbf, with a vaguer error.
-  RequireWritable('edit this record');
+  RequireWritable(rsOpEditRecord);
   inherited DoBeforeEdit;
 end;
 
 procedure TAccessDbf.DoBeforeInsert;
 begin
-  RequireWritable('add a record');
+  RequireWritable(rsOpAddRecord);
   inherited DoBeforeInsert;
 end;
 
@@ -707,8 +707,7 @@ begin
         if Attempt >= FLockRetries then
         begin
           FLockedRecNo := LRecNo;
-          FLockReason := Format('Record %d of %s is locked by another ' +
-            'user or program. Try again in a moment.', [LRecNo, TableName]);
+          FLockReason := Format(rsRecordLocked, [LRecNo, TableName]);
           DoAccessChange;
           raise EDbfRecordLocked.Create(FLockReason);
         end;
@@ -748,7 +747,7 @@ end;
 procedure TAccessDbf.RequireWritable(const AOperation: String);
 begin
   if FPhysicalReadOnly then
-    raise EDbfReadOnly.CreateFmt('Cannot %s: %s is read-only because %s.',
+    raise EDbfReadOnly.CreateFmt(rsCannotOpReadOnly,
       [AOperation, TableName, FReadOnlyReason]);
 end;
 
@@ -814,12 +813,12 @@ begin
     {$IFDEF WINDOWS}
     if (ReadErr = ERR_SHARING_VIOLATION) or (ReadErr = ERR_LOCK_VIOLATION)
     then
-      AReason := 'another program has it open exclusively'
+      AReason := rsReasonOpenExclusively
     else if ReadErr = ERR_NOT_READY then
-      AReason := 'the drive is not ready (no disc, or the media was removed)'
+      AReason := rsReasonDriveNotReady
     else
     {$ENDIF}
-      AReason := 'it cannot be read (' + SysErrorMessage(ReadErr) + ')';
+      AReason := Format(rsReasonCannotRead, [SysErrorMessage(ReadErr)]);
     Exit(dfaUnopenable);
   end;
   FileClose(H);
@@ -831,39 +830,37 @@ begin
   {$IFDEF WINDOWS}
   Attr := FileGetAttr(AFileName);
   if WriteErr = ERR_WRITE_PROTECT then
-    AReason := 'the disc or drive is write-protected'
+    AReason := rsReasonWriteProtected
   else if (WriteErr = ERR_SHARING_VIOLATION) or
     (WriteErr = ERR_LOCK_VIOLATION) then
-    AReason := 'another program has it open and is preventing changes'
+    AReason := rsReasonPreventingChanges
   else if not DirectoryIsWritable(Dir) then
     // CD/DVD files carry the read-only attribute too, so test the folder
     // BEFORE the attribute - "the media is read-only" is the useful
     // answer there, not "untick Read-only in Properties".
-    AReason := 'its folder cannot be written to (optical disc, ' +
-      'read-only share, or folder permissions)'
+    AReason := rsReasonFolderNotWritableWin
   else if (Attr <> -1) and ((Attr and faReadOnly) <> 0) then
-    AReason := 'the file is marked read-only (Properties > Read-only)'
+    AReason := rsReasonMarkedReadOnly
   else if WriteErr = ERR_ACCESS_DENIED then
-    AReason := 'you do not have permission to change it'
+    AReason := rsReasonNoPermission
   else
-    AReason := 'it cannot be opened for writing (' +
-      SysErrorMessage(WriteErr) + ')';
+    AReason := Format(rsReasonCannotOpenForWriting,
+      [SysErrorMessage(WriteErr)]);
   {$ELSE}
   if WriteErr = ERR_EROFS then
-    AReason := 'the disc or drive is mounted read-only'
+    AReason := rsReasonMountedReadOnly
   else if WriteErr = ERR_EBUSY then
-    AReason := 'the file is busy'
+    AReason := rsReasonFileBusy
   else if (WriteErr = ERR_EACCES) or (WriteErr = ERR_EPERM) then
   begin
     if DirectoryIsWritable(Dir) then
-      AReason := 'you do not have permission to change it'
+      AReason := rsReasonNoPermission
     else
-      AReason := 'its folder cannot be written to (read-only share or ' +
-        'folder permissions)';
+      AReason := rsReasonFolderNotWritable;
   end
   else
-    AReason := 'it cannot be opened for writing (' +
-      SysErrorMessage(WriteErr) + ')';
+    AReason := Format(rsReasonCannotOpenForWriting,
+      [SysErrorMessage(WriteErr)]);
   {$ENDIF}
 end;
 
@@ -909,23 +906,19 @@ begin
   else if Badge = STATUS_READONLY_TAG then
   begin
     if IsPhysicallyReadOnly(aDB) then
-      Result := sb(['Read-only: ', aDB.TableName, ' cannot be changed ',
-        'because ', DbfReadOnlyReason(aDB), '.'])
+      Result := Format(rsHintReadOnlyBecause, [aDB.TableName,
+        DbfReadOnlyReason(aDB)])
     else if aDB.ReadOnly then
-      Result := sb(['Read-only: ', aDB.TableName,
-        ' has been set read-only by the program.'])
+      Result := Format(rsHintReadOnlyByProgram, [aDB.TableName])
     else
       // TDbf.GetCanModify's other reason: no codepage translation is
       // available for the table's language driver.
-      Result := sb(['Read-only: ', aDB.TableName, ' uses a language ',
-        'driver (codepage) that is not available, so it can only be read.']);
+      Result := Format(rsHintReadOnlyCodepage, [aDB.TableName]);
   end
   else if Badge = STATUS_WORKCOPY_TAG then
-    Result := sb(['Working copy: the original ', aDB.TableName, ' in "',
-      TAccessDbf(aDB).SourcePath, '" is read-only (',
-      TAccessDbf(aDB).ReadOnlyReason, '), so it was copied to "',
-      TAccessDbf(aDB).WorkingCopyDir, '". Changes are NOT saved back ',
-      'to the original.']);
+    Result := Format(rsHintWorkingCopy, [aDB.TableName,
+      TAccessDbf(aDB).SourcePath, TAccessDbf(aDB).ReadOnlyReason,
+      TAccessDbf(aDB).WorkingCopyDir]);
 end;
 
 function IsPhysicallyReadOnly(aDB: TDbf): Boolean;
