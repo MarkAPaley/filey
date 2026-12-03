@@ -9,9 +9,17 @@ msgstr ""
 msgid "CompanyName:"
 msgstr ""
 
+#: ustrings.rsaboutconfigfolder
+msgid "Configuration Folder"
+msgstr ""
+
 #: ustrings.rsaboutcountinmemory
 #, object-pascal-format
 msgid "%s (in memory)"
+msgstr ""
+
+#: ustrings.rsaboutdatafolder
+msgid "Data Folder"
 msgstr ""
 
 #: ustrings.rsaboutdebugbuild
@@ -30,12 +38,20 @@ msgstr ""
 msgid "FileName:"
 msgstr ""
 
+#: ustrings.rsaboutinifile
+msgid "INI File"
+msgstr ""
+
 #: ustrings.rsaboutinmemory
 msgid "(in memory)"
 msgstr ""
 
 #: ustrings.rsaboutinstalltip
 msgid "double-click to copy, right-click for more"
+msgstr ""
+
+#: ustrings.rsaboutinternetconnected
+msgid "Internet Connected"
 msgstr ""
 
 #: ustrings.rsaboutnopath
@@ -50,6 +66,14 @@ msgstr ""
 msgid " [not needed]"
 msgstr ""
 
+#: ustrings.rsaboutplatform
+msgid "Platform"
+msgstr ""
+
+#: ustrings.rsaboutprogramfolder
+msgid "Program Folder"
+msgstr ""
+
 #: ustrings.rsaboutreadonly
 msgid " [READ-ONLY]"
 msgstr ""
@@ -57,6 +81,10 @@ msgstr ""
 #: ustrings.rsabouttablenotopen
 #, object-pascal-format
 msgid "%s [NOT OPEN]"
+msgstr ""
+
+#: ustrings.rsaboutthemesenabled
+msgid "Themes Enabled"
 msgstr ""
 
 #: ustrings.rsabouttotalmemory
@@ -93,6 +121,90 @@ msgstr ""
 msgid "\"Zap Shows and Episodes, rebuild from new allshows.txt\""
 msgstr ""
 
+#: ustrings.rsactclear
+msgid "Clear"
+msgstr ""
+
+#: ustrings.rsactclearhint
+msgid "Clear the file list"
+msgstr ""
+
+#: ustrings.rsactexit
+msgid "E&xit"
+msgstr ""
+
+#: ustrings.rsactexithint
+msgid "Exit Program"
+msgstr ""
+
+#: ustrings.rsactfiltereditcancelhint
+msgid "Clear Filter Edit Text"
+msgstr ""
+
+#: ustrings.rsactfind
+msgid "&Find"
+msgstr ""
+
+#: ustrings.rsactformfonts
+msgid "Change Main &Font"
+msgstr ""
+
+#: ustrings.rsactformfontshint
+msgid "Change Main Font"
+msgstr ""
+
+#: ustrings.rsactlookupeps
+msgid "Lookup Episode Names"
+msgstr ""
+
+#: ustrings.rsactmeasure
+msgid "Count Widest Chars in Fields"
+msgstr ""
+
+#: ustrings.rsactmemotoepshint
+msgid "Copy Eps to DBF"
+msgstr ""
+
+#: ustrings.rsactopen
+msgid "&Open"
+msgstr ""
+
+#: ustrings.rsactopenhint
+msgid "Add Files to List"
+msgstr ""
+
+#: ustrings.rsactreadonly
+msgid "Toggle ALLSHOWS.DBF ReadOnly"
+msgstr ""
+
+#: ustrings.rsactrenamematches
+msgid "Rename Matched Files"
+msgstr ""
+
+#: ustrings.rsactselect
+msgid "&Select This Show"
+msgstr ""
+
+#: ustrings.rsactselecthint
+msgid "Select This Show"
+msgstr ""
+
+#: ustrings.rsactshowallepisodes
+msgid "&Show All Episodes"
+msgstr ""
+
+#: ustrings.rsactsourcecodefont
+msgid "Source Code Font"
+msgstr ""
+
+#: ustrings.rsacttogglestatusbar
+msgid "Toggle StatusBar"
+msgstr ""
+
+#: ustrings.rsactzap
+msgid "Zap Shows and Episodes, rebuild from new \"allshows.txt\""
+msgstr ""
+
 #: ustrings.rsaddfilestorename
 msgid "Add files to rename"
 msgstr ""
@@ -117,6 +229,7 @@ msgstr ""
 
 #: ustrings.rsappimagemoved
 #, object-pascal-format
+msgctxt "ustrings.rsappimagemoved"
 msgid ""
 "filey is now in\n"
 "  %s\n"
@@ -126,6 +239,7 @@ msgstr ""
 
 #: ustrings.rsappimagemovefailed
 #, object-pascal-format
+msgctxt "ustrings.rsappimagemovefailed"
 msgid ""
 "filey could not be moved to %s.\n"
 "\n"
@@ -150,6 +264,26 @@ msgstr ""
 #: ustrings.rsbatchprogress
 #, object-pascal-format
 msgid "%s (%d of %d) ..."
+msgstr ""
+
+#: ustrings.rsbtncopyeps
+msgid "Copy Eps Listed Here to the Episodes Tab"
+msgstr ""
+
+#: ustrings.rsbtngo
+msgid "Go!"
+msgstr ""
+
+#: ustrings.rsbtnopenreadme
+msgid "Open README2.HTML in Default Browser"
+msgstr ""
+
+#: ustrings.rsbtnundo
+msgid "Undo Renaming of Selected Files"
+msgstr ""
+
+#: ustrings.rscancel
+msgid "Cancel"
 msgstr ""
 
 #: ustrings.rscanceled
@@ -213,8 +347,13 @@ msgstr ""
 msgid "Clear Find"
 msgstr ""
 
+#: ustrings.rsclicktoopenurlhint
+msgid "Click to Open URL"
+msgstr ""
+
 #: ustrings.rscmdhelp
 #, object-pascal-format
+msgctxt "ustrings.rscmdhelp"
 msgid ""
 "Usage: %0:s [option]\n"
 "\n"
@@ -227,6 +366,7 @@ msgid ""
 msgstr ""
 
 #: ustrings.rscmdlicensesummary
+msgctxt "ustrings.rscmdlicensesummary"
 msgid ""
 "License GPLv2+: GNU GPL version 2 or later <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,\n"
 "with an exception for OpenSSL (see filey --license)."
@@ -238,6 +378,7 @@ msgid "%s: the licence text could not be read from this executable."
 msgstr ""
 
 #: ustrings.rscmdnowarranty
+msgctxt "ustrings.rscmdnowarranty"
 msgid ""
 "This is free software: you are free to change and redistribute it.\n"
 "There is NO WARRANTY, to the extent permitted by law."
@@ -245,6 +386,112 @@ msgstr ""
 
 #: ustrings.rscmdversionunknown
 msgid "(version unknown)"
+msgstr ""
+
+#: ustrings.rscolaudiochannels
+msgid "Audio Channels"
+msgstr ""
+
+#: ustrings.rscolcodec
+msgid "Codec"
+msgstr ""
+
+#: ustrings.rscoldatetime
+msgid "Date/Time"
+msgstr ""
+
+#: ustrings.rscoldirectory
+msgid "Directory"
+msgstr ""
+
+#: ustrings.rscolepname
+msgid "Ep Name"
+msgstr ""
+
+#: ustrings.rscolepnum
+msgid "Ep Num"
+msgstr ""
+
+#: ustrings.rscolextension
+msgid "Extension"
+msgstr ""
+
+#: ustrings.rscolfrom
+msgid "From"
+msgstr ""
+
+#: ustrings.rscolfromname
+msgid "From Name"
+msgstr ""
+
+#: ustrings.rscolfrompath
+msgid "From Path"
+msgstr ""
+
+#: ustrings.rscolgroup
+msgid "Group"
+msgstr ""
+
+#: ustrings.rscolheight
+msgid "Height"
+msgstr ""
+
+#: ustrings.rscolhidden
+msgid "Hidden"
+msgstr ""
+
+#: ustrings.rscolinfo
+msgctxt "ustrings.rscolinfo"
+msgid "Info"
+msgstr ""
+
+#: ustrings.rscollookupdate
+msgid "Lookup Date"
+msgstr ""
+
+#: ustrings.rscolnameandpath
+msgid "Name and Path"
+msgstr ""
+
+#: ustrings.rscolsearchthis
+msgid "Search This"
+msgstr ""
+
+#: ustrings.rscolsortkey
+msgid "Sort Key"
+msgstr ""
+
+#: ustrings.rscolsortorder
+msgid "Sort Order"
+msgstr ""
+
+#: ustrings.rscolsubtitles
+msgid "Subtitles"
+msgstr ""
+
+#: ustrings.rscoltitle
+msgid "Title"
+msgstr ""
+
+#: ustrings.rscolto
+msgid "To"
+msgstr ""
+
+#: ustrings.rscoltopath
+msgid "To Path"
+msgstr ""
+
+#: ustrings.rscoltreelevel
+msgid "Tree Level"
+msgstr ""
+
+#: ustrings.rscolundo
+msgctxt "ustrings.rscolundo"
+msgid "Undo"
+msgstr ""
+
+#: ustrings.rscolvalue
+msgid "Value"
 msgstr ""
 
 #: ustrings.rscommandonclipboard
@@ -592,6 +839,78 @@ msgstr ""
 msgid "Measure field widths"
 msgstr ""
 
+#: ustrings.rsmenuchangemainfonts
+msgid "Change Main &Fonts"
+msgstr ""
+
+#: ustrings.rsmenuchangestatusbarfont
+msgid "Change &StatusBar Font"
+msgstr ""
+
+#: ustrings.rsmenudeleteshow
+msgid "Delete This Show"
+msgstr ""
+
+#: ustrings.rsmenueditepisode
+msgid "&Edit Episode"
+msgstr ""
+
+#: ustrings.rsmenueditshow
+msgid "&Edit This Show"
+msgstr ""
+
+#: ustrings.rsmenufile
+msgid "&File"
+msgstr ""
+
+#: ustrings.rsmenuinsertshow
+msgid "Insert A Show"
+msgstr ""
+
+#: ustrings.rsmenumaintenance
+msgid "&Maintenance"
+msgstr ""
+
+#: ustrings.rsmenumeasure
+msgid "Count &Widest Chars in Fields"
+msgstr ""
+
+#: ustrings.rsmenunewshowsdatabase
+msgid "&New Shows Database"
+msgstr ""
+
+#: ustrings.rsmenushowdbfsstatus
+msgid "Show Status of DBF files"
+msgstr ""
+
+#: ustrings.rsmenushowenv
+msgid "Show &Environment Variables"
+msgstr ""
+
+#: ustrings.rsmenutogglehidden
+msgid "Toggle Hidden Fields"
+msgstr ""
+
+#: ustrings.rsmenutogglereadonly
+msgid "&Toggle ALLSHOWS.DBF ReadOnly"
+msgstr ""
+
+#: ustrings.rsmenutoggleunique
+msgid "Toggle &UNIQUE shows, and re-index"
+msgstr ""
+
+#: ustrings.rsmenuzaponlyshows
+msgid "ZAP ONLY SHOWS.DBF"
+msgstr ""
+
+#: ustrings.rsmenuzipsources
+msgid "&ZIP Source Code"
+msgstr ""
+
+#: ustrings.rsmenuzipsourceshint
+msgid "Compress source files into ZIP file, to add as internal resource"
+msgstr ""
+
 #: ustrings.rsminfieldwidths
 msgid "Minimum required field widths:"
 msgstr ""
@@ -608,6 +927,7 @@ msgstr ""
 
 #: ustrings.rsmoveappimagequestion
 #, object-pascal-format
+msgctxt "ustrings.rsmoveappimagequestion"
 msgid ""
 "filey is running from\n"
 "  %s\n"
@@ -903,6 +1223,7 @@ msgstr ""
 
 #: ustrings.rsrenameconfirm
 #, object-pascal-format
+msgctxt "ustrings.rsrenameconfirm"
 msgid ""
 "Rename?\n"
 "\n"
@@ -934,6 +1255,7 @@ msgstr ""
 
 #: ustrings.rsrenameepisodeconfirm
 #, object-pascal-format
+msgctxt "ustrings.rsrenameepisodeconfirm"
 msgid ""
 "Rename this episode?\n"
 "\n"
@@ -945,6 +1267,7 @@ msgstr ""
 
 #: ustrings.rsrenamefailed
 #, object-pascal-format
+msgctxt "ustrings.rsrenamefailed"
 msgid ""
 "Failed to rename.\n"
 "Reason: %s (Code %d)\n"
@@ -955,6 +1278,7 @@ msgstr ""
 
 #: ustrings.rsrenamefolderconfirm
 #, object-pascal-format
+msgctxt "ustrings.rsrenamefolderconfirm"
 msgid ""
 "Rename this folder to match \"%s\"?\n"
 "\n"
@@ -970,6 +1294,7 @@ msgstr ""
 
 #: ustrings.rsrenametargetexists
 #, object-pascal-format
+msgctxt "ustrings.rsrenametargetexists"
 msgid ""
 "Not renamed:\n"
 "%s\n"
@@ -1001,6 +1326,7 @@ msgid "Search keys updated for %d show"
 msgstr ""
 
 #: ustrings.rsselectashow
+msgctxt "ustrings.rsselectashow"
 msgid ""
 "Did not match Series Name\n"
 "based upon Title or Episode Names.\n"
@@ -1033,6 +1359,10 @@ msgstr ""
 #: ustrings.rsshowsemptyreadonly
 #, object-pascal-format
 msgid "%s %s is empty and read-only because %s, so the shows list cannot be imported."
+msgstr ""
+
+#: ustrings.rsshowsfilterhint
+msgid "Type TV show Title, then click Select This Show"
 msgstr ""
 
 #: ustrings.rsshowsimportcancelled
@@ -1139,6 +1469,60 @@ msgstr ""
 #: ustrings.rssystemerrorcouldnotrename
 #, object-pascal-format
 msgid "System Error: Could not rename %s"
+msgstr ""
+
+#: ustrings.rstababout
+msgid "About"
+msgstr ""
+
+#: ustrings.rstaballshows
+msgid "AllShows"
+msgstr ""
+
+#: ustrings.rstabbrowser
+msgid "Browser"
+msgstr ""
+
+#: ustrings.rstabepisodes
+msgid "Episodes"
+msgstr ""
+
+#: ustrings.rstabfiles
+msgid "Files"
+msgstr ""
+
+#: ustrings.rstabinfo
+msgctxt "ustrings.rstabinfo"
+msgid "Info"
+msgstr ""
+
+#: ustrings.rstablicense
+msgid "License"
+msgstr ""
+
+#: ustrings.rstabmemo
+msgid "Memo"
+msgstr ""
+
+#: ustrings.rstabprivacy
+msgid "Privacy"
+msgstr ""
+
+#: ustrings.rstabprogress
+msgid "Progress"
+msgstr ""
+
+#: ustrings.rstabreadme
+msgid "Readme"
+msgstr ""
+
+#: ustrings.rstabsourcecode
+msgid "SourceCode"
+msgstr ""
+
+#: ustrings.rstabundo
+msgctxt "ustrings.rstabundo"
+msgid "Undo"
 msgstr ""
 
 #: ustrings.rstermcouldnotstart
@@ -1248,11 +1632,16 @@ msgstr ""
 msgid "Updating search keys in %s..."
 msgstr ""
 
+#: ustrings.rsyes
+msgid "Yes"
+msgstr ""
+
 #: ustrings.rszapcancelled
 msgid "Zap cancelled."
 msgstr ""
 
 #: ustrings.rszapconfirm
+msgctxt "ustrings.rszapconfirm"
 msgid ""
 "Zap?\n"
 "Delete, Re-Download, and then re-create the Shows and Episodes databases?"
@@ -1260,6 +1649,7 @@ msgstr ""
 
 #: ustrings.rszapcouldnotproceed
 #, object-pascal-format
+msgctxt "ustrings.rszapcouldnotproceed"
 msgid ""
 "Zap could not proceed:\n"
 "\n"
@@ -1294,6 +1684,7 @@ msgstr ""
 
 #: ustrings.rszipmissingfiles
 #, object-pascal-format
+msgctxt "ustrings.rszipmissingfiles"
 msgid ""
 "Nothing was zipped. These files are listed in actZipSourcesExecute, but are not in \"%s\":\n"
 "\n"
@@ -1306,6 +1697,7 @@ msgstr ""
 
 #: ustrings.rszipshowsnotrebuilt
 #, object-pascal-format
+msgctxt "ustrings.rszipshowsnotrebuilt"
 msgid ""
 "Nothing was zipped: SHOWS.DBF could not be rebuilt.\n"
 "\n"
@@ -1319,6 +1711,7 @@ msgstr ""
 
 #: ustrings.rszipunlistedfiles
 #, object-pascal-format
+msgctxt "ustrings.rszipunlistedfiles"
 msgid ""
 "These files in \"%s\" are not in actZipSourcesExecute's cSourceFiles, so the zip would leave them out:\n"
 "\n"

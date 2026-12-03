@@ -238,6 +238,22 @@ resourcestring
     'CompanyName:';
   rsNo =
     'No';
+  rsAboutInternetConnected =
+    'Internet Connected';
+  rsAboutPlatform =
+    'Platform';
+  rsAboutThemesEnabled =
+    'Themes Enabled';
+  rsAboutConfigFolder =
+    'Configuration Folder';
+  rsAboutIniFile =
+    'INI File';
+  rsAboutDataFolder =
+    'Data Folder';
+  rsAboutProgramFolder =
+    'Program Folder';
+  rsYes =
+    'Yes';
   rsAboutTotalMemory =
     'Total Allocated Memory';
   rsKilobytes =
@@ -464,6 +480,181 @@ resourcestring
     'Copied: %s  - paste it into a terminal (Ctrl+Shift+V) and press Enter';
   rsCaptionAppImage =
     ' (AppImage)';
+  // Form texts (uMain.lfm's actions, buttons, menus; grid column titles),
+  // set by TForm1.TranslateFormTexts.
+  rsActOpen =
+    '&Open';
+  rsActOpenHint =
+    'Add Files to List';
+  rsActExit =
+    'E&xit';
+  rsActExitHint =
+    'Exit Program';
+  rsActClear =
+    'Clear';
+  rsActClearHint =
+    'Clear the file list';
+  rsActRenameMatches =
+    'Rename Matched Files';
+  rsActZap =
+    'Zap Shows and Episodes, rebuild from new "allshows.txt"';
+  rsActMeasure =
+    'Count Widest Chars in Fields';
+  rsActMemoToEpsHint =
+    'Copy Eps to DBF';
+  rsActLookupEps =
+    'Lookup Episode Names';
+  rsActReadOnly =
+    'Toggle ALLSHOWS.DBF ReadOnly';
+  rsActFormFonts =
+    'Change Main &Font';
+  rsActFormFontsHint =
+    'Change Main Font';
+  rsCancel =
+    'Cancel';
+  rsActFilterEditCancelHint =
+    'Clear Filter Edit Text';
+  rsActSelect =
+    '&Select This Show';
+  rsActSelectHint =
+    'Select This Show';
+  rsActShowAllEpisodes =
+    '&Show All Episodes';
+  rsActSourceCodeFont =
+    'Source Code Font';
+  rsActFind =
+    '&Find';
+  rsActToggleStatusBar =
+    'Toggle StatusBar';
+  rsBtnGo =
+    'Go!';
+  rsBtnCopyEps =
+    'Copy Eps Listed Here to the Episodes Tab';
+  rsBtnUndo =
+    'Undo Renaming of Selected Files';
+  rsBtnOpenReadme =
+    'Open README2.HTML in Default Browser';
+  rsClickToOpenUrlHint =
+    'Click to Open URL';
+  rsShowsFilterHint =
+    'Type TV show Title, then click Select This Show';
+  rsMenuFile =
+    '&File';
+  rsMenuNewShowsDatabase =
+    '&New Shows Database';
+  rsMenuMaintenance =
+    '&Maintenance';
+  rsMenuChangeMainFonts =
+    'Change Main &Fonts';
+  rsMenuChangeStatusBarFont =
+    'Change &StatusBar Font';
+  rsMenuShowDBFsStatus =
+    'Show Status of DBF files';
+  rsMenuShowEnv =
+    'Show &Environment Variables';
+  rsMenuToggleReadOnly =
+    '&Toggle ALLSHOWS.DBF ReadOnly';
+  rsMenuToggleUnique =
+    'Toggle &UNIQUE shows, and re-index';
+  rsMenuMeasure =
+    'Count &Widest Chars in Fields';
+  rsMenuZipSources =
+    '&ZIP Source Code';
+  rsMenuZipSourcesHint =
+    'Compress source files into ZIP file, to add as internal resource';
+  rsMenuZapOnlyShows =
+    'ZAP ONLY SHOWS.DBF';
+  rsMenuEditShow =
+    '&Edit This Show';
+  rsMenuDeleteShow =
+    'Delete This Show';
+  rsMenuInsertShow =
+    'Insert A Show';
+  rsMenuToggleHidden =
+    'Toggle Hidden Fields';
+  rsMenuEditEpisode =
+    '&Edit Episode';
+  rsColInfo =
+    'Info';
+  rsColValue =
+    'Value';
+  rsColTitle =
+    'Title';
+  rsColEpNum =
+    'Ep Num';
+  rsColEpName =
+    'Ep Name';
+  rsColDirectory =
+    'Directory';
+  rsColFrom =
+    'From';
+  rsColTo =
+    'To';
+  rsColDateTime =
+    'Date/Time';
+  rsColUndo =
+    'Undo';
+  rsColSearchThis =
+    'Search This';
+  rsColLookupDate =
+    'Lookup Date';
+  rsColHidden =
+    'Hidden';
+  rsColSortKey =
+    'Sort Key';
+  rsColFromName =
+    'From Name';
+  rsColFromPath =
+    'From Path';
+  rsColNameAndPath =
+    'Name and Path';
+  rsColHeight =
+    'Height';
+  rsColAudioChannels =
+    'Audio Channels';
+  rsColCodec =
+    'Codec';
+  rsColGroup =
+    'Group';
+  rsColExtension =
+    'Extension';
+  rsColSubtitles =
+    'Subtitles';
+  rsColToPath =
+    'To Path';
+  rsColTreeLevel =
+    'Tree Level';
+  rsColSortOrder =
+    'Sort Order';
+
+  // Tab captions (uMain.lfm's tabsheets), set by TForm1.TranslateFormTexts.
+  rsTabFiles =
+    'Files';
+  rsTabAllShows =
+    'AllShows';
+  rsTabEpisodes =
+    'Episodes';
+  rsTabBrowser =
+    'Browser';
+  rsTabMemo =
+    'Memo';
+  rsTabProgress =
+    'Progress';
+  rsTabUndo =
+    'Undo';
+  rsTabAbout =
+    'About';
+  rsTabLicense =
+    'License';
+  rsTabPrivacy =
+    'Privacy';
+  rsTabSourceCode =
+    'SourceCode';
+  rsTabReadme =
+    'Readme';
+  rsTabInfo =
+    'Info';
+
   // File > Language. The languages themselves are listed in their own
   // words (uLanguage.FILEY_LANGUAGES), so they are not here.
   rsLanguageMenu =

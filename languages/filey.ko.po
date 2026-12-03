@@ -18,10 +18,18 @@ msgstr "포함된 사본을 추출할 수 없거나 실행되지 않았습니다
 msgid "CompanyName:"
 msgstr "회사 이름:"
 
+#: ustrings.rsaboutconfigfolder
+msgid "Configuration Folder"
+msgstr "설정 폴더"
+
 #: ustrings.rsaboutcountinmemory
 #, object-pascal-format
 msgid "%s (in memory)"
 msgstr "%s (메모리 내)"
+
+#: ustrings.rsaboutdatafolder
+msgid "Data Folder"
+msgstr "데이터 폴더"
 
 #: ustrings.rsaboutdebugbuild
 msgid " [DEBUG build]"
@@ -39,6 +47,10 @@ msgstr "파일 설명:"
 msgid "FileName:"
 msgstr "파일 이름:"
 
+#: ustrings.rsaboutinifile
+msgid "INI File"
+msgstr "INI 파일"
+
 #: ustrings.rsaboutinmemory
 msgid "(in memory)"
 msgstr "(메모리 내)"
@@ -46,6 +58,10 @@ msgstr "(메모리 내)"
 #: ustrings.rsaboutinstalltip
 msgid "double-click to copy, right-click for more"
 msgstr "두 번 클릭하면 복사, 오른쪽 클릭하면 더 보기"
+
+#: ustrings.rsaboutinternetconnected
+msgid "Internet Connected"
+msgstr "인터넷 연결됨"
 
 #: ustrings.rsaboutnopath
 msgid "[no path]"
@@ -59,6 +75,14 @@ msgstr " [찾을 수 없음]"
 msgid " [not needed]"
 msgstr " [필요 없음]"
 
+#: ustrings.rsaboutplatform
+msgid "Platform"
+msgstr "플랫폼"
+
+#: ustrings.rsaboutprogramfolder
+msgid "Program Folder"
+msgstr "프로그램 폴더"
+
 #: ustrings.rsaboutreadonly
 msgid " [READ-ONLY]"
 msgstr " [읽기 전용]"
@@ -67,6 +91,10 @@ msgstr " [읽기 전용]"
 #, object-pascal-format
 msgid "%s [NOT OPEN]"
 msgstr "%s [열리지 않음]"
+
+#: ustrings.rsaboutthemesenabled
+msgid "Themes Enabled"
+msgstr "테마 사용"
 
 #: ustrings.rsabouttotalmemory
 msgid "Total Allocated Memory"
@@ -102,6 +130,90 @@ msgstr " [WPO 빌드]"
 msgid "\"Zap Shows and Episodes, rebuild from new allshows.txt\""
 msgstr "\"Shows 및 Episodes Zap, 새 allshows.txt에서 다시 만들기\""
 
+#: ustrings.rsactclear
+msgid "Clear"
+msgstr "지우기"
+
+#: ustrings.rsactclearhint
+msgid "Clear the file list"
+msgstr "파일 목록 지우기"
+
+#: ustrings.rsactexit
+msgid "E&xit"
+msgstr "끝내기(&X)"
+
+#: ustrings.rsactexithint
+msgid "Exit Program"
+msgstr "프로그램 끝내기"
+
+#: ustrings.rsactfiltereditcancelhint
+msgid "Clear Filter Edit Text"
+msgstr "필터 텍스트 지우기"
+
+#: ustrings.rsactfind
+msgid "&Find"
+msgstr "찾기(&F)"
+
+#: ustrings.rsactformfonts
+msgid "Change Main &Font"
+msgstr "기본 글꼴 변경(&F)"
+
+#: ustrings.rsactformfontshint
+msgid "Change Main Font"
+msgstr "기본 글꼴 변경"
+
+#: ustrings.rsactlookupeps
+msgid "Lookup Episode Names"
+msgstr "에피소드 이름 찾기"
+
+#: ustrings.rsactmeasure
+msgid "Count Widest Chars in Fields"
+msgstr "필드에서 가장 넓은 문자 세기"
+
+#: ustrings.rsactmemotoepshint
+msgid "Copy Eps to DBF"
+msgstr "에피소드를 DBF로 복사"
+
+#: ustrings.rsactopen
+msgid "&Open"
+msgstr "열기(&O)"
+
+#: ustrings.rsactopenhint
+msgid "Add Files to List"
+msgstr "목록에 파일 추가"
+
+#: ustrings.rsactreadonly
+msgid "Toggle ALLSHOWS.DBF ReadOnly"
+msgstr "ALLSHOWS.DBF 읽기 전용 전환"
+
+#: ustrings.rsactrenamematches
+msgid "Rename Matched Files"
+msgstr "일치한 파일 이름 바꾸기"
+
+#: ustrings.rsactselect
+msgid "&Select This Show"
+msgstr "이 프로그램 선택(&S)"
+
+#: ustrings.rsactselecthint
+msgid "Select This Show"
+msgstr "이 프로그램 선택"
+
+#: ustrings.rsactshowallepisodes
+msgid "&Show All Episodes"
+msgstr "모든 에피소드 보기(&S)"
+
+#: ustrings.rsactsourcecodefont
+msgid "Source Code Font"
+msgstr "소스 코드 글꼴"
+
+#: ustrings.rsacttogglestatusbar
+msgid "Toggle StatusBar"
+msgstr "상태 표시줄 표시/숨기기"
+
+#: ustrings.rsactzap
+msgid "Zap Shows and Episodes, rebuild from new \"allshows.txt\""
+msgstr "Shows 및 Episodes Zap, 새 allshows.txt에서 다시 만들기"
+
 #: ustrings.rsaddfilestorename
 msgid "Add files to rename"
 msgstr "이름을 바꿀 파일 추가"
@@ -126,6 +238,7 @@ msgstr "이미 그 위치에 있습니다."
 
 #: ustrings.rsappimagemoved
 #, object-pascal-format
+msgctxt "ustrings.rsappimagemoved"
 msgid ""
 "filey is now in\n"
 "  %s\n"
@@ -139,6 +252,7 @@ msgstr ""
 
 #: ustrings.rsappimagemovefailed
 #, object-pascal-format
+msgctxt "ustrings.rsappimagemovefailed"
 msgid ""
 "filey could not be moved to %s.\n"
 "\n"
@@ -167,6 +281,26 @@ msgstr "뒤로"
 #, object-pascal-format
 msgid "%s (%d of %d) ..."
 msgstr "%s (%d / %d) ..."
+
+#: ustrings.rsbtncopyeps
+msgid "Copy Eps Listed Here to the Episodes Tab"
+msgstr "여기에 나열된 에피소드를 에피소드 탭으로 복사"
+
+#: ustrings.rsbtngo
+msgid "Go!"
+msgstr "이동!"
+
+#: ustrings.rsbtnopenreadme
+msgid "Open README2.HTML in Default Browser"
+msgstr "기본 브라우저에서 README2.HTML 열기"
+
+#: ustrings.rsbtnundo
+msgid "Undo Renaming of Selected Files"
+msgstr "선택한 파일의 이름 바꾸기 실행 취소"
+
+#: ustrings.rscancel
+msgid "Cancel"
+msgstr "취소"
 
 #: ustrings.rscanceled
 msgid "Canceled."
@@ -229,8 +363,13 @@ msgstr "ffprobe, mkvmerge, mkvpropedit 확인 중..."
 msgid "Clear Find"
 msgstr "찾기 지우기"
 
+#: ustrings.rsclicktoopenurlhint
+msgid "Click to Open URL"
+msgstr "클릭하여 URL 열기"
+
 #: ustrings.rscmdhelp
 #, object-pascal-format
+msgctxt "ustrings.rscmdhelp"
 msgid ""
 "Usage: %0:s [option]\n"
 "\n"
@@ -251,6 +390,7 @@ msgstr ""
 "  --help      이 도움말을 표시하고 종료\n"
 
 #: ustrings.rscmdlicensesummary
+msgctxt "ustrings.rscmdlicensesummary"
 msgid ""
 "License GPLv2+: GNU GPL version 2 or later <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,\n"
 "with an exception for OpenSSL (see filey --license)."
@@ -264,6 +404,7 @@ msgid "%s: the licence text could not be read from this executable."
 msgstr "%s: 이 실행 파일에서 라이선스 텍스트를 읽을 수 없습니다."
 
 #: ustrings.rscmdnowarranty
+msgctxt "ustrings.rscmdnowarranty"
 msgid ""
 "This is free software: you are free to change and redistribute it.\n"
 "There is NO WARRANTY, to the extent permitted by law."
@@ -274,6 +415,112 @@ msgstr ""
 #: ustrings.rscmdversionunknown
 msgid "(version unknown)"
 msgstr "(버전 알 수 없음)"
+
+#: ustrings.rscolaudiochannels
+msgid "Audio Channels"
+msgstr "오디오 채널"
+
+#: ustrings.rscolcodec
+msgid "Codec"
+msgstr "코덱"
+
+#: ustrings.rscoldatetime
+msgid "Date/Time"
+msgstr "날짜/시간"
+
+#: ustrings.rscoldirectory
+msgid "Directory"
+msgstr "디렉터리"
+
+#: ustrings.rscolepname
+msgid "Ep Name"
+msgstr "에피소드 이름"
+
+#: ustrings.rscolepnum
+msgid "Ep Num"
+msgstr "회차"
+
+#: ustrings.rscolextension
+msgid "Extension"
+msgstr "확장자"
+
+#: ustrings.rscolfrom
+msgid "From"
+msgstr "원래 이름"
+
+#: ustrings.rscolfromname
+msgid "From Name"
+msgstr "원래 파일 이름"
+
+#: ustrings.rscolfrompath
+msgid "From Path"
+msgstr "원래 경로"
+
+#: ustrings.rscolgroup
+msgid "Group"
+msgstr "그룹"
+
+#: ustrings.rscolheight
+msgid "Height"
+msgstr "높이"
+
+#: ustrings.rscolhidden
+msgid "Hidden"
+msgstr "숨김"
+
+#: ustrings.rscolinfo
+msgctxt "ustrings.rscolinfo"
+msgid "Info"
+msgstr "정보"
+
+#: ustrings.rscollookupdate
+msgid "Lookup Date"
+msgstr "조회 날짜"
+
+#: ustrings.rscolnameandpath
+msgid "Name and Path"
+msgstr "이름 및 경로"
+
+#: ustrings.rscolsearchthis
+msgid "Search This"
+msgstr "검색어"
+
+#: ustrings.rscolsortkey
+msgid "Sort Key"
+msgstr "정렬 키"
+
+#: ustrings.rscolsortorder
+msgid "Sort Order"
+msgstr "정렬 순서"
+
+#: ustrings.rscolsubtitles
+msgid "Subtitles"
+msgstr "자막"
+
+#: ustrings.rscoltitle
+msgid "Title"
+msgstr "제목"
+
+#: ustrings.rscolto
+msgid "To"
+msgstr "새 이름"
+
+#: ustrings.rscoltopath
+msgid "To Path"
+msgstr "새 경로"
+
+#: ustrings.rscoltreelevel
+msgid "Tree Level"
+msgstr "트리 수준"
+
+#: ustrings.rscolundo
+msgctxt "ustrings.rscolundo"
+msgid "Undo"
+msgstr "실행 취소"
+
+#: ustrings.rscolvalue
+msgid "Value"
+msgstr "값"
 
 #: ustrings.rscommandonclipboard
 #, object-pascal-format
@@ -620,6 +867,78 @@ msgstr ": ? * / \" 등 대신 비슷한 문자:   %s"
 msgid "Measure field widths"
 msgstr "필드 너비 측정"
 
+#: ustrings.rsmenuchangemainfonts
+msgid "Change Main &Fonts"
+msgstr "기본 글꼴 변경(&F)"
+
+#: ustrings.rsmenuchangestatusbarfont
+msgid "Change &StatusBar Font"
+msgstr "상태 표시줄 글꼴 변경(&S)"
+
+#: ustrings.rsmenudeleteshow
+msgid "Delete This Show"
+msgstr "이 프로그램 삭제"
+
+#: ustrings.rsmenueditepisode
+msgid "&Edit Episode"
+msgstr "에피소드 편집(&E)"
+
+#: ustrings.rsmenueditshow
+msgid "&Edit This Show"
+msgstr "이 프로그램 편집(&E)"
+
+#: ustrings.rsmenufile
+msgid "&File"
+msgstr "파일(&F)"
+
+#: ustrings.rsmenuinsertshow
+msgid "Insert A Show"
+msgstr "프로그램 삽입"
+
+#: ustrings.rsmenumaintenance
+msgid "&Maintenance"
+msgstr "유지 관리(&M)"
+
+#: ustrings.rsmenumeasure
+msgid "Count &Widest Chars in Fields"
+msgstr "필드에서 가장 넓은 문자 세기(&W)"
+
+#: ustrings.rsmenunewshowsdatabase
+msgid "&New Shows Database"
+msgstr "새 프로그램 데이터베이스(&N)"
+
+#: ustrings.rsmenushowdbfsstatus
+msgid "Show Status of DBF files"
+msgstr "DBF 파일 상태 보기"
+
+#: ustrings.rsmenushowenv
+msgid "Show &Environment Variables"
+msgstr "환경 변수 보기(&E)"
+
+#: ustrings.rsmenutogglehidden
+msgid "Toggle Hidden Fields"
+msgstr "숨겨진 필드 표시/숨기기"
+
+#: ustrings.rsmenutogglereadonly
+msgid "&Toggle ALLSHOWS.DBF ReadOnly"
+msgstr "ALLSHOWS.DBF 읽기 전용 전환(&T)"
+
+#: ustrings.rsmenutoggleunique
+msgid "Toggle &UNIQUE shows, and re-index"
+msgstr "고유 프로그램 전환 및 다시 색인(&U)"
+
+#: ustrings.rsmenuzaponlyshows
+msgid "ZAP ONLY SHOWS.DBF"
+msgstr "SHOWS.DBF만 ZAP"
+
+#: ustrings.rsmenuzipsources
+msgid "&ZIP Source Code"
+msgstr "소스 코드 ZIP으로 압축(&Z)"
+
+#: ustrings.rsmenuzipsourceshint
+msgid "Compress source files into ZIP file, to add as internal resource"
+msgstr "소스 파일을 ZIP 파일로 압축하여 내부 리소스로 추가"
+
 #: ustrings.rsminfieldwidths
 msgid "Minimum required field widths:"
 msgstr "필요한 최소 필드 너비:"
@@ -636,6 +955,7 @@ msgstr "%s: %d / %d..."
 
 #: ustrings.rsmoveappimagequestion
 #, object-pascal-format
+msgctxt "ustrings.rsmoveappimagequestion"
 msgid ""
 "filey is running from\n"
 "  %s\n"
@@ -938,6 +1258,7 @@ msgstr "%d / %d 필터됨/레코드"
 
 #: ustrings.rsrenameconfirm
 #, object-pascal-format
+msgctxt "ustrings.rsrenameconfirm"
 msgid ""
 "Rename?\n"
 "\n"
@@ -975,6 +1296,7 @@ msgstr "파일 %s개의 이름을 바꿨습니다."
 
 #: ustrings.rsrenameepisodeconfirm
 #, object-pascal-format
+msgctxt "ustrings.rsrenameepisodeconfirm"
 msgid ""
 "Rename this episode?\n"
 "\n"
@@ -992,6 +1314,7 @@ msgstr ""
 
 #: ustrings.rsrenamefailed
 #, object-pascal-format
+msgctxt "ustrings.rsrenamefailed"
 msgid ""
 "Failed to rename.\n"
 "Reason: %s (Code %d)\n"
@@ -1007,6 +1330,7 @@ msgstr ""
 
 #: ustrings.rsrenamefolderconfirm
 #, object-pascal-format
+msgctxt "ustrings.rsrenamefolderconfirm"
 msgid ""
 "Rename this folder to match \"%s\"?\n"
 "\n"
@@ -1032,6 +1356,7 @@ msgstr ""
 
 #: ustrings.rsrenametargetexists
 #, object-pascal-format
+msgctxt "ustrings.rsrenametargetexists"
 msgid ""
 "Not renamed:\n"
 "%s\n"
@@ -1068,6 +1393,7 @@ msgid "Search keys updated for %d show"
 msgstr "쇼 %d개의 검색 키를 업데이트했습니다"
 
 #: ustrings.rsselectashow
+msgctxt "ustrings.rsselectashow"
 msgid ""
 "Did not match Series Name\n"
 "based upon Title or Episode Names.\n"
@@ -1105,6 +1431,10 @@ msgstr "표시 중: %s"
 #, object-pascal-format
 msgid "%s %s is empty and read-only because %s, so the shows list cannot be imported."
 msgstr "%s %s은(는) 비어 있고 읽기 전용이므로(이유: %s) 쇼 목록을 가져올 수 없습니다."
+
+#: ustrings.rsshowsfilterhint
+msgid "Type TV show Title, then click Select This Show"
+msgstr "프로그램 제목을 입력한 다음 '이 프로그램 선택'을 클릭하세요"
 
 #: ustrings.rsshowsimportcancelled
 msgid "Show list import cancelled. It will be imported again the next time filey starts."
@@ -1211,6 +1541,60 @@ msgstr "레코드 %d개를 %d초 만에 동기화했습니다"
 #, object-pascal-format
 msgid "System Error: Could not rename %s"
 msgstr "시스템 오류: %s의 이름을 바꿀 수 없습니다"
+
+#: ustrings.rstababout
+msgid "About"
+msgstr "프로그램 정보"
+
+#: ustrings.rstaballshows
+msgid "AllShows"
+msgstr "모든 프로그램"
+
+#: ustrings.rstabbrowser
+msgid "Browser"
+msgstr "브라우저"
+
+#: ustrings.rstabepisodes
+msgid "Episodes"
+msgstr "에피소드"
+
+#: ustrings.rstabfiles
+msgid "Files"
+msgstr "파일"
+
+#: ustrings.rstabinfo
+msgctxt "ustrings.rstabinfo"
+msgid "Info"
+msgstr "정보"
+
+#: ustrings.rstablicense
+msgid "License"
+msgstr "라이선스"
+
+#: ustrings.rstabmemo
+msgid "Memo"
+msgstr "메모"
+
+#: ustrings.rstabprivacy
+msgid "Privacy"
+msgstr "개인정보"
+
+#: ustrings.rstabprogress
+msgid "Progress"
+msgstr "진행률"
+
+#: ustrings.rstabreadme
+msgid "Readme"
+msgstr "읽어보기"
+
+#: ustrings.rstabsourcecode
+msgid "SourceCode"
+msgstr "소스 코드"
+
+#: ustrings.rstabundo
+msgctxt "ustrings.rstabundo"
+msgid "Undo"
+msgstr "실행 취소"
 
 #: ustrings.rstermcouldnotstart
 #, object-pascal-format
@@ -1319,11 +1703,16 @@ msgstr "MKV 제목 및 자막 업데이트 중"
 msgid "Updating search keys in %s..."
 msgstr "%s의 검색 키 업데이트 중..."
 
+#: ustrings.rsyes
+msgid "Yes"
+msgstr "예"
+
 #: ustrings.rszapcancelled
 msgid "Zap cancelled."
 msgstr "Zap이 취소되었습니다."
 
 #: ustrings.rszapconfirm
+msgctxt "ustrings.rszapconfirm"
 msgid ""
 "Zap?\n"
 "Delete, Re-Download, and then re-create the Shows and Episodes databases?"
@@ -1333,6 +1722,7 @@ msgstr ""
 
 #: ustrings.rszapcouldnotproceed
 #, object-pascal-format
+msgctxt "ustrings.rszapcouldnotproceed"
 msgid ""
 "Zap could not proceed:\n"
 "\n"
@@ -1370,6 +1760,7 @@ msgstr "Zip Sources에 실패했습니다. filey-src.zip은 바뀌지 않았습�
 
 #: ustrings.rszipmissingfiles
 #, object-pascal-format
+msgctxt "ustrings.rszipmissingfiles"
 msgid ""
 "Nothing was zipped. These files are listed in actZipSourcesExecute, but are not in \"%s\":\n"
 "\n"
@@ -1385,6 +1776,7 @@ msgstr "소스 파일 압축 중..."
 
 #: ustrings.rszipshowsnotrebuilt
 #, object-pascal-format
+msgctxt "ustrings.rszipshowsnotrebuilt"
 msgid ""
 "Nothing was zipped: SHOWS.DBF could not be rebuilt.\n"
 "\n"
@@ -1401,6 +1793,7 @@ msgstr "압축을 위해 \"%sSHOWS.DBF\"을(를) \"%s\"에 복사할 수 없습�
 
 #: ustrings.rszipunlistedfiles
 #, object-pascal-format
+msgctxt "ustrings.rszipunlistedfiles"
 msgid ""
 "These files in \"%s\" are not in actZipSourcesExecute's cSourceFiles, so the zip would leave them out:\n"
 "\n"

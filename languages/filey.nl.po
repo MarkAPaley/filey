@@ -18,10 +18,18 @@ msgstr "De meegeleverde kopie kon niet worden uitgepakt of wilde niet starten"
 msgid "CompanyName:"
 msgstr "Bedrijfsnaam:"
 
+#: ustrings.rsaboutconfigfolder
+msgid "Configuration Folder"
+msgstr "Configuratiemap"
+
 #: ustrings.rsaboutcountinmemory
 #, object-pascal-format
 msgid "%s (in memory)"
 msgstr "%s (in geheugen)"
+
+#: ustrings.rsaboutdatafolder
+msgid "Data Folder"
+msgstr "Gegevensmap"
 
 #: ustrings.rsaboutdebugbuild
 msgid " [DEBUG build]"
@@ -39,6 +47,10 @@ msgstr "Bestandsbeschrijving:"
 msgid "FileName:"
 msgstr "Bestandsnaam:"
 
+#: ustrings.rsaboutinifile
+msgid "INI File"
+msgstr "INI-bestand"
+
 #: ustrings.rsaboutinmemory
 msgid "(in memory)"
 msgstr "(in geheugen)"
@@ -46,6 +58,10 @@ msgstr "(in geheugen)"
 #: ustrings.rsaboutinstalltip
 msgid "double-click to copy, right-click for more"
 msgstr "dubbelklik om te kopiëren, rechtsklik voor meer"
+
+#: ustrings.rsaboutinternetconnected
+msgid "Internet Connected"
+msgstr "Verbonden met internet"
 
 #: ustrings.rsaboutnopath
 msgid "[no path]"
@@ -59,6 +75,14 @@ msgstr " [NIET GEVONDEN]"
 msgid " [not needed]"
 msgstr " [niet nodig]"
 
+#: ustrings.rsaboutplatform
+msgid "Platform"
+msgstr "Platform"
+
+#: ustrings.rsaboutprogramfolder
+msgid "Program Folder"
+msgstr "Programmamap"
+
 #: ustrings.rsaboutreadonly
 msgid " [READ-ONLY]"
 msgstr " [ALLEEN-LEZEN]"
@@ -67,6 +91,10 @@ msgstr " [ALLEEN-LEZEN]"
 #, object-pascal-format
 msgid "%s [NOT OPEN]"
 msgstr "%s [NIET GEOPEND]"
+
+#: ustrings.rsaboutthemesenabled
+msgid "Themes Enabled"
+msgstr "Thema's ingeschakeld"
 
 #: ustrings.rsabouttotalmemory
 msgid "Total Allocated Memory"
@@ -102,6 +130,90 @@ msgstr " [WPO-build]"
 msgid "\"Zap Shows and Episodes, rebuild from new allshows.txt\""
 msgstr "\"Shows en Episodes zappen, opnieuw opbouwen uit nieuwe allshows.txt\""
 
+#: ustrings.rsactclear
+msgid "Clear"
+msgstr "Wissen"
+
+#: ustrings.rsactclearhint
+msgid "Clear the file list"
+msgstr "De bestandslijst wissen"
+
+#: ustrings.rsactexit
+msgid "E&xit"
+msgstr "&Afsluiten"
+
+#: ustrings.rsactexithint
+msgid "Exit Program"
+msgstr "Programma afsluiten"
+
+#: ustrings.rsactfiltereditcancelhint
+msgid "Clear Filter Edit Text"
+msgstr "Filtertekst wissen"
+
+#: ustrings.rsactfind
+msgid "&Find"
+msgstr "&Zoeken"
+
+#: ustrings.rsactformfonts
+msgid "Change Main &Font"
+msgstr "Hoofd&lettertype wijzigen"
+
+#: ustrings.rsactformfontshint
+msgid "Change Main Font"
+msgstr "Hoofdlettertype wijzigen"
+
+#: ustrings.rsactlookupeps
+msgid "Lookup Episode Names"
+msgstr "Afleveringsnamen opzoeken"
+
+#: ustrings.rsactmeasure
+msgid "Count Widest Chars in Fields"
+msgstr "Breedste tekens in velden tellen"
+
+#: ustrings.rsactmemotoepshint
+msgid "Copy Eps to DBF"
+msgstr "Afleveringen naar DBF kopiëren"
+
+#: ustrings.rsactopen
+msgid "&Open"
+msgstr "&Openen"
+
+#: ustrings.rsactopenhint
+msgid "Add Files to List"
+msgstr "Bestanden aan lijst toevoegen"
+
+#: ustrings.rsactreadonly
+msgid "Toggle ALLSHOWS.DBF ReadOnly"
+msgstr "ALLSHOWS.DBF alleen-lezen aan/uit"
+
+#: ustrings.rsactrenamematches
+msgid "Rename Matched Files"
+msgstr "Gekoppelde bestanden hernoemen"
+
+#: ustrings.rsactselect
+msgid "&Select This Show"
+msgstr "Deze serie &selecteren"
+
+#: ustrings.rsactselecthint
+msgid "Select This Show"
+msgstr "Deze serie selecteren"
+
+#: ustrings.rsactshowallepisodes
+msgid "&Show All Episodes"
+msgstr "Alle afleveringen &tonen"
+
+#: ustrings.rsactsourcecodefont
+msgid "Source Code Font"
+msgstr "Lettertype broncode"
+
+#: ustrings.rsacttogglestatusbar
+msgid "Toggle StatusBar"
+msgstr "Statusbalk aan/uit"
+
+#: ustrings.rsactzap
+msgid "Zap Shows and Episodes, rebuild from new \"allshows.txt\""
+msgstr "Shows en Episodes zappen, opnieuw opbouwen uit nieuwe allshows.txt"
+
 #: ustrings.rsaddfilestorename
 msgid "Add files to rename"
 msgstr "Bestanden toevoegen om te hernoemen"
@@ -126,6 +238,7 @@ msgstr "Het staat er al."
 
 #: ustrings.rsappimagemoved
 #, object-pascal-format
+msgctxt "ustrings.rsappimagemoved"
 msgid ""
 "filey is now in\n"
 "  %s\n"
@@ -139,6 +252,7 @@ msgstr ""
 
 #: ustrings.rsappimagemovefailed
 #, object-pascal-format
+msgctxt "ustrings.rsappimagemovefailed"
 msgid ""
 "filey could not be moved to %s.\n"
 "\n"
@@ -167,6 +281,26 @@ msgstr "Terug"
 #, object-pascal-format
 msgid "%s (%d of %d) ..."
 msgstr "%s (%d van %d) ..."
+
+#: ustrings.rsbtncopyeps
+msgid "Copy Eps Listed Here to the Episodes Tab"
+msgstr "Hier vermelde afleveringen naar het tabblad Afleveringen kopiëren"
+
+#: ustrings.rsbtngo
+msgid "Go!"
+msgstr "Ga!"
+
+#: ustrings.rsbtnopenreadme
+msgid "Open README2.HTML in Default Browser"
+msgstr "README2.HTML in standaardbrowser openen"
+
+#: ustrings.rsbtnundo
+msgid "Undo Renaming of Selected Files"
+msgstr "Hernoemen van geselecteerde bestanden ongedaan maken"
+
+#: ustrings.rscancel
+msgid "Cancel"
+msgstr "Annuleren"
 
 #: ustrings.rscanceled
 msgid "Canceled."
@@ -229,8 +363,13 @@ msgstr "ffprobe, mkvmerge en mkvpropedit worden gecontroleerd..."
 msgid "Clear Find"
 msgstr "Zoekopdracht wissen"
 
+#: ustrings.rsclicktoopenurlhint
+msgid "Click to Open URL"
+msgstr "Klik om de URL te openen"
+
 #: ustrings.rscmdhelp
 #, object-pascal-format
+msgctxt "ustrings.rscmdhelp"
 msgid ""
 "Usage: %0:s [option]\n"
 "\n"
@@ -251,6 +390,7 @@ msgstr ""
 "  --help      toont deze hulp en stopt\n"
 
 #: ustrings.rscmdlicensesummary
+msgctxt "ustrings.rscmdlicensesummary"
 msgid ""
 "License GPLv2+: GNU GPL version 2 or later <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,\n"
 "with an exception for OpenSSL (see filey --license)."
@@ -264,6 +404,7 @@ msgid "%s: the licence text could not be read from this executable."
 msgstr "%s: de licentietekst kon niet uit dit programmabestand worden gelezen."
 
 #: ustrings.rscmdnowarranty
+msgctxt "ustrings.rscmdnowarranty"
 msgid ""
 "This is free software: you are free to change and redistribute it.\n"
 "There is NO WARRANTY, to the extent permitted by law."
@@ -274,6 +415,112 @@ msgstr ""
 #: ustrings.rscmdversionunknown
 msgid "(version unknown)"
 msgstr "(versie onbekend)"
+
+#: ustrings.rscolaudiochannels
+msgid "Audio Channels"
+msgstr "Audiokanalen"
+
+#: ustrings.rscolcodec
+msgid "Codec"
+msgstr "Codec"
+
+#: ustrings.rscoldatetime
+msgid "Date/Time"
+msgstr "Datum/tijd"
+
+#: ustrings.rscoldirectory
+msgid "Directory"
+msgstr "Map"
+
+#: ustrings.rscolepname
+msgid "Ep Name"
+msgstr "Afl.-naam"
+
+#: ustrings.rscolepnum
+msgid "Ep Num"
+msgstr "Afl.-nr."
+
+#: ustrings.rscolextension
+msgid "Extension"
+msgstr "Extensie"
+
+#: ustrings.rscolfrom
+msgid "From"
+msgstr "Van"
+
+#: ustrings.rscolfromname
+msgid "From Name"
+msgstr "Bronnaam"
+
+#: ustrings.rscolfrompath
+msgid "From Path"
+msgstr "Bronpad"
+
+#: ustrings.rscolgroup
+msgid "Group"
+msgstr "Groep"
+
+#: ustrings.rscolheight
+msgid "Height"
+msgstr "Hoogte"
+
+#: ustrings.rscolhidden
+msgid "Hidden"
+msgstr "Verborgen"
+
+#: ustrings.rscolinfo
+msgctxt "ustrings.rscolinfo"
+msgid "Info"
+msgstr "Info"
+
+#: ustrings.rscollookupdate
+msgid "Lookup Date"
+msgstr "Opzoekdatum"
+
+#: ustrings.rscolnameandpath
+msgid "Name and Path"
+msgstr "Naam en pad"
+
+#: ustrings.rscolsearchthis
+msgid "Search This"
+msgstr "Zoektekst"
+
+#: ustrings.rscolsortkey
+msgid "Sort Key"
+msgstr "Sorteersleutel"
+
+#: ustrings.rscolsortorder
+msgid "Sort Order"
+msgstr "Sorteervolgorde"
+
+#: ustrings.rscolsubtitles
+msgid "Subtitles"
+msgstr "Ondertitels"
+
+#: ustrings.rscoltitle
+msgid "Title"
+msgstr "Titel"
+
+#: ustrings.rscolto
+msgid "To"
+msgstr "Naar"
+
+#: ustrings.rscoltopath
+msgid "To Path"
+msgstr "Doelpad"
+
+#: ustrings.rscoltreelevel
+msgid "Tree Level"
+msgstr "Boomniveau"
+
+#: ustrings.rscolundo
+msgctxt "ustrings.rscolundo"
+msgid "Undo"
+msgstr "Ongedaan maken"
+
+#: ustrings.rscolvalue
+msgid "Value"
+msgstr "Waarde"
 
 #: ustrings.rscommandonclipboard
 #, object-pascal-format
@@ -620,6 +867,78 @@ msgstr "Gelijkende tekens voor  : ? * / \" en de rest:   %s"
 msgid "Measure field widths"
 msgstr "Veldbreedtes meten"
 
+#: ustrings.rsmenuchangemainfonts
+msgid "Change Main &Fonts"
+msgstr "Hoofd&lettertypen wijzigen"
+
+#: ustrings.rsmenuchangestatusbarfont
+msgid "Change &StatusBar Font"
+msgstr "Lettertype &statusbalk wijzigen"
+
+#: ustrings.rsmenudeleteshow
+msgid "Delete This Show"
+msgstr "Deze serie verwijderen"
+
+#: ustrings.rsmenueditepisode
+msgid "&Edit Episode"
+msgstr "Aflevering &bewerken"
+
+#: ustrings.rsmenueditshow
+msgid "&Edit This Show"
+msgstr "Deze serie &bewerken"
+
+#: ustrings.rsmenufile
+msgid "&File"
+msgstr "&Bestand"
+
+#: ustrings.rsmenuinsertshow
+msgid "Insert A Show"
+msgstr "Een serie invoegen"
+
+#: ustrings.rsmenumaintenance
+msgid "&Maintenance"
+msgstr "&Onderhoud"
+
+#: ustrings.rsmenumeasure
+msgid "Count &Widest Chars in Fields"
+msgstr "&Breedste tekens in velden tellen"
+
+#: ustrings.rsmenunewshowsdatabase
+msgid "&New Shows Database"
+msgstr "&Nieuwe seriedatabase"
+
+#: ustrings.rsmenushowdbfsstatus
+msgid "Show Status of DBF files"
+msgstr "Status van DBF-bestanden tonen"
+
+#: ustrings.rsmenushowenv
+msgid "Show &Environment Variables"
+msgstr "&Omgevingsvariabelen tonen"
+
+#: ustrings.rsmenutogglehidden
+msgid "Toggle Hidden Fields"
+msgstr "Verborgen velden aan/uit"
+
+#: ustrings.rsmenutogglereadonly
+msgid "&Toggle ALLSHOWS.DBF ReadOnly"
+msgstr "ALLSHOWS.DBF alleen-lezen aan/&uit"
+
+#: ustrings.rsmenutoggleunique
+msgid "Toggle &UNIQUE shows, and re-index"
+msgstr "&UNIEKE series aan/uit en opnieuw indexeren"
+
+#: ustrings.rsmenuzaponlyshows
+msgid "ZAP ONLY SHOWS.DBF"
+msgstr "ALLEEN SHOWS.DBF ZAPPEN"
+
+#: ustrings.rsmenuzipsources
+msgid "&ZIP Source Code"
+msgstr "Broncode als &ZIP"
+
+#: ustrings.rsmenuzipsourceshint
+msgid "Compress source files into ZIP file, to add as internal resource"
+msgstr "Bronbestanden comprimeren tot een ZIP-bestand, om als interne resource toe te voegen"
+
 #: ustrings.rsminfieldwidths
 msgid "Minimum required field widths:"
 msgstr "Minimaal benodigde veldbreedtes:"
@@ -636,6 +955,7 @@ msgstr "%s: %d van %d..."
 
 #: ustrings.rsmoveappimagequestion
 #, object-pascal-format
+msgctxt "ustrings.rsmoveappimagequestion"
 msgid ""
 "filey is running from\n"
 "  %s\n"
@@ -938,6 +1258,7 @@ msgstr "%d / %d gefilterd/records"
 
 #: ustrings.rsrenameconfirm
 #, object-pascal-format
+msgctxt "ustrings.rsrenameconfirm"
 msgid ""
 "Rename?\n"
 "\n"
@@ -975,6 +1296,7 @@ msgstr "%s bestand hernoemd."
 
 #: ustrings.rsrenameepisodeconfirm
 #, object-pascal-format
+msgctxt "ustrings.rsrenameepisodeconfirm"
 msgid ""
 "Rename this episode?\n"
 "\n"
@@ -992,6 +1314,7 @@ msgstr ""
 
 #: ustrings.rsrenamefailed
 #, object-pascal-format
+msgctxt "ustrings.rsrenamefailed"
 msgid ""
 "Failed to rename.\n"
 "Reason: %s (Code %d)\n"
@@ -1007,6 +1330,7 @@ msgstr ""
 
 #: ustrings.rsrenamefolderconfirm
 #, object-pascal-format
+msgctxt "ustrings.rsrenamefolderconfirm"
 msgid ""
 "Rename this folder to match \"%s\"?\n"
 "\n"
@@ -1032,6 +1356,7 @@ msgstr ""
 
 #: ustrings.rsrenametargetexists
 #, object-pascal-format
+msgctxt "ustrings.rsrenametargetexists"
 msgid ""
 "Not renamed:\n"
 "%s\n"
@@ -1068,6 +1393,7 @@ msgid "Search keys updated for %d show"
 msgstr "Zoeksleutels bijgewerkt voor %d serie"
 
 #: ustrings.rsselectashow
+msgctxt "ustrings.rsselectashow"
 msgid ""
 "Did not match Series Name\n"
 "based upon Title or Episode Names.\n"
@@ -1105,6 +1431,10 @@ msgstr "Getoond: %s"
 #, object-pascal-format
 msgid "%s %s is empty and read-only because %s, so the shows list cannot be imported."
 msgstr "%s %s is leeg en alleen-lezen omdat %s, dus de lijst met series kan niet worden geïmporteerd."
+
+#: ustrings.rsshowsfilterhint
+msgid "Type TV show Title, then click Select This Show"
+msgstr "Typ de titel van de serie en klik dan op Deze serie selecteren"
 
 #: ustrings.rsshowsimportcancelled
 msgid "Show list import cancelled. It will be imported again the next time filey starts."
@@ -1211,6 +1541,60 @@ msgstr "%d records gesynchroniseerd in %d seconden"
 #, object-pascal-format
 msgid "System Error: Could not rename %s"
 msgstr "Systeemfout: kon %s niet hernoemen"
+
+#: ustrings.rstababout
+msgid "About"
+msgstr "Over"
+
+#: ustrings.rstaballshows
+msgid "AllShows"
+msgstr "Alle series"
+
+#: ustrings.rstabbrowser
+msgid "Browser"
+msgstr "Browser"
+
+#: ustrings.rstabepisodes
+msgid "Episodes"
+msgstr "Afleveringen"
+
+#: ustrings.rstabfiles
+msgid "Files"
+msgstr "Bestanden"
+
+#: ustrings.rstabinfo
+msgctxt "ustrings.rstabinfo"
+msgid "Info"
+msgstr "Info"
+
+#: ustrings.rstablicense
+msgid "License"
+msgstr "Licentie"
+
+#: ustrings.rstabmemo
+msgid "Memo"
+msgstr "Notities"
+
+#: ustrings.rstabprivacy
+msgid "Privacy"
+msgstr "Privacy"
+
+#: ustrings.rstabprogress
+msgid "Progress"
+msgstr "Voortgang"
+
+#: ustrings.rstabreadme
+msgid "Readme"
+msgstr "Leesmij"
+
+#: ustrings.rstabsourcecode
+msgid "SourceCode"
+msgstr "Broncode"
+
+#: ustrings.rstabundo
+msgctxt "ustrings.rstabundo"
+msgid "Undo"
+msgstr "Ongedaan maken"
 
 #: ustrings.rstermcouldnotstart
 #, object-pascal-format
@@ -1319,11 +1703,16 @@ msgstr "MKV-titels en -ondertitels worden bijgewerkt"
 msgid "Updating search keys in %s..."
 msgstr "Zoeksleutels in %s worden bijgewerkt..."
 
+#: ustrings.rsyes
+msgid "Yes"
+msgstr "Ja"
+
 #: ustrings.rszapcancelled
 msgid "Zap cancelled."
 msgstr "Zap geannuleerd."
 
 #: ustrings.rszapconfirm
+msgctxt "ustrings.rszapconfirm"
 msgid ""
 "Zap?\n"
 "Delete, Re-Download, and then re-create the Shows and Episodes databases?"
@@ -1333,6 +1722,7 @@ msgstr ""
 
 #: ustrings.rszapcouldnotproceed
 #, object-pascal-format
+msgctxt "ustrings.rszapcouldnotproceed"
 msgid ""
 "Zap could not proceed:\n"
 "\n"
@@ -1370,6 +1760,7 @@ msgstr "Zip Sources mislukt; filey-src.zip is ongewijzigd (zie de fout in de lij
 
 #: ustrings.rszipmissingfiles
 #, object-pascal-format
+msgctxt "ustrings.rszipmissingfiles"
 msgid ""
 "Nothing was zipped. These files are listed in actZipSourcesExecute, but are not in \"%s\":\n"
 "\n"
@@ -1385,6 +1776,7 @@ msgstr "Bronbestanden worden gezipt..."
 
 #: ustrings.rszipshowsnotrebuilt
 #, object-pascal-format
+msgctxt "ustrings.rszipshowsnotrebuilt"
 msgid ""
 "Nothing was zipped: SHOWS.DBF could not be rebuilt.\n"
 "\n"
@@ -1401,6 +1793,7 @@ msgstr "Kon \"%sSHOWS.DBF\" niet naar \"%s\" kopiëren om te zippen."
 
 #: ustrings.rszipunlistedfiles
 #, object-pascal-format
+msgctxt "ustrings.rszipunlistedfiles"
 msgid ""
 "These files in \"%s\" are not in actZipSourcesExecute's cSourceFiles, so the zip would leave them out:\n"
 "\n"

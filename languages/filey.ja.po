@@ -18,10 +18,18 @@ msgstr "同梱のコピーを展開できなかったか、実行できません
 msgid "CompanyName:"
 msgstr "会社名:"
 
+#: ustrings.rsaboutconfigfolder
+msgid "Configuration Folder"
+msgstr "設定フォルダー"
+
 #: ustrings.rsaboutcountinmemory
 #, object-pascal-format
 msgid "%s (in memory)"
 msgstr "%s (メモリ上)"
+
+#: ustrings.rsaboutdatafolder
+msgid "Data Folder"
+msgstr "データフォルダー"
 
 #: ustrings.rsaboutdebugbuild
 msgid " [DEBUG build]"
@@ -39,6 +47,10 @@ msgstr "ファイルの説明:"
 msgid "FileName:"
 msgstr "ファイル名:"
 
+#: ustrings.rsaboutinifile
+msgid "INI File"
+msgstr "INI ファイル"
+
 #: ustrings.rsaboutinmemory
 msgid "(in memory)"
 msgstr "(メモリ上)"
@@ -46,6 +58,10 @@ msgstr "(メモリ上)"
 #: ustrings.rsaboutinstalltip
 msgid "double-click to copy, right-click for more"
 msgstr "ダブルクリックでコピー、右クリックでその他の操作"
+
+#: ustrings.rsaboutinternetconnected
+msgid "Internet Connected"
+msgstr "インターネット接続"
 
 #: ustrings.rsaboutnopath
 msgid "[no path]"
@@ -59,6 +75,14 @@ msgstr " [見つかりません]"
 msgid " [not needed]"
 msgstr " [不要]"
 
+#: ustrings.rsaboutplatform
+msgid "Platform"
+msgstr "プラットフォーム"
+
+#: ustrings.rsaboutprogramfolder
+msgid "Program Folder"
+msgstr "プログラムフォルダー"
+
 #: ustrings.rsaboutreadonly
 msgid " [READ-ONLY]"
 msgstr " [読み取り専用]"
@@ -67,6 +91,10 @@ msgstr " [読み取り専用]"
 #, object-pascal-format
 msgid "%s [NOT OPEN]"
 msgstr "%s [開いていません]"
+
+#: ustrings.rsaboutthemesenabled
+msgid "Themes Enabled"
+msgstr "テーマ有効"
 
 #: ustrings.rsabouttotalmemory
 msgid "Total Allocated Memory"
@@ -102,6 +130,90 @@ msgstr " [WPO ビルド]"
 msgid "\"Zap Shows and Episodes, rebuild from new allshows.txt\""
 msgstr "「Shows と Episodes を Zap し、新しい allshows.txt から再構築」"
 
+#: ustrings.rsactclear
+msgid "Clear"
+msgstr "クリア"
+
+#: ustrings.rsactclearhint
+msgid "Clear the file list"
+msgstr "ファイルリストをクリア"
+
+#: ustrings.rsactexit
+msgid "E&xit"
+msgstr "終了(&X)"
+
+#: ustrings.rsactexithint
+msgid "Exit Program"
+msgstr "プログラムを終了"
+
+#: ustrings.rsactfiltereditcancelhint
+msgid "Clear Filter Edit Text"
+msgstr "フィルターのテキストをクリア"
+
+#: ustrings.rsactfind
+msgid "&Find"
+msgstr "検索(&F)"
+
+#: ustrings.rsactformfonts
+msgid "Change Main &Font"
+msgstr "メインフォントの変更(&F)"
+
+#: ustrings.rsactformfontshint
+msgid "Change Main Font"
+msgstr "メインフォントの変更"
+
+#: ustrings.rsactlookupeps
+msgid "Lookup Episode Names"
+msgstr "エピソード名を検索"
+
+#: ustrings.rsactmeasure
+msgid "Count Widest Chars in Fields"
+msgstr "フィールド内の最も幅の広い文字を数える"
+
+#: ustrings.rsactmemotoepshint
+msgid "Copy Eps to DBF"
+msgstr "エピソードを DBF にコピー"
+
+#: ustrings.rsactopen
+msgid "&Open"
+msgstr "開く(&O)"
+
+#: ustrings.rsactopenhint
+msgid "Add Files to List"
+msgstr "ファイルをリストに追加"
+
+#: ustrings.rsactreadonly
+msgid "Toggle ALLSHOWS.DBF ReadOnly"
+msgstr "ALLSHOWS.DBF の読み取り専用を切り替え"
+
+#: ustrings.rsactrenamematches
+msgid "Rename Matched Files"
+msgstr "一致したファイルの名前を変更"
+
+#: ustrings.rsactselect
+msgid "&Select This Show"
+msgstr "この番組を選択(&S)"
+
+#: ustrings.rsactselecthint
+msgid "Select This Show"
+msgstr "この番組を選択"
+
+#: ustrings.rsactshowallepisodes
+msgid "&Show All Episodes"
+msgstr "すべてのエピソードを表示(&S)"
+
+#: ustrings.rsactsourcecodefont
+msgid "Source Code Font"
+msgstr "ソースコードのフォント"
+
+#: ustrings.rsacttogglestatusbar
+msgid "Toggle StatusBar"
+msgstr "ステータスバーの表示切り替え"
+
+#: ustrings.rsactzap
+msgid "Zap Shows and Episodes, rebuild from new \"allshows.txt\""
+msgstr "Shows と Episodes を Zap し、新しい allshows.txt から再構築"
+
 #: ustrings.rsaddfilestorename
 msgid "Add files to rename"
 msgstr "名前を変更するファイルを追加"
@@ -126,6 +238,7 @@ msgstr "既にそこにあります。"
 
 #: ustrings.rsappimagemoved
 #, object-pascal-format
+msgctxt "ustrings.rsappimagemoved"
 msgid ""
 "filey is now in\n"
 "  %s\n"
@@ -139,6 +252,7 @@ msgstr ""
 
 #: ustrings.rsappimagemovefailed
 #, object-pascal-format
+msgctxt "ustrings.rsappimagemovefailed"
 msgid ""
 "filey could not be moved to %s.\n"
 "\n"
@@ -167,6 +281,26 @@ msgstr "戻る"
 #, object-pascal-format
 msgid "%s (%d of %d) ..."
 msgstr "%s (%d / %d) ..."
+
+#: ustrings.rsbtncopyeps
+msgid "Copy Eps Listed Here to the Episodes Tab"
+msgstr "ここに一覧表示されたエピソードをエピソードタブにコピー"
+
+#: ustrings.rsbtngo
+msgid "Go!"
+msgstr "移動!"
+
+#: ustrings.rsbtnopenreadme
+msgid "Open README2.HTML in Default Browser"
+msgstr "README2.HTML を既定のブラウザーで開く"
+
+#: ustrings.rsbtnundo
+msgid "Undo Renaming of Selected Files"
+msgstr "選択したファイルの名前変更を元に戻す"
+
+#: ustrings.rscancel
+msgid "Cancel"
+msgstr "キャンセル"
 
 #: ustrings.rscanceled
 msgid "Canceled."
@@ -229,8 +363,13 @@ msgstr "ffprobe、mkvmerge、mkvpropedit を確認中..."
 msgid "Clear Find"
 msgstr "検索をクリア"
 
+#: ustrings.rsclicktoopenurlhint
+msgid "Click to Open URL"
+msgstr "クリックして URL を開く"
+
 #: ustrings.rscmdhelp
 #, object-pascal-format
+msgctxt "ustrings.rscmdhelp"
 msgid ""
 "Usage: %0:s [option]\n"
 "\n"
@@ -251,6 +390,7 @@ msgstr ""
 "  --help      このヘルプを表示して終了\n"
 
 #: ustrings.rscmdlicensesummary
+msgctxt "ustrings.rscmdlicensesummary"
 msgid ""
 "License GPLv2+: GNU GPL version 2 or later <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,\n"
 "with an exception for OpenSSL (see filey --license)."
@@ -264,6 +404,7 @@ msgid "%s: the licence text could not be read from this executable."
 msgstr "%s: この実行ファイルからライセンス文を読み込めませんでした。"
 
 #: ustrings.rscmdnowarranty
+msgctxt "ustrings.rscmdnowarranty"
 msgid ""
 "This is free software: you are free to change and redistribute it.\n"
 "There is NO WARRANTY, to the extent permitted by law."
@@ -274,6 +415,112 @@ msgstr ""
 #: ustrings.rscmdversionunknown
 msgid "(version unknown)"
 msgstr "(バージョン不明)"
+
+#: ustrings.rscolaudiochannels
+msgid "Audio Channels"
+msgstr "音声チャンネル"
+
+#: ustrings.rscolcodec
+msgid "Codec"
+msgstr "コーデック"
+
+#: ustrings.rscoldatetime
+msgid "Date/Time"
+msgstr "日時"
+
+#: ustrings.rscoldirectory
+msgid "Directory"
+msgstr "ディレクトリ"
+
+#: ustrings.rscolepname
+msgid "Ep Name"
+msgstr "エピソード名"
+
+#: ustrings.rscolepnum
+msgid "Ep Num"
+msgstr "話数"
+
+#: ustrings.rscolextension
+msgid "Extension"
+msgstr "拡張子"
+
+#: ustrings.rscolfrom
+msgid "From"
+msgstr "変更前"
+
+#: ustrings.rscolfromname
+msgid "From Name"
+msgstr "変更前の名前"
+
+#: ustrings.rscolfrompath
+msgid "From Path"
+msgstr "変更前のパス"
+
+#: ustrings.rscolgroup
+msgid "Group"
+msgstr "グループ"
+
+#: ustrings.rscolheight
+msgid "Height"
+msgstr "高さ"
+
+#: ustrings.rscolhidden
+msgid "Hidden"
+msgstr "非表示"
+
+#: ustrings.rscolinfo
+msgctxt "ustrings.rscolinfo"
+msgid "Info"
+msgstr "情報"
+
+#: ustrings.rscollookupdate
+msgid "Lookup Date"
+msgstr "検索日"
+
+#: ustrings.rscolnameandpath
+msgid "Name and Path"
+msgstr "名前とパス"
+
+#: ustrings.rscolsearchthis
+msgid "Search This"
+msgstr "検索文字列"
+
+#: ustrings.rscolsortkey
+msgid "Sort Key"
+msgstr "並べ替えキー"
+
+#: ustrings.rscolsortorder
+msgid "Sort Order"
+msgstr "並び順"
+
+#: ustrings.rscolsubtitles
+msgid "Subtitles"
+msgstr "字幕"
+
+#: ustrings.rscoltitle
+msgid "Title"
+msgstr "タイトル"
+
+#: ustrings.rscolto
+msgid "To"
+msgstr "変更後"
+
+#: ustrings.rscoltopath
+msgid "To Path"
+msgstr "変更後のパス"
+
+#: ustrings.rscoltreelevel
+msgid "Tree Level"
+msgstr "ツリー階層"
+
+#: ustrings.rscolundo
+msgctxt "ustrings.rscolundo"
+msgid "Undo"
+msgstr "元に戻す"
+
+#: ustrings.rscolvalue
+msgid "Value"
+msgstr "値"
 
 #: ustrings.rscommandonclipboard
 #, object-pascal-format
@@ -620,6 +867,78 @@ msgstr ": ? * / \" などを似た文字に:   %s"
 msgid "Measure field widths"
 msgstr "フィールド幅の測定"
 
+#: ustrings.rsmenuchangemainfonts
+msgid "Change Main &Fonts"
+msgstr "メインフォントの変更(&F)"
+
+#: ustrings.rsmenuchangestatusbarfont
+msgid "Change &StatusBar Font"
+msgstr "ステータスバーのフォントの変更(&S)"
+
+#: ustrings.rsmenudeleteshow
+msgid "Delete This Show"
+msgstr "この番組を削除"
+
+#: ustrings.rsmenueditepisode
+msgid "&Edit Episode"
+msgstr "エピソードを編集(&E)"
+
+#: ustrings.rsmenueditshow
+msgid "&Edit This Show"
+msgstr "この番組を編集(&E)"
+
+#: ustrings.rsmenufile
+msgid "&File"
+msgstr "ファイル(&F)"
+
+#: ustrings.rsmenuinsertshow
+msgid "Insert A Show"
+msgstr "番組を挿入"
+
+#: ustrings.rsmenumaintenance
+msgid "&Maintenance"
+msgstr "メンテナンス(&M)"
+
+#: ustrings.rsmenumeasure
+msgid "Count &Widest Chars in Fields"
+msgstr "フィールド内の最も幅の広い文字を数える(&W)"
+
+#: ustrings.rsmenunewshowsdatabase
+msgid "&New Shows Database"
+msgstr "新しい番組データベース(&N)"
+
+#: ustrings.rsmenushowdbfsstatus
+msgid "Show Status of DBF files"
+msgstr "DBF ファイルの状態を表示"
+
+#: ustrings.rsmenushowenv
+msgid "Show &Environment Variables"
+msgstr "環境変数を表示(&E)"
+
+#: ustrings.rsmenutogglehidden
+msgid "Toggle Hidden Fields"
+msgstr "非表示フィールドの表示切り替え"
+
+#: ustrings.rsmenutogglereadonly
+msgid "&Toggle ALLSHOWS.DBF ReadOnly"
+msgstr "ALLSHOWS.DBF の読み取り専用を切り替え(&T)"
+
+#: ustrings.rsmenutoggleunique
+msgid "Toggle &UNIQUE shows, and re-index"
+msgstr "一意の番組を切り替えて再インデックス(&U)"
+
+#: ustrings.rsmenuzaponlyshows
+msgid "ZAP ONLY SHOWS.DBF"
+msgstr "SHOWS.DBF のみ ZAP"
+
+#: ustrings.rsmenuzipsources
+msgid "&ZIP Source Code"
+msgstr "ソースコードを ZIP 化(&Z)"
+
+#: ustrings.rsmenuzipsourceshint
+msgid "Compress source files into ZIP file, to add as internal resource"
+msgstr "ソースファイルを ZIP ファイルに圧縮し、内部リソースとして追加"
+
 #: ustrings.rsminfieldwidths
 msgid "Minimum required field widths:"
 msgstr "必要な最小フィールド幅:"
@@ -636,6 +955,7 @@ msgstr "%s: %d / %d..."
 
 #: ustrings.rsmoveappimagequestion
 #, object-pascal-format
+msgctxt "ustrings.rsmoveappimagequestion"
 msgid ""
 "filey is running from\n"
 "  %s\n"
@@ -938,6 +1258,7 @@ msgstr "%d / %d フィルター後/レコード"
 
 #: ustrings.rsrenameconfirm
 #, object-pascal-format
+msgctxt "ustrings.rsrenameconfirm"
 msgid ""
 "Rename?\n"
 "\n"
@@ -975,6 +1296,7 @@ msgstr "%s 個のファイルの名前を変更しました。"
 
 #: ustrings.rsrenameepisodeconfirm
 #, object-pascal-format
+msgctxt "ustrings.rsrenameepisodeconfirm"
 msgid ""
 "Rename this episode?\n"
 "\n"
@@ -992,6 +1314,7 @@ msgstr ""
 
 #: ustrings.rsrenamefailed
 #, object-pascal-format
+msgctxt "ustrings.rsrenamefailed"
 msgid ""
 "Failed to rename.\n"
 "Reason: %s (Code %d)\n"
@@ -1007,6 +1330,7 @@ msgstr ""
 
 #: ustrings.rsrenamefolderconfirm
 #, object-pascal-format
+msgctxt "ustrings.rsrenamefolderconfirm"
 msgid ""
 "Rename this folder to match \"%s\"?\n"
 "\n"
@@ -1032,6 +1356,7 @@ msgstr ""
 
 #: ustrings.rsrenametargetexists
 #, object-pascal-format
+msgctxt "ustrings.rsrenametargetexists"
 msgid ""
 "Not renamed:\n"
 "%s\n"
@@ -1068,6 +1393,7 @@ msgid "Search keys updated for %d show"
 msgstr "%d 番組の検索キーを更新しました"
 
 #: ustrings.rsselectashow
+msgctxt "ustrings.rsselectashow"
 msgid ""
 "Did not match Series Name\n"
 "based upon Title or Episode Names.\n"
@@ -1105,6 +1431,10 @@ msgstr "表示中: %s"
 #, object-pascal-format
 msgid "%s %s is empty and read-only because %s, so the shows list cannot be imported."
 msgstr "%s %s は空で、読み取り専用のため (理由: %s)、番組一覧をインポートできません。"
+
+#: ustrings.rsshowsfilterhint
+msgid "Type TV show Title, then click Select This Show"
+msgstr "番組名を入力し、「この番組を選択」をクリック"
 
 #: ustrings.rsshowsimportcancelled
 msgid "Show list import cancelled. It will be imported again the next time filey starts."
@@ -1211,6 +1541,60 @@ msgstr "%d 件のレコードを %d 秒で同期しました"
 #, object-pascal-format
 msgid "System Error: Could not rename %s"
 msgstr "システムエラー: %s の名前を変更できませんでした"
+
+#: ustrings.rstababout
+msgid "About"
+msgstr "バージョン情報"
+
+#: ustrings.rstaballshows
+msgid "AllShows"
+msgstr "全番組"
+
+#: ustrings.rstabbrowser
+msgid "Browser"
+msgstr "ブラウザー"
+
+#: ustrings.rstabepisodes
+msgid "Episodes"
+msgstr "エピソード"
+
+#: ustrings.rstabfiles
+msgid "Files"
+msgstr "ファイル"
+
+#: ustrings.rstabinfo
+msgctxt "ustrings.rstabinfo"
+msgid "Info"
+msgstr "情報"
+
+#: ustrings.rstablicense
+msgid "License"
+msgstr "ライセンス"
+
+#: ustrings.rstabmemo
+msgid "Memo"
+msgstr "メモ"
+
+#: ustrings.rstabprivacy
+msgid "Privacy"
+msgstr "プライバシー"
+
+#: ustrings.rstabprogress
+msgid "Progress"
+msgstr "進行状況"
+
+#: ustrings.rstabreadme
+msgid "Readme"
+msgstr "お読みください"
+
+#: ustrings.rstabsourcecode
+msgid "SourceCode"
+msgstr "ソースコード"
+
+#: ustrings.rstabundo
+msgctxt "ustrings.rstabundo"
+msgid "Undo"
+msgstr "元に戻す"
 
 #: ustrings.rstermcouldnotstart
 #, object-pascal-format
@@ -1319,11 +1703,16 @@ msgstr "MKV のタイトルと字幕を更新中"
 msgid "Updating search keys in %s..."
 msgstr "%s の検索キーを更新中..."
 
+#: ustrings.rsyes
+msgid "Yes"
+msgstr "はい"
+
 #: ustrings.rszapcancelled
 msgid "Zap cancelled."
 msgstr "Zap はキャンセルされました。"
 
 #: ustrings.rszapconfirm
+msgctxt "ustrings.rszapconfirm"
 msgid ""
 "Zap?\n"
 "Delete, Re-Download, and then re-create the Shows and Episodes databases?"
@@ -1333,6 +1722,7 @@ msgstr ""
 
 #: ustrings.rszapcouldnotproceed
 #, object-pascal-format
+msgctxt "ustrings.rszapcouldnotproceed"
 msgid ""
 "Zap could not proceed:\n"
 "\n"
@@ -1370,6 +1760,7 @@ msgstr "Zip Sources に失敗しました。filey-src.zip は変更されてい�
 
 #: ustrings.rszipmissingfiles
 #, object-pascal-format
+msgctxt "ustrings.rszipmissingfiles"
 msgid ""
 "Nothing was zipped. These files are listed in actZipSourcesExecute, but are not in \"%s\":\n"
 "\n"
@@ -1385,6 +1776,7 @@ msgstr "ソースファイルを圧縮中..."
 
 #: ustrings.rszipshowsnotrebuilt
 #, object-pascal-format
+msgctxt "ustrings.rszipshowsnotrebuilt"
 msgid ""
 "Nothing was zipped: SHOWS.DBF could not be rebuilt.\n"
 "\n"
@@ -1401,6 +1793,7 @@ msgstr "圧縮のために \"%sSHOWS.DBF\" を \"%s\" にコピーできませ�
 
 #: ustrings.rszipunlistedfiles
 #, object-pascal-format
+msgctxt "ustrings.rszipunlistedfiles"
 msgid ""
 "These files in \"%s\" are not in actZipSourcesExecute's cSourceFiles, so the zip would leave them out:\n"
 "\n"

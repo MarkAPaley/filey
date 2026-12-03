@@ -18,10 +18,18 @@ msgstr "无法解压随附的副本，或其无法运行"
 msgid "CompanyName:"
 msgstr "公司名称："
 
+#: ustrings.rsaboutconfigfolder
+msgid "Configuration Folder"
+msgstr "配置文件夹"
+
 #: ustrings.rsaboutcountinmemory
 #, object-pascal-format
 msgid "%s (in memory)"
 msgstr "%s（在内存中）"
+
+#: ustrings.rsaboutdatafolder
+msgid "Data Folder"
+msgstr "数据文件夹"
 
 #: ustrings.rsaboutdebugbuild
 msgid " [DEBUG build]"
@@ -39,6 +47,10 @@ msgstr "文件描述："
 msgid "FileName:"
 msgstr "文件名："
 
+#: ustrings.rsaboutinifile
+msgid "INI File"
+msgstr "INI 文件"
+
 #: ustrings.rsaboutinmemory
 msgid "(in memory)"
 msgstr "（在内存中）"
@@ -46,6 +58,10 @@ msgstr "（在内存中）"
 #: ustrings.rsaboutinstalltip
 msgid "double-click to copy, right-click for more"
 msgstr "双击复制，右击查看更多"
+
+#: ustrings.rsaboutinternetconnected
+msgid "Internet Connected"
+msgstr "已连接互联网"
 
 #: ustrings.rsaboutnopath
 msgid "[no path]"
@@ -59,6 +75,14 @@ msgstr " [未找到]"
 msgid " [not needed]"
 msgstr " [不需要]"
 
+#: ustrings.rsaboutplatform
+msgid "Platform"
+msgstr "平台"
+
+#: ustrings.rsaboutprogramfolder
+msgid "Program Folder"
+msgstr "程序文件夹"
+
 #: ustrings.rsaboutreadonly
 msgid " [READ-ONLY]"
 msgstr " [只读]"
@@ -67,6 +91,10 @@ msgstr " [只读]"
 #, object-pascal-format
 msgid "%s [NOT OPEN]"
 msgstr "%s [未打开]"
+
+#: ustrings.rsaboutthemesenabled
+msgid "Themes Enabled"
+msgstr "已启用主题"
 
 #: ustrings.rsabouttotalmemory
 msgid "Total Allocated Memory"
@@ -102,6 +130,90 @@ msgstr " [WPO 构建]"
 msgid "\"Zap Shows and Episodes, rebuild from new allshows.txt\""
 msgstr "“Zap Shows 和 Episodes，从新的 allshows.txt 重建”"
 
+#: ustrings.rsactclear
+msgid "Clear"
+msgstr "清除"
+
+#: ustrings.rsactclearhint
+msgid "Clear the file list"
+msgstr "清除文件列表"
+
+#: ustrings.rsactexit
+msgid "E&xit"
+msgstr "退出(&X)"
+
+#: ustrings.rsactexithint
+msgid "Exit Program"
+msgstr "退出程序"
+
+#: ustrings.rsactfiltereditcancelhint
+msgid "Clear Filter Edit Text"
+msgstr "清除筛选文本"
+
+#: ustrings.rsactfind
+msgid "&Find"
+msgstr "查找(&F)"
+
+#: ustrings.rsactformfonts
+msgid "Change Main &Font"
+msgstr "更改主字体(&F)"
+
+#: ustrings.rsactformfontshint
+msgid "Change Main Font"
+msgstr "更改主字体"
+
+#: ustrings.rsactlookupeps
+msgid "Lookup Episode Names"
+msgstr "查找剧集名称"
+
+#: ustrings.rsactmeasure
+msgid "Count Widest Chars in Fields"
+msgstr "统计字段中最宽的字符"
+
+#: ustrings.rsactmemotoepshint
+msgid "Copy Eps to DBF"
+msgstr "将剧集复制到 DBF"
+
+#: ustrings.rsactopen
+msgid "&Open"
+msgstr "打开(&O)"
+
+#: ustrings.rsactopenhint
+msgid "Add Files to List"
+msgstr "将文件添加到列表"
+
+#: ustrings.rsactreadonly
+msgid "Toggle ALLSHOWS.DBF ReadOnly"
+msgstr "切换 ALLSHOWS.DBF 只读"
+
+#: ustrings.rsactrenamematches
+msgid "Rename Matched Files"
+msgstr "重命名已匹配的文件"
+
+#: ustrings.rsactselect
+msgid "&Select This Show"
+msgstr "选择此节目(&S)"
+
+#: ustrings.rsactselecthint
+msgid "Select This Show"
+msgstr "选择此节目"
+
+#: ustrings.rsactshowallepisodes
+msgid "&Show All Episodes"
+msgstr "显示所有剧集(&S)"
+
+#: ustrings.rsactsourcecodefont
+msgid "Source Code Font"
+msgstr "源代码字体"
+
+#: ustrings.rsacttogglestatusbar
+msgid "Toggle StatusBar"
+msgstr "显示/隐藏状态栏"
+
+#: ustrings.rsactzap
+msgid "Zap Shows and Episodes, rebuild from new \"allshows.txt\""
+msgstr "Zap Shows 和 Episodes，从新的 allshows.txt 重建"
+
 #: ustrings.rsaddfilestorename
 msgid "Add files to rename"
 msgstr "添加要重命名的文件"
@@ -126,6 +238,7 @@ msgstr "它已经在那里了。"
 
 #: ustrings.rsappimagemoved
 #, object-pascal-format
+msgctxt "ustrings.rsappimagemoved"
 msgid ""
 "filey is now in\n"
 "  %s\n"
@@ -139,6 +252,7 @@ msgstr ""
 
 #: ustrings.rsappimagemovefailed
 #, object-pascal-format
+msgctxt "ustrings.rsappimagemovefailed"
 msgid ""
 "filey could not be moved to %s.\n"
 "\n"
@@ -167,6 +281,26 @@ msgstr "后退"
 #, object-pascal-format
 msgid "%s (%d of %d) ..."
 msgstr "%s（%d / %d）..."
+
+#: ustrings.rsbtncopyeps
+msgid "Copy Eps Listed Here to the Episodes Tab"
+msgstr "将此处列出的剧集复制到“剧集”选项卡"
+
+#: ustrings.rsbtngo
+msgid "Go!"
+msgstr "转到!"
+
+#: ustrings.rsbtnopenreadme
+msgid "Open README2.HTML in Default Browser"
+msgstr "在默认浏览器中打开 README2.HTML"
+
+#: ustrings.rsbtnundo
+msgid "Undo Renaming of Selected Files"
+msgstr "撤销所选文件的重命名"
+
+#: ustrings.rscancel
+msgid "Cancel"
+msgstr "取消"
 
 #: ustrings.rscanceled
 msgid "Canceled."
@@ -229,8 +363,13 @@ msgstr "正在检查 ffprobe、mkvmerge 和 mkvpropedit..."
 msgid "Clear Find"
 msgstr "清除查找"
 
+#: ustrings.rsclicktoopenurlhint
+msgid "Click to Open URL"
+msgstr "单击以打开 URL"
+
 #: ustrings.rscmdhelp
 #, object-pascal-format
+msgctxt "ustrings.rscmdhelp"
 msgid ""
 "Usage: %0:s [option]\n"
 "\n"
@@ -251,6 +390,7 @@ msgstr ""
 "  --help      显示此帮助，然后退出\n"
 
 #: ustrings.rscmdlicensesummary
+msgctxt "ustrings.rscmdlicensesummary"
 msgid ""
 "License GPLv2+: GNU GPL version 2 or later <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,\n"
 "with an exception for OpenSSL (see filey --license)."
@@ -264,6 +404,7 @@ msgid "%s: the licence text could not be read from this executable."
 msgstr "%s：无法从此可执行文件中读取许可证文本。"
 
 #: ustrings.rscmdnowarranty
+msgctxt "ustrings.rscmdnowarranty"
 msgid ""
 "This is free software: you are free to change and redistribute it.\n"
 "There is NO WARRANTY, to the extent permitted by law."
@@ -274,6 +415,112 @@ msgstr ""
 #: ustrings.rscmdversionunknown
 msgid "(version unknown)"
 msgstr "（版本未知）"
+
+#: ustrings.rscolaudiochannels
+msgid "Audio Channels"
+msgstr "音频声道"
+
+#: ustrings.rscolcodec
+msgid "Codec"
+msgstr "编解码器"
+
+#: ustrings.rscoldatetime
+msgid "Date/Time"
+msgstr "日期/时间"
+
+#: ustrings.rscoldirectory
+msgid "Directory"
+msgstr "目录"
+
+#: ustrings.rscolepname
+msgid "Ep Name"
+msgstr "剧集名称"
+
+#: ustrings.rscolepnum
+msgid "Ep Num"
+msgstr "集数"
+
+#: ustrings.rscolextension
+msgid "Extension"
+msgstr "扩展名"
+
+#: ustrings.rscolfrom
+msgid "From"
+msgstr "原名称"
+
+#: ustrings.rscolfromname
+msgid "From Name"
+msgstr "原文件名"
+
+#: ustrings.rscolfrompath
+msgid "From Path"
+msgstr "原路径"
+
+#: ustrings.rscolgroup
+msgid "Group"
+msgstr "组"
+
+#: ustrings.rscolheight
+msgid "Height"
+msgstr "高度"
+
+#: ustrings.rscolhidden
+msgid "Hidden"
+msgstr "隐藏"
+
+#: ustrings.rscolinfo
+msgctxt "ustrings.rscolinfo"
+msgid "Info"
+msgstr "信息"
+
+#: ustrings.rscollookupdate
+msgid "Lookup Date"
+msgstr "查询日期"
+
+#: ustrings.rscolnameandpath
+msgid "Name and Path"
+msgstr "名称和路径"
+
+#: ustrings.rscolsearchthis
+msgid "Search This"
+msgstr "搜索文本"
+
+#: ustrings.rscolsortkey
+msgid "Sort Key"
+msgstr "排序键"
+
+#: ustrings.rscolsortorder
+msgid "Sort Order"
+msgstr "排序顺序"
+
+#: ustrings.rscolsubtitles
+msgid "Subtitles"
+msgstr "字幕"
+
+#: ustrings.rscoltitle
+msgid "Title"
+msgstr "标题"
+
+#: ustrings.rscolto
+msgid "To"
+msgstr "新名称"
+
+#: ustrings.rscoltopath
+msgid "To Path"
+msgstr "新路径"
+
+#: ustrings.rscoltreelevel
+msgid "Tree Level"
+msgstr "树级别"
+
+#: ustrings.rscolundo
+msgctxt "ustrings.rscolundo"
+msgid "Undo"
+msgstr "撤销"
+
+#: ustrings.rscolvalue
+msgid "Value"
+msgstr "值"
 
 #: ustrings.rscommandonclipboard
 #, object-pascal-format
@@ -620,6 +867,78 @@ msgstr "用相似字符替代  : ? * / \" 等：   %s"
 msgid "Measure field widths"
 msgstr "测量字段宽度"
 
+#: ustrings.rsmenuchangemainfonts
+msgid "Change Main &Fonts"
+msgstr "更改主字体(&F)"
+
+#: ustrings.rsmenuchangestatusbarfont
+msgid "Change &StatusBar Font"
+msgstr "更改状态栏字体(&S)"
+
+#: ustrings.rsmenudeleteshow
+msgid "Delete This Show"
+msgstr "删除此节目"
+
+#: ustrings.rsmenueditepisode
+msgid "&Edit Episode"
+msgstr "编辑剧集(&E)"
+
+#: ustrings.rsmenueditshow
+msgid "&Edit This Show"
+msgstr "编辑此节目(&E)"
+
+#: ustrings.rsmenufile
+msgid "&File"
+msgstr "文件(&F)"
+
+#: ustrings.rsmenuinsertshow
+msgid "Insert A Show"
+msgstr "插入节目"
+
+#: ustrings.rsmenumaintenance
+msgid "&Maintenance"
+msgstr "维护(&M)"
+
+#: ustrings.rsmenumeasure
+msgid "Count &Widest Chars in Fields"
+msgstr "统计字段中最宽的字符(&W)"
+
+#: ustrings.rsmenunewshowsdatabase
+msgid "&New Shows Database"
+msgstr "新建节目数据库(&N)"
+
+#: ustrings.rsmenushowdbfsstatus
+msgid "Show Status of DBF files"
+msgstr "显示 DBF 文件状态"
+
+#: ustrings.rsmenushowenv
+msgid "Show &Environment Variables"
+msgstr "显示环境变量(&E)"
+
+#: ustrings.rsmenutogglehidden
+msgid "Toggle Hidden Fields"
+msgstr "显示/隐藏隐藏字段"
+
+#: ustrings.rsmenutogglereadonly
+msgid "&Toggle ALLSHOWS.DBF ReadOnly"
+msgstr "切换 ALLSHOWS.DBF 只读(&T)"
+
+#: ustrings.rsmenutoggleunique
+msgid "Toggle &UNIQUE shows, and re-index"
+msgstr "切换唯一节目并重新索引(&U)"
+
+#: ustrings.rsmenuzaponlyshows
+msgid "ZAP ONLY SHOWS.DBF"
+msgstr "仅 ZAP SHOWS.DBF"
+
+#: ustrings.rsmenuzipsources
+msgid "&ZIP Source Code"
+msgstr "将源代码打包为 ZIP(&Z)"
+
+#: ustrings.rsmenuzipsourceshint
+msgid "Compress source files into ZIP file, to add as internal resource"
+msgstr "将源文件压缩为 ZIP 文件，以作为内部资源添加"
+
 #: ustrings.rsminfieldwidths
 msgid "Minimum required field widths:"
 msgstr "所需的最小字段宽度："
@@ -636,6 +955,7 @@ msgstr "%s：%d / %d..."
 
 #: ustrings.rsmoveappimagequestion
 #, object-pascal-format
+msgctxt "ustrings.rsmoveappimagequestion"
 msgid ""
 "filey is running from\n"
 "  %s\n"
@@ -938,6 +1258,7 @@ msgstr "%d / %d 已筛选/记录"
 
 #: ustrings.rsrenameconfirm
 #, object-pascal-format
+msgctxt "ustrings.rsrenameconfirm"
 msgid ""
 "Rename?\n"
 "\n"
@@ -975,6 +1296,7 @@ msgstr "已重命名 %s 个文件。"
 
 #: ustrings.rsrenameepisodeconfirm
 #, object-pascal-format
+msgctxt "ustrings.rsrenameepisodeconfirm"
 msgid ""
 "Rename this episode?\n"
 "\n"
@@ -992,6 +1314,7 @@ msgstr ""
 
 #: ustrings.rsrenamefailed
 #, object-pascal-format
+msgctxt "ustrings.rsrenamefailed"
 msgid ""
 "Failed to rename.\n"
 "Reason: %s (Code %d)\n"
@@ -1007,6 +1330,7 @@ msgstr ""
 
 #: ustrings.rsrenamefolderconfirm
 #, object-pascal-format
+msgctxt "ustrings.rsrenamefolderconfirm"
 msgid ""
 "Rename this folder to match \"%s\"?\n"
 "\n"
@@ -1032,6 +1356,7 @@ msgstr ""
 
 #: ustrings.rsrenametargetexists
 #, object-pascal-format
+msgctxt "ustrings.rsrenametargetexists"
 msgid ""
 "Not renamed:\n"
 "%s\n"
@@ -1068,6 +1393,7 @@ msgid "Search keys updated for %d show"
 msgstr "已更新 %d 个节目的搜索键"
 
 #: ustrings.rsselectashow
+msgctxt "ustrings.rsselectashow"
 msgid ""
 "Did not match Series Name\n"
 "based upon Title or Episode Names.\n"
@@ -1105,6 +1431,10 @@ msgstr "正在显示：%s"
 #, object-pascal-format
 msgid "%s %s is empty and read-only because %s, so the shows list cannot be imported."
 msgstr "%s %s 为空且为只读，原因是%s，因此无法导入节目列表。"
+
+#: ustrings.rsshowsfilterhint
+msgid "Type TV show Title, then click Select This Show"
+msgstr "输入节目标题，然后单击“选择此节目”"
 
 #: ustrings.rsshowsimportcancelled
 msgid "Show list import cancelled. It will be imported again the next time filey starts."
@@ -1211,6 +1541,60 @@ msgstr "已同步 %d 条记录，用时 %d 秒"
 #, object-pascal-format
 msgid "System Error: Could not rename %s"
 msgstr "系统错误：无法重命名 %s"
+
+#: ustrings.rstababout
+msgid "About"
+msgstr "关于"
+
+#: ustrings.rstaballshows
+msgid "AllShows"
+msgstr "所有节目"
+
+#: ustrings.rstabbrowser
+msgid "Browser"
+msgstr "浏览器"
+
+#: ustrings.rstabepisodes
+msgid "Episodes"
+msgstr "剧集"
+
+#: ustrings.rstabfiles
+msgid "Files"
+msgstr "文件"
+
+#: ustrings.rstabinfo
+msgctxt "ustrings.rstabinfo"
+msgid "Info"
+msgstr "信息"
+
+#: ustrings.rstablicense
+msgid "License"
+msgstr "许可证"
+
+#: ustrings.rstabmemo
+msgid "Memo"
+msgstr "备忘录"
+
+#: ustrings.rstabprivacy
+msgid "Privacy"
+msgstr "隐私"
+
+#: ustrings.rstabprogress
+msgid "Progress"
+msgstr "进度"
+
+#: ustrings.rstabreadme
+msgid "Readme"
+msgstr "自述文件"
+
+#: ustrings.rstabsourcecode
+msgid "SourceCode"
+msgstr "源代码"
+
+#: ustrings.rstabundo
+msgctxt "ustrings.rstabundo"
+msgid "Undo"
+msgstr "撤销"
 
 #: ustrings.rstermcouldnotstart
 #, object-pascal-format
@@ -1319,11 +1703,16 @@ msgstr "正在更新 MKV 标题和字幕"
 msgid "Updating search keys in %s..."
 msgstr "正在更新 %s 中的搜索键..."
 
+#: ustrings.rsyes
+msgid "Yes"
+msgstr "是"
+
 #: ustrings.rszapcancelled
 msgid "Zap cancelled."
 msgstr "Zap 已取消。"
 
 #: ustrings.rszapconfirm
+msgctxt "ustrings.rszapconfirm"
 msgid ""
 "Zap?\n"
 "Delete, Re-Download, and then re-create the Shows and Episodes databases?"
@@ -1333,6 +1722,7 @@ msgstr ""
 
 #: ustrings.rszapcouldnotproceed
 #, object-pascal-format
+msgctxt "ustrings.rszapcouldnotproceed"
 msgid ""
 "Zap could not proceed:\n"
 "\n"
@@ -1370,6 +1760,7 @@ msgstr "Zip Sources 失败；filey-src.zip 未更改（错误见列表）。"
 
 #: ustrings.rszipmissingfiles
 #, object-pascal-format
+msgctxt "ustrings.rszipmissingfiles"
 msgid ""
 "Nothing was zipped. These files are listed in actZipSourcesExecute, but are not in \"%s\":\n"
 "\n"
@@ -1385,6 +1776,7 @@ msgstr "正在压缩源文件..."
 
 #: ustrings.rszipshowsnotrebuilt
 #, object-pascal-format
+msgctxt "ustrings.rszipshowsnotrebuilt"
 msgid ""
 "Nothing was zipped: SHOWS.DBF could not be rebuilt.\n"
 "\n"
@@ -1401,6 +1793,7 @@ msgstr "无法将“%sSHOWS.DBF”复制到“%s”以进行压缩。"
 
 #: ustrings.rszipunlistedfiles
 #, object-pascal-format
+msgctxt "ustrings.rszipunlistedfiles"
 msgid ""
 "These files in \"%s\" are not in actZipSourcesExecute's cSourceFiles, so the zip would leave them out:\n"
 "\n"

@@ -367,6 +367,9 @@ function SafeGo(const aDB: TDbf; n: LongInt): Boolean;
 // "FieldName= Value" plus a line ending, or '' if the field's display text
 // is blank. Used to build multi-field hint/tooltip strings.
 function sAddHint(const LField: TField): String;
+// AFieldName as people read it, in the current language: grid column
+// titles and the grids' hints. A field not listed is proper-cased.
+function FieldCaption(const AFieldName: String): String;
 
 // ===== On-disk schema validation =====
 // Reads AFileName's raw dBase header/field-descriptor bytes - no TDbf
@@ -474,7 +477,42 @@ begin
   Result := '';
   // No index check needed! The caller guarantees LField exists.
   LText := LField.DisplayText;
-  if LText.IsNotBlank then Result := LField.FieldName + '= ' + LText + LE;
+  if LText.IsNotBlank then
+    Result := FieldCaption(LField.FieldName) + '= ' + LText + LE;
+end;
+
+function FieldCaption(const AFieldName: String): String;
+begin
+  case UpperCase(AFieldName) of
+    'INFO': Result := rsColInfo;
+    'VALUE': Result := rsColValue;
+    'TITLE': Result := rsColTitle;
+    'EPNUM': Result := rsColEpNum;
+    'EPNAME': Result := rsColEpName;
+    'DIRECTORY': Result := rsColDirectory;
+    'FROM': Result := rsColFrom;
+    'FROMNAME': Result := rsColFromName;
+    'FROMPATH': Result := rsColFromPath;
+    'NAMENPATH': Result := rsColNameAndPath;
+    'HEIGHT': Result := rsColHeight;
+    'AUDIOCHAN': Result := rsColAudioChannels;
+    'CODEC': Result := rsColCodec;
+    'GROUP': Result := rsColGroup;
+    'EXTENSION': Result := rsColExtension;
+    'SUBTITLES': Result := rsColSubtitles;
+    'TO': Result := rsColTo;
+    'TOPATH': Result := rsColToPath;
+    'TREELEVEL': Result := rsColTreeLevel;
+    'DATETIME': Result := rsColDateTime;
+    'UNDO': Result := rsColUndo;
+    'SEARCHTHIS': Result := rsColSearchThis;
+    'LOOKUPDATE': Result := rsColLookupDate;
+    'HIDDEN': Result := rsColHidden;
+    'SORTKEY': Result := rsColSortKey;
+    'SORTORDER': Result := rsColSortOrder;
+    else
+      Result := UTF8ProperCase(AFieldName, [' ', '_']);
+  end;
 end;
 
 function SafeGo(const aDB: TDbf; n: LongInt): Boolean;

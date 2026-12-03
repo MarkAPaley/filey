@@ -348,6 +348,9 @@ type
     FStartupQueued: Boolean;
     // Set by StatusBarDrawPanel; DeferredStartup waits for it.
     FStatusBarPainted: Boolean;
+    // Set by Toggle StatusBar. The status updates (ShowStatusDBF and the
+    // rest) show the bar, so they check this to leave it hidden.
+    FStatusBarHiddenByUser: Boolean;
     FTitleField: TField;
     FToolRecheckUntil: QWord;
     // File menu > New file names: look-alikes, underscores, spaces, dots -
@@ -495,7 +498,10 @@ type
     function FindTitleWithYear: String;
     function FindYear(const sInputname: String): String;
     function FindYearExec(const sInputname, sExpr: String): String;
+    // The status bar's height from its font, taking in the current
+    // language's script (see StatusBarSampleText).
     procedure FitStatusBarHeight;
+    function StatusBarSampleText: String;
     procedure ForceDBGridLogInCellEditing;
     function GetDbField(aDbType: TDbType; const aField: String): String;
     function GetEpName(const curFile: String): String;
@@ -682,6 +688,10 @@ type
     // captions and check marks from FLanguageSetting.
     procedure SetupLanguageMenu;
     procedure SyncLanguageMenu;
+    // uMain.lfm's texts in the current language: tabs, actions, buttons,
+    // menus, hints and grid column titles; and the texts SetupUI made in
+    // code, so a change of language reaches them too.
+    procedure TranslateFormTexts;
     // File menu > New file names, from and to the ini ([Main]
     // ReservedCharacters and WordSeparator), and the submenu's check marks
     // from g.ReservedCharStyle / g.WordSeparator.
@@ -2036,18 +2046,29 @@ begin
   FontDialog.Font.Assign(StatusBar.Canvas.Font);
   FontDialog.Options :=
     [fdFixedPitchOnly, fdForceFontExist, fdLimitSize];
-  if FontDialog.Execute then StatusBar.Canvas.Font.Assign(FontDialog.Font);
-  //FitStatusBarHeight;
+  if FontDialog.Execute then
+  begin
+    StatusBar.Canvas.Font.Assign(FontDialog.Font);
+    FitStatusBarHeight;
+    StatusBar.Invalidate;
+  end;
 end;
 
 procedure TForm1.actToggleStatusBarExecute(Sender: TObject);
 begin
+  // Remembered: every status update shows the bar, which used to undo
+  // the toggle at once.
+  FStatusBarHiddenByUser := not FStatusBarHiddenByUser;
   StatusBar.Align := alBottom;
-  StatusBar.AutoSize:= True;
+  FitStatusBarHeight;
   StatusBar.BringToFront; // win32 sometimes hides it behind the alClient control
   pcMain.Align := alClient;
-  if StatusBar.IsVisible then StatusBar.Hide
-  else StatusBar.Show;
+  if FStatusBarHiddenByUser then StatusBar.Hide
+  else
+  begin
+    StatusBar.Show;
+    UpdateStatusBar; // its text, or hidden again on License/Readme/Privacy
+  end;
   StatusBar.Invalidate;
 end;
 
@@ -2188,7 +2209,7 @@ begin
     pcMain.ActivePage := tsProgress;
     FProgressUpdateCounter := 0;
     pcMain.ActivePage := tsList;
-    StatusBar.Visible := True;
+    StatusBar.Visible := not FStatusBarHiddenByUser;
     StatusBar.Panels[0].Text := rsZippingSourceFiles;
     z.OnProgress := @ZipperProgress;
     z.OnStartFile := @ZipperStartFile;
@@ -3436,21 +3457,23 @@ begin
       Report.Add(rsAboutFileDescription, vStrings.Values['FileDescription']);
       Report.Add(rsAboutCompanyName, vStrings.Values['CompanyName']);
     end;
-    Report.Add('IsInternetConnected', IfThen(g.IsInternetConnected));
+    Report.Add(rsAboutInternetConnected,
+      IfThen(g.IsInternetConnected, rsYes, rsNo));
     // One positive statement instead of IsLinux/IsWindows/IsWine rows, two
     // of which were always False. Under Wine it names Wine, the host system
     // and what Windows version Wine reports - the case where IsWindows and
     // IsWine were both True and easy to misread.
-    Report.Add('Platform', g.PlatformText);
+    Report.Add(rsAboutPlatform, g.PlatformText);
     if g.IsLinux then
       Report.Add('AppImage', IfThen(g.IsAppImage, g.AppImagePath, rsNo));
     if g.IsWine then
       Report.AddWineLauncherRows(FWineLauncherStatus.Value);
-    Report.Add('ThemesEnabled', IfThen(ThemeServices.ThemesEnabled));
-    Report.Add('CnfgFilePath', g.CnfgFilePath);
-    Report.Add('IniFile', AppIni.Value.FileName);
-    Report.Add('OpPath', g.OpPath);
-    Report.Add('ProgramPath', g.ProgramPath);
+    Report.Add(rsAboutThemesEnabled,
+      IfThen(ThemeServices.ThemesEnabled, rsYes, rsNo));
+    Report.Add(rsAboutConfigFolder, g.CnfgFilePath);
+    Report.Add(rsAboutIniFile, AppIni.Value.FileName);
+    Report.Add(rsAboutDataFolder, g.OpPath);
+    Report.Add(rsAboutProgramFolder, g.ProgramPath);
     Report.AddAllShowsRow(CombinePath(g.OpPath, g.AllShowsTxt), g.AllShowsTxt,
       ShowsHasRows, g.IsInternetConnected);
     AddTableRow(dbShows);
@@ -3484,7 +3507,7 @@ begin
       for i := 0 to High(Report.Rows) do
         AddRow(Report.Rows[i].Name, Report.Rows[i].Value);
     finally
-      StatusBar.Visible := True;
+      StatusBar.Visible := not FStatusBarHiddenByUser;
     end;
   finally
     Report.Free;
@@ -5582,12 +5605,24 @@ begin
   DebugLog('FindYearExec, Result= ' + Result);
 end;
 
+// Not AutoSize: that sizes the bar from StatusBar.Font, not from the
+// Canvas.Font StatusBarDrawPanel draws with, and from Latin metrics only.
+// A monospace font seldom has Hangul, kana or CJK, so those come from a
+// fallback font whose line is taller than 'Wg' - Korean was cut off at
+// the bottom. Hence the sample in the current language's script.
 procedure TForm1.FitStatusBarHeight;
 var
   bmp: TSmartBitmap;
 begin
   bmp.Value.Canvas.Font.Assign(StatusBar.Canvas.Font);
-  StatusBar.Height := bmp.Value.Canvas.TextHeight('Wg') + 6;
+  StatusBar.AutoSize := False;
+  StatusBar.Height := bmp.Value.Canvas.TextHeight(StatusBarSampleText) + 6;
+end;
+
+// 'Wg' (ascender + descender) and a text in the current language.
+function TForm1.StatusBarSampleText: String;
+begin
+  Result := 'Wg' + rsLanguageMenu + LanguageNativeName(CurrentLanguage);
 end;
 
 procedure TForm1.ForceDBGridLogInCellEditing;
@@ -6633,7 +6668,7 @@ end;
 
 procedure TForm1.MenuItem11Click(Sender: TObject);
 begin
-  StatusBar.Visible := not StatusBar.Visible;
+  actToggleStatusBarExecute(Sender);
 end;
 
 procedure TForm1.MenuItemDeleteShowClick(Sender: TObject);
@@ -6752,10 +6787,14 @@ begin
   MousePos := MousePos;
   Handled := Handled;
   if (g.IsLinux and (ssCtrl in Shift)) or (g.IsWindows and
-    ([ssCtrl] * Shift = [ssCtrl])) then if WheelDelta > 0 then
+    ([ssCtrl] * Shift = [ssCtrl])) then
+  begin
+    if WheelDelta > 0 then
       uUtils.IncreaseAllFonts(Form1, StatusBar, ToolBarFiles, 1)
     else
-      uUtils.IncreaseAllFonts(Form1, StatusBar, ToolBarFiles, -1);;
+      uUtils.IncreaseAllFonts(Form1, StatusBar, ToolBarFiles, -1);
+    FitStatusBarHeight;
+  end;
 end;
 
 procedure TForm1.NameStyleMenuClick(Sender: TObject);
@@ -8849,7 +8888,7 @@ begin
   begin
     col := DBGridEps.Columns.Add;
     col.Field := Fld;
-    col.Title.Caption := UTF8ProperCase(Fld.FieldName, [Space, '_']);
+    col.Title.Caption := FieldCaption(Fld.FieldName);
     col.ButtonStyle := cbsAuto;
     if SameText(Fld.FieldName, 'SORTORDER') then col.Visible := False;
   end;
@@ -8929,12 +8968,12 @@ begin
   Grid.Columns.Add;
   Grid.Columns[0].Field := fFrom;
   Grid.Columns[0].Title.Caption :=
-    UTF8ProperCase(fFrom.FieldName, [Space, '_']);
+    FieldCaption(fFrom.FieldName);
   Grid.Columns[0].ButtonStyle := cbsAuto;
   Grid.Columns[0].Width := (Grid.Width div 2) - DEFINDICATORCOLWIDTH;
   Grid.Columns.Add;
   Grid.Columns[1].Field := fTo;
-  Grid.Columns[1].Title.Caption := UTF8ProperCase(fTo.FieldName, [Space, '_']);
+  Grid.Columns[1].Title.Caption := FieldCaption(fTo.FieldName);
   Grid.Columns[1].ButtonStyle := cbsAuto;
   Grid.Columns[1].Width := Grid.Columns[0].Width;
   Grid.Options := Grid.Options + [dgRowSelect, dgCellHints];
@@ -8982,7 +9021,7 @@ begin
   Grid.Columns.Add;
   Grid.Columns[0].Field := fUndo;
   Grid.Columns[0].Title.Caption :=
-    UTF8ProperCase(fUndo.FieldName, [Space, '_']);
+    FieldCaption(fUndo.FieldName);
   // CRITICAL: Set ButtonStyle to cbsNone for Boolean field to prevent floating editor
   Grid.Columns[0].ButtonStyle := cbsNone; // NOT cbsAuto!
   Grid.Columns[0].MinSize := 20;
@@ -8991,7 +9030,7 @@ begin
   Grid.Columns.Add;
   Grid.Columns[1].Field := fDateTime;
   Grid.Columns[1].Title.Caption :=
-    UTF8ProperCase(fDateTime.FieldName, [Space, '_']);
+    FieldCaption(fDateTime.FieldName);
   Grid.Columns[1].ButtonStyle := cbsNone;
   //Use cbsNone for consistent behavior
   Grid.Columns[1].MinSize := 100;
@@ -9000,7 +9039,7 @@ begin
   Grid.Columns.Add;
   Grid.Columns[2].Field := fFrom;
   Grid.Columns[2].Title.Caption :=
-    UTF8ProperCase(fFrom.FieldName, [Space, '_']);
+    FieldCaption(fFrom.FieldName);
   Grid.Columns[2].ButtonStyle := cbsNone;
   //Use cbsNone for consistent behavior}
   Grid.Columns[2].Width :=
@@ -9010,7 +9049,7 @@ begin
   Grid.Columns[2].ReadOnly := False;  // TO Column
   Grid.Columns.Add;
   Grid.Columns[3].Field := fTo;
-  Grid.Columns[3].Title.Caption := UTF8ProperCase(fTo.FieldName, [Space, '_']);
+  Grid.Columns[3].Title.Caption := FieldCaption(fTo.FieldName);
   Grid.Columns[3].ButtonStyle := cbsNone;
   //Use cbsNone for consistent behavior
   Grid.Columns[3].Width :=
@@ -9103,7 +9142,7 @@ begin
       Grid.Columns.Add;
       Grid.Columns[i].Field := db.Fields[i];
       Grid.Columns[i].Title.Caption :=
-        UTF8ProperCase(db.Fields[i].FieldName, [Space, '_']);
+        FieldCaption(db.Fields[i].FieldName);
       Grid.Columns[i].ButtonStyle := cbsAuto;
       Grid.Columns[i].MinSize := Max(0, Grid.Columns[i].Tag);
     end;
@@ -9279,6 +9318,132 @@ begin
         FLanguageItems[i].Checked := True;
 end;
 
+procedure TForm1.TranslateFormTexts;
+
+  procedure TitleColumns(AGrid: TDBGrid);
+  var
+    i: Integer;
+  begin
+    for i := 0 to AGrid.Columns.Count - 1 do
+      if Assigned(AGrid.Columns[i].Field) then
+        AGrid.Columns[i].Title.Caption :=
+          FieldCaption(AGrid.Columns[i].Field.FieldName)
+      else if AGrid.Columns[i].FieldName <> '' then
+        AGrid.Columns[i].Title.Caption :=
+          FieldCaption(AGrid.Columns[i].FieldName);
+  end;
+
+  procedure SetAction(AAction: TAction; const ACaption, AHint: String);
+  begin
+    AAction.Caption := ACaption;
+    AAction.Hint := AHint;
+  end;
+
+begin
+  // Tabs.
+  tsList.Caption := rsTabFiles;
+  tsShows.Caption := rsTabAllShows;
+  tsEps.Caption := rsTabEpisodes;
+  tsBrowser.Caption := rsTabBrowser;
+  tsMemo.Caption := rsTabMemo;
+  tsProgress.Caption := rsTabProgress;
+  tsLog.Caption := rsTabUndo;
+  tsAbout.Caption := rsTabAbout;
+  tsLicense.Caption := rsTabLicense;
+  tsPrivacy.Caption := rsTabPrivacy;
+  tsSourceCode.Caption := rsTabSourceCode;
+  tsReadme.Caption := rsTabReadme;
+  tsInfo.Caption := rsTabInfo;
+
+  // Actions first: a button or menu item showing its action's caption
+  // follows it. Those with a caption of their own are set below.
+  SetAction(actOpen, rsActOpen, rsActOpenHint);
+  SetAction(actExit, rsActExit, rsActExitHint);
+  SetAction(actClear, rsActClear, rsActClearHint);
+  SetAction(actRenameMatches, rsActRenameMatches, rsActRenameMatches);
+  SetAction(actZap, rsActZap, '');
+  SetAction(actMeasure, rsActMeasure, '');
+  actMemoToEps.Hint := rsActMemoToEpsHint;
+  SetAction(actLookupEps, rsActLookupEps, '');
+  SetAction(actReadOnly, rsActReadOnly, '');
+  SetAction(actFormFonts, rsActFormFonts, rsActFormFontsHint);
+  SetAction(actStatusBarFont, rsChangeStatusBarFont, rsChangeStatusBarFont);
+  SetAction(actFilterEditCancel, rsCancel, rsActFilterEditCancelHint);
+  SetAction(actSelect, rsActSelect, rsActSelectHint);
+  SetAction(actShowAllEpisodes, rsActShowAllEpisodes, '');
+  SetAction(actSouceCodeFont, rsActSourceCodeFont, '');
+  SetAction(actFind, rsActFind, '');
+  SetAction(actToggleStatusBar, rsActToggleStatusBar, '');
+  actDeleteIniFile.Caption := Format(rsDeleteIniFileCaption, [g.IniFileName]);
+
+  // Buttons.
+  btGo.Caption := rsBtnGo;
+  btBack.Hint := rsBackHint;
+  btForward.Hint := rsForwardHint;
+  btGo.Hint := rsGoHint;
+  BitBtnCopyEps.Caption := rsBtnCopyEps;
+  BitBtnCopyEps.Hint := rsActMemoToEpsHint;
+  ProgressBitBtn.Hint := rsCancel;
+  BitBtnUndo.Caption := rsBtnUndo;
+  BitBtnUndo.Hint := rsBtnUndo;
+  BitBtnIcon.Hint := rsClickToOpenUrlHint;
+  BitBtn1.Hint := rsClickToOpenUrlHint;
+  BitBtnOpenReadme.Caption := rsBtnOpenReadme;
+  BitBtnOpenReadme.Hint := rsBtnOpenReadme;
+  if Assigned(FReadmeBack) then
+  begin
+    FReadmeBack.Caption := rsReadmeBack;
+    FReadmeBack.Hint := rsReadmeBackHint;
+  end;
+  ShowsFilterEdit.Hint := rsShowsFilterHint;
+  PanelFilesGrid.Hint := rsDropFilesHint;
+  DBGridList.Hint := rsDropFilesHint;
+
+  // Menus.
+  MenuItem1.Caption := rsMenuFile;
+  MenuItem9.Caption := rsMenuNewShowsDatabase;
+  MenuMaintenance.Caption := rsMenuMaintenance;
+  MenuItem3.Caption := rsMenuChangeMainFonts;
+  MenuItem4.Caption := rsMenuChangeStatusBarFont;
+  ShowDBFsStatus.Caption := rsMenuShowDBFsStatus;
+  ShowDBFsStatus.Hint := rsMenuShowDBFsStatus;
+  MenuShowEnv.Caption := rsMenuShowEnv;
+  MenuItemToggle.Caption := rsMenuToggleReadOnly;
+  MenuItemUnique.Caption := rsMenuToggleUnique;
+  MenuItemMeasure.Caption := rsMenuMeasure;
+  MenuItem2.Caption := actDeleteIniFile.Caption;
+  MenuZipSources.Caption := rsMenuZipSources;
+  MenuZipSources.Hint := rsMenuZipSourcesHint;
+  MenuItem10.Caption := rsMenuZapOnlyShows;
+  MenuItemShowsEdit.Caption := rsMenuEditShow;
+  MenuItemDeleteShow.Caption := rsMenuDeleteShow;
+  MenuItemInsert.Caption := rsMenuInsertShow;
+  MenuShowsToggleHidden.Caption := rsMenuToggleHidden;
+  MenuItemEpsEdit.Caption := rsMenuEditEpisode;
+  if Assigned(FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE]) then
+  begin
+    FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE].Parent.Caption :=
+      rsNewFileNamesMenu;
+    FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE].Caption :=
+      Format(rsLookalikesMenu, ['Star Trek' + RESERVED_LOOKALIKES[0].Lookalike +
+      ' Strange New Worlds']);
+    FNameStyleItems[NAME_STYLE_RESERVED_UNDERSCORE].Caption :=
+      Format(rsUnderscoresMenu, ['Star Trek_ Strange New Worlds']);
+    FNameStyleItems[NAME_STYLE_SPACES].Caption :=
+      Format(rsSpacesMenu, ['Show S01E01 Episode Name 1080p.mkv']);
+    FNameStyleItems[NAME_STYLE_DOTS].Caption :=
+      Format(rsDotsMenu, ['Show.S01E01.Episode.Name.1080p.mkv']);
+  end;
+
+  // Grid column titles. The grids built in code have theirs from
+  // FieldCaption already; this redoes them after a change of language.
+  TitleColumns(DBGridList);
+  TitleColumns(DBGridShows);
+  TitleColumns(DBGridEps);
+  TitleColumns(DBGridLog);
+  TitleColumns(DBGridAbout);
+end;
+
 procedure TForm1.LanguageMenuClick(Sender: TObject);
 var
   sSetting: String;
@@ -9306,6 +9471,8 @@ begin
   // filey is restarted.
   ApplyLanguage(ResolveLanguage(FLanguageSetting));
   SyncLanguageMenu;
+  TranslateFormTexts;
+  FitStatusBarHeight;
   StatusBar.Panels[0].Text := Format(rsLanguageChanged,
     [LanguageNativeName(CurrentLanguage)]);
 end;
@@ -9376,7 +9543,7 @@ begin
   StatusBar.Panels[0].Style := psOwnerDraw;
   StatusBar.Panels[0].Width := StatusBar.Width - 2;
   StatusBar.Align := alBottom;
-  StatusBar.AutoSize:= True;
+  FitStatusBarHeight;
   StatusBar.BringToFront; // win32 sometimes hides it behind the alClient control
   pcMain.Align := alClient;
   StatusBar.Invalidate;
@@ -9411,6 +9578,7 @@ begin
   SetupBrowser;
   SetupNameStyleMenu;
   SetupLanguageMenu;
+  TranslateFormTexts;
   // Set here, overriding uMain.lfm. The .lfm's set included ofShowHelp,
   // which makes Windows add a Help button that posts its click to the
   // owner window - nothing here handles it, and the classic XP-era dialog
@@ -9657,7 +9825,7 @@ var
   s: String;
 begin
   if pcMain.ActivePage <> tsBrowser then Exit;
-  StatusBar.Visible := True;
+  StatusBar.Visible := not FStatusBarHiddenByUser;
   s := FBrowserStatus;
   if s.IsEmpty then s := rsTypeWebAddressHint;
   StatusBar.Panels[0].Text := s;
@@ -9696,7 +9864,7 @@ begin
   // handler, protects every existing and future caller without relying on
   // remembering to add it per call site.
   if db.ControlsDisabled then Exit;
-  StatusBar.Visible := True;
+  StatusBar.Visible := not FStatusBarHiddenByUser;
   StatusBar.Panels[0].Text := GetDBStatus(FDbf[aDbType]);
   // The badge (READ-ONLY / LOCKED / COPY) costs almost no bar space; the
   // reason behind it goes in the hint, which costs none.
@@ -9714,7 +9882,7 @@ begin
   se := ActiveSourceSynEdit;
   if not Assigned(se) then Exit;
   // sheets not built yet; UpdateStatusBar retries
-  StatusBar.Visible := True;
+  StatusBar.Visible := not FStatusBarHiddenByUser;
   StatusBar.Panels[0].Text :=
     IfThen(se.ReadOnly, STATUS_READONLY_TAG + ' ', '') +
     Format(rsSourcePosition, [pcSourceCode.ActivePage.Caption,
@@ -9767,9 +9935,10 @@ begin
   SavedFont := c.Font.Color;
   c.FillRect(Rect);
   s := Panel.Text;
-  // Centred in the panel. 'Wg' (ascender + descender) rather than s, so
-  // the baseline doesn't jump when the text changes.
-  TextH := c.TextHeight('Wg');
+  // Centred in the panel. A fixed sample rather than s, so the baseline
+  // doesn't jump when the text changes; the sample's height includes the
+  // current language's fallback font (see FitStatusBarHeight).
+  TextH := c.TextHeight(StatusBarSampleText);
   TextY := Rect.Top + (Rect.Height - TextH) div 2;
   X := Rect.Left + 2;
   BadgeTag := '';
@@ -10202,8 +10371,9 @@ begin
     VK_ADD: uUtils.IncreaseAllFonts(Form1, StatusBar, ToolBarFiles, 1);
     VK_SUBTRACT: uUtils.IncreaseAllFonts(Form1, StatusBar, ToolBarFiles, -1);
     else
-      NoOp
+      Exit
   end;
+  FitStatusBarHeight;
 end;
 
 procedure TForm1.ToggleLogUndoBoxes(Value: Boolean);
@@ -10312,7 +10482,7 @@ procedure TForm1.tsLicenseHide(Sender: TObject);
 begin
   vwAttribution.Value.Clear;
   MemoLicense.Clear;
-  StatusBar.Visible := True;
+  StatusBar.Visible := not FStatusBarHiddenByUser;
 end;
 
 procedure TForm1.tsLicenseShow(Sender: TObject);
@@ -10458,7 +10628,7 @@ begin
     FReadmeHistory.Value.ValueFromIndex[iLast] :=
       IntToStr(vwReadme.Value.Position);
   vwReadme.Value.Clear;
-  StatusBar.Visible := True;
+  StatusBar.Visible := not FStatusBarHiddenByUser;
 end;
 
 procedure TForm1.tsReadmeShow(Sender: TObject);
@@ -10528,7 +10698,7 @@ begin
 
   DisableAlign;
   try
-    if not StatusBar.Visible then StatusBar.Visible := True;
+    StatusBar.Visible := not FStatusBarHiddenByUser;
 
     HasStatus := True;
 
