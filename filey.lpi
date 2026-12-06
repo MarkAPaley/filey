@@ -755,6 +755,10 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
         <UsageCount Value="20"/>
       </Unit>
       <Unit>
+        <Filename Value="uReadmeTab.pas"/>
+        <UsageCount Value="20"/>
+      </Unit>
+      <Unit>
         <Filename Value="uCmdLine.pas"/>
         <UsageCount Value="21"/>
         <EditorIndex Value="-1"/>

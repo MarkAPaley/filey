@@ -14,7 +14,8 @@ You should have received a copy of the GNU General Public License along with thi
 
    Console fpcunit tests for the parts of Filey that don't need the main
    window: episode-number parsing, release groups, the rules of a rename
-   run, MKV edits, the About report, running and finding tools, HTTPS trust and the translations.
+   run, MKV edits, the About report, running and finding tools, HTTPS trust,
+   the translations and the Readme tab's links.
 
    Build and run, from src/tests:
      lazbuild fileytests.lpi
@@ -34,7 +35,7 @@ uses
   Interfaces, // the LCL, which uUtils needs, wants a widgetset
   Classes, consoletestrunner, fpcunit,
   tcEpisodeMatching, tcReleaseGroup, tcUtils, tcHTTPTrust, tcToolDiscovery,
-  tcRenameEngine, tcMKVEdit, tcAboutReport, tcTranslations;
+  tcRenameEngine, tcMKVEdit, tcAboutReport, tcTranslations, tcReadmeLinks;
 
 type
   TFileyTestRunner = class(TTestRunner)

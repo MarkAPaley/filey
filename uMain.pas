@@ -36,7 +36,7 @@ uses
   Process, RegExpr, StdCtrls, SynEdit, SynEditMouseCmds, SynEditTypes,
   SynHighlighterPas, {System.UITypes,} SysUtils, {testregistry,} Types,
   TypInfo, uBrowser, uBrowserTab, uDBF, uDBFManager, uDesktopIntegration,
-  uEpGuideScraping, uEpisodeMatching, uManagedUtils,
+  uEpGuideScraping, uEpisodeMatching, uManagedUtils, uReadmeTab,
   uAboutReport, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
   uUtils, Zipper;
 
@@ -295,16 +295,9 @@ type
     // The zip Zip Sources is making, while it is being made: Cancel stops
     // it between files (ZipperStartFile).
     FActiveZipper: TZipper;
-    // Readme tab. vwReadme also shows the other documents FILEY-SRC.ZIP
-    // carries (README_DOCS) when a link in one points at another - see
-    // ReadmeLinkClick. FReadmeHistory holds the documents visited, oldest
-    // first, as "Name=Position"; the last one is the one showing, and
-    // Back (FReadmeBack, made by SetupReadmeBack) returns to the one
-    // before it, scrolled to where the reader left it.
-    FReadmeBack: TBitBtn;
-    FReadmeHistory: TSmartStrings;
-    // The link ReadmeLinkClick queued for DeferredReadmeLink.
-    FReadmePendingLink: String;
+    // Readme tab: README.html, links between the bundled documents, Back
+    // (uReadmeTab).
+    FReadme: TReadmeTab;
     // Debounces AutoAdjustColumns calls on DBGridShows: several event
     // handlers (tab Show, filter Change/KeyPress/KeyUp/EditingDone) can
     // each fire it in quick succession for a single user action, and on
@@ -395,8 +388,6 @@ type
     procedure AttributionLinkClick(Sender: TObject; const SRC: ThtString;
       var Handled: Boolean);
     procedure BuildAboutReport;
-    function BundledDocForLink(const ALink: String;
-      out AAnchor: String): String;
     procedure CheckLogCheckBoxes;
     procedure CheckResourceFiles;
     procedure CleanupSourceRAII;
@@ -436,7 +427,6 @@ type
     procedure DBShowsStateChange(Sender: TObject);
     procedure DealWithSpecialFiles;
     procedure DealWithSpecialFilesLoop(var Op: TRenameOperationState);
-    procedure DeferredReadmeLink({%H-}Data: PtrInt);
     procedure DeferredStartup(Data: PtrInt);
     // AppActivate's recheck, queued so the window has finished activating.
     procedure DeferredToolRecheck(Data: PtrInt);
@@ -577,9 +567,6 @@ type
       var Op: TRenameOperationState): Boolean;
     function QuickLocateInBackground(const aDB: TDbf;
       const FieldName: String; const Value: variant): Boolean;
-    procedure ReadmeBackClick(Sender: TObject);
-    procedure ReadmeLinkClick(Sender: TObject; const SRC: ThtString;
-      var Handled: Boolean);
     // Once per SEARCH_KEY_VERSION: recomputes the SEARCHTHIS keys an older
     // Key made for SHOWS.DBF, writing only the rows that change.
     procedure RefreshShowsSearchKeys;
@@ -646,15 +633,16 @@ type
     procedure SetTabSheetListButtons;
     procedure SetTabSheetMemoButtons;
     procedure SetTabSheetSourceCodeButtons(Sender: TObject);
-    function BrowserIsShuttingDown: Boolean;
     procedure BrowserStatusChange(Sender: TObject);
     procedure SetupBrowser;
+    procedure SetupReadme;
+    // For TBrowserTab and TReadmeTab: True once the program is closing.
+    function QueryShuttingDown: Boolean;
     procedure SetupDbAbout;
     procedure SetupDbEps;
     procedure SetupDbList;
     procedure SetupDbLog;
     procedure SetupDbShows;
-    procedure SetupReadmeBack;
     procedure SetupUI;
     // The File menu's "New file names" submenu (FNameStyleItems), made once
     // by SetupUI.
@@ -677,8 +665,6 @@ type
     procedure ShowDBFStatus(aDB: TDbf);
     procedure ShowEpisodeParsingStats;
     procedure ShowExtractProgress(const AFileName: String);
-    function ShowReadmeDoc(const ADoc: String; APosition: Integer;
-      const AAnchor: String = ''): Boolean;
     procedure ShowStatusBrowser;
     procedure ShowStatusDBF(aDbType: TDbType);
     procedure ShowStatusSourceCode;
@@ -695,7 +681,6 @@ type
       Changes: TSynStatusChanges);
     procedure TabSheetAlignButtons;
     procedure ToggleLogUndoBoxes(Value: Boolean);
-    procedure UpdateReadmeBack;
     procedure UpdateStatusBar;
     // Run once per ini whose IniVersion is older than INI_VERSION: deletes
     // the keys that version retired, then records INI_VERSION.
@@ -714,7 +699,7 @@ type
     procedure ZipperStartFile(Sender: TObject; const AFileName: String);
 
   public
-    vwAttribution, vwReadme, vwPrivacy: TSmartHtmlViewer;
+    vwAttribution, vwPrivacy: TSmartHtmlViewer;
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
 
@@ -1113,21 +1098,6 @@ begin
 end;
 
 const
-  // Where Filey's documents live online. README links there, so that it
-  // reads right on GitHub too; inside Filey, BundledDocForLink turns those
-  // links into the copies this build carries.
-  FILEY_REPO_URL = 'https://github.com/MarkAPaley/filey/';
-  // The documents in FILEY-SRC.ZIP that the Readme tab shows, the first
-  // being the one it opens on. Casing matters on Linux: these are the
-  // names inside the zip.
-  README_DOCS: array[0..1] of String =
-    ('README.html', 'Privacy_Policy.html');
-  // Documents in FILEY-SRC.ZIP that are far too big for THtmlViewer, so
-  // links to them open the extracted copy in the default browser instead
-  // (OpenBundledDocExternally). README2.html embeds ~60 MB of instructional
-  // GIFs so that it stays portable; in THtmlViewer it took about a minute
-  // to load, with the UI frozen, and peaked at ~770 MB.
-  README_EXTERNAL_DOCS: array[0..0] of String = ('README2.html');
 
   // About > Info install commands (RunInstallInTerminal, AppActivate).
   // How often the open terminal is checked on, and for how long.
@@ -2075,12 +2045,13 @@ end;
 
 procedure TForm1.actZipSourcesExecute(Sender: TObject);
 const
-  cSourceFiles: array[0..32] of String = (
+  cSourceFiles: array[0..33] of String = (
     'uMain.pas', 'uMain.lfm', 'uBaseUtils.pas', 'uManagedUtils.pas',
     'uUtils.pas',
     'uDBF.pas', 'uDBFManager.pas', 'uDesktopIntegration.pas',
     'uEpGuideScraping.pas',
     'uEpisodeMatching.pas', 'uBrowser.pas', 'uBrowserTab.pas',
+    'uReadmeTab.pas',
     'uReleaseGroup.pas', 'uOSDetector.pas', 'uTerminal.pas', 'uCmdLine.pas',
     'uStrings.pas', 'uLanguage.pas', 'uHTTPTrust.pas',
     'uToolDiscovery.pas', 'uRenameEngine.pas', 'uMKVEdit.pas',
@@ -3413,47 +3384,6 @@ begin
   end;
 end;
 
-// The README_DOCS or README_EXTERNAL_DOCS name of the document ALink points
-// at, or '' if it isn't one of them. ALink may be relative
-// ("README2.html"), a file:// URL, or an address in Filey's GitHub
-// repository (FILEY_REPO_URL) - where GitHub shows the Markdown original,
-// so "README2.md" there means README2.html here. Any other site's
-// README.html is that site's business, so is left alone. AAnchor gets the
-// "#name" part, if any, without the "#".
-function TForm1.BundledDocForLink(const ALink: String;
-  out AAnchor: String): String;
-var
-  iPos: Integer;
-  sDoc, sLink, sName: String;
-begin
-  Result := '';
-  AAnchor := '';
-  sLink := Trim(ALink);
-  iPos := Pos('#', sLink);
-  if iPos > 0 then
-  begin
-    AAnchor := Copy(sLink, iPos + 1, MaxInt);
-    SetLength(sLink, iPos - 1);
-  end;
-  iPos := Pos('?', sLink);
-  if iPos > 0 then SetLength(sLink, iPos - 1);
-  // A bare "#name" is a place in the page on show: THtmlViewer's own job.
-  if sLink = '' then Exit;
-  // A scheme ("https:", "mailto:") - but not a drive letter ("C:").
-  iPos := Pos(':', sLink);
-  if (iPos > 2) and not sLink.StartsWith('file:', True) and
-    not sLink.StartsWith(FILEY_REPO_URL, True) then Exit;
-  // The last path segment. '/' and '\' are single bytes that never occur
-  // inside a UTF-8 multi-byte sequence, so a byte search is Unicode-safe.
-  sName := Copy(sLink, LastDelimiter('/\', sLink) + 1, MaxInt);
-  if UTF8CompareText(ExtractFileExt(sName), '.md') = 0 then
-    sName := ChangeFileExt(sName, '.html');
-  for sDoc in README_DOCS do
-    if UTF8CompareText(sDoc, sName) = 0 then Exit(sDoc);
-  for sDoc in README_EXTERNAL_DOCS do
-    if UTF8CompareText(sDoc, sName) = 0 then Exit(sDoc);
-end;
-
 procedure TForm1.CheckLogCheckBoxes;
 begin
   if not IsDbOpen(dbLog) then Exit; // see SetBitBtnUndoEnabled
@@ -4527,47 +4457,6 @@ begin
   db.First;
 end;
 
-// Opens FReadmePendingLink, queued by ReadmeLinkClick: in vwReadme, added
-// to FReadmeHistory for Back, or - for README_EXTERNAL_DOCS - in the
-// default browser.
-procedure TForm1.DeferredReadmeLink(Data: PtrInt);
-var
-  iLast: Integer;
-  sAnchor: String = '';
-  sDoc, sLink: String;
-begin
-  sLink := FReadmePendingLink;
-  FReadmePendingLink := '';
-  if sLink.IsEmpty or FIsShuttingDown or not Assigned(vwReadme.Value) then
-    Exit;
-  sDoc := BundledDocForLink(sLink, sAnchor);
-  if sDoc.IsEmpty then Exit;
-  if IndexStr(sDoc, README_EXTERNAL_DOCS) >= 0 then
-  begin
-    OpenBundledDocExternally(sDoc, sLink);
-    Exit;
-  end;
-  iLast := FReadmeHistory.Value.Count - 1;
-  // A link into the document already showing only scrolls.
-  if (iLast >= 0) and (FReadmeHistory.Value.Names[iLast] = sDoc) then
-  begin
-    if not sAnchor.IsEmpty then
-      vwReadme.Value.PositionTo(UTF8Decode(sAnchor));
-    Exit;
-  end;
-  // Where the reader was, for Back to return to.
-  if iLast >= 0 then
-    FReadmeHistory.Value.ValueFromIndex[iLast] :=
-      IntToStr(vwReadme.Value.Position);
-  if ShowReadmeDoc(sDoc, 0, sAnchor) then
-    FReadmeHistory.Value.Add(sDoc + '=0')
-  else if sLink.StartsWith('http', True) then
-    // This build doesn't carry it after all (ShowReadmeDoc logged that),
-    // so the web copy will have to do.
-    LCLIntf.OpenURL(sLink);
-  UpdateReadmeBack;
-end;
-
 // Everything slow that used to run before Form1 was ever drawn: copying
 // filey-src.zip out of the executable and unpacking whatever is missing from
 // it, running ffprobe/mkvmerge/mkvpropedit to prove they work, probing the
@@ -5565,6 +5454,10 @@ begin
   // of them has run, nothing may call into it afterwards.
   Application.RemoveAsyncCalls(Self);
   Application.RemoveOnActivateHandler(@AppActivate);
+  // The tabs' controllers are freed with the form, after this; events that
+  // still fire while it comes apart (resize, hide) then find them gone.
+  FBrowser := nil;
+  FReadme := nil;
   // A terminal opened for an install command stays open; only filey's
   // wait for it ends here.
   if Assigned(FInstallTimer) then FInstallTimer.Enabled := False;
@@ -7572,53 +7465,6 @@ begin
   end;
 end;
 
-// FReadmeBack: back to the document before this one, where the reader
-// left it.
-procedure TForm1.ReadmeBackClick(Sender: TObject);
-var
-  iLast: Integer;
-begin
-  iLast := FReadmeHistory.Value.Count - 1;
-  if iLast < 1 then Exit;
-  if ShowReadmeDoc(FReadmeHistory.Value.Names[iLast - 1],
-    StrToIntDef(FReadmeHistory.Value.ValueFromIndex[iLast - 1], 0)) then
-    FReadmeHistory.Value.Delete(iLast);
-  UpdateReadmeBack;
-end;
-
-// vwReadme's links, through TSmartHtmlViewer.OnClick, so this sees each one
-// before the bridge's own handling. One pointing at a document this build
-// carries is taken over: Privacy_Policy.html opens right here in vwReadme,
-// and Back returns; README2.html ("More Information") opens the extracted
-// copy in the default browser (README_EXTERNAL_DOCS). Anything else is
-// left unhandled: the bridge then opens web and mail addresses in the
-// default browser, and THtmlViewer scrolls to #anchors itself.
-procedure TForm1.ReadmeLinkClick(Sender: TObject; const SRC: ThtString;
-  var Handled: Boolean);
-var
-  sAnchor: String = '';
-  sLink, sLower: String;
-begin
-  sLink := UTF8Encode(SRC);
-  if BundledDocForLink(sLink, sAnchor).IsEmpty then
-  begin
-    // Not ours, and not something the bridge or THtmlViewer will act on
-    // either, so the click would do nothing at all: log it, since that
-    // usually means a mangled href (see README.md's links).
-    sLower := UTF8LowerCase(Trim(sLink));
-    if not (sLower.StartsWith('#') or sLower.StartsWith('http://') or
-      sLower.StartsWith('https://') or sLower.StartsWith('ftp://') or
-      sLower.StartsWith('mailto:')) then
-      DebugLog('vwReadme: link goes nowhere: ' + sLink);
-    Exit;
-  end;
-  Handled := True;
-  // Queued rather than loaded here: this runs inside the viewer's own
-  // mouse handler, and loading a new page frees the old one.
-  FReadmePendingLink := sLink;
-  Application.QueueAsyncCall(@DeferredReadmeLink, 0);
-end;
-
 // SEARCHTHIS holds the Key of each show's title and directory, so it goes
 // stale whenever Key changes what it returns. While filey.ini's [Main]
 // SearchKeyVersion is older than SEARCH_KEY_VERSION, this recomputes the
@@ -8509,7 +8355,18 @@ begin
   FBrowser := TBrowserTab.Create(Self, IpHtmlPanel1, edUrl, btBack,
     btForward, btGo);
   FBrowser.OnStatusChange := @BrowserStatusChange;
-  FBrowser.OnQueryShuttingDown := @BrowserIsShuttingDown;
+  FBrowser.OnQueryShuttingDown := @QueryShuttingDown;
+end;
+
+// Called once, from SetupUI, after SetupBrowser (the Readme tab's Back
+// button borrows btBack's arrow).
+procedure TForm1.SetupReadme;
+begin
+  FReadme := TReadmeTab.Create(Self, PanelReadmeContainer, ToolBarMemo1,
+    BitBtnOpenReadme, btBack.Glyph);
+  FReadme.OnLoadDoc := @LoadBundledDoc;
+  FReadme.OnOpenExternally := @OpenBundledDocExternally;
+  FReadme.OnQueryShuttingDown := @QueryShuttingDown;
 end;
 
 procedure TForm1.BrowserStatusChange(Sender: TObject);
@@ -8517,7 +8374,7 @@ begin
   ShowStatusBrowser;
 end;
 
-function TForm1.BrowserIsShuttingDown: Boolean;
+function TForm1.QueryShuttingDown: Boolean;
 begin
   Result := FIsShuttingDown;
 end;
@@ -9083,11 +8940,7 @@ begin
   BitBtn1.Hint := rsClickToOpenUrlHint;
   BitBtnOpenReadme.Caption := rsBtnOpenReadme;
   BitBtnOpenReadme.Hint := rsBtnOpenReadme;
-  if Assigned(FReadmeBack) then
-  begin
-    FReadmeBack.Caption := rsReadmeBack;
-    FReadmeBack.Hint := rsReadmeBackHint;
-  end;
+  if Assigned(FReadme) then FReadme.TranslateTexts;
   ShowsFilterEdit.Hint := rsShowsFilterHint;
   PanelFilesGrid.Hint := rsDropFilesHint;
   DBGridList.Hint := rsDropFilesHint;
@@ -9206,26 +9059,6 @@ begin
   end;
 end;
 
-// The Readme tab's Back button, made here rather than in uMain.lfm so the
-// whole feature lives in code. It borrows the Browser tab's Back arrow so
-// the two look alike. Owned by the form, which frees it.
-procedure TForm1.SetupReadmeBack;
-begin
-  if Assigned(FReadmeBack) then Exit;
-  FReadmeBack := TBitBtn.Create(Self);
-  FReadmeBack.Caption := rsReadmeBack;
-  FReadmeBack.Hint := rsReadmeBackHint;
-  FReadmeBack.Glyph.Assign(btBack.Glyph);
-  FReadmeBack.AutoSize := True;
-  FReadmeBack.Enabled := False;
-  FReadmeBack.OnClick := @ReadmeBackClick;
-  // TToolBar lays its controls out by row, then by Left: same row as
-  // BitBtnOpenReadme and a smaller Left puts Back first.
-  FReadmeBack.Top := BitBtnOpenReadme.Top;
-  FReadmeBack.Left := 0;
-  FReadmeBack.Parent := ToolBarMemo1;
-end;
-
 procedure TForm1.SetupUI;
 begin
   // Fonts are NOT set here: LoadConfiguration (which runs first) sets them
@@ -9270,6 +9103,7 @@ begin
   end;
   TabSheetAlignButtons;
   SetupBrowser;
+  SetupReadme;
   SetupNameStyleMenu;
   SetupLanguageMenu;
   TranslateFormTexts;
@@ -9401,18 +9235,6 @@ begin
   // belongs on screen before a multi-megabyte entry starts decompressing.
   StatusBar.Invalidate;
   Application.ProcessMessages;
-end;
-
-// Loads ADoc (a README_DOCS name) into vwReadme, scrolled to AAnchor when
-// that names a place in it, otherwise to APosition. False, with the page
-// on show left as it was, if this build doesn't carry ADoc.
-function TForm1.ShowReadmeDoc(const ADoc: String; APosition: Integer;
-  const AAnchor: String): Boolean;
-begin
-  Result := LoadBundledDoc(vwReadme, ADoc);
-  if not Result then Exit;
-  if AAnchor.IsEmpty or not vwReadme.Value.PositionTo(UTF8Decode(AAnchor)) then
-    vwReadme.Value.Position := APosition;
 end;
 
 // The broom: shows the whole list again. While a show is being picked,
@@ -10258,37 +10080,20 @@ begin
 end;
 
 procedure TForm1.tsReadmeHide(Sender: TObject);
-var
-  iLast: Integer;
 begin
   // Remember the reader's place: tsReadmeShow reopens this document (and
-  // FReadmeHistory keeps Back working) rather than starting over.
-  iLast := FReadmeHistory.Value.Count - 1;
-  if (iLast >= 0) and Assigned(vwReadme.Value) then
-    FReadmeHistory.Value.ValueFromIndex[iLast] :=
-      IntToStr(vwReadme.Value.Position);
-  vwReadme.Value.Clear;
+  // Back keeps working) rather than starting over.
+  if Assigned(FReadme) then FReadme.Hide;
   StatusBar.Visible := not FStatusBarHiddenByUser;
 end;
 
 procedure TForm1.tsReadmeShow(Sender: TObject);
 var
   Guard: TDataLayoutGuard;
-  iLast: Integer;
 begin
   StatusBar.Visible := False;
   Guard := TDataLayoutGuard.CreateLayOut(tsReadme);
-  vwReadme.Setup(PanelReadmeContainer, alClient);
-  // vwReadme.LoadFromFile(sb([g.CnfgFilePath, DirSep, 'README.html']));
-  vwReadme.OnClick := @ReadmeLinkClick;
-  SetupReadmeBack;
-  UpdateReadmeBack;
-  if vwReadme.Value.GetTextLen > 0 then Exit;
-  if FReadmeHistory.Value.Count = 0 then
-    FReadmeHistory.Value.Add(README_DOCS[0] + '=0');
-  iLast := FReadmeHistory.Value.Count - 1;
-  ShowReadmeDoc(FReadmeHistory.Value.Names[iLast],
-    StrToIntDef(FReadmeHistory.Value.ValueFromIndex[iLast], 0));
+  if Assigned(FReadme) then FReadme.Show;
 end;
 
 procedure TForm1.tsShowsShow(Sender: TObject);
@@ -10307,12 +10112,6 @@ end;
 procedure TForm1.tsSourceCodeShow(Sender: TObject);
 begin
   ShowStatusSourceCode;
-end;
-
-procedure TForm1.UpdateReadmeBack;
-begin
-  if Assigned(FReadmeBack) then
-    FReadmeBack.Enabled := FReadmeHistory.Value.Count > 1;
 end;
 
 procedure TForm1.UpdateStatusBar;
