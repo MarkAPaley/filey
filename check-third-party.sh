@@ -160,7 +160,7 @@ EOF
       row cacert.pem "$have_n roots" "Mozilla ${mozdate//_/ }" "up to date"
     else
       row cacert.pem "$have_n roots" "Mozilla ${mozdate//_/ }: $now_n" "REFRESH: $added added, $removed removed since"
-      echo "               (curl -o resources/cacert.pem https://curl.se/ca/cacert.pem)"
+      echo "               (curl -o \"$RES/cacert.pem\" https://curl.se/ca/cacert.pem)"
       note 1
     fi
   fi
