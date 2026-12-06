@@ -1,21 +1,48 @@
 Privacy Policy
 
-filey (this “App”) does not transmit information to anyone, other than
-making requests for web pages from www.epguides.com .
+Last updated: 6 December 2026
 
-It does not even print your name (although your OS username might be
-stored in the INI file as part of your directory location
-configuration).
+filey (this “App”) does not collect personal information, and sends
+nothing about you or your files to its author or to anyone else. It has
+no accounts, advertising, analytics or telemetry.
 
-The App reads a text file and web pages from www.epguides.com , for TV
-series that you select, based upon names of files that you drop onto the
-App.
+What the App connects to
 
-The App creates some working dBase DBF files, which it uses to lookup
-standardized names for those files, and then offers to change your
-filenames into the new standardized formats.
+  * epguides.com - to look up the TV series you choose, the App
+    downloads epguides.com's list of shows and the pages of those
+    series.
+  * Web sites you open in the Browser tab - the App downloads the page
+    you ask for and its images, as any web browser would. It keeps no
+    cookies, and forgets its history and images when it closes.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+Every request names the App, its version and your operating system (for
+example “filey/3.5.2.0; Windows”) in its User-Agent header, with the
+App's web address. As with any internet connection, the sites contacted
+can see your IP address; their own privacy policies apply.
+
+What the App keeps on your computer
+
+  * Its settings (filey.ini): window layout, fonts, language and folder
+    locations. A folder path can include your user name.
+  * Its working dBase (DBF) files: the shows and episodes it has looked
+    up, and a log of the files it renamed - their old and new names and
+    folders - so that a rename can be undone.
+  * Error and debug logs (error.log, debug.log), which can include the
+    names of files and web addresses the App worked with.
+
+These files stay on your computer and are never sent anywhere. Deleting
+the App's settings folder (or, for the portable version, its folder)
+removes them.
+
+Changes and questions
+
+This policy is updated with the App when what it does changes. Questions are welcome at https://github.com/MarkAPaley/filey/issues.
+
+Translations of this policy are provided for convenience. If a
+translation differs from the English version, the English version
+applies.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS
 OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
 MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
 IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
