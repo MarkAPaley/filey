@@ -31,7 +31,7 @@ The Office S03E01 Gay Witch Hunt.mp4
 ✅ **Smart Episode Detection** - Automatically identifies season/episode numbers from various naming formats  
 ✅ **Online Episode Lookup** - Downloads episode titles and information from online databases  
 ✅ **Batch Processing** - Handle many files at once  
-✅ **Video Analysis** - Embeds episode information (name and number, codec, resolution, audio channels, subtitle, and release group) directly into mkv title metadata,  to display at top of VLC screen
+✅ **Video Analysis** - Embeds episode information (name and number, codec, resolution, audio channels, subtitle, and release group) directly into mkv title metadata, to display at top of VLC screen  
 ✅ **Format Support** - Works with all major video formats (MKV, MP4, AVI, etc.)  
 ✅ **Cross-Platform** - Runs on Windows, Wine, and Linux  
 ✅ **Safe Operation** - Preview changes before applying them  

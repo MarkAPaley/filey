@@ -21,7 +21,7 @@ Star Trek꞉ Strange New Worlds S01E01 Strange New Worlds.mkv
 
 ### New File Names
 
-Windows doesn't allow `: ? * / \ | < > "` in file names, and plenty of show titles use them: *Star Trek: Strange New Worlds*, *M\*A\*S\*H*, *What If...?*, *Face/Off*. Two settings in Filey's **File > New file names** menu decide what happens to those characters, and what goes between words. A choice is saved as soon as you click it and applies to every name Filey builds after that.
+Windows doesn't allow `: ? * / \ | < > "` in file names, and plenty of show titles use them: *Star Trek: Strange New Worlds*, *M\*A\*S\*H*, *What If...?*, *Face/Off*. Two settings in Filey's **Settings > New file names** menu decide what happens to those characters, and what goes between words. A choice is saved as soon as you click it and applies to every name Filey builds after that.
 
 **Characters Windows doesn't allow**
 

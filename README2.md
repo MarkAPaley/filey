@@ -72,7 +72,7 @@ Select Yes to allow **`mkvpropedit`**  to replace each Title metadata tag with t
 
 ![ ](./screenshots/Windows_11_-_Zap_Databases.png)
 
-If you later want to add brand-new TV series to the SHOWS database, select “Files | Maintenance | Zap” from the menu.   (Alternatively, manually delete SHOWS.DBF, then re-run the program to automatically re-create it.)
+If you later want to add brand-new TV series to the SHOWS database, select “File | New Shows Database” from the menu.   (Alternatively, manually delete SHOWS.DBF, then re-run the program to automatically re-create it.)
 
 ![ ](./screenshots/Windows_11_-_AfterZappingRebuildingShowsDatabase.png)
 
