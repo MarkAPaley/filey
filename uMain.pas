@@ -107,7 +107,7 @@ type
   // menu > New file names; ini: [Main] ReservedCharacters = lookalike |
   // underscore.
   TReservedCharStyle = (rcsLookalike, rcsUnderscore);
-  // What separates the words and parts of a new file name. File menu > New
+  // What separates the words and parts of a new file name. Settings menu > New
   // file names; ini: [Main] WordSeparator = space | dot.
   TWordSeparator = (wsSpace, wsDot);
 
@@ -153,7 +153,6 @@ type
   TForm1 = class(TForm)
     actToggleStatusBar: TAction;
     IpHtmlPanel1: TIpHtmlPanel;
-    MenuItem10: TMenuItem;
     MenuItem11: TMenuItem;
     MenuItemEpsEdit: TMenuItem;
     MenuItemShowsEdit: TMenuItem;
@@ -183,7 +182,6 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
-    procedure MenuItem10Click(Sender: TObject);
     procedure MenuItem11Click(Sender: TObject);
     procedure MenuItemEpsEditClick(Sender: TObject);
     procedure MenuItemShowsEditClick(Sender: TObject);
@@ -305,6 +303,9 @@ type
     // current Key makes (SEARCH_KEY_VERSION). SaveConfiguration records it.
     FSearchKeysCurrent: Boolean;
     FSourceManager: TSourceViewManager;
+    // True while code, not the user, changes ComboBoxSourceFiles, so its
+    // OnChange doesn't take that for typing.
+    FSourceComboUpdating: Boolean;
     FStartupQueued: Boolean;
     // Set by StatusBarDrawPanel; DeferredStartup waits for it.
     FStatusBarPainted: Boolean;
@@ -313,10 +314,10 @@ type
     FStatusBarHiddenByUser: Boolean;
     FTitleField: TField;
     FToolRecheckUntil: QWord;
-    // File menu > New file names: look-alikes, underscores, spaces, dots -
+    // Settings menu > New file names: look-alikes, underscores, spaces, dots -
     // indexed by NAME_STYLE_* (see SetupNameStyleMenu).
     FNameStyleItems: array[0..3] of TMenuItem;
-    // File menu > Language: the submenu, its Automatic item, and one item
+    // Settings menu > Language: the submenu, its Automatic item, and one item
     // per uLanguage.FILEY_LANGUAGES row (nil for a language whose
     // translation isn't embedded). See SetupLanguageMenu.
     FLanguageMenu: TMenuItem;
@@ -347,6 +348,18 @@ type
     function ActiveSourceSynEdit: TSynEdit;
     procedure AddFiles(const aFileStrings: TStrings);
     procedure AddRow(const Cat, Desc: String);
+    // ComboBoxSourceFiles: the drop-down above the SourceCode tabs.
+    // Its list is the tabs whose file names contain AFilter, ignoring
+    // case (all of them when AFilter is empty); each item's Objects[] is
+    // its tab's page index.
+    procedure FillSourceFilesCombo(const AFilter: String);
+    // The page index of the tab for file name AName, or -1.
+    function SourcePageOfName(const AName: String): Integer;
+    // The full list, with the active tab's file name in the box.
+    procedure ShowActiveSourceFileInCombo;
+    // Switches to SourceCode tab APageIndex, and into its editor if
+    // AFocusEditor.
+    procedure ShowSourceTab(APageIndex: Integer; AFocusEditor: Boolean);
     function AddtsSourceCode(pc: TPageControl;
       const TabCaption: String): TTabSheet;
     procedure AdjustColumns(const Sender: TObject);
@@ -624,10 +637,10 @@ type
     procedure SetupDbLog;
     procedure SetupDbShows;
     procedure SetupUI;
-    // The File menu's "New file names" submenu (FNameStyleItems), made once
+    // The Settings menu's "New file names" submenu (FNameStyleItems), made once
     // by SetupUI.
     procedure SetupNameStyleMenu;
-    // The File menu's "Language" submenu, made once by SetupUI, and its
+    // The Settings menu's "Language" submenu, made once by SetupUI, and its
     // captions and check marks from FLanguageSetting.
     procedure SetupLanguageMenu;
     procedure SyncLanguageMenu;
@@ -635,7 +648,9 @@ type
     // menus, hints and grid column titles; and the texts SetupUI made in
     // code, so a change of language reaches them too.
     procedure TranslateFormTexts;
-    // File menu > New file names, from and to the ini ([Main]
+    // The Privacy tab's policy in the current language (LoadBundledDoc).
+    procedure ReloadPrivacyPolicy;
+    // Settings menu > New file names, from and to the ini ([Main]
     // ReservedCharacters and WordSeparator), and the submenu's check marks
     // from g.ReservedCharStyle / g.WordSeparator.
     procedure ReadNameStyle(ini: TIniFile);
@@ -728,6 +743,7 @@ type
     btBack: TSpeedButton;
     btForward: TSpeedButton;
     btGo: TSpeedButton;
+    ComboBoxSourceFiles: TComboBox;
     DBGridAbout: TDBGrid;
     DBGridEps: TDBGrid;
     DBGridList: TDBGrid;
@@ -764,14 +780,14 @@ type
     MenuItemSourceCodeFont: TMenuItem;
     MenuItemToggle: TMenuItem;
     MenuItemUnique: TMenuItem;
-    MenuItemZap: TMenuItem;
-    MenuMaintenance: TMenuItem;
+    MenuSettings: TMenuItem;
+    MenuSettingsSeparator: TMenuItem;
     MenuShowEnv: TMenuItem;
     MenuShows: TPopupMenu;
     MenuShowsToggleHidden: TMenuItem;
     MenuSourceCode: TPopupMenu;
+    MenuTools: TMenuItem;
     MenuZipSources: TMenuItem;
-    N1: TMenuItem;
     OpenDialog: TOpenDialog;
     PanelAttribution: TPanel;
     PanelEpsBottom: TPanel;
@@ -857,6 +873,10 @@ type
     procedure DBGridListSetColumnWidths;
     procedure DBGridLogCellClick(Column: TColumn);
     procedure DBGridLogColEnter(Sender: TObject);
+    procedure ComboBoxSourceFilesChange(Sender: TObject);
+    procedure ComboBoxSourceFilesKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+    procedure ComboBoxSourceFilesSelect(Sender: TObject);
     procedure DBGridLogDblClick(Sender: TObject);
     procedure DBGridLogDrawColumnCell(Sender: TObject;
       const Rect: TRect; DataCol: Integer; Column: TColumn;
@@ -1033,7 +1053,7 @@ const
   INI_KEY_HEIGHT = 'Height';
   INI_KEY_INI_VERSION = 'IniVersion';
   INI_KEY_INITIAL_DIR = 'InitialDir';
-  // File menu > Language: uLanguage.LANGUAGE_AUTO or a language code.
+  // Settings menu > Language: uLanguage.LANGUAGE_AUTO or a language code.
   INI_KEY_LANGUAGE = 'Language';
   INI_KEY_LEFT = 'Left';
   INI_KEY_SEARCH_KEY_VERSION = 'SearchKeyVersion';
@@ -1042,7 +1062,7 @@ const
   INI_KEY_STATUSBAR_FONT_SIZE = 'StatusBar.Canvas.Font.Size';
   INI_KEY_TOP = 'Top';
   INI_KEY_WIDTH = 'Width';
-  // File menu > New file names, in the ini. Each value table is indexed by
+  // Settings menu > New file names, in the ini. Each value table is indexed by
   // the choice itself, so ReadNameStyle, WriteNameStyle and UpgradeIniFile
   // can't drift apart on spelling.
   INI_KEY_RESERVED_CHARACTERS = 'ReservedCharacters';
@@ -2031,7 +2051,7 @@ end;
 
 procedure TForm1.actZipSourcesExecute(Sender: TObject);
 const
-  cSourceFiles: array[0..34] of String = (
+  cSourceFiles: array[0..45] of String = (
     'uMain.pas', 'uMain.lfm', 'uBaseUtils.pas', 'uManagedUtils.pas',
     'uUtils.pas',
     'uDBF.pas', 'uDBFManager.pas', 'uDesktopIntegration.pas',
@@ -2044,6 +2064,13 @@ const
     'uAboutReport.pas', 'uWineFonts.pas',
     'filey.lpi',
     'filey.lpr', 'filey64.png', 'license.txt', 'Privacy_Policy.html',
+    // Its translations (LoadBundledDoc shows the one for the language).
+    'Privacy_Policy.de.html', 'Privacy_Policy.es.html',
+    'Privacy_Policy.fr.html', 'Privacy_Policy.it.html',
+    'Privacy_Policy.ja.html', 'Privacy_Policy.ko.html',
+    'Privacy_Policy.nl.html', 'Privacy_Policy.pl.html',
+    'Privacy_Policy.pt_BR.html', 'Privacy_Policy.ru.html',
+    'Privacy_Policy.zh_CN.html',
     'README.html', 'README.md', 'README2.html', 'README2.md');
   // OpenSSL 3.5.10 for Windows: the *-x64 DLLs for win64 builds, the others
   // for win32 (see uUtils.CRYPTO_DLL_NAME). cacert.pem: Mozilla's trusted
@@ -2069,8 +2096,9 @@ var
   zLanguages, zList: TSmartStrings;
   zSmartZipper: TSmartZipper;
 
-  // cSourceFiles is in the order the SourceCode tab shows the files, not
-  // alphabetical, so a new unit is easy to leave out of it. True if both
+  // cSourceFiles is a hand-kept list (the SourceCode tab sorts the files
+  // itself - see MakeSourceSheets), so a new unit is easy to leave out of
+  // it. True if both
   // lists still match what is on disk, or the user chose to zip anyway.
   // A listed file that isn't there stops the zip outright: ZipAllFiles
   // would fail part-way through.
@@ -5714,15 +5742,21 @@ begin
   pcSourceCode.Realign; //realign inner PageControl's new children
 end;
 
-// Shows ADoc, as FILEY-SRC.ZIP carries it, in AViewer. The copy inside the
-// executable always matches the running build, where one extracted to
-// g.OpPath may be left over from an older one. False (and logged), with
-// AViewer left as it was, if the zip doesn't have ADoc.
+// Shows ADoc, as FILEY-SRC.ZIP carries it, in AViewer: its translation
+// into the current language if the zip has one (uReadmeTab.
+// LocalizedDocName: Privacy_Policy.de.html), the English original if not.
+// The copy inside the executable always matches the running build, where
+// one extracted to g.OpPath may be left over from an older one. False (and
+// logged), with AViewer left as it was, if the zip doesn't have ADoc.
 function TForm1.LoadBundledDoc(constref AViewer: TSmartHtmlViewer;
   const ADoc: String): Boolean;
 var
   MS: TSmartMemoryStream;
-  SrcStream: TMemoryStream;
+  {$IFNDEF MSWINDOWS}
+  sHtml: String;
+  {$ENDIF}
+  sLocalized: String;
+  SrcStream: TMemoryStream = nil;
 begin
   Result := False;
   if not Assigned(AViewer.Value) then Exit;
@@ -5730,13 +5764,27 @@ begin
   // Take ownership with "MS.Value :=" (SetValue); MS.Value.LoadFromStream()
   // would copy it into another stream and leak the original, and would
   // crash on the nil it returns when the zip lacks ADoc.
-  SrcStream := ReadFromEmbeddedZip(ADoc);
+  sLocalized := LocalizedDocName(ADoc, CurrentLanguage);
+  // Most documents have no translation: nil, silently, then English.
+  if sLocalized <> ADoc then SrcStream := ReadFromEmbeddedZip(sLocalized);
+  if not Assigned(SrcStream) then SrcStream := ReadFromEmbeddedZip(ADoc);
   if not Assigned(SrcStream) then
   begin
     LogError('Could not read from source zip: ' + ADoc);
     Exit;
   end;
   MS.Value := SrcStream;
+  {$IFNDEF MSWINDOWS}
+  // THtmlViewer puts an <ol>'s numbers a line too low outside Windows:
+  // see uReadmeTab.NumberOrderedLists.
+  if SameText(ExtractFileExt(ADoc), '.html') then
+  begin
+    SetString(sHtml, PChar(MS.Value.Memory), MS.Value.Size);
+    sHtml := NumberOrderedLists(sHtml);
+    MS.Value.Clear;
+    if sHtml <> '' then MS.Value.WriteBuffer(sHtml[1], Length(sHtml));
+  end;
+  {$ENDIF}
   MS.Value.Position := 0;
   AViewer.Value.LoadFromStream(MS.Value);
   AViewer.Value.Invalidate;
@@ -5948,6 +5996,31 @@ begin
   PostRecord(db);
 end;
 
+// Where a file goes in the SourceCode tab's order: uMain.pas, then
+// uMain.lfm, then the other units and forms, then the project files
+// (filey.lpi, filey.lpr).
+function SourceTabRank(const AFileName: String): Integer;
+var
+  sExt, sName: String;
+begin
+  sName := ExtractFileName(AFileName);
+  sExt := LowerCase(ExtractFileExt(sName));
+  if CompareText(sName, 'uMain.pas') = 0 then Result := 0
+  else if CompareText(sName, 'uMain.lfm') = 0 then Result := 1
+  else if (sExt = '.lpi') or (sExt = '.lpr') then Result := 3
+  else Result := 2;
+end;
+
+// TStringList.CustomSort order for the SourceCode tabs: by SourceTabRank,
+// then alphabetically, ignoring case (uBrowser.pas before uBrowserTab.pas).
+function CompareSourceTabs(List: TStringList; Index1, Index2: Integer): Integer;
+begin
+  Result := SourceTabRank(List[Index1]) - SourceTabRank(List[Index2]);
+  if Result = 0 then
+    Result := CompareText(ExtractFileName(List[Index1]),
+      ExtractFileName(List[Index2]));
+end;
+
 // Diagnostic snapshot taken at entry, before the IsEmpty check decides
 // whether to exit early. See original comment for what it's chasing.
 function TForm1.MakeSourceSheets: Integer;
@@ -5961,6 +6034,7 @@ function TForm1.MakeSourceSheets: Integer;
     Guard: TDataLayoutGuard;
     i: Integer;
     s: String;
+    Names: TSmartStrings;
     z: TUnZipper;
     zSmart: TSmartUnZipper;
   begin
@@ -5972,14 +6046,19 @@ function TForm1.MakeSourceSheets: Integer;
     // never decompresses anything, so it has no OnCreateStream/OnDoneStream
     // to wire up.
     z.Examine;
+    // Sorted before any tab is made: AddtsSourceCode names each tab's
+    // controls by its index, which must stay its page index.
     for i := 0 to z.Entries.Count - 1 do
     begin
       s := z.Entries[i].ArchiveFileName;
       if UTF8ContainsText('.lpi,.lpr,.pas,.lfm', ExtractFileExt(s)) then
-      begin
-        Inc(g.SourceFilesCount);
-        AddtsSourceCode(pcSourceCode, s);
-      end;
+        Names.Value.Add(s);
+    end;
+    Names.Value.CustomSort(@CompareSourceTabs);
+    for s in Names.Value do
+    begin
+      Inc(g.SourceFilesCount);
+      AddtsSourceCode(pcSourceCode, s);
     end;
   end;
 
@@ -5990,12 +6069,10 @@ begin
   // Layout has run, so the first editor now has a handle and is Showing.
   // SetFocus also makes it the form's ActiveControl.
   pcSourceCode.ActivePageIndex := 0;
+  // The drop-down above the tabs lists them in the same order, so a file
+  // can be picked without scrolling the tab row.
+  ShowActiveSourceFileInCombo;
   SafeSetFocus(FSourceManager.GetSynEdit(0));
-end;
-
-procedure TForm1.MenuItem10Click(Sender: TObject);
-begin
-  //FDbf[dbShows].aDB.Zap;  //for testing purposes only
 end;
 
 procedure TForm1.MenuItem11Click(Sender: TObject);
@@ -6641,6 +6718,138 @@ begin
   end;
   SetTabSheetMemoButtons;
   ShowStatusSourceCode;
+  ShowActiveSourceFileInCombo;
+end;
+
+procedure TForm1.FillSourceFilesCombo(const AFilter: String);
+var
+  i: Integer;
+  sNeedle: String;
+  WasUpdating: Boolean;
+begin
+  sNeedle := UTF8LowerCase(AFilter);
+  WasUpdating := FSourceComboUpdating;
+  FSourceComboUpdating := True;
+  ComboBoxSourceFiles.Items.BeginUpdate;
+  try
+    ComboBoxSourceFiles.Items.Clear;
+    for i := 0 to pcSourceCode.PageCount - 1 do
+      if (sNeedle = '') or
+        (Pos(sNeedle, UTF8LowerCase(pcSourceCode.Pages[i].Caption)) > 0) then
+        ComboBoxSourceFiles.Items.AddObject(pcSourceCode.Pages[i].Caption,
+          TObject(PtrInt(i)));
+  finally
+    ComboBoxSourceFiles.Items.EndUpdate;
+    FSourceComboUpdating := WasUpdating;
+  end;
+end;
+
+function TForm1.SourcePageOfName(const AName: String): Integer;
+begin
+  for Result := 0 to pcSourceCode.PageCount - 1 do
+    if UTF8CompareText(pcSourceCode.Pages[Result].Caption, AName) = 0 then
+      Exit;
+  Result := -1;
+end;
+
+procedure TForm1.ShowActiveSourceFileInCombo;
+begin
+  FSourceComboUpdating := True;
+  try
+    FillSourceFilesCombo('');
+    // Items are in page order here, so the indexes are the same.
+    ComboBoxSourceFiles.ItemIndex := pcSourceCode.ActivePageIndex;
+  finally
+    FSourceComboUpdating := False;
+  end;
+end;
+
+// Setting ActivePageIndex in code doesn't fire pcSourceCode's OnChange,
+// so pcSourceCodeChange is called here to do what a click on the tab
+// would (it also puts the file's name in the drop-down).
+procedure TForm1.ShowSourceTab(APageIndex: Integer; AFocusEditor: Boolean);
+begin
+  if (APageIndex < 0) or (APageIndex >= pcSourceCode.PageCount) then Exit;
+  if pcSourceCode.ActivePageIndex <> APageIndex then
+  begin
+    pcSourceCode.ActivePageIndex := APageIndex;
+    pcSourceCodeChange(pcSourceCode);
+  end
+  else
+    ShowActiveSourceFileInCombo;
+  if AFocusEditor then SafeSetFocus(ActiveSourceSynEdit);
+end;
+
+// Typing in the drop-down filters its list to the file names containing
+// the text. A whole file name - one picked from the list, or typed in
+// full - brings back the whole list instead of a list of one.
+procedure TForm1.ComboBoxSourceFilesChange(Sender: TObject);
+var
+  iCaret: Integer;
+  sText: String;
+begin
+  if FSourceComboUpdating or (pcSourceCode.PageCount = 0) then Exit;
+  sText := ComboBoxSourceFiles.Text;
+  iCaret := ComboBoxSourceFiles.SelStart;
+  FSourceComboUpdating := True;
+  try
+    if SourcePageOfName(sText) >= 0 then
+      FillSourceFilesCombo('')
+    else
+      FillSourceFilesCombo(sText);
+    // Some widgetsets empty the box along with its list.
+    if ComboBoxSourceFiles.Text <> sText then
+      ComboBoxSourceFiles.Text := sText;
+    ComboBoxSourceFiles.SelStart := iCaret;
+    ComboBoxSourceFiles.SelLength := 0;
+  finally
+    FSourceComboUpdating := False;
+  end;
+end;
+
+// Enter: a whole file name, or the only one left in the filtered list,
+// opens that file's tab and moves into its editor; with several left, the
+// list drops down to choose from. Escape: back to the active tab's name
+// and the full list. While the list is down, both keys are the list's own.
+procedure TForm1.ComboBoxSourceFilesKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+var
+  iPage: Integer;
+begin
+  if (Shift <> []) or ComboBoxSourceFiles.DroppedDown or
+    (pcSourceCode.PageCount = 0) then Exit;
+  case Key of
+    VK_RETURN:
+    begin
+      Key := 0;
+      iPage := SourcePageOfName(ComboBoxSourceFiles.Text);
+      if (iPage < 0) and (ComboBoxSourceFiles.Items.Count = 1) then
+        iPage := PtrInt(ComboBoxSourceFiles.Items.Objects[0]);
+      if iPage >= 0 then
+        ShowSourceTab(iPage, True)
+      else if ComboBoxSourceFiles.Items.Count > 1 then
+        ComboBoxSourceFiles.DroppedDown := True;
+    end;
+    VK_ESCAPE:
+    begin
+      Key := 0;
+      ShowActiveSourceFileInCombo;
+      ComboBoxSourceFiles.SelectAll;
+    end;
+  end;
+end;
+
+// A file picked from the list: its tab is shown at once, but the focus
+// stays here, so the list can still be stepped through with the arrow
+// keys (Enter then moves into the editor).
+procedure TForm1.ComboBoxSourceFilesSelect(Sender: TObject);
+var
+  i: Integer;
+begin
+  if FSourceComboUpdating then Exit;
+  i := ComboBoxSourceFiles.ItemIndex;
+  if (i < 0) or (i >= ComboBoxSourceFiles.Items.Count) then Exit;
+  ShowSourceTab(PtrInt(ComboBoxSourceFiles.Items.Objects[i]), False);
 end;
 
 procedure TForm1.PerformTitleLookup;
@@ -8417,7 +8626,7 @@ begin
   RefreshShowsSearchKeys;
 end;
 
-// File menu > New file names: the reserved-character and word-separator
+// Settings menu > New file names: the reserved-character and word-separator
 // choices, as two groups of radio items, above the separator before Exit.
 // Made here rather than in uMain.lfm, like the Readme tab's Back button.
 // Owned by the form.
@@ -8463,7 +8672,11 @@ begin
   // LoadConfiguration (ReadNameStyle) ran before SetupUI, so these show
   // what the ini held.
   SyncNameStyleChecks;
-  MenuItem1.Insert(MenuItemSeparator.MenuIndex, Sub);
+  // ImageListFiley's pencil: every item in the menu bar has an icon, and
+  // one without looks out of line (and, on some widgetsets, is shorter).
+  Sub.ImageIndex := 28;
+  // After the fonts and MenuSettingsSeparator; Language follows.
+  MenuSettings.Add(Sub);
 end;
 
 // [Main] ReservedCharacters / WordSeparator into g. Anything unrecognised
@@ -8494,7 +8707,7 @@ begin
     end;
 end;
 
-// File menu > Language, below New file names: Automatic (the system's
+// Settings menu > Language, below New file names: Automatic (the system's
 // language), then each language whose translation is embedded, in its own
 // words. Made here rather than in uMain.lfm, like New file names.
 procedure TForm1.SetupLanguageMenu;
@@ -8528,7 +8741,10 @@ begin
     else
       FLanguageItems[i] := nil;
   SyncLanguageMenu;
-  MenuItem1.Insert(MenuItemSeparator.MenuIndex, FLanguageMenu);
+  // ImageListFiley's globe, the usual sign for language - recognisable
+  // even in a language the reader can't read (see SyncLanguageMenu).
+  FLanguageMenu.ImageIndex := 24;
+  MenuSettings.Add(FLanguageMenu);
 end;
 
 // The captions that are translated, and the check mark on
@@ -8594,6 +8810,7 @@ begin
   tsLicense.Caption := rsTabLicense;
   tsPrivacy.Caption := rsTabPrivacy;
   tsSourceCode.Caption := rsTabSourceCode;
+  ComboBoxSourceFiles.Hint := rsSourceFilesComboHint;
   tsReadme.Caption := rsTabReadme;
   tsInfo.Caption := rsTabInfo;
 
@@ -8640,7 +8857,8 @@ begin
   // Menus.
   MenuItem1.Caption := rsMenuFile;
   MenuItem9.Caption := rsMenuNewShowsDatabase;
-  MenuMaintenance.Caption := rsMenuMaintenance;
+  MenuSettings.Caption := rsMenuSettings;
+  MenuTools.Caption := rsMenuTools;
   MenuItem3.Caption := rsMenuChangeMainFonts;
   MenuItem4.Caption := rsMenuChangeStatusBarFont;
   ShowDBFsStatus.Caption := rsMenuShowDBFsStatus;
@@ -8652,7 +8870,6 @@ begin
   MenuItem2.Caption := actDeleteIniFile.Caption;
   MenuZipSources.Caption := rsMenuZipSources;
   MenuZipSources.Hint := rsMenuZipSourcesHint;
-  MenuItem10.Caption := rsMenuZapOnlyShows;
   MenuItemShowsEdit.Caption := rsMenuEditShow;
   MenuItemDeleteShow.Caption := rsMenuDeleteShow;
   MenuItemInsert.Caption := rsMenuInsertShow;
@@ -8710,6 +8927,7 @@ begin
   ApplyLanguage(ResolveLanguage(FLanguageSetting));
   SyncLanguageMenu;
   TranslateFormTexts;
+  ReloadPrivacyPolicy;
   FitStatusBarHeight;
   StatusBar.Panels[0].Text := Format(rsLanguageChanged,
     [LanguageNativeName(CurrentLanguage)]);
@@ -9732,6 +9950,17 @@ begin
   SetTabSheetMemoButtons;
 end;
 
+// After a change of language: the Privacy tab's policy again, in its
+// translation if there is one. When the tab isn't showing, emptying the
+// viewer is enough - tsPrivacyShow reloads it.
+procedure TForm1.ReloadPrivacyPolicy;
+begin
+  if not Assigned(vwPrivacy.Value) then Exit;
+  vwPrivacy.Value.Clear;
+  if (pcMain.ActivePage = tsAbout) and (pcAbout.ActivePage = tsPrivacy) then
+    LoadBundledDoc(vwPrivacy, 'Privacy_Policy.html');
+end;
+
 procedure TForm1.tsPrivacyHide(Sender: TObject);
 begin
   vwPrivacy.Value.Clear;
@@ -9799,6 +10028,14 @@ end;
 procedure TForm1.tsSourceCodeExit(Sender: TObject);
 begin
   FSourceManager.Clear; // returns in nanoseconds if already empty
+  // Its tabs are gone.
+  FSourceComboUpdating := True;
+  try
+    ComboBoxSourceFiles.Items.Clear;
+    ComboBoxSourceFiles.Text := '';
+  finally
+    FSourceComboUpdating := False;
+  end;
 end;
 
 procedure TForm1.tsSourceCodeShow(Sender: TObject);

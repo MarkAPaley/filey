@@ -895,10 +895,6 @@ msgstr "&File"
 msgid "Insert A Show"
 msgstr "Inserisci una serie"
 
-#: ustrings.rsmenumaintenance
-msgid "&Maintenance"
-msgstr "&Manutenzione"
-
 #: ustrings.rsmenumeasure
 msgid "Count &Widest Chars in Fields"
 msgstr "Conta i caratteri più &larghi nei campi"
@@ -906,6 +902,10 @@ msgstr "Conta i caratteri più &larghi nei campi"
 #: ustrings.rsmenunewshowsdatabase
 msgid "&New Shows Database"
 msgstr "&Nuovo database delle serie"
+
+#: ustrings.rsmenusettings
+msgid "&Settings"
+msgstr "&Impostazioni"
 
 #: ustrings.rsmenushowdbfsstatus
 msgid "Show Status of DBF files"
@@ -927,9 +927,9 @@ msgstr "&Attiva/disattiva sola lettura di ALLSHOWS.DBF"
 msgid "Toggle &UNIQUE shows, and re-index"
 msgstr "Attiva/disattiva serie &UNICHE e reindicizza"
 
-#: ustrings.rsmenuzaponlyshows
-msgid "ZAP ONLY SHOWS.DBF"
-msgstr "ZAP SOLO DI SHOWS.DBF"
+#: ustrings.rsmenutools
+msgid "&Tools"
+msgstr "&Strumenti"
 
 #: ustrings.rsmenuzipsources
 msgid "&ZIP Source Code"
@@ -1468,6 +1468,10 @@ msgstr "Codice sorgente"
 #, object-pascal-format
 msgid "Error: Source file missing - %s"
 msgstr "Errore: file di origine mancante - %s"
+
+#: ustrings.rssourcefilescombohint
+msgid "Choose a source file to show, or type part of its name to filter the list"
+msgstr "Scegli un file sorgente da mostrare, oppure digita parte del nome per filtrare l'elenco"
 
 #: ustrings.rssourceposition
 #, object-pascal-format

@@ -27,8 +27,13 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
    opening one outside Filey (OnOpenExternally) stay on TForm1 too: the
    Privacy tab and the resource extraction share them.
 
-   BundledDocForLink, which decides which links are ours, needs no window
-   and is tested in tests/tcReadmeLinks.pas.
+   A document can have translations beside it in the zip, named by
+   LocalizedDocName (Privacy_Policy.de.html); TForm1.LoadBundledDoc shows
+   the one for the current language when there is one, English otherwise.
+
+   BundledDocForLink, which decides which links are ours, and
+   LocalizedDocName need no window and are tested in
+   tests/tcReadmeLinks.pas.
 ============================================================================== }
 
 unit uReadmeTab;
@@ -114,7 +119,8 @@ type
     // The tab's OnShow: sets the viewer up and shows the document the
     // reader was on last, README_DOCS[0] the first time.
     procedure Show;
-    // Puts the Back button's texts in the current language.
+    // Puts the Back button's texts in the current language, and shows the
+    // document on show again, in its translation if it has one.
     procedure TranslateTexts;
     property OnLoadDoc: TLoadBundledDocEvent read FOnLoadDoc write FOnLoadDoc;
     property OnOpenExternally: TOpenDocExternallyEvent
@@ -131,6 +137,24 @@ type
 // README.html is that site's business, so is left alone. AAnchor gets the
 // "#name" part, if any, without the "#".
 function BundledDocForLink(const ALink: String; out AAnchor: String): String;
+
+// The name of ADoc's translation into language ALanguage (a uLanguage
+// code): the code goes before the extension, so Privacy_Policy.html in
+// German is Privacy_Policy.de.html, and in Brazilian Portuguese
+// Privacy_Policy.pt_BR.html. English is the documents' own language, so
+// for 'en' (or '') this is ADoc itself. Whether that translation exists
+// is for the caller to find out; English is the fallback.
+function LocalizedDocName(const ADoc, ALanguage: String): String;
+
+// AHtml with each decimal <ol>'s numbers written into its items
+// ("1.&nbsp;...") and the list's own marker turned off
+// (list-style-type:none on each <li>). For THtmlViewer outside Windows:
+// it draws an <ol>'s numbers with Canvas.TextOut after
+// SetTextAlign(TA_BASELINE), an alignment that only its own HtmlMisc
+// TextOut emulates there - so each number lands about a line below its
+// item. Lists numbered with letters or Roman numerals (type="a", "i"...)
+// and <ul> lists are left alone; <ol start="n"> is honoured.
+function NumberOrderedLists(const AHtml: String): String;
 
 implementation
 
@@ -168,6 +192,101 @@ begin
     if UTF8CompareText(sDoc, sName) = 0 then Exit(sDoc);
   for sDoc in README_EXTERNAL_DOCS do
     if UTF8CompareText(sDoc, sName) = 0 then Exit(sDoc);
+end;
+
+function LocalizedDocName(const ADoc, ALanguage: String): String;
+begin
+  if (ALanguage = '') or SameText(ALanguage, 'en') then Exit(ADoc);
+  Result := ChangeFileExt(ADoc, '') + '.' + ALanguage + ExtractFileExt(ADoc);
+end;
+
+// The value of attribute AName in tag ATag ('<ol type="1">'), or '' if
+// the tag hasn't one. Quoted or bare; the name's case is ignored.
+function TagAttribute(const ATag, AName: String): String;
+var
+  iPos, iEnd: Integer;
+  cQuote: Char;
+  sLower: String;
+begin
+  Result := '';
+  sLower := LowerCase(ATag);
+  iPos := Pos(' ' + LowerCase(AName) + '=', sLower);
+  if iPos = 0 then Exit;
+  Inc(iPos, Length(AName) + 2);
+  if iPos > Length(ATag) then Exit;
+  if ATag[iPos] in ['"', ''''] then
+  begin
+    cQuote := ATag[iPos];
+    iEnd := PosEx(cQuote, ATag, iPos + 1);
+    if iEnd = 0 then Exit;
+    Result := Copy(ATag, iPos + 1, iEnd - iPos - 1);
+  end
+  else
+  begin
+    iEnd := iPos;
+    while (iEnd <= Length(ATag)) and not (ATag[iEnd] in [' ', '>', '/']) do
+      Inc(iEnd);
+    Result := Copy(ATag, iPos, iEnd - iPos);
+  end;
+end;
+
+function NumberOrderedLists(const AHtml: String): String;
+const
+  NO_MARKER = 'list-style-type:none';
+var
+  // The next number of each open list, innermost last; 0 for one this
+  // leaves alone (a <ul>, or an <ol> of letters or Roman numerals).
+  Stack: array of Integer = nil;
+  iEnd, iLast, iPos, iTop, iStyle: Integer;
+  sName, sTag, sType: String;
+begin
+  Result := '';
+  iLast := 1;
+  iPos := Pos('<', AHtml);
+  while iPos > 0 do
+  begin
+    iEnd := PosEx('>', AHtml, iPos);
+    if iEnd = 0 then Break;
+    sTag := Copy(AHtml, iPos, iEnd - iPos + 1);
+    // The tag's name: '<li class=x>' -> 'li', '</ol>' -> '/ol'.
+    sName := LowerCase(ExtractWord(1, Copy(sTag, 2, Length(sTag) - 2),
+      [' ', #9, #10, #13, '/']));
+    if (Length(sTag) > 1) and (sTag[2] = '/') then sName := '/' + sName;
+    iTop := High(Stack);
+    if sName = 'ol' then
+    begin
+      sType := TagAttribute(sTag, 'type');
+      SetLength(Stack, Length(Stack) + 1);
+      if (sType = '') or (sType = '1') then
+        Stack[High(Stack)] := StrToIntDef(TagAttribute(sTag, 'start'), 1)
+      else
+        Stack[High(Stack)] := 0;
+    end
+    else if sName = 'ul' then
+    begin
+      SetLength(Stack, Length(Stack) + 1);
+      Stack[High(Stack)] := 0;
+    end
+    else if ((sName = '/ol') or (sName = '/ul')) and (iTop >= 0) then
+      SetLength(Stack, iTop)
+    else if (sName = 'li') and (iTop >= 0) and (Stack[iTop] > 0) then
+    begin
+      // The marker off, in the item's own style if it has one.
+      iStyle := Pos(' style="', LowerCase(sTag));
+      if iStyle > 0 then
+        Insert(NO_MARKER + ';', sTag, iStyle + Length(' style="'))
+      else if sTag.EndsWith('/>') then
+        Insert(' style="' + NO_MARKER + '"', sTag, Length(sTag) - 1)
+      else
+        Insert(' style="' + NO_MARKER + '"', sTag, Length(sTag));
+      Result := Result + Copy(AHtml, iLast, iPos - iLast) + sTag +
+        IntToStr(Stack[iTop]) + '.&nbsp;';
+      Inc(Stack[iTop]);
+      iLast := iEnd + 1;
+    end;
+    iPos := PosEx('<', AHtml, iEnd + 1);
+  end;
+  Result := Result + Copy(AHtml, iLast, MaxInt);
 end;
 
 constructor TReadmeTab.Create(AOwner: TComponent; AContainer: TWinControl;
@@ -331,10 +450,19 @@ begin
 end;
 
 procedure TReadmeTab.TranslateTexts;
+var
+  iLast: Integer;
 begin
   if not Assigned(FBackButton) then Exit;
   FBackButton.Caption := rsReadmeBack;
   FBackButton.Hint := rsReadmeBackHint;
+  // A hidden tab's viewer is empty (Hide), and Show loads the document in
+  // the language of the moment anyway.
+  if not Assigned(FViewer.Value) or (FViewer.Value.GetTextLen = 0) then Exit;
+  iLast := FHistory.Value.Count - 1;
+  if iLast < 0 then Exit;
+  // At the top: the same position in a translation is somewhere else.
+  ShowDoc(FHistory.Value.Names[iLast], 0);
 end;
 
 procedure TReadmeTab.UpdateBackButton;

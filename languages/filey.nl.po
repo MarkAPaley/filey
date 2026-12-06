@@ -895,10 +895,6 @@ msgstr "&Bestand"
 msgid "Insert A Show"
 msgstr "Een serie invoegen"
 
-#: ustrings.rsmenumaintenance
-msgid "&Maintenance"
-msgstr "&Onderhoud"
-
 #: ustrings.rsmenumeasure
 msgid "Count &Widest Chars in Fields"
 msgstr "&Breedste tekens in velden tellen"
@@ -906,6 +902,10 @@ msgstr "&Breedste tekens in velden tellen"
 #: ustrings.rsmenunewshowsdatabase
 msgid "&New Shows Database"
 msgstr "&Nieuwe seriedatabase"
+
+#: ustrings.rsmenusettings
+msgid "&Settings"
+msgstr "&Instellingen"
 
 #: ustrings.rsmenushowdbfsstatus
 msgid "Show Status of DBF files"
@@ -927,9 +927,9 @@ msgstr "ALLSHOWS.DBF alleen-lezen aan/&uit"
 msgid "Toggle &UNIQUE shows, and re-index"
 msgstr "&UNIEKE series aan/uit en opnieuw indexeren"
 
-#: ustrings.rsmenuzaponlyshows
-msgid "ZAP ONLY SHOWS.DBF"
-msgstr "ALLEEN SHOWS.DBF ZAPPEN"
+#: ustrings.rsmenutools
+msgid "&Tools"
+msgstr "&Extra"
 
 #: ustrings.rsmenuzipsources
 msgid "&ZIP Source Code"
@@ -1468,6 +1468,10 @@ msgstr "Broncode"
 #, object-pascal-format
 msgid "Error: Source file missing - %s"
 msgstr "Fout: bronbestand ontbreekt - %s"
+
+#: ustrings.rssourcefilescombohint
+msgid "Choose a source file to show, or type part of its name to filter the list"
+msgstr "Kies een bronbestand om te tonen, of typ een deel van de naam om de lijst te filteren"
 
 #: ustrings.rssourceposition
 #, object-pascal-format

@@ -895,10 +895,6 @@ msgstr "ファイル(&F)"
 msgid "Insert A Show"
 msgstr "番組を挿入"
 
-#: ustrings.rsmenumaintenance
-msgid "&Maintenance"
-msgstr "メンテナンス(&M)"
-
 #: ustrings.rsmenumeasure
 msgid "Count &Widest Chars in Fields"
 msgstr "フィールド内の最も幅の広い文字を数える(&W)"
@@ -906,6 +902,10 @@ msgstr "フィールド内の最も幅の広い文字を数える(&W)"
 #: ustrings.rsmenunewshowsdatabase
 msgid "&New Shows Database"
 msgstr "新しい番組データベース(&N)"
+
+#: ustrings.rsmenusettings
+msgid "&Settings"
+msgstr "設定(&S)"
 
 #: ustrings.rsmenushowdbfsstatus
 msgid "Show Status of DBF files"
@@ -927,9 +927,9 @@ msgstr "ALLSHOWS.DBF の読み取り専用を切り替え(&T)"
 msgid "Toggle &UNIQUE shows, and re-index"
 msgstr "一意の番組を切り替えて再インデックス(&U)"
 
-#: ustrings.rsmenuzaponlyshows
-msgid "ZAP ONLY SHOWS.DBF"
-msgstr "SHOWS.DBF のみ ZAP"
+#: ustrings.rsmenutools
+msgid "&Tools"
+msgstr "ツール(&T)"
 
 #: ustrings.rsmenuzipsources
 msgid "&ZIP Source Code"
@@ -1468,6 +1468,10 @@ msgstr "ソースコード"
 #, object-pascal-format
 msgid "Error: Source file missing - %s"
 msgstr "エラー: 元のファイルがありません - %s"
+
+#: ustrings.rssourcefilescombohint
+msgid "Choose a source file to show, or type part of its name to filter the list"
+msgstr "表示するソースファイルを選ぶか、名前の一部を入力して一覧を絞り込みます"
 
 #: ustrings.rssourceposition
 #, object-pascal-format

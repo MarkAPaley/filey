@@ -1,21 +1,35 @@
+{ Filey - tcTranslations.pas
+
+Copyright (C) 2026 Mark A Paley
+
+This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program; if not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>.
+}
+
 unit tcTranslations;
 
 { Every languages/filey.<code>.po translates every text in filey.pot, with
   none left fuzzy or with the wrong placeholders - which the LCL would
-  silently show in English instead. Reads ../languages, so run the tests
-  from src/tests. }
+  silently show in English instead; and every language has its
+  translation of the privacy policy. Reads ../languages and ../, so run the
+  tests from src/tests. }
 
 {$mode objfpc}{$H+}
 
 interface
 
 uses
-  Classes, SysUtils, fpcunit, testregistry, Translations, uBaseUtils;
+  Classes, SysUtils, StrUtils, fpcunit, testregistry, Translations,
+  uBaseUtils, uReadmeTab;
 
 type
   TTranslationTests = class(TTestCase)
   published
     procedure EveryLanguageIsComplete;
+    procedure EveryLanguageHasAPrivacyPolicy;
   end;
 
 implementation
@@ -70,6 +84,62 @@ begin
     Pot.Free;
   end;
   AssertEquals('translation problems:' + sProblems, '', sProblems);
+end;
+
+// Each language's Privacy_Policy.<code>.html (uReadmeTab.LocalizedDocName)
+// is in src, with the same sections as the English one. Without it, that
+// language's Privacy tab quietly shows the English policy. (Zip Sources
+// takes these files from actZipSourcesExecute's cSourceFiles: add a new
+// one there too.)
+procedure TTranslationTests.EveryLanguageHasAPrivacyPolicy;
+
+  function CountOf(const ANeedle, AText: String): Integer;
+  var
+    iPos: Integer;
+  begin
+    Result := 0;
+    iPos := Pos(ANeedle, AText);
+    while iPos > 0 do
+    begin
+      Inc(Result);
+      iPos := PosEx(ANeedle, AText, iPos + Length(ANeedle));
+    end;
+  end;
+
+var
+  Code, sEnglish, sFile, sProblems, sSrcDir, sText: String;
+  Lines: TStringList;
+begin
+  sSrcDir := ExpandFileName(IncludeTrailingPathDelimiter(LaunchDir) + '..') +
+    PathDelim;
+  if not FileExists(sSrcDir + 'Privacy_Policy.html') then
+    Fail('no ' + sSrcDir + 'Privacy_Policy.html - run the tests from src/tests');
+  sProblems := '';
+  Lines := TStringList.Create;
+  try
+    Lines.LoadFromFile(sSrcDir + 'Privacy_Policy.html');
+    sEnglish := Lines.Text;
+    for Code in CODES do
+    begin
+      sFile := LocalizedDocName('Privacy_Policy.html', Code);
+      if not FileExists(sSrcDir + sFile) then
+      begin
+        sProblems := sProblems + LineEnding + 'missing ' + sFile;
+        Continue;
+      end;
+      Lines.LoadFromFile(sSrcDir + sFile);
+      sText := Lines.Text;
+      // A translation that fell behind usually lost or gained a part.
+      if (CountOf('<h2>', sText) <> CountOf('<h2>', sEnglish)) or
+        (CountOf('<li>', sText) <> CountOf('<li>', sEnglish)) or
+        (CountOf('<p>', sText) <> CountOf('<p>', sEnglish)) then
+        sProblems := sProblems + LineEnding + sFile +
+          ': not the same sections as Privacy_Policy.html';
+    end;
+  finally
+    Lines.Free;
+  end;
+  if sProblems <> '' then Fail(sProblems);
 end;
 
 initialization

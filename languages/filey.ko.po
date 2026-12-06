@@ -895,10 +895,6 @@ msgstr "파일(&F)"
 msgid "Insert A Show"
 msgstr "프로그램 삽입"
 
-#: ustrings.rsmenumaintenance
-msgid "&Maintenance"
-msgstr "유지 관리(&M)"
-
 #: ustrings.rsmenumeasure
 msgid "Count &Widest Chars in Fields"
 msgstr "필드에서 가장 넓은 문자 세기(&W)"
@@ -906,6 +902,10 @@ msgstr "필드에서 가장 넓은 문자 세기(&W)"
 #: ustrings.rsmenunewshowsdatabase
 msgid "&New Shows Database"
 msgstr "새 프로그램 데이터베이스(&N)"
+
+#: ustrings.rsmenusettings
+msgid "&Settings"
+msgstr "설정(&S)"
 
 #: ustrings.rsmenushowdbfsstatus
 msgid "Show Status of DBF files"
@@ -927,9 +927,9 @@ msgstr "ALLSHOWS.DBF 읽기 전용 전환(&T)"
 msgid "Toggle &UNIQUE shows, and re-index"
 msgstr "고유 프로그램 전환 및 다시 색인(&U)"
 
-#: ustrings.rsmenuzaponlyshows
-msgid "ZAP ONLY SHOWS.DBF"
-msgstr "SHOWS.DBF만 ZAP"
+#: ustrings.rsmenutools
+msgid "&Tools"
+msgstr "도구(&T)"
 
 #: ustrings.rsmenuzipsources
 msgid "&ZIP Source Code"
@@ -1468,6 +1468,10 @@ msgstr "소스 코드"
 #, object-pascal-format
 msgid "Error: Source file missing - %s"
 msgstr "오류: 원본 파일 없음 - %s"
+
+#: ustrings.rssourcefilescombohint
+msgid "Choose a source file to show, or type part of its name to filter the list"
+msgstr "표시할 소스 파일을 선택하거나, 이름의 일부를 입력해 목록을 걸러 냅니다"
 
 #: ustrings.rssourceposition
 #, object-pascal-format

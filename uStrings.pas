@@ -356,6 +356,8 @@ resourcestring
     'Rename?' + LineEnding + LineEnding + 'From:' + LineEnding + '%s' + LineEnding + 'To:' + LineEnding + '%s';
   rsSourceFileMissing =
     'Error: Source file missing - %s';
+  rsSourceFilesComboHint =
+    'Choose a source file to show, or type part of its name to filter the list';
   rsDestinationInvalid =
     'Error: Destination path invalid - %s';
   rsRenameTargetExists =
@@ -542,8 +544,10 @@ resourcestring
     '&File';
   rsMenuNewShowsDatabase =
     '&New Shows Database';
-  rsMenuMaintenance =
-    '&Maintenance';
+  rsMenuSettings =
+    '&Settings';
+  rsMenuTools =
+    '&Tools';
   rsMenuChangeMainFonts =
     'Change Main &Fonts';
   rsMenuChangeStatusBarFont =
@@ -562,8 +566,6 @@ resourcestring
     '&ZIP Source Code';
   rsMenuZipSourcesHint =
     'Compress source files into ZIP file, to add as internal resource';
-  rsMenuZapOnlyShows =
-    'ZAP ONLY SHOWS.DBF';
   rsMenuEditShow =
     '&Edit This Show';
   rsMenuDeleteShow =
@@ -655,7 +657,7 @@ resourcestring
   rsTabInfo =
     'Info';
 
-  // File > Language. The languages themselves are listed in their own
+  // Settings > Language. The languages themselves are listed in their own
   // words (uLanguage.FILEY_LANGUAGES), so they are not here.
   rsLanguageMenu =
     'Language';

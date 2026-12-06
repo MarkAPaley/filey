@@ -867,16 +867,16 @@ msgstr ""
 msgid "Insert A Show"
 msgstr ""
 
-#: ustrings.rsmenumaintenance
-msgid "&Maintenance"
-msgstr ""
-
 #: ustrings.rsmenumeasure
 msgid "Count &Widest Chars in Fields"
 msgstr ""
 
 #: ustrings.rsmenunewshowsdatabase
 msgid "&New Shows Database"
+msgstr ""
+
+#: ustrings.rsmenusettings
+msgid "&Settings"
 msgstr ""
 
 #: ustrings.rsmenushowdbfsstatus
@@ -899,8 +899,8 @@ msgstr ""
 msgid "Toggle &UNIQUE shows, and re-index"
 msgstr ""
 
-#: ustrings.rsmenuzaponlyshows
-msgid "ZAP ONLY SHOWS.DBF"
+#: ustrings.rsmenutools
+msgid "&Tools"
 msgstr ""
 
 #: ustrings.rsmenuzipsources
@@ -1396,6 +1396,10 @@ msgstr ""
 #: ustrings.rssourcefilemissing
 #, object-pascal-format
 msgid "Error: Source file missing - %s"
+msgstr ""
+
+#: ustrings.rssourcefilescombohint
+msgid "Choose a source file to show, or type part of its name to filter the list"
 msgstr ""
 
 #: ustrings.rssourceposition

@@ -27,7 +27,7 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 
    English is the resourcestrings' own text, so it has no .po file.
    ApplyLanguage starts from it every time (ResetResourceTables), which is
-   what lets the File > Language menu switch back and forth while filey
+   what lets the Settings > Language menu switch back and forth while filey
    runs; a text missing from a .po, or marked fuzzy there, stays English.
 
    A new language: put its filey.<code>.po and lclstrconsts.<code>.po in
@@ -53,7 +53,7 @@ type
   end;
 
 const
-  // In the order the File > Language menu lists them.
+  // In the order the Settings > Language menu lists them.
   FILEY_LANGUAGES: array[0..11] of TFileyLanguage = (
     (Code: 'de'; NativeName: 'Deutsch'),
     (Code: 'en'; NativeName: 'English'),
