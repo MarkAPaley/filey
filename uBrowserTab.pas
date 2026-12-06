@@ -95,6 +95,10 @@ type
     constructor Create(AOwner: TComponent; APanel: TIpHtmlPanel;
       AUrlEdit: TEdit; ABackButton, AForwardButton,
       AGoButton: TSpeedButton); reintroduce;
+    // Drops any DeferredBrowse still queued: Application would otherwise
+    // call it on a freed object. (TForm1.FormDestroy's RemoveAsyncCalls
+    // only catches the form's own.)
+    destructor Destroy; override;
     // Lines the toolbar's controls up in the middle of a toolbar
     // AToolbarHeight high.
     procedure AlignToolbar(AToolbarHeight: Integer);
@@ -160,6 +164,12 @@ begin
   FUrlEdit.TextHint := rsTypeWebAddressHint;
   FHistoryIndex := -1;
   UpdateButtons;
+end;
+
+destructor TBrowserTab.Destroy;
+begin
+  Application.RemoveAsyncCalls(Self);
+  inherited Destroy;
 end;
 
 procedure TBrowserTab.AlignToolbar(AToolbarHeight: Integer);
