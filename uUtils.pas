@@ -283,7 +283,7 @@ function ExtractFromZipIfStale(
 
 // Both DLLs live inside the embedded '<Application.Title>-src.zip'
 // resource (RT_RCDATA), the same source archive CheckResourceFiles/
-// ExtractZipResourceIfNotFound already unpacks to OpPath on first run. If
+// TResourceExtractor.ExtractEmbeddedZip already unpacks to OpPath on first run. If
 // either DLL is missing - e.g. deleted after startup, or this is somehow
 // reached before CheckResourceFiles has run - this re-extracts that
 // archive resource (if it isn't already sitting in OpPath) and pulls both
@@ -1628,9 +1628,9 @@ begin
   try
     // Make sure the embedded source archive itself is on disk in OpPath
     // before trying to pull individual files out of it - mirrors
-    // TForm1.ExtractZipResourceIfNotFound (RT_RCDATA resource -> disk),
-    // duplicated here (rather than called) because that method lives on
-    // TForm1, which this unit must not depend on.
+    // TResourceExtractor.ExtractEmbeddedZip (RT_RCDATA resource -> disk),
+    // duplicated here (rather than called) because uResourceExtractor
+    // uses this unit.
     SourceZipFileName := lowercase(sb([Application.Title, '-src.zip']));
     // Direct FileExists against OpPath, not FileSearch: FileSearch's
     // sfoImplicitCurrentDir flag always checks the process's current
@@ -1638,8 +1638,8 @@ begin
     // can report a false-positive match from CWD (e.g. a dev/build
     // directory that happens to contain this filename) without OpPath
     // ever actually having the file. See the matching fix (and its full
-    // explanation) in TForm1.ExtractZipResourceIfNotFound in uMain.pas,
-    // which this duplicates.
+    // explanation) in TResourceExtractor.ExtractEmbeddedZip
+    // (uResourceExtractor.pas), which this duplicates.
     if not FileExists(CombinePath(OpPath, SourceZipFileName)) then
     begin
       // The embedded RT_RCDATA resource is registered under
@@ -1647,8 +1647,8 @@ begin
       // ("FILEY-SRC.ZIP") compiles into filey.res, which {$R *.res} in
       // filey.lpr links in - not the lowercase on-disk filename. See the
       // matching fix (and its full explanation) in
-      // TForm1.ExtractZipResourceIfNotFound in uMain.pas, which this
-      // duplicates.
+      // TResourceExtractor.ExtractEmbeddedZip (uResourceExtractor.pas),
+      // which this duplicates.
       ResStream.Setup(HInstance, UpperCase(SourceZipFileName),
         Windows.RT_RCDATA);
       FileStream.Setup(CombinePath(OpPath, SourceZipFileName), fmCreate);

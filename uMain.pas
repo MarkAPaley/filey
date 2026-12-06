@@ -37,6 +37,7 @@ uses
   SynHighlighterPas, {System.UITypes,} SysUtils, {testregistry,} Types,
   TypInfo, uBrowser, uBrowserTab, uDBF, uDBFManager, uDesktopIntegration,
   uEpGuideScraping, uEpisodeMatching, uManagedUtils, uReadmeTab,
+  uResourceExtractor,
   uAboutReport, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
   uUtils, Zipper;
 
@@ -205,8 +206,8 @@ type
     FBrowserSourceURL: String;
     FDbf: TDBFArray;
     FEpisodeMatcher: TEpisodeMatcher;
-    // Files CheckResourceFiles actually extracted this run (for the log).
-    FExtractedCount: Integer;
+    // Puts filey-src.zip and what it carries on disk (uResourceExtractor).
+    FExtractor: TResourceExtractor;
     // About > Info "Install with: ..." rows (see CopyInstallCommand and
     // RunInstallInTerminal). FInstallMenu is the right-click menu for
     // those rows, made on first use; FInstallMenuCommand is the command of
@@ -225,17 +226,6 @@ type
     // than one shared flag so a rename in progress doesn't block an
     // unrelated file drop, and vice versa.
     // (The Browser tab's own guard is TBrowserTab.Busy, in uBrowserTab.)
-    // While True, ExtractFromSourceZip/ExtractZipResourceIfStale report
-    // each extraction on the Progress page. Set only by CheckResourceFiles.
-    FIsCheckingResources: Boolean;
-    // ExtractFromSourceZipParallel's jobs (ExtractJob): each entry's name
-    // in the zip, where it goes, and whether it got there. Set up before
-    // RunParallel starts and only read by the workers, except that each
-    // job writes its own FExtractOK entry.
-    FExtractDisks: TStringArray;
-    FExtractNames: TStringArray;
-    FExtractOK: TBooleanArray;
-    FExtractZip: String;
     FIsDestroyed: Boolean;
     FIsRenaming: Boolean;
     FIsScanning: Boolean;
@@ -439,17 +429,9 @@ type
     function EnsureToolAvailable(var AFilePath: TFilePath;
       var AWinePrefix: String;
       const ALinuxExeName, AWindowsExeName, AVersionArg: String): Boolean;
-    function ExtractFromSourceZipParallel(const ANames: array of String;
-      const AOnlyIfMissing: array of Boolean): TBooleanArray;
-    procedure ExtractJob(AIndex: Integer);
     procedure ExtractProgress(ADone, ATotal: Integer);
-    // uToolDiscovery's AExtract: the named tools from filey-src.zip.
-    procedure ExtractToolsFromSourceZip(const ANames: array of String);
-    function ExtractFromSourceZip(const AFileName: String;
-      AOnlyIfMissing: Boolean = False): Boolean;
     procedure ExtractResourceToObject(const AFileName: TFilePath;
       AObject: TObject);
-    function ExtractZipResourceIfStale(const AResourceName: String): Boolean;
     procedure FilterEpsOnTitle(DataSet: TDataSet; var Accept: Boolean);
     procedure FilterLogOnUndo(DataSet: TDataSet; var Accept: Boolean);
     procedure FilterShowsOnDirInTitle(DataSet: TDataSet;
@@ -493,8 +475,6 @@ type
     function GetShowsLookUpDate: String;
     function GetShowsSearchThis: String;
     function GetShowsTitle: String;
-    function GetStreamFromZipResource(
-      const AMemoryTarget: String): TMemoryStream;
     procedure BeginMKVBatch;
     procedure EndMKVBatch;
     procedure FlushMKVEdits;
@@ -1226,8 +1206,8 @@ begin
     // Must be set before CheckResourceFiles runs (DeferredStartup, after
     // the first paint), which extracts license.txt/README.html/etc (and,
     // on Windows, the OpenSSL DLLs and cacert.pem) via
-    // TForm1.ExtractFromSourceZip, which reads g.FilePathSourceZip.Value
-    // as the zip to pull them from. This used to be assigned ~60 lines
+    // FExtractor (made just below from g.FilePathSourceZip.Value, the zip
+    // to pull them from). This used to be assigned ~60 lines
     // further down in this same constructor (right before
     // actHintsExecute), which meant every one of those extractions ran
     // against g.FilePathSourceZip.Value still holding Default(TGlobals)'s
@@ -1240,6 +1220,12 @@ begin
     // of this constructor) - both already available here.
     g.SourceZipFileName := sb([Application.Title, '-src.zip']);
     g.FilePathSourceZip := CombinePath(g.OpPath.Value, g.SourceZipFileName);
+    // Reports on the Progress page only while CheckResourceFiles runs.
+    FExtractor := TResourceExtractor.Create(Self, g.OpPath.Value,
+      g.FilePathSourceZip.Value);
+    FExtractor.OnStart := @ShowExtractProgress;
+    FExtractor.OnPercent := @ZipperProgress;
+    FExtractor.OnFilesDone := @ExtractProgress;
     // Portable mode: the filey.ini beside the program is the settings file
     // (see uBaseUtils.IsPortable).
     if uUtils.IsPortable then
@@ -2045,13 +2031,13 @@ end;
 
 procedure TForm1.actZipSourcesExecute(Sender: TObject);
 const
-  cSourceFiles: array[0..33] of String = (
+  cSourceFiles: array[0..34] of String = (
     'uMain.pas', 'uMain.lfm', 'uBaseUtils.pas', 'uManagedUtils.pas',
     'uUtils.pas',
     'uDBF.pas', 'uDBFManager.pas', 'uDesktopIntegration.pas',
     'uEpGuideScraping.pas',
     'uEpisodeMatching.pas', 'uBrowser.pas', 'uBrowserTab.pas',
-    'uReadmeTab.pas',
+    'uReadmeTab.pas', 'uResourceExtractor.pas',
     'uReleaseGroup.pas', 'uOSDetector.pas', 'uTerminal.pas', 'uCmdLine.pas',
     'uStrings.pas', 'uLanguage.pas', 'uHTTPTrust.pas',
     'uToolDiscovery.pas', 'uRenameEngine.pas', 'uMKVEdit.pas',
@@ -2806,9 +2792,9 @@ begin
   // MS.Value on the LEFT of ':=' is SetValue; MS.Value inside Assigned() is
   // the LAZY getter, which creates a fresh empty TMemoryStream whenever
   // FStream is nil. So "if Assigned(MS.Value)" was unconditionally True and
-  // a nil return from GetStreamFromZipResource silently loaded an empty
+  // a nil return from ReadFromEmbeddedZip silently loaded an empty
   // editor instead of being caught. Test the real return value.
-  SrcStream := GetStreamFromZipResource(TabCaption);
+  SrcStream := ReadFromEmbeddedZip(TabCaption);
   if Assigned(SrcStream) then
   begin
     MS.Value := SrcStream;   // record takes ownership from here on
@@ -3398,7 +3384,7 @@ procedure TForm1.CheckResourceFiles;
 //reminder: filename casing matters for Linux
 const
   // Replaced whenever the copy on disk isn't this build's (an older
-  // build's, or damaged) - see ExtractFromSourceZip.
+  // build's, or damaged) - see TResourceExtractor.ExtractFile.
   ResourceFiles: array[0..4] of String =
     ('license.txt', 'README.html', 'README2.html', 'Privacy_Policy.html',
     'filey64.png');
@@ -3429,22 +3415,21 @@ var
 begin
   DebugLog('Enter CheckResourceFiles');
   PrevPage := pcMain.ActivePage;
-  FExtractedCount := 0;
-  // While this is True, every file actually extracted - filey-src.zip
+  // From here to EndReporting, every file actually extracted - filey-src.zip
   // itself, the DLLs, any bundled tool ValidateAndDiscoverTools pulls out
   // via uToolDiscovery, and the ResourceFiles/SeedFiles below - is
   // shown on the Progress page by ShowExtractProgress. Each one is
   // extracted when missing and, SeedFiles aside, replaced when the copy on
   // disk isn't this build's - so the first launch of a new build brings
   // every one of them up to date.
-  FIsCheckingResources := True;
+  FExtractor.BeginReporting;
   try
     // First, as everything else is extracted from it: a filey-src.zip left
     // by an older build would hand out that build's files.
-    ExtractZipResourceIfStale(g.SourceZipFileName);
+    FExtractor.ExtractEmbeddedZip(g.SourceZipFileName);
     // Everything else filey-src.zip supplies, apart from the tools, in one
     // go: whichever of these need extracting are extracted side by side
-    // (ExtractFromSourceZipParallel). The tools follow in
+    // (TResourceExtractor.ExtractFiles). The tools follow in
     // ValidateAndDiscoverTools, which extracts the ones it needs the same
     // way. The OpenSSL DLLs and cacert.pem are needed for Windows only.
     Names := nil;
@@ -3459,7 +3444,7 @@ begin
     for FileName in SeedFiles do AddFile(FileName, True);
     if not FIsShuttingDown then
     begin
-      Present := ExtractFromSourceZipParallel(Names, OnlyIfMissing);
+      Present := FExtractor.ExtractFiles(Names, OnlyIfMissing);
       for i := 0 to High(Names) do
         if not Present[i] then
           DebugLog('CheckResourceFiles: failed to extract ' + Names[i]);
@@ -3493,10 +3478,10 @@ begin
     Application.ProcessMessages;
     if not FIsShuttingDown then ValidateAndDiscoverTools;
   finally
-    FIsCheckingResources := False;
+    FExtractor.EndReporting;
   end;
-  if FExtractedCount > 0 then
-    DebugLog(sb(['CheckResourceFiles: extracted ', FExtractedCount,
+  if FExtractor.ExtractedCount > 0 then
+    DebugLog(sb(['CheckResourceFiles: extracted ', FExtractor.ExtractedCount,
       ' file(s) to ', g.OpPath.Value]));
   // Same as actZipSourcesExecute: back to where the user was.
   if (pcMain.ActivePage = tsProgress) and (PrevPage <> tsProgress) then
@@ -3776,7 +3761,7 @@ begin
   Opt.IsLinux := g.IsLinux;
   Opt.IsWindows := g.IsWindows;
   Opt.IsWine := g.IsWine;
-  Opt.ExtractSourceFile := @ExtractFromSourceZip;
+  Opt.ExtractSourceFile := @FExtractor.ExtractFile;
   uDesktopIntegration.CreateDesktopShortcut(Opt, FWineLauncherStatus.Value);
 end;
 
@@ -4760,7 +4745,7 @@ begin
     '" missing or empty - re-running DiscoverTool for "',
     ALinuxExeName, '"/"', AWindowsExeName, '"']));
   Found := DiscoverTool(g.OpPath.Value, g.IsLinux, ALinuxExeName,
-    AWindowsExeName, AVersionArg, @ExtractToolsFromSourceZip);
+    AWindowsExeName, AVersionArg, @FExtractor.ExtractTools);
   AFilePath := Found.Path;
   AWinePrefix := Found.WinePrefix;
   Result := AFilePath.Value.IsNotEmpty;
@@ -4779,150 +4764,13 @@ begin
   ShowStatusDBF(dbEps);
 end;
 
-// Brings AFileName in g.OpPath up to date with the copy in filey-src.zip
-// (g.FilePathSourceZip): extracted when missing and - unless
-// AOnlyIfMissing - replaced when it isn't this build's copy (one an older
-// build left, or damaged since; see uUtils.IsExtractedFileCurrent).
-// AOnlyIfMissing is for files Filey itself writes to after extracting them
-// (CheckResourceFiles' SeedFiles), which must never be replaced. True if
-// the file is there afterwards - and, when checked, current.
-function TForm1.ExtractFromSourceZip(const AFileName: String;
-  AOnlyIfMissing: Boolean): Boolean;
-var
-  DiskFileName, EntryName, ZipFileName: String;
-  Progress: Zipper.TProgressEvent;
-begin
-  // Wrapper lives on TForm1 so uUtils doesn't need access to the g global
-  // (source zip path comes from g).
-  DiskFileName := CombinePath(g.OpPath, AFileName);
-  // Usually AFileName itself; the OpenSSL DLLs come from this CPU's entry.
-  EntryName := uUtils.SourceZipEntryName(AFileName);
-  ZipFileName := g.FilePathSourceZip.Value;
-  // Already there (and current): nothing to extract, so nothing to show.
-  if AOnlyIfMissing then
-  begin
-    if FileExists(DiskFileName) then Exit(True);
-  end
-  else if uUtils.IsExtractedFileCurrent(ZipFileName, EntryName,
-    DiskFileName) then Exit(True);
-  // Outside CheckResourceFiles (a tool re-discovered by EnsureToolAvailable
-  // in the middle of a rename, the Linux desktop icon, ...) this stays
-  // silent: switching the user to the Progress page in the middle of some
-  // other operation would be worse than showing no progress at all.
-  Progress := nil;
-  if FIsCheckingResources then
-  begin
-    ShowExtractProgress(AFileName);
-    Progress := @ZipperProgress;
-  end;
-  Result := uUtils.ReplaceFromZip(ZipFileName, EntryName, DiskFileName,
-    Progress);
-  if Result and FIsCheckingResources then Inc(FExtractedCount);
-end;
-
-// ExtractFromSourceZip for several files at once: each of ANames is
-// brought up to date in g.OpPath - or, where AOnlyIfMissing[i] is True,
-// only put back if missing - and Result[i] says whether it is there (and
-// current) afterwards. The files that do need extracting are extracted
-// side by side on worker threads (RunParallel), each with its own
-// TUnZipper reading filey-src.zip, so the big ones - ffprobe.exe,
-// mkvmerge.exe, mkvpropedit.exe - decompress together instead of one
-// after another.
-//
-// Which files need it is decided here first, on the main thread, the same
-// way ExtractFromSourceZip decides it; that is usually just a directory
-// lookup per file (see uUtils.IsExtractedFileCurrent), so an ordinary
-// launch never shows the Progress page. One file alone goes through
-// ExtractFromSourceZip itself, keeping its percentage on the Progress page.
-function TForm1.ExtractFromSourceZipParallel(const ANames: array of String;
-  const AOnlyIfMissing: array of Boolean): TBooleanArray;
-var
-  bCurrent, bOnlyIfMissing: Boolean;
-  i, iJob: Integer;
-  Todo: TIntegerArray;
-  sDisk, sNames: String;
-begin
-  Result := nil;
-  SetLength(Result, Length(ANames));
-  Todo := nil;
-  for i := 0 to High(ANames) do
-  begin
-    bOnlyIfMissing := (i <= High(AOnlyIfMissing)) and AOnlyIfMissing[i];
-    sDisk := CombinePath(g.OpPath, ANames[i]);
-    if bOnlyIfMissing then bCurrent := FileExists(sDisk)
-    else
-      bCurrent := uUtils.IsExtractedFileCurrent(g.FilePathSourceZip.Value,
-        uUtils.SourceZipEntryName(ANames[i]), sDisk);
-    Result[i] := bCurrent;
-    if not bCurrent then
-    begin
-      SetLength(Todo, Length(Todo) + 1);
-      Todo[High(Todo)] := i;
-    end;
-  end;
-  if Length(Todo) = 0 then Exit;
-  if Length(Todo) = 1 then
-  begin
-    i := Todo[0];
-    Result[i] := ExtractFromSourceZip(ANames[i],
-      (i <= High(AOnlyIfMissing)) and AOnlyIfMissing[i]);
-    Exit;
-  end;
-  FExtractZip := g.FilePathSourceZip.Value;
-  FExtractNames := nil;
-  FExtractDisks := nil;
-  FExtractOK := nil;
-  SetLength(FExtractNames, Length(Todo));
-  SetLength(FExtractDisks, Length(Todo));
-  SetLength(FExtractOK, Length(Todo));
-  sNames := '';
-  for iJob := 0 to High(Todo) do
-  begin
-    // FExtractNames holds zip entry names, FExtractDisks the files they
-    // become (the same name, bar this CPU's OpenSSL DLLs).
-    FExtractNames[iJob] := uUtils.SourceZipEntryName(ANames[Todo[iJob]]);
-    FExtractDisks[iJob] := CombinePath(g.OpPath, ANames[Todo[iJob]]);
-    sNames := sb([sNames, IfThen(sNames.IsEmpty, '', ', '),
-      ANames[Todo[iJob]]]);
-  end;
-  // Only CheckResourceFiles shows the Progress page - see
-  // ExtractFromSourceZip.
-  if FIsCheckingResources then ShowExtractProgress(sNames);
-  try
-    RunParallel(Length(Todo), @ExtractJob, ParallelThreadCount(4),
-      @ExtractProgress);
-    for iJob := 0 to High(Todo) do
-    begin
-      Result[Todo[iJob]] := FExtractOK[iJob];
-      if FExtractOK[iJob] and FIsCheckingResources then Inc(FExtractedCount);
-    end;
-  finally
-    FExtractNames := nil;
-    FExtractDisks := nil;
-    FExtractOK := nil;
-  end;
-end;
-
-// One ExtractFromSourceZipParallel file, on a worker thread. ReplaceFromZip
-// touches nothing but its own files, the zip (read-only, through its own
-// TUnZipper) and extracted-files.txt (locked - see uUtils.ManifestLock).
-procedure TForm1.ExtractJob(AIndex: Integer);
-begin
-  FExtractOK[AIndex] := uUtils.ReplaceFromZip(FExtractZip,
-    FExtractNames[AIndex], FExtractDisks[AIndex], nil);
-end;
-
-// ExtractFromSourceZipParallel's progress: files finished, of how many.
+// The resource extractor's progress while CheckResourceFiles runs: files
+// finished, of how many (FExtractor.OnFilesDone).
 procedure TForm1.ExtractProgress(ADone, ATotal: Integer);
 begin
-  if not FIsCheckingResources or (ATotal <= 0) then Exit;
+  if ATotal <= 0 then Exit;
   ProgressBar.Position := EnsureRange(Round(ADone * 100 / ATotal),
     ProgressBar.Min, ProgressBar.Max);
-end;
-
-procedure TForm1.ExtractToolsFromSourceZip(const ANames: array of String);
-begin
-  ExtractFromSourceZipParallel(ANames, []);
 end;
 
 procedure TForm1.ExtractResourceToObject(const AFileName: TFilePath;
@@ -4958,141 +4806,6 @@ begin
       dlg.Value.MainIcon := tdiError;
       // Execute will automatically check the INI to see if this ID is "Silenced"
       dlg.Execute;
-    end;
-  end;
-end;
-
-// Makes filey-src.zip in g.OpPath (g.FilePathSourceZip, which everything
-// else is extracted from) the archive embedded in this executable: written
-// when missing, and replaced when it is another build's. Only the sizes
-// and central directories are compared (uUtils.SameZipArchive), so an
-// up-to-date copy costs a few KB of reading, not the whole archive.
-function TForm1.ExtractZipResourceIfStale(const AResourceName: String): Boolean;
-var
-  s: TSmartResourceStream;
-  sDiskName, sLookupName, sTempName: String;
-
-  // True if sDiskName already holds exactly the embedded archive. One that
-  // can't be read counts as stale, so it gets rewritten.
-  function DiskCopyIsCurrent: Boolean;
-  var
-    fs: TSmartFileStream;
-  begin
-    Result := False;
-    if not FileExists(sDiskName) then Exit;
-    try
-      fs.Setup(sDiskName, fmOpenRead or fmShareDenyWrite);
-      Result := SameZipArchive(s.Value, fs.Value);
-    except
-      on E: Exception do
-      begin
-        if IsProgrammingError(E) then raise;
-        LogError(sb(['ExtractZipResourceIfStale: could not compare "',
-          sDiskName, '" with the embedded archive']), E);
-      end;
-    end;
-  end; // fs is closed here
-
-  // Copies the embedded archive to sTempName. Nested so that fs - and with
-  // it sTempName - is closed before the caller renames it.
-  procedure WriteTempCopy;
-  var
-    fs: TSmartFileStream;
-  begin
-    fs.Setup(sTempName, fmCreate);
-    s.Value.Position := 0;
-    // During startup this is the single biggest copy Filey makes - the
-    // archive carries ffprobe.exe, mkvmerge.exe and mkvpropedit.exe - so it
-    // gets the same name-and-percentage treatment as every file later
-    // extracted from it. ShowExtractProgress comes after s.Setup, so a
-    // missing resource never flashes the Progress page.
-    if FIsCheckingResources then
-    begin
-      ShowExtractProgress(AResourceName);
-      CopyStreamWithProgress(s.Value, fs.Value, @ZipperProgress, Self);
-    end
-    else
-      fs.Value.CopyFrom(s.Value, s.Value.Size);
-  end;
-
-begin
-  if AResourceName.IsBlank then Exit(False);
-  // Deliberately a direct path in g.OpPath, NOT FileSearch. FileSearch's
-  // sfoImplicitCurrentDir flag ALWAYS checks the process's current working
-  // directory first, ahead of (and regardless of) the DirList passed in -
-  // so if Filey is ever launched from a directory that happens to also
-  // contain a "filey-src.zip" (e.g. the project/build directory during
-  // development), FileSearch reports a false-positive match from CWD and
-  // the real g.OpPath copy is never checked, let alone populated. That
-  // silently skipped the real extraction and left g.FilePathSourceZip
-  // pointing at a file that was never actually written to OpPath - the
-  // root cause of every downstream "from ''" extraction failure,
-  // independent of and in addition to the resource-name-casing issue fixed
-  // below. The on-disk name is the one g.FilePathSourceZip uses (the name
-  // as passed in), not sLookupName, the UPPERCASE resource-lookup name.
-  sDiskName := CombinePath(g.OpPath.Value, AResourceName);
-  sTempName := sDiskName + '.part';
-  // The embedded RT_RCDATA resource itself, in contrast, is registered
-  // under UpperCase(filename) - that's what Lazarus's own <Resources>
-  // block in filey.lpi ("FILEY-SRC.ZIP") compiles into filey.res, which is
-  // what {$R *.res} in filey.lpr actually links in. Looking this up with
-  // the lowercased name (as before) silently failed to find the resource
-  // on this platform, which is exactly the "g.FilePathSourceZip.Value
-  // empty" symptom this function's own diagnostic comment below describes.
-  sLookupName := UpperCase(AResourceName);
-  // Kept from the diagnosis of the Wine embedded-resource extraction
-  // failure, now fixed. TResourceStream.Create (inside s.Setup)
-  // raises if sLookupName isn't found as an RT_RCDATA resource in this
-  // executable - previously that exception propagated uncaught out of here,
-  // out of CheckResourceFiles, and up through the TForm1 constructor chain.
-  // g.FilePathSourceZip.Value being empty in the field (mkvmerge.exe
-  // extraction failing with 'from "" to ...') was this resource lookup
-  // failing: filey.lpi's <Resources> block embeds the archive with
-  // ResourceName="FILEY-SRC.ZIP" (Lazarus always upper-cases the filename
-  // for the auto-generated .res that {$R *.res} in filey.lpr links in),
-  // but this code was looking it up as lowercase "filey-src.zip" - a name
-  // that resource simply isn't registered under, so s.Setup raised every
-  // time on every platform, not just under Wine. Fixed by looking the
-  // resource up under UpperCase(AResourceName) instead. Logging +
-  // catching here still turns a failure into a recoverable, diagnosable
-  // one, e.g. if a future rename of the embedded resource reintroduces a
-  // mismatch.
-  Result := False;
-  try
-    {$IFDEF WINDOWS}
-    s.Setup(HInstance, sLookupName, Windows.RT_RCDATA);
-    {$ELSE}
-    s.Setup(HInstance, sLookupName, RT_RCDATA);
-    {$ENDIF}
-    // Opened first because it is what the copy on disk is compared with.
-    if DiskCopyIsCurrent then Exit(True);
-    // Written beside it and then moved over it, so an interrupted copy
-    // never leaves a truncated archive behind.
-    DeleteIfExists(sTempName); // left over from an interrupted run
-    WriteTempCopy;
-    if not MoveFileOver(sTempName, sDiskName) then
-      raise Exception.Create(sb(['could not replace "', sDiskName,
-        '" (in use?)']));
-    if FIsCheckingResources then Inc(FExtractedCount);
-    Result := True;
-
-    if IsDebugBuild then
-      DebugLog(sb(['ExtractZipResourceIfStale: extracted "',
-        AResourceName, '" (looked up as "', sLookupName,
-        '") to "', sDiskName, '", ', s.Value.Size, ' bytes']));
-  except
-    on E: Exception do
-    begin
-      if IsProgrammingError(E) then raise;
-      Result := False;
-      DeleteIfExists(sTempName);
-      LogError(sb(['ExtractZipResourceIfStale: could not extract "',
-        AResourceName, '" (looked up as "', sLookupName,
-        '") from this executable''s embedded RT_RCDATA resources - ',
-        IfThen(FileExists(sDiskName),
-        'the copy already in OpPath is used this run.',
-        'g.FilePathSourceZip and everything extracted from it will be ' +
-        'unavailable this run.')]), E);
     end;
   end;
 end;
@@ -5731,27 +5444,6 @@ begin
   Result := SafeGetDbField(dbShows, 'TITLE');
 end;
 
-function TForm1.GetStreamFromZipResource(
-  const AMemoryTarget: String): TMemoryStream;
-var
-  LRes: TSmartResourceStream; // Cleans itself up
-  LUnz: TSmartUnZipper; // Cleans itself up (assuming it's a record)
-begin
-  Result := nil;
-  try
-    LRes.Setup(HInstance, 'FILEY-SRC.ZIP', RT_RCDATA);
-  except
-    on E: EResNotFound do
-    begin
-      LogError('GetStreamFromZipResource: embedded source FILEY-SRC.ZIP missing', E);
-      Exit; // Result stays nil - caller must handle this
-    end;
-  end;
-  Result := LUnz.QuickExtractToStream(LRes.Value, 'FILEY-SRC.ZIP',
-    AMemoryTarget);
-  if Assigned(Result) then Result.Position := 0;
-end;
-
 function TForm1.GetUndo: Boolean;
 begin
   Result := FDbf[dbLog].aDB.FieldByName('UNDO').AsBoolean;
@@ -6034,11 +5726,11 @@ var
 begin
   Result := False;
   if not Assigned(AViewer.Value) then Exit;
-  // GetStreamFromZipResource hands over a new stream the caller must free.
+  // ReadFromEmbeddedZip hands over a new stream the caller must free.
   // Take ownership with "MS.Value :=" (SetValue); MS.Value.LoadFromStream()
   // would copy it into another stream and leak the original, and would
   // crash on the nil it returns when the zip lacks ADoc.
-  SrcStream := GetStreamFromZipResource(ADoc);
+  SrcStream := ReadFromEmbeddedZip(ADoc);
   if not Assigned(SrcStream) then
   begin
     LogError('Could not read from source zip: ' + ADoc);
@@ -6669,7 +6361,7 @@ var
   sFile: String;
 begin
   sFile := CombinePath(g.OpPath, ADoc);
-  if ExtractFromSourceZip(ADoc) and OpenDocument(sFile) then Exit;
+  if FExtractor.ExtractFile(ADoc) and OpenDocument(sFile) then Exit;
   LogError('Could not open ' + sFile);
   if AFallbackURL.StartsWith('http', True) then LCLIntf.OpenURL(AFallbackURL);
 end;
@@ -9970,7 +9662,7 @@ begin
   if MemoLicense.Lines.Count > 0 then Exit;
   // Ownership pattern as in LoadBundledDoc: "MS.Value :=" takes the new
   // stream over (MS.Value.LoadFromStream(...) leaked it).
-  SrcStream := GetStreamFromZipResource('license.txt');
+  SrcStream := ReadFromEmbeddedZip('license.txt');
   if Assigned(SrcStream) then
   begin
     MS.Value := SrcStream;
@@ -10244,7 +9936,7 @@ var
 begin
   // The finding and checking itself: uToolDiscovery.DiscoverAllTools.
   Tools := DiscoverAllTools(g.OpPath.Value, g.IsLinux,
-    @ExtractToolsFromSourceZip, sRejectedMKVMerge);
+    @FExtractor.ExtractTools, sRejectedMKVMerge);
   g.FilePathFFProbe := Tools[etFFProbe].Path;
   g.WineFFProbe := Tools[etFFProbe].WinePrefix;
   g.FileNameFFProbe := Tools[etFFProbe].FileName;

@@ -46,8 +46,8 @@ uses
   Classes;
 
 type
-  // TForm1.ExtractFromSourceZip: extracts AFileName from the embedded source
-  // zip into OpPath. True if it is there afterwards.
+  // TResourceExtractor.ExtractFile (uResourceExtractor): extracts AFileName
+  // from the embedded source zip into OpPath. True if it is there afterwards.
   TExtractSourceFileFunc = function(const AFileName: String;
     AOnlyIfMissing: Boolean): Boolean of object;
 
