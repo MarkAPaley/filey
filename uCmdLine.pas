@@ -1,3 +1,18 @@
+{ Filey - uCmdLine.pas
+
+Copyright (C) 2026 Mark A Paley
+
+This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program; if not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>.
+
+See license.txt for an additional permission to combine Filey with OpenSSL.
+
+Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
+}
+
 unit uCmdLine;
 
 // Command-line switches that print something and exit without starting the
