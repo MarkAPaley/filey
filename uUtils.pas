@@ -182,8 +182,14 @@ var
   OpPath: UnicodeString absolute uBaseUtils.OpPath;
   CnfgFilePath: UnicodeString absolute uBaseUtils.CnfgFilePath;
   LaunchDir: String absolute uBaseUtils.LaunchDir;
+  IsPortable: Boolean absolute uBaseUtils.IsPortable;
+  PortableFolder: UnicodeString absolute uBaseUtils.PortableFolder;
   BannerString: String absolute uBaseUtils.BannerString;
   ErrorLogger: TLazLoggerFile absolute uBaseUtils.ErrorLogger;
+
+const
+  PORTABLE_INI_NAME = uBaseUtils.PORTABLE_INI_NAME;
+  PORTABLE_DATA_DIR_NAME = uBaseUtils.PORTABLE_DATA_DIR_NAME;
 
   // =============================================================================
   //  FORWARD DECLARATIONS  (alphabetical)

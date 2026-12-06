@@ -51,7 +51,8 @@
 # not a stop - the release files are already built, so updating means
 # rebuilding them first. Likewise sync-lcl-translations.sh --check, for
 # the LCL translations Filey embeds (stale after a Lazarus upgrade).
-# And it always lists what it is about to publish and waits for a "y".
+# And it always lists what it is about to publish and waits for you to
+# type the tag (v<version>): anything else, a "y" included, cancels.
 #
 # Needs gh (GitHub's command-line tool), logged in: gh auth login.
 
@@ -213,8 +214,10 @@ if [ $DRY_RUN -eq 1 ]; then
   exit 0
 fi
 
-read -r -p "Publish these $((${#ASSETS[@]} + 1)) files as $TAG on $REPO? [y/N] " answer
-case "$answer" in y|Y|yes|YES) ;; *) echo "Nothing published."; exit 1 ;; esac
+# Typing the tag, not just "y": a reflex can't publish, and it makes you
+# read the version (the newest in releases/ unless you named one).
+read -r -p "Type $TAG to publish these $((${#ASSETS[@]} + 1)) files on $REPO (anything else cancels): " answer
+[ "$answer" = "$TAG" ] || { echo "Nothing published."; exit 1; }
 
 # --- Publish -----------------------------------------------------------------
 DRAFT_ARGS=()

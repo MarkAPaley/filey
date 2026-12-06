@@ -19,7 +19,10 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
    Makes filey startable from the desktop:
      - Linux: a desktop launcher and an application-menu entry
        (filey.desktop), repaired when the program they name is gone;
-     - Windows: a desktop shortcut (Filey.lnk);
+     - Windows: a desktop shortcut (Filey.lnk) -- except in a Microsoft
+       Store (MSIX) install, where a shortcut to filey.exe in the protected
+       WindowsApps folder could not start it; Windows gives a Store app its
+       own Start menu entry instead (RunningAsStoreApp);
      - Wine: Linux launchers that start filey.exe through Wine
        (Filey-Wine.desktop).
 
@@ -62,6 +65,10 @@ type
 // left alone everywhere else.
 procedure CreateDesktopShortcut(const Opt: TDesktopIntegrationOptions;
   AStatus: TStrings);
+
+// True when this copy runs as a packaged app (installed from the Microsoft
+// Store, or any MSIX package). Always False outside Windows.
+function RunningAsStoreApp: Boolean;
 
 implementation
 
@@ -373,6 +380,36 @@ begin
 end;
 {$ENDIF}
 
+{$IFDEF WINDOWS}
+type
+  // kernel32 GetCurrentPackageFullName (Windows 8 and later).
+  TGetCurrentPackageFullName = function(var ALength: UINT32;
+    AName: PWideChar): LONG; stdcall;
+{$ENDIF}
+
+function RunningAsStoreApp: Boolean;
+{$IFDEF WINDOWS}
+const
+  APPMODEL_ERROR_NO_PACKAGE = 15700;
+var
+  GetName: TGetCurrentPackageFullName;
+  Len: UINT32;
+begin
+  // Asked with no buffer: a packaged process gets ERROR_INSUFFICIENT_BUFFER
+  // and the length, any other APPMODEL_ERROR_NO_PACKAGE (Wine too). Windows
+  // 7 has no such function, and nothing there is packaged.
+  Pointer(GetName) := GetProcAddress(GetModuleHandle('kernel32.dll'),
+    'GetCurrentPackageFullName');
+  if not Assigned(GetName) then Exit(False);
+  Len := 0;
+  Result := GetName(Len, nil) <> APPMODEL_ERROR_NO_PACKAGE;
+end;
+{$ELSE}
+begin
+  Result := False;
+end;
+{$ENDIF}
+
 {$IFDEF WINDOWS}//Uppercase "F" Filey for Windows/Wine shortcuts
 procedure CreateWindowsShortcut(const Opt: TDesktopIntegrationOptions);
 const
@@ -394,8 +431,11 @@ var
   LinkName, PublicLinkName: WideString;
 begin
   // Real Windows only: CreateDesktopShortcut sends Wine to
-  // CreateWineLinuxLaunchers instead.
-  if Opt.IsWine or not Opt.IsCreateDesktopShortcut then Exit;
+  // CreateWineLinuxLaunchers instead. Never in a Store install: the
+  // shortcut would name filey.exe inside WindowsApps, which it cannot be
+  // started from (see the unit header).
+  if Opt.IsWine or not Opt.IsCreateDesktopShortcut or RunningAsStoreApp then
+    Exit;
   TargetName := Application.ExeName;
 
   // CreateComObject requires this thread's COM apartment to already be

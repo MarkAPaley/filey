@@ -368,6 +368,11 @@ type
     // "what=outcome" lines (written, up to date, or why not), one About >
     // Info row each. Empty when they haven't run (always, except under Wine).
     FWineLauncherStatus: TSmartStrings;
+    // Under Wine: EnsureWineCjkFonts gave a font a CJK fallback this run,
+    // which Wine only uses from filey's next start; and whether
+    // TellWineCjkRestart has said so.
+    FWineCjkRestartNeeded: Boolean;
+    FWineCjkRestartShown: Boolean;
     g: TGlobals;   // OS and Environment flags
     // (The settings file is uManagedUtils.AppIni, shared with the rest of
     // the program - see its declaration.)
@@ -443,6 +448,12 @@ type
     procedure CopyInstallCommand(const ACommand: String);
     // Desktop launcher / menu entry / shortcut: see uDesktopIntegration.
     procedure CreateDesktopShortcut;
+    // Under Wine: CJK fallbacks for Wine's UI fonts and the form's and
+    // status bar's fonts (see uWineFonts).
+    procedure EnsureWineCjkFonts;
+    // Once a run, if EnsureWineCjkFonts changed something and the language
+    // is Japanese, Korean or Chinese: says to restart filey to see it.
+    procedure TellWineCjkRestart(Data: PtrInt);
     // The command in the current About > Info row's "Install with: ..."
     // value, or ''.
     function CurrentAboutInstallCommand: String;
@@ -727,6 +738,9 @@ type
     // Run once per ini whose IniVersion is older than INI_VERSION: deletes
     // the keys that version retired, then records INI_VERSION.
     procedure UpgradeIniFile;
+    // False on a first run: no ini yet, or (portable mode) the filey.ini
+    // that came with filey and has no [Main] settings in it yet.
+    function IniHasSettings: Boolean;
     procedure ValidateAndDiscoverTools;
     procedure ValidateAndDiscoverToolsNow;
     procedure ViewerHotClick(Sender: TObject; const SRC: ThtString;
@@ -1022,7 +1036,7 @@ uses
   LazEditHighlighter, LazFileUtils, LazUTF8, LCLIntf,
   LCLProc, LCLType, LConvEncoding, LResources, Math,
   openssl, sockets, StrUtils, Themes, uHTTPTrust, uLanguage, uReleaseGroup,
-  uStrings, uToolDiscovery,
+  uStrings, uToolDiscovery, uWineFonts,
   Variants, fpjson, jsonparser, ZStream {for clmax};
 
 {$IFDEF WINDOWS}
@@ -1295,11 +1309,17 @@ begin
     // of this constructor) - both already available here.
     g.SourceZipFileName := sb([Application.Title, '-src.zip']);
     g.FilePathSourceZip := CombinePath(g.OpPath.Value, g.SourceZipFileName);
-    g.IniFileName := sb([g.CnfgFilePath.Value,
-      efnOnly(Application.ExeName), '.ini']);
-    Self.Position := TPosition(IfThen(FileExists(g.IniFileName),
-      Ord(poDesigned), Ord(poScreenCenter)));
+    // Portable mode: the filey.ini beside the program is the settings file
+    // (see uBaseUtils.IsPortable).
+    if uUtils.IsPortable then
+      g.IniFileName := sb([UTF8Encode(uUtils.PortableFolder),
+        PORTABLE_INI_NAME])
+    else
+      g.IniFileName := sb([g.CnfgFilePath.Value,
+        efnOnly(Application.ExeName), '.ini']);
     AppIni.Setup(g.IniFileName);
+    Self.Position := TPosition(IfThen(IniHasSettings,
+      Ord(poDesigned), Ord(poScreenCenter)));
     UpgradeIniFile;
     // The chosen language, before anything below puts texts on screen.
     // (filey.lpr has already applied the system's, for --help and for a
@@ -1454,12 +1474,36 @@ begin
 end;
 
 procedure TForm1.actDeleteIniFileExecute(Sender: TObject);
+var
+  Marker: TStringList;
 begin
   // Through AppIni, so the settings it still holds in memory can't write
   // the file straight back: its own clean-up on exit used to do exactly
   // that, undoing this menu item every time. g.IsIniFileDeleted then stops
   // SaveConfiguration, so the next start uses the defaults.
-  if AppIni.RemoveFile then g.IsIniFileDeleted := True
+  if AppIni.RemoveFile then
+  begin
+    g.IsIniFileDeleted := True;
+    // In portable mode filey.ini is also what makes filey portable: an
+    // empty one goes back, so the next start has the default settings but
+    // still keeps everything beside the program.
+    if uUtils.IsPortable then
+    begin
+      Marker := TStringList.Create;
+      try
+        try
+          Marker.Add('; filey is portable while this file is beside it.');
+          Marker.SaveToFile(g.IniFileName);
+        except
+          on E: Exception do
+            LogError(sb(['Could not put back the portable ',
+              PORTABLE_INI_NAME, ': ', g.IniFileName]), E);
+        end;
+      finally
+        Marker.Free;
+      end;
+    end;
+  end
   else
     StatusBar.Panels[0].Text := Format(rsCouldNotDelete, [g.IniFileName]);
 end;
@@ -1561,6 +1605,11 @@ begin
         TControl(LComp).Font.Assign(FontDialog.Font);
     end;
     Self.Canvas.Font.Assign(FontDialog.Font);
+    if g.IsWine then
+    begin
+      EnsureWineCjkFonts;
+      TellWineCjkRestart(0);
+    end;
   end;
 end;
 
@@ -2051,6 +2100,11 @@ begin
     StatusBar.Canvas.Font.Assign(FontDialog.Font);
     FitStatusBarHeight;
     StatusBar.Invalidate;
+    if g.IsWine then
+    begin
+      EnsureWineCjkFonts;
+      TellWineCjkRestart(0);
+    end;
   end;
 end;
 
@@ -2096,7 +2150,7 @@ end;
 
 procedure TForm1.actZipSourcesExecute(Sender: TObject);
 const
-  cSourceFiles: array[0..30] of String = (
+  cSourceFiles: array[0..31] of String = (
     'uMain.pas', 'uMain.lfm', 'uBaseUtils.pas', 'uManagedUtils.pas',
     'uUtils.pas',
     'uDBF.pas', 'uDBFManager.pas', 'uDesktopIntegration.pas',
@@ -2105,7 +2159,7 @@ const
     'uReleaseGroup.pas', 'uOSDetector.pas', 'uTerminal.pas', 'uCmdLine.pas',
     'uStrings.pas', 'uLanguage.pas', 'uHTTPTrust.pas',
     'uToolDiscovery.pas', 'uRenameEngine.pas', 'uMKVEdit.pas',
-    'uAboutReport.pas',
+    'uAboutReport.pas', 'uWineFonts.pas',
     'filey.lpi',
     'filey.lpr', 'filey64.png', 'license.txt', 'Privacy_Policy.html',
     'README.html', 'README.md', 'README2.html', 'README2.md');
@@ -3951,6 +4005,29 @@ begin
   uDesktopIntegration.CreateDesktopShortcut(Opt, FWineLauncherStatus.Value);
 end;
 
+procedure TForm1.EnsureWineCjkFonts;
+begin
+  if EnsureWineCjkFallback([Self.Canvas.Font.Name,
+    StatusBar.Canvas.Font.Name]) then
+    FWineCjkRestartNeeded := True;
+end;
+
+procedure TForm1.TellWineCjkRestart(Data: PtrInt);
+const
+  // Not a resourcestring: until the restart, Japanese, Korean or Chinese
+  // text in this message would be the very boxes it is about.
+  WINE_CJK_RESTART =
+    'Filey has set up Wine to show Japanese, Korean and Chinese text.' +
+    LineEnding + LineEnding +
+    'Wine only uses this from the next start: restart Filey to see that ' +
+    'text instead of empty boxes.';
+begin
+  if not FWineCjkRestartNeeded or FWineCjkRestartShown or FIsShuttingDown or
+    not IsCjkLanguage(CurrentLanguage) then Exit;
+  FWineCjkRestartShown := True;
+  Dialogs.ShowMessage(WINE_CJK_RESTART);
+end;
+
 procedure TForm1.DBEpsStateChange(Sender: TObject);
 var
   DS: TDataSource;
@@ -4716,6 +4793,7 @@ var
     if StartupAborted then Exit;
     CleanUpStrayFiles;
     CreateDesktopShortcut;
+    if g.IsWine then EnsureWineCjkFonts;
     StatusBar.Panels[0].Text := rsCheckingInternet;
     Application.ProcessMessages;
     g.IsInternetConnected := HasInternetConnection;
@@ -4758,6 +4836,8 @@ begin
   if pcMain.ActivePage = tsList then UpdateStatusBar;
   // Queued, not called: the window should be up and idle before asking.
   if g.IsAppImage then Application.QueueAsyncCall(@AskToMoveAppImage, 0);
+  if FWineCjkRestartNeeded then
+    Application.QueueAsyncCall(@TellWineCjkRestart, 0);
   DebugLog('Exit DeferredStartup');
 end;
 
@@ -5646,7 +5726,7 @@ end;
 procedure TForm1.FormActivate(Sender: TObject);
 begin
   //if First Run, then width = all buttons at current font size
-  if not FileExists(g.IniFileName) then
+  if not IniHasSettings then
     Form1.Width := ToolBarWidthSize(ToolBarFiles);
 end;
 
@@ -6477,12 +6557,15 @@ begin
 
   // CheckResourceFiles used to run here, inside the constructor, before the
   // form had been drawn. It now runs from DeferredStartup.
+  // A portable copy leaves nothing behind on the computer it runs on
+  // unless asked to, and its AppImage stays where it was put: these start
+  // off there (and can still be switched on in the ini file).
   g.IsCreateDesktopShortcut :=
-    ini.ReadBool(INI_MAIN, INI_KEY_CREATE_DESKTOP_SHORTCUT, True);
+    ini.ReadBool(INI_MAIN, INI_KEY_CREATE_DESKTOP_SHORTCUT, not uUtils.IsPortable);
   g.IsCreateMenuEntry := ini.ReadBool(INI_MAIN, INI_KEY_CREATE_MENU_ENTRY,
-    True);
+    not uUtils.IsPortable);
   g.IsAskMoveAppImage := ini.ReadBool(INI_MAIN, INI_KEY_ASK_MOVE_APPIMAGE,
-    True);
+    not uUtils.IsPortable);
   ReadNameStyle(ini);
 end;
 
@@ -8549,10 +8632,10 @@ end;
 procedure TForm1.SearchKeysAreCurrent;
 begin
   FSearchKeysCurrent := True;
-  // No ini yet is a first run, which FormActivate recognises by the file
-  // not being there, so nothing may create it now; SaveConfiguration
+  // No ini yet is a first run, which FormActivate recognises by
+  // IniHasSettings, so nothing may write [Main] now; SaveConfiguration
   // records the version on exit instead.
-  if g.IsIniFileDeleted or not AppIni.Exists then Exit;
+  if g.IsIniFileDeleted or not IniHasSettings then Exit;
   try
     AppIni.Value.WriteInteger(INI_MAIN, INI_KEY_SEARCH_KEY_VERSION,
       SEARCH_KEY_VERSION);
@@ -9475,6 +9558,7 @@ begin
   FitStatusBarHeight;
   StatusBar.Panels[0].Text := Format(rsLanguageChanged,
     [LanguageNativeName(CurrentLanguage)]);
+  TellWineCjkRestart(0);
 end;
 
 // The submenu's radio items from g. A no-op until SetupNameStyleMenu has
@@ -10740,6 +10824,11 @@ begin
   end;
 end;
 
+function TForm1.IniHasSettings: Boolean;
+begin
+  Result := AppIni.Exists and AppIni.Value.SectionExists(INI_MAIN);
+end;
+
 procedure TForm1.UpgradeIniFile;
 const
   // Retired by IniVersion 2. Matched ignoring case; '*' stands for any run
@@ -10758,10 +10847,10 @@ var
   iFound, iRemoved: Integer;
   ini: TIniFile;
 begin
-  // No ini is a first run, which FormActivate recognises by the file not
-  // being there - so nothing is written here; SaveConfiguration gives the
-  // new file INI_VERSION when filey closes.
-  if not AppIni.Exists then Exit;
+  // No ini is a first run, which FormActivate recognises by IniHasSettings
+  // - so nothing is written here; SaveConfiguration gives the new file
+  // INI_VERSION when filey closes.
+  if not IniHasSettings then Exit;
   iFound := AppIni.Value.ReadInteger(INI_MAIN, INI_KEY_INI_VERSION, 1);
   if iFound >= INI_VERSION then Exit;
   iRemoved := 0;

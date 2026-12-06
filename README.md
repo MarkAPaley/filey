@@ -113,6 +113,11 @@ SRT, SUB, IDX, NFO
 - Some features may require Wine for Windows tool compatibility
 - Most native Linux tools are supported when available
 
+**Japanese, Korean or Chinese text shows as empty boxes under Wine:**
+
+- Filey sets this up by itself when a CJK font such as Noto Sans CJK, WenQuanYi or Droid Sans Fallback is installed on Linux; restart Filey once and the text appears
+- Otherwise, install one (for example `sudo apt install fonts-noto-cjk` on Debian/Ubuntu), or give Wine the Windows CJK fonts with `winetricks cjkfonts`, then restart Filey
+
 ## Privacy & Legal
 
 - **Privacy Policy**: See [Privacy_Policy.html](https://github.com/MarkAPaley/filey/blob/master/Privacy_Policy.html)

@@ -84,6 +84,9 @@ function ApplyLanguage(const ACode: String): Boolean;
 function CurrentLanguage: String;
 // FILEY_LANGUAGES[].NativeName for ACode, or ACode itself if unknown.
 function LanguageNativeName(const ACode: String): String;
+// True for Japanese, Korean and Chinese: the languages whose text needs a
+// CJK font (see uWineFonts).
+function IsCjkLanguage(const ACode: String): Boolean;
 
 implementation
 
@@ -232,6 +235,14 @@ begin
     Result := FILEY_LANGUAGES[i].NativeName
   else
     Result := ACode;
+end;
+
+function IsCjkLanguage(const ACode: String): Boolean;
+var
+  s: String;
+begin
+  s := LowerCase(Copy(ACode, 1, 2));
+  Result := (s = 'ja') or (s = 'ko') or (s = 'zh');
 end;
 
 end.

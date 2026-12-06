@@ -63,6 +63,17 @@ var
   // see TForm1.Create. Other units read it as uUtils.OpPath (an alias).
   OpPath: UnicodeString;
   CnfgFilePath: UnicodeString; // resolved once, early, like OpPath
+  // Portable mode: a filey.ini (PORTABLE_INI_NAME) beside the program -
+  // beside the AppImage file, for an AppImage - makes filey keep everything
+  // in that folder, for running from a USB stick: the ini itself is the
+  // settings file, and OpPath is its filey-data subfolder instead of the
+  // per-user config folder. Needs a folder filey can write to; otherwise
+  // filey runs normally (and says why in debug.log). Decided once, in this
+  // unit's initialization.
+  IsPortable: Boolean;
+  // The folder that holds filey.ini in portable mode, with a trailing
+  // delimiter; '' otherwise.
+  PortableFolder: UnicodeString;
   // The current directory filey was started in, before this unit's
   // initialization made OpPath the current directory instead. Launched
   // from a file manager that is the folder being shown (~/Downloads, for
@@ -79,6 +90,10 @@ var
   // by TSmartHTTP.Heal (uManagedUtils), which can't use uUtils. Use
   // EnsureOpenSSLDlls below rather than calling it directly.
   EnsureOpenSSLDllsHook: function: Boolean = nil;
+
+const
+  PORTABLE_INI_NAME = 'filey.ini';
+  PORTABLE_DATA_DIR_NAME = 'filey-data';
 
 function ASCIIFold(const s: String): String;
 function CombinePath(const APath, AFileName: String): String;
@@ -121,6 +136,81 @@ var
   // functions, which would otherwise win, while InitCriticalSection and
   // DoneCriticalSection exist only in System and insist on its type.
   LogLock: System.TRTLCriticalSection;
+  // What the portable-mode check found, for debug.log once it is open.
+  PortableNote: String = '';
+
+// The folder a portable filey.ini would be in: the AppImage file's folder
+// when this is an AppImage (the program itself is inside the read-only
+// mounted image), otherwise the program's own folder.
+function ProgramHomeFolder: String;
+var
+  sAppImage, sAppDir, sExe: String;
+begin
+  sExe := ExpandFileName(ParamStr(0));
+  Result := ExtractFilePath(sExe);
+  {$IFDEF UNIX}
+  sAppImage := GetEnvironmentVariable('APPIMAGE');
+  sAppDir := GetEnvironmentVariable('APPDIR');
+  if (sAppImage <> '') and (sAppDir <> '') then
+  begin
+    sAppDir := IncludeTrailingPathDelimiter(ExpandFileName(sAppDir));
+    if Copy(sExe, 1, Length(sAppDir)) = sAppDir then
+      Result := ExtractFilePath(ExpandFileName(sAppImage));
+  end;
+  {$ELSE}
+  sAppImage := '';
+  sAppDir := '';
+  {$ENDIF}
+end;
+
+// True if a file can be made in ADir (it exists and is writable). Tried
+// for real: read-only media, Program Files and permissions all show up the
+// same way.
+function CanWriteIn(const ADir: String): Boolean;
+var
+  sTest: String;
+  H: THandle;
+begin
+  sTest := IncludeTrailingPathDelimiter(ADir) + '.filey-write-test';
+  H := FileCreate(sTest);
+  Result := H <> feInvalidHandle;
+  if Result then
+  begin
+    FileClose(H);
+    SysUtils.DeleteFile(sTest);
+  end;
+end;
+
+// Sets IsPortable, PortableFolder and the data folder (returned, with a
+// trailing delimiter). Falls back to the per-user config folder.
+function ResolveDataFolder: String;
+var
+  sHome, sData: String;
+begin
+  Result := AppendPathDelim(GetAppConfigDir(False));
+  IsPortable := False;
+  PortableFolder := '';
+  PortableNote := '';
+  sHome := ProgramHomeFolder;
+  if (sHome = '') or not FileExists(sHome + PORTABLE_INI_NAME) then Exit;
+  sData := sHome + PORTABLE_DATA_DIR_NAME;
+  // CreateDir, not ForceDirectories: sHome exists, so only the last level
+  // can be missing, and ForceDirectories walks up through every parent
+  // (which fails under Wine for some paths that are perfectly writable).
+  if CanWriteIn(sHome) and (DirectoryExists(sData) or CreateDir(sData)) and
+    CanWriteIn(sData) then
+  begin
+    IsPortable := True;
+    PortableFolder := UTF8Decode(sHome);
+    Result := AppendPathDelim(sData);
+    PortableNote := sb(['Portable mode: ', PORTABLE_INI_NAME, ' found in "',
+      sHome, '"; data in "', Result, '"']);
+  end
+  else
+    PortableNote := sb([PORTABLE_INI_NAME, ' found in "', sHome,
+      '", but that folder or its ', PORTABLE_DATA_DIR_NAME,
+      ' subfolder cannot be written to: not portable, data in "', Result, '"']);
+end;
 
 function EnsureOpenSSLDlls: Boolean;
 begin
@@ -558,7 +648,7 @@ end;
 // =============================================================================
 initialization
   InitCriticalSection(LogLock);
-  OpPath := AppendPathDelim(GetAppConfigDir(False));
+  OpPath := UTF8Decode(ResolveDataFolder);
   // Both loggers below open files inside OpPath. On a first run that
   // directory does not exist yet, and TForm1.Create's ForceDirectories call
   // is far too late - this unit's initialization is guaranteed to run
@@ -574,7 +664,9 @@ initialization
   // puts back whatever it found.
   LaunchDir := GetCurrentDir;
   SetCurrentDir(UTF8Encode(OpPath));
-  CnfgFilePath := AppendPathDelim(GetAppConfigDir(False));
+  // The same folder: in portable mode too (filey.ini itself, the settings
+  // file, is then in PortableFolder - see TForm1.Create).
+  CnfgFilePath := OpPath;
   ForceDirectories(CnfgFilePath);
 
   InitializeDebugLog;
@@ -615,6 +707,7 @@ initialization
   // first error.log line, if there is one.
   DebugLog(sb(['Started in "', LaunchDir, '"; working directory now "',
     GetCurrentDir, '"']));
+  if PortableNote <> '' then DebugLog(PortableNote);
 
 finalization
   // InitializeErrorLog constructs this; nothing was releasing it.

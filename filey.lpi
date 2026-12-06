@@ -685,8 +685,8 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
         <UsageCount Value="82"/>
         <IsVisibleTab Value="True"/>
         <EditorIndex Value="1"/>
-        <TopLine Value="3447"/>
-        <CursorPos X="49" Y="3451"/>
+        <TopLine Value="3449"/>
+        <CursorPos X="53" Y="3457"/>
         <Bookmarks Count="1">
           <Item0 Y="7896" Left="1" Top="7866" ID="1"/>
         </Bookmarks>
@@ -784,6 +784,10 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
       </Unit>
       <Unit>
         <Filename Value="uAboutReport.pas"/>
+        <UsageCount Value="20"/>
+      </Unit>
+      <Unit>
+        <Filename Value="uWineFonts.pas"/>
         <UsageCount Value="20"/>
       </Unit>
       <Unit>
