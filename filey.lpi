@@ -751,6 +751,10 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
         <EditorIndex Value="2"/>
       </Unit>
       <Unit>
+        <Filename Value="uBrowserTab.pas"/>
+        <UsageCount Value="20"/>
+      </Unit>
+      <Unit>
         <Filename Value="uCmdLine.pas"/>
         <UsageCount Value="21"/>
         <EditorIndex Value="-1"/>

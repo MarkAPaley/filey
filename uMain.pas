@@ -35,7 +35,7 @@ uses
   Iphttpbroker, IpFileBroker, {jsonparser,} LazLogger, Menus, opensslsockets,
   Process, RegExpr, StdCtrls, SynEdit, SynEditMouseCmds, SynEditTypes,
   SynHighlighterPas, {System.UITypes,} SysUtils, {testregistry,} Types,
-  TypInfo, uBrowser, uDBF, uDBFManager, uDesktopIntegration,
+  TypInfo, uBrowser, uBrowserTab, uDBF, uDBFManager, uDesktopIntegration,
   uEpGuideScraping, uEpisodeMatching, uManagedUtils,
   uAboutReport, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
   uUtils, Zipper;
@@ -139,7 +139,7 @@ type
     AllShowsTxt, DisplayVersion, EpGuidesURL, EpName, EpNum,
     ExactFind, FileNameFFProbe, FileNameMKVMerge,
     FileNameMKVPropEdit, FoundTitle, IniFileName, KernelVersion,
-    LastTitleFound, LastURL, MarketingName,
+    LastTitleFound, MarketingName,
     SelectedTitle, SourceZipFileName, Title, Today, URL,
     WineFFProbe, WineMKVMerge, WineMKVPropEdit, WineVersion, Year: String;
 
@@ -199,28 +199,10 @@ type
 
   private
     // Declare one for each tab to keep content persistent
-    // Browser tab. See SetupBrowser, BrowseToURL and uBrowser.
-    // Set by NavigateBrowser to stop the page that is loading, so that
-    // FPendingBrowserURL can load instead.
-    FBrowserCancel: Boolean;
-    // Set when the page BrowseToURL asked for turned out not to be one it
-    // can show and went to the system's own program instead
-    // (HandBrowserPageToSystem).
-    FBrowserHandedOff: Boolean;
-    // Addresses of pages shown in the Browser tab, oldest first, and which
-    // one is showing. TIpHtmlPanel has GoBack/GoForward of its own, but its
-    // GoBack always re-opens the last entry on its stack - the page already
-    // showing - so a second Back never goes anywhere.
-    FBrowserHistory: TSmartStrings;
-    FBrowserHistoryIndex: Integer;
-    // True while acBackExecute/acForwardExecute load a page, so
-    // IpHtmlPanel1DocumentOpen doesn't treat it as a new page.
-    FBrowserMovingInHistory: Boolean;
-    FBrowserProvider: TFileyHttpDataProvider;
+    // Browser tab: loading pages, Back/Forward, links (uBrowserTab).
+    FBrowser: TBrowserTab;
     // The g.URL tsBrowserShow last loaded - see there.
     FBrowserSourceURL: String;
-    // Status line for the Browser tab, shown by ShowStatusBrowser.
-    FBrowserStatus: String;
     FDbf: TDBFArray;
     FEpisodeMatcher: TEpisodeMatcher;
     // Files CheckResourceFiles actually extracted this run (for the log).
@@ -242,8 +224,7 @@ type
     // re-enter the still-running operation. Kept as separate flags rather
     // than one shared flag so a rename in progress doesn't block an
     // unrelated file drop, and vice versa.
-    // IpHtmlPanel1.OpenURL pumps messages while it loads a page.
-    FIsBrowsing: Boolean;
+    // (The Browser tab's own guard is TBrowserTab.Busy, in uBrowserTab.)
     // While True, ExtractFromSourceZip/ExtractZipResourceIfStale report
     // each extraction on the Progress page. Set only by CheckResourceFiles.
     FIsCheckingResources: Boolean;
@@ -303,10 +284,6 @@ type
     // looks for missing tools again (AppActivate), at most once every
     // TOOL_RECHECK_MIN_GAP_MS.
     FLastToolRecheck: QWord;
-    // Address DeferredBrowse opens (link clicks, tsBrowserShow,
-    // NavigateBrowser), and whether to reload it if it is already showing.
-    FPendingBrowserForce: Boolean;
-    FPendingBrowserURL: String;
     FPieces: TSmartStrings;
     // ffprobe results gathered in parallel by PrefetchProbes, for
     // ParseFilesList's parse pass only (nil outside it). FProbePaths holds
@@ -384,8 +361,6 @@ type
     // of that call).
     UI: TThrottledUI;
     Video_File_Extensions: TSmartStrings;
-    procedure acBackExecute(Sender: TObject);
-    procedure acForwardExecute(Sender: TObject);
     function ActiveSourceSynEdit: TSynEdit;
     procedure AddFiles(const aFileStrings: TStrings);
     procedure AddRow(const Cat, Desc: String);
@@ -419,9 +394,6 @@ type
     procedure AssignRootNameToAssociatedFiles;
     procedure AttributionLinkClick(Sender: TObject; const SRC: ThtString;
       var Handled: Boolean);
-    // Shows AURL in the Browser tab. AForce reloads a page that is already
-    // showing; without it, asking for the current page does nothing.
-    function BrowseToURL(const AURL: String; AForce: Boolean = False): Boolean;
     procedure BuildAboutReport;
     function BundledDocForLink(const ALink: String;
       out AAnchor: String): String;
@@ -464,12 +436,10 @@ type
     procedure DBShowsStateChange(Sender: TObject);
     procedure DealWithSpecialFiles;
     procedure DealWithSpecialFilesLoop(var Op: TRenameOperationState);
-    procedure DeferredBrowse(Data: PtrInt);
     procedure DeferredReadmeLink({%H-}Data: PtrInt);
     procedure DeferredStartup(Data: PtrInt);
     // AppActivate's recheck, queued so the window has finished activating.
     procedure DeferredToolRecheck(Data: PtrInt);
-    function DownloadBrowserPage(const AURL: String): TBrowserDownload;
     procedure DownLoadEps;
     function DownloadShowsFile(const ShowsFile: String): Boolean;
     // Builds FInstallMenu (Copy / Open in Terminal / Check again) once.
@@ -546,7 +516,6 @@ type
     // removed from the map; '' if there is none.
     function TakeProbedSubTracks(const AFileName: String): String;
     function GetUndo: Boolean;
-    procedure HandBrowserPageToSystem(const AURL: String);
     procedure IHtmlViewer1LinkClick(Sender: TObject;
       const SRC: ThtString; var Handled: Boolean);
     function ImportCancelCheck: Boolean;
@@ -561,15 +530,11 @@ type
     procedure InstallMenuCopyClick(Sender: TObject);
     procedure InstallMenuTerminalClick(Sender: TObject);
     procedure InstallTimerTimer(Sender: TObject);
-    procedure IpHtmlPanel1DocumentOpen(Sender: TObject);
-    procedure IpHtmlPanel1HotClick(Sender: TObject);
     // True once aDbType's table exists and is open. Handlers that can fire
     // before DeferredStartup has opened the tables (resize, show) check it.
     function IsDbOpen(aDbType: TDbType): Boolean;
     procedure LanguageMenuClick(Sender: TObject);
     procedure LazyLoadSourceCode;
-    function LoadBrowserImages(const APageURL: String;
-      ASources: TStrings): Integer;
     function LoadBundledDoc(constref AViewer: TSmartHtmlViewer;
       const ADoc: String): Boolean;
     procedure LoadConfiguration(ini: TIniFile);
@@ -588,7 +553,6 @@ type
       Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint;
       var Handled: Boolean);
     procedure NameStyleMenuClick(Sender: TObject);
-    procedure NavigateBrowser(const AURL: String; AForce: Boolean);
     function NormalizeTitleAndYear(const s: String): String;
     procedure OfferRenameDeepestDir;
     procedure OnZipEntryExtracted(AStream: TStream;
@@ -637,8 +601,6 @@ type
       const SavedState: TDBGridState);
     procedure RightMouseFonts(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
-    procedure RunBrowserDownloads(ABatch: TBrowserDownloadBatch;
-      AWorkers: Integer; ATimeLimitMs: QWord; const AStatus: String);
     // Opens a terminal with ACommand typed in, ready for Enter (Linux only;
     // see uTerminal). The command also goes on the clipboard first, so it
     // is at hand even when no terminal can be opened.
@@ -684,6 +646,8 @@ type
     procedure SetTabSheetListButtons;
     procedure SetTabSheetMemoButtons;
     procedure SetTabSheetSourceCodeButtons(Sender: TObject);
+    function BrowserIsShuttingDown: Boolean;
+    procedure BrowserStatusChange(Sender: TObject);
     procedure SetupBrowser;
     procedure SetupDbAbout;
     procedure SetupDbEps;
@@ -709,7 +673,6 @@ type
     procedure ReadNameStyle(ini: TIniFile);
     procedure SyncNameStyleChecks;
     procedure WriteNameStyle(ini: TIniFile);
-    function ShowBrowserPage(APage: TBrowserDownload): Boolean;
     function ShowDataSetStates(const DataSet: TDataSet): String;
     procedure ShowDBFStatus(aDB: TDbf);
     procedure ShowEpisodeParsingStats;
@@ -732,7 +695,6 @@ type
       Changes: TSynStatusChanges);
     procedure TabSheetAlignButtons;
     procedure ToggleLogUndoBoxes(Value: Boolean);
-    procedure UpdateBrowserButtons;
     procedure UpdateReadmeBack;
     procedure UpdateStatusBar;
     // Run once per ini whose IniVersion is older than INI_VERSION: deletes
@@ -893,7 +855,6 @@ type
     procedure actFilterEditCancelExecute(Sender: TObject);
     procedure actFindExecute(Sender: TObject);
     procedure actFormFontsExecute(Sender: TObject);
-    procedure actGoExecute(Sender: TObject);
     procedure actHintsExecute(Sender: TObject);
     procedure actLookupEpsExecute(Sender: TObject);
     procedure actMeasureExecute(Sender: TObject);
@@ -1416,35 +1377,6 @@ begin
   end;
 end;
 
-procedure TForm1.acBackExecute(Sender: TObject);
-begin
-  if FIsBrowsing or (FBrowserHistoryIndex <= 0) then Exit;
-  FBrowserMovingInHistory := True;
-  try
-    Dec(FBrowserHistoryIndex);
-    if not BrowseToURL(FBrowserHistory.Value[FBrowserHistoryIndex], True) then
-      Inc(FBrowserHistoryIndex); // didn't load: still on the same page
-  finally
-    FBrowserMovingInHistory := False;
-  end;
-  UpdateBrowserButtons;
-end;
-
-procedure TForm1.acForwardExecute(Sender: TObject);
-begin
-  if FIsBrowsing or (FBrowserHistoryIndex < 0) or
-    (FBrowserHistoryIndex >= FBrowserHistory.Value.Count - 1) then Exit;
-  FBrowserMovingInHistory := True;
-  try
-    Inc(FBrowserHistoryIndex);
-    if not BrowseToURL(FBrowserHistory.Value[FBrowserHistoryIndex], True) then
-      Dec(FBrowserHistoryIndex); // didn't load: still on the same page
-  finally
-    FBrowserMovingInHistory := False;
-  end;
-  UpdateBrowserButtons;
-end;
-
 procedure TForm1.actClearExecute(Sender: TObject);
 begin
   // Files are still being added: a pick may be waiting (SelectAShow's
@@ -1611,13 +1543,6 @@ begin
       TellWineCjkRestart(0);
     end;
   end;
-end;
-
-procedure TForm1.actGoExecute(Sender: TObject);
-begin
-  // Go! loads the address typed in the box - the old version loaded g.URL
-  // and ignored the box - and reloads a page that is already showing.
-  NavigateBrowser(edUrl.Text, True);
 end;
 
 procedure TForm1.actHintsExecute(Sender: TObject);
@@ -2150,12 +2075,12 @@ end;
 
 procedure TForm1.actZipSourcesExecute(Sender: TObject);
 const
-  cSourceFiles: array[0..31] of String = (
+  cSourceFiles: array[0..32] of String = (
     'uMain.pas', 'uMain.lfm', 'uBaseUtils.pas', 'uManagedUtils.pas',
     'uUtils.pas',
     'uDBF.pas', 'uDBFManager.pas', 'uDesktopIntegration.pas',
     'uEpGuideScraping.pas',
-    'uEpisodeMatching.pas', 'uBrowser.pas',
+    'uEpisodeMatching.pas', 'uBrowser.pas', 'uBrowserTab.pas',
     'uReleaseGroup.pas', 'uOSDetector.pas', 'uTerminal.pas', 'uCmdLine.pas',
     'uStrings.pas', 'uLanguage.pas', 'uHTTPTrust.pas',
     'uToolDiscovery.pas', 'uRenameEngine.pas', 'uMKVEdit.pas',
@@ -3323,91 +3248,11 @@ begin
   db.First;
 end;
 
-function TForm1.BrowseToURL(const AURL: String; AForce: Boolean): Boolean;
-var
-  Page: TBrowserDownload;
-  sURL: String;
-begin
-  Result := False;
-  if FIsBrowsing or FIsShuttingDown then Exit;
-  sURL := NormalizeWebAddress(AURL);
-  if sURL.IsEmpty then
-  begin
-    if AURL.IsNotBlank then
-    begin
-      FBrowserStatus := Format(rsNotWebAddress, [Trim(AURL)]);
-      ShowStatusBrowser;
-    end;
-    Exit;
-  end;
-  if (not AForce) and (sURL = g.LastURL) then Exit(True);
-  FIsBrowsing := True;
-  FBrowserCancel := False;
-  FBrowserHandedOff := False;
-  edUrl.Text := sURL; // also clears edUrl.Modified - see edUrlEditingDone
-  FBrowserStatus := Format(rsLoadingUrl, [sURL]);
-  ShowStatusBrowser;
-  // The window keeps responding while a page loads (RunBrowserDownloads),
-  // hence the "busy in the background" cursor rather than the hourglass.
-  SetAllCursors(crAppStart);
-  Page := nil;
-  try
-    try
-      // https:// needs the OpenSSL DLLs on Windows - same one-retry
-      // pattern as ParseHTMLToMemo and InitializeShowsDownloadSSL. Done
-      // here, on the main thread, before any download thread uses OpenSSL.
-      EnsureOpenSSLDllsPresent;
-      try
-        InitSSLInterface;
-      except
-        on E: Exception do
-          if UTF8ContainsText(E.Message, 'Could not initialize OpenSSL') and
-            EnsureOpenSSLDllsPresent then
-            InitSSLInterface // retry once, now that the DLLs are in place
-          else
-            raise;
-      end;
-      Page := DownloadBrowserPage(sURL);
-      // nil: stopped for another address, or the program is closing.
-      if Assigned(Page) then Result := ShowBrowserPage(Page);
-    except
-      on E: Exception do
-      begin
-        if IsProgrammingError(E) then raise;
-        // edUrl keeps the address, so a typo can be corrected.
-        FBrowserStatus := Format(rsCouldNotOpenUrl, [sURL, E.Message]);
-        LogError('BrowseToURL: could not open ' + sURL, E);
-      end;
-    end;
-  finally
-    Page.Free;
-    FIsBrowsing := False;
-    SetAllCursors(crDefault);
-  end;
-  if FIsShuttingDown then
-  begin
-    // Exit was clicked while the page loaded (RunBrowserDownloads keeps
-    // messages flowing). The main loop can end up waiting for one more
-    // event before it sees Application.Terminated - which, with the mouse
-    // still, might not come. This wakes it (GTK2: a byte down the pipe its
-    // poll watches), so the program closes at once.
-    if Assigned(WakeMainThread) then WakeMainThread(Self);
-    Exit;
-  end;
-  if FBrowserCancel then
-  begin
-    // NavigateBrowser stopped this page for another; that one opens now.
-    FBrowserCancel := False;
-    Application.QueueAsyncCall(@DeferredBrowse, Ord(FPendingBrowserForce));
-    Exit;
-  end;
-  UpdateBrowserButtons;
-  ShowStatusBrowser;
-end;
-
 procedure TForm1.btGoClick(Sender: TObject);
 begin
-  actGoExecute(Sender);
+  // Go! loads the address typed in the box - the old version loaded g.URL
+  // and ignored the box - and reloads a page that is already showing.
+  if Assigned(FBrowser) then FBrowser.GoToTypedAddress;
 end;
 
 //jcf:format=on
@@ -4682,19 +4527,6 @@ begin
   db.First;
 end;
 
-// Opens FPendingBrowserURL, queued by IpHtmlPanel1HotClick and
-// BrowseToURL (for NavigateBrowser) with Data = 1 - reload even if it is
-// already showing - and by tsBrowserShow with Data = 0.
-procedure TForm1.DeferredBrowse(Data: PtrInt);
-var
-  sURL: String;
-begin
-  sURL := FPendingBrowserURL;
-  FPendingBrowserURL := '';
-  if sURL.IsEmpty or FIsShuttingDown then Exit;
-  BrowseToURL(sURL, Data <> 0);
-end;
-
 // Opens FReadmePendingLink, queued by ReadmeLinkClick: in vwReadme, added
 // to FReadmeHistory for Back, or - for README_EXTERNAL_DOCS - in the
 // default browser.
@@ -4841,26 +4673,6 @@ begin
   DebugLog('Exit DeferredStartup');
 end;
 
-// Fetches AURL on a background thread (see uBrowser) while the window
-// keeps responding. The caller frees the result. nil if the load was
-// stopped first: another address (NavigateBrowser), or the program
-// closing.
-function TForm1.DownloadBrowserPage(const AURL: String): TBrowserDownload;
-var
-  Batch: TBrowserDownloadBatch;
-  URLs: TSmartStrings;
-begin
-  URLs.Value.Add(AURL);
-  Batch := TBrowserDownloadBatch.Create(URLs.Value, True);
-  try
-    RunBrowserDownloads(Batch, 1, 0, '');
-    Result := Batch.TakeFinished(0);
-    if Batch.Cancelled then FreeAndNil(Result);
-  finally
-    Batch.Release;
-  end;
-end;
-
 procedure TForm1.DownLoadEps;
 var
   Busy: TSmartBusyState;
@@ -4995,23 +4807,12 @@ end;
 
 procedure TForm1.edUrlEditingDone(Sender: TObject);
 begin
-  // EditingDone fires on Enter and also whenever focus leaves the box, so
-  // only an address the user has actually typed is loaded. Modified is
-  // cleared whenever the program sets Text (BrowseToURL,
-  // IpHtmlPanel1DocumentOpen). Go! reloads regardless.
-  if not edUrl.Modified then Exit;
-  NavigateBrowser(edUrl.Text, False);
+  if Assigned(FBrowser) then FBrowser.UrlEditingDone;
 end;
 
 procedure TForm1.edUrlMouseEnter(Sender: TObject);
 begin
-  // Used to copy g.URL into the box, which threw away whatever was being
-  // typed there. Shows the full address of the page in the hint instead,
-  // for when it is wider than the box.
-  if g.LastURL.IsEmpty then edUrl.Hint := rsTypeWebAddressHint
-  else
-    edUrl.Hint := sb([Format(rsShowingUrlHint, [g.LastURL]), LE,
-      rsTypeWebAddressHint]);
+  if Assigned(FBrowser) then FBrowser.UpdateUrlHint;
 end;
 
 function TForm1.EnsureMKVToolsAvailable(ANeedMKVMerge,
@@ -6063,21 +5864,6 @@ begin
   Result := FDbf[dbLog].aDB.FieldByName('UNDO').AsBoolean;
 end;
 
-// For an address that isn't a page the Browser tab can show (a .zip, a
-// PDF): the system's own program for it gets it, and the page on show
-// stays.
-procedure TForm1.HandBrowserPageToSystem(const AURL: String);
-begin
-  FBrowserHandedOff := True;
-  if LCLIntf.OpenURL(AURL) then
-    FBrowserStatus := Format(rsNotWebPageOpenedOutside,
-      [Application.Title, AURL])
-  else
-    FBrowserStatus := Format(rsNotWebPageNoProgram, [AURL]);
-  // The page on show hasn't changed, so neither should the address.
-  if g.LastURL.IsNotBlank then edUrl.Text := g.LastURL;
-end;
-
 procedure TForm1.IHtmlViewer1LinkClick(Sender: TObject;
   const SRC: ThtString; var Handled: Boolean);
 begin
@@ -6304,82 +6090,6 @@ begin
   Video_File_Extensions.Value.Sorted := True;
 end;
 
-// Wired in SetupBrowser. Fires once IpHtmlPanel1 has opened a page -
-// whether BrowseToURL or Back/Forward asked for it.
-procedure TForm1.IpHtmlPanel1DocumentOpen(Sender: TObject);
-var
-  List: TStringList;
-  sURL: String;
-begin
-  // CurURL reads MasterFrame.FCurURL without checking MasterFrame first.
-  if not Assigned(IpHtmlPanel1.MasterFrame) then Exit;
-  sURL := IpHtmlPanel1.CurURL;
-  if sURL.IsEmpty then Exit;
-  g.LastURL := sURL;
-  edUrl.Text := sURL;
-  List := FBrowserHistory.Value;
-  if FBrowserMovingInHistory then
-  begin
-    // Back/Forward: already in the list. Store it as the panel spelled it.
-    if (FBrowserHistoryIndex >= 0) and (FBrowserHistoryIndex < List.Count) then
-      List[FBrowserHistoryIndex] := sURL;
-  end
-  else if (FBrowserHistoryIndex < 0) or
-    (List[FBrowserHistoryIndex] <> sURL) then
-  begin
-    // A new page: whatever was "forward" of the old one is dropped.
-    while List.Count > FBrowserHistoryIndex + 1 do List.Delete(List.Count - 1);
-    List.Add(sURL);
-    FBrowserHistoryIndex := List.Count - 1;
-  end;
-  UpdateBrowserButtons;
-end;
-
-// Wired in SetupBrowser. IpHtmlPanel1 calls this in two cases:
-// - a link was clicked. TFileyHttpDataProvider.CanHandle sends every link
-//   here, so this decides what happens.
-// - a page it was asked to open isn't one it can show. BrowseToURL checks
-//   pages itself before IPro sees them, so this only happens for a frame
-//   of a <frameset> page. HotURL is then its full address.
-procedure TForm1.IpHtmlPanel1HotClick(Sender: TObject);
-var
-  IsLinkClick: Boolean;
-  sHRef, sURL: String;
-begin
-  IsLinkClick := FBrowserProvider.TakeLinkClicked;
-  sHRef := Trim(IpHtmlPanel1.HotURL);
-  if sHRef.IsEmpty then Exit;
-  if FIsBrowsing then
-  begin
-    // A link clicked while a page loads (the second click of a
-    // double-click, say) is ignored. Only the page being loaded is
-    // handed off.
-    if not IsLinkClick then HandBrowserPageToSystem(sHRef);
-    Exit; // BrowseToURL shows FBrowserStatus
-  end;
-  if sHRef[1] = '#' then
-  begin
-    IpHtmlPanel1.MakeAnchorVisible(Copy(sHRef, 2, MaxInt));
-    Exit;
-  end;
-  // Links are usually relative to the page they're on.
-  sURL := ResolveWebAddress(g.LastURL, sHRef);
-  if not IsWebAddress(sURL) then
-  begin
-    // mailto: and the like
-    if LCLIntf.OpenURL(sURL) then
-      FBrowserStatus := Format(rsOpenedOutside, [Application.Title, sURL])
-    else
-      FBrowserStatus := Format(rsNoProgramToOpen, [sURL]);
-    ShowStatusBrowser;
-    Exit;
-  end;
-  // Queued rather than loaded here: this runs inside the page's own mouse
-  // handler, and loading a new page frees the old one.
-  FPendingBrowserURL := sURL;
-  Application.QueueAsyncCall(@DeferredBrowse, 1);
-end;
-
 function TForm1.IsDbOpen(aDbType: TDbType): Boolean;
 begin
   Result := Assigned(FDbf[aDbType].aDB) and FDbf[aDbType].aDB.Active;
@@ -6417,52 +6127,6 @@ begin
         end;
     end;
   pcSourceCode.Realign; //realign inner PageControl's new children
-end;
-
-// Fetches the images of the page about to be shown - several at once, on
-// background threads - into FBrowserProvider, where IPro finds them
-// instead of downloading each one while it paints. ASources are the
-// addresses as written in the page (SimplifyHtmlForViewer). Gives up after
-// BROWSER_IMAGES_TIME_LIMIT_MS; images not in by then show as IPro's
-// placeholder. Returns how many will be missing.
-function TForm1.LoadBrowserImages(const APageURL: String;
-  ASources: TStrings): Integer;
-var
-  Batch: TBrowserDownloadBatch;
-  i: Integer;
-  Item: TBrowserDownload;
-  sAddress: String;
-  Wanted: TSmartStrings;
-begin
-  Result := 0;
-  for i := 0 to ASources.Count - 1 do
-  begin
-    // Resolved the way IPro resolves it (TIpHtml.BuildPath calls the
-    // provider's BuildURL with the page address), so it is the same string
-    // IPro will ask GetImage for.
-    sAddress := FBrowserProvider.BuildURL(APageURL, ASources[i]);
-    if (not IsWebAddress(sAddress)) or FBrowserProvider.HasImage(sAddress) or
-      (Wanted.Value.IndexOf(sAddress) >= 0) then Continue;
-    if Wanted.Value.Count >= BROWSER_MAX_IMAGES then Inc(Result)
-    else
-      Wanted.Value.Add(sAddress);
-  end;
-  if Wanted.Value.Count = 0 then Exit;
-  Batch := TBrowserDownloadBatch.Create(Wanted.Value, False);
-  try
-    RunBrowserDownloads(Batch, BROWSER_IMAGE_WORKERS,
-      BROWSER_IMAGES_TIME_LIMIT_MS, Format(rsLoadingImagesFor, [APageURL]));
-    for i := 0 to Batch.Count - 1 do
-    begin
-      Item := Batch.Finished(i);
-      if Assigned(Item) and Item.OK then
-        FBrowserProvider.AddImage(Item.URL, Item.Data)
-      else
-        Inc(Result);
-    end;
-  finally
-    Batch.Release;
-  end;
 end;
 
 // Shows ADoc, as FILEY-SRC.ZIP carries it, in AViewer. The copy inside the
@@ -6917,20 +6581,6 @@ begin
   end;
   StatusBar.Panels[0].Text := Format(rsNewFileNamesStatus,
     [sReserved, sSeparator]);
-end;
-
-// Go! and Enter in the address box. If another page is still loading, that
-// load stops and this address opens as soon as it has (BrowseToURL).
-procedure TForm1.NavigateBrowser(const AURL: String; AForce: Boolean);
-begin
-  if not FIsBrowsing then
-  begin
-    BrowseToURL(AURL, AForce);
-    Exit;
-  end;
-  FPendingBrowserURL := AURL;
-  FPendingBrowserForce := AForce;
-  FBrowserCancel := True;
 end;
 
 function TForm1.NormalizeTitleAndYear(const s: String): String;
@@ -8322,42 +7972,6 @@ begin
   if Button = mbRight then actFormFontsExecute(Sender);
 end;
 
-// Starts ABatch's downloads on up to AWorkers background threads and keeps
-// the window responding until they are done. Stops waiting - cancelling
-// whatever is left - after ATimeLimitMs (0: no limit), when
-// NavigateBrowser asks for another address, or when the program starts
-// closing. AStatus, if given, is shown with the progress meanwhile.
-procedure TForm1.RunBrowserDownloads(ABatch: TBrowserDownloadBatch;
-  AWorkers: Integer; ATimeLimitMs: QWord; const AStatus: String);
-var
-  LastShown, Start: QWord;
-begin
-  // Also what stops the downloads in a build without threads, where
-  // StartBrowserDownloads does them itself and returns when they're done.
-  if ATimeLimitMs > 0 then ABatch.Deadline := GetTickCount64 + ATimeLimitMs;
-  StartBrowserDownloads(ABatch, AWorkers);
-  Start := GetTickCount64;
-  LastShown := 0;
-  while not ABatch.AllDone do
-  begin
-    if FBrowserCancel or FIsShuttingDown or Application.Terminated or
-      ((ATimeLimitMs > 0) and (GetTickCount64 - Start >= ATimeLimitMs)) then
-    begin
-      ABatch.Cancel;
-      Exit;
-    end;
-    if (AStatus <> '') and (GetTickCount64 - LastShown >= 250) then
-    begin
-      FBrowserStatus := Format(rsBatchProgress, [AStatus, ABatch.DoneCount,
-        ABatch.Count]);
-      ShowStatusBrowser;
-      LastShown := GetTickCount64;
-    end;
-    Application.ProcessMessages;
-    Sleep(10);
-  end;
-end;
-
 function TForm1.SafeGetDbField(aDbType: TDbType; const aField: String): String;
 var
   db: TDbf;
@@ -8892,24 +8506,20 @@ end;
 // Called once, from SetupUI.
 procedure TForm1.SetupBrowser;
 begin
-  // TIpHtmlPanel.OpenURL can't fetch anything without a data provider.
-  FBrowserProvider := TFileyHttpDataProvider.Create(Self);
-  IpHtmlPanel1.DataProvider := FBrowserProvider;
-  IpHtmlPanel1.OnDocumentOpen := @IpHtmlPanel1DocumentOpen;
-  IpHtmlPanel1.OnHotClick := @IpHtmlPanel1HotClick;
-  // btBack was tied to actPrior, which has no OnExecute - and the LCL keeps
-  // an action without one disabled - and btForward to nothing at all.
-  btBack.Action := nil;
-  btBack.OnClick := @acBackExecute;
-  btBack.Hint := rsBackHint;
-  btForward.OnClick := @acForwardExecute;
-  btForward.Hint := rsForwardHint;
-  btGo.Hint := rsGoHint;
-  // The .lfm's 'http://epguides.com/' looked like a page that was showing.
-  edUrl.Text := '';
-  edUrl.TextHint := rsTypeWebAddressHint;
-  FBrowserHistoryIndex := -1;
-  UpdateBrowserButtons;
+  FBrowser := TBrowserTab.Create(Self, IpHtmlPanel1, edUrl, btBack,
+    btForward, btGo);
+  FBrowser.OnStatusChange := @BrowserStatusChange;
+  FBrowser.OnQueryShuttingDown := @BrowserIsShuttingDown;
+end;
+
+procedure TForm1.BrowserStatusChange(Sender: TObject);
+begin
+  ShowStatusBrowser;
+end;
+
+function TForm1.BrowserIsShuttingDown: Boolean;
+begin
+  Result := FIsShuttingDown;
 end;
 
 procedure TForm1.SetupDbAbout;
@@ -9676,58 +9286,6 @@ begin
   //FitStatusBarHeight;
 end;
 
-// Shows APage, fetched by DownloadBrowserPage: an HTML page (simplified,
-// with its images fetched first), an image, or text. Anything else goes to
-// the system's own program. True if it is now showing in IpHtmlPanel1.
-function TForm1.ShowBrowserPage(APage: TBrowserDownload): Boolean;
-var
-  ImageSources: TSmartStrings;
-  iMissing: Integer;
-  sData, sImageURL, sPageURL, sTitle: String;
-begin
-  Result := False;
-  // Redirects included - relative links on the page are relative to this.
-  sPageURL := APage.FinalURL;
-  if APage.NotViewable then
-  begin
-    HandBrowserPageToSystem(sPageURL);
-    Exit;
-  end;
-  if not APage.OK then raise Exception.Create(APage.ErrorText);
-  // Before anything is added for this page, so none of it is thrown away.
-  FBrowserProvider.TrimImageCache;
-  case BrowserContentKind(APage.ContentType, APage.Data) of
-    bckHtml: sData := SimplifyHtmlForViewer(APage.Data, ImageSources.Value);
-    bckText: sData := PlainTextAsHtml(APage.Data);
-    bckImage:
-      begin
-        // A page holding just the image, which IPro then asks GetImage for
-        // - by this same address, so that is the cache key too.
-        sImageURL := StringReplace(sPageURL, '"', '%22', [rfReplaceAll]);
-        FBrowserProvider.AddImage(sImageURL, APage.Data);
-        sData := ImagePageHtml(sImageURL);
-      end;
-    else
-      begin
-        HandBrowserPageToSystem(sPageURL);
-        Exit;
-      end;
-  end;
-  // Everything is shown as HTML by now, the image and the text included.
-  FBrowserProvider.SetDocument(sPageURL, 'text/html', sData);
-  iMissing := LoadBrowserImages(sPageURL, ImageSources.Value);
-  if FBrowserCancel or FIsShuttingDown then Exit;
-  IpHtmlPanel1.OpenURL(sPageURL);
-  // IPro handed it over after all (a frame it can't show).
-  if FBrowserHandedOff then Exit;
-  Result := True;
-  sTitle := Trim(IpHtmlPanel1.Title);
-  FBrowserStatus := IfThen(sTitle.IsEmpty, g.LastURL,
-    sb([sTitle, '  -  ', g.LastURL]));
-  if iMissing > 0 then
-    FBrowserStatus := Format(rsImagesNotLoaded, [FBrowserStatus, iMissing]);
-end;
-
 // sanity check to ShowMessage DBF's current condition
 function TForm1.ShowDataSetStates(const DataSet: TDataSet): String;
 begin
@@ -9910,7 +9468,8 @@ var
 begin
   if pcMain.ActivePage <> tsBrowser then Exit;
   StatusBar.Visible := not FStatusBarHiddenByUser;
-  s := FBrowserStatus;
+  if Assigned(FBrowser) then s := FBrowser.Status
+  else s := '';
   if s.IsEmpty then s := rsTypeWebAddressHint;
   StatusBar.Panels[0].Text := s;
   StatusBar.Hint := s;
@@ -10500,14 +10059,13 @@ end;
 
 procedure TForm1.tsBrowserResize(Sender: TObject);
 begin
-  btBack.Top := (pnTop.Height - btBack.Height) div 2;
-  btForward.Top := (pnTop.Height - btForward.Height) div 2;
-  edUrl.Top := (pnTop.Height - edUrl.Height) div 2;
-  btGo.Top := (pnTop.Height - btGo.Height) div 2;
+  // Can fire while the form is still being laid out, before SetupBrowser.
+  if Assigned(FBrowser) then FBrowser.AlignToolbar(pnTop.Height);
 end;
 
 procedure TForm1.tsBrowserShow(Sender: TObject);
 begin
+  if not Assigned(FBrowser) then Exit;
   UI.Check;
   ShowStatusBrowser;
   // g.URL is the epguides page the program last read (or is about to read)
@@ -10517,15 +10075,13 @@ begin
   if g.URL.IsEmpty or (g.URL = FBrowserSourceURL) then Exit;
   if not g.IsInternetConnected then
   begin
-    FBrowserStatus := Format(rsNoInternetCannotShow, [g.URL]);
-    ShowStatusBrowser;
+    FBrowser.SetStatus(Format(rsNoInternetCannotShow, [g.URL]));
     Exit;
   end;
   FBrowserSourceURL := g.URL;
   // Queued for the same reason as AfterEpsShow: OnShow fires before the
   // tab has been laid out.
-  FPendingBrowserURL := g.URL;
-  Application.QueueAsyncCall(@DeferredBrowse, 0);
+  FBrowser.OpenLater(g.URL, False);
 end;
 
 procedure TForm1.tsEpsResize(Sender: TObject);
@@ -10751,13 +10307,6 @@ end;
 procedure TForm1.tsSourceCodeShow(Sender: TObject);
 begin
   ShowStatusSourceCode;
-end;
-
-procedure TForm1.UpdateBrowserButtons;
-begin
-  btBack.Enabled := FBrowserHistoryIndex > 0;
-  btForward.Enabled := (FBrowserHistoryIndex >= 0) and
-    (FBrowserHistoryIndex < FBrowserHistory.Value.Count - 1);
 end;
 
 procedure TForm1.UpdateReadmeBack;
