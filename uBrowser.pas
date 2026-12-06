@@ -15,7 +15,7 @@ unit uBrowser;
   - TFileyHttpDataProvider hands IPro the page and its images from memory,
     so IPro itself never waits on the network.
 
-  TForm1.BrowseToURL puts these together. }
+  TBrowserTab.BrowseTo (uBrowserTab) puts these together. }
 
 {$mode objfpc}{$H+}
 
@@ -128,18 +128,18 @@ type
   end;
 
   { TFileyHttpDataProvider
-    What IpHtmlPanel1 gets pages and images from. TForm1.BrowseToURL
+    What IpHtmlPanel1 gets pages and images from. TBrowserTab.BrowseTo
     downloads a page and its images first (on background threads) and
     hands them over with SetDocument and AddImage, so IPro finds them
     here instead of fetching each one while it paints. Compared with the
     stock TIpHttpDataProvider:
 
     - CanHandle is always False, so every link click reaches
-      TForm1.IpHtmlPanel1HotClick instead of being opened by the panel. The
+      TBrowserTab.PanelHotClick instead of being opened by the panel. The
       stock CanHandle ignores the address and answers from the content type
       of whatever it downloaded last, so after any HTML page it said yes to
       mailto: links too.
-    - CheckURL serves the page BrowseToURL downloaded. The panel calls it
+    - CheckURL serves the page BrowseTo downloaded. The panel calls it
       twice for every page and the stock version downloads the page both
       times.
     - GetImage serves images from memory and never downloads. The stock
@@ -1481,7 +1481,7 @@ end;
 function TFileyHttpDataProvider.CanHandle(const AUrl: string): Boolean;
 begin
   // The panel asks this only when a link is clicked, just before it calls
-  // OnHotClick. That is how TForm1.IpHtmlPanel1HotClick tells a click apart
+  // OnHotClick. That is how TBrowserTab.PanelHotClick tells a click apart
   // from the panel handing over a page it can't show, which skips this.
   FLinkClicked := True;
   Result := False;
@@ -1510,7 +1510,7 @@ begin
   // Anything else is a frame of a <frameset> page, which IPro opens by
   // itself while it lays the page out. That download has to happen here,
   // on the main thread, hence the short timeouts. The frame is shown the
-  // way BrowseToURL shows a page.
+  // way TBrowserTab.BrowseTo shows a page.
   Frame := DownloadNow(AUrl);
   try
     if Frame = nil then Exit;
