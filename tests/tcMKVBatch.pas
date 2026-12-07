@@ -1,0 +1,250 @@
+{ Filey - tcMKVBatch.pas
+
+Copyright (C) 2026 Mark A Paley
+
+This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program; if not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>.
+}
+
+unit tcMKVBatch;
+
+{ Making the renamed MKVs' edits (uMKVBatch.TMKVEditBatch): which files
+  need mkvmerge, when the tools are asked for, and when the edits are
+  made. On Unix a whole flush is run, with shell scripts standing in for
+  mkvmerge and mkvpropedit: each mkvpropedit writes the folder it ran in
+  and its arguments to a log, and notes whether its tags file was there. }
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, fpcunit, testregistry, uMKVBatch, uMKVEdit, uUtils;
+
+type
+  TMKVBatchTests = class(TTestCase)
+  private
+    FAsked: TStringList;
+    FCommands: Integer;
+    FDir: String;
+    FHaveTools: Boolean;
+    FPhases: TStringList;
+    function Batch: TMKVEditBatch;
+    function NeedTools(ATools: TMKVTools): Boolean;
+    procedure Progress(const APhase: String; ADone, ATotal: Integer);
+    function ToolCommand(ATool: TMKVTool;
+      const AParams: array of String): TRunExCommand;
+  protected
+    procedure SetUp; override;
+    procedure TearDown; override;
+  published
+    procedure ProbedJobsSkipMKVMerge;
+    procedure QueuedInBatchWaitsForEnd;
+    procedure WithoutPropEditNothingRuns;
+    {$IFDEF UNIX}
+    procedure FlushEditsEveryFile;
+    procedure FlushSkipsMKVMergeWhenAllProbed;
+    {$ENDIF}
+  end;
+
+implementation
+
+uses
+  FileUtil;
+
+const
+  // mkvmerge -J's listing: one English subtitle track, mkvmerge id 1.
+  JSON = '{"tracks":[{"id":0,"type":"video"},' +
+    '{"id":1,"type":"subtitles","properties":{"language":"eng"}}]}';
+
+procedure TMKVBatchTests.SetUp;
+begin
+  FDir := IncludeTrailingPathDelimiter(GetTempDir(False)) +
+    'fileytests-mkvbatch-' + IntToStr(GetProcessID) + PathDelim;
+  ForceDirectories(FDir + 'a');
+  ForceDirectories(FDir + 'b');
+  ForceDirectories(FDir + 'tags');
+  FAsked := TStringList.Create;
+  FPhases := TStringList.Create;
+  FPhases.Duplicates := dupIgnore;
+  FPhases.Sorted := True;
+  FHaveTools := True;
+  FCommands := 0;
+end;
+
+procedure TMKVBatchTests.TearDown;
+begin
+  FPhases.Free;
+  FAsked.Free;
+  DeleteDirectory(FDir, False);
+end;
+
+function TMKVBatchTests.Batch: TMKVEditBatch;
+begin
+  Result := TMKVEditBatch.Create;
+  Result.OnNeedTools := @NeedTools;
+  Result.OnProgress := @Progress;
+  Result.OnToolCommand := @ToolCommand;
+  Result.TagDir := FDir + 'tags';
+end;
+
+function TMKVBatchTests.NeedTools(ATools: TMKVTools): Boolean;
+begin
+  if mtMKVMerge in ATools then FAsked.Add('mkvmerge');
+  if mtMKVPropEdit in ATools then FAsked.Add('mkvpropedit');
+  Result := FHaveTools;
+end;
+
+procedure TMKVBatchTests.Progress(const APhase: String;
+  ADone, ATotal: Integer);
+begin
+  FPhases.Add(APhase);
+end;
+
+// sh -c SCRIPT sh ARGS...: in SCRIPT, "$@" is the tool's arguments.
+function TMKVBatchTests.ToolCommand(ATool: TMKVTool;
+  const AParams: array of String): TRunExCommand;
+var
+  Args: array of String;
+  i: Integer;
+  sScript: String;
+begin
+  Inc(FCommands);
+  if ATool = mtMKVMerge then
+    sScript := 'echo ''' + JSON + ''''
+  else
+    sScript := 'printf ''%s|%s\n'' "$(basename "$PWD")" "$*" >> ''' +
+      FDir + 'edits.log''; for a in "$@"; do case "$a" in global:*) ' +
+      '[ -f "${a#global:}" ] && echo tags-there >> ''' + FDir +
+      'edits.log'';; esac; done';
+  Args := nil;
+  SetLength(Args, 3 + Length(AParams));
+  Args[0] := '-c';
+  Args[1] := sScript;
+  Args[2] := 'sh';
+  for i := 0 to High(AParams) do Args[3 + i] := AParams[i];
+  Result := RunExCommand('', '/bin/sh', Args);
+end;
+
+procedure TMKVBatchTests.ProbedJobsSkipMKVMerge;
+var
+  Args: TStringArray;
+  Jobs: TMKVEditJobs;
+  Need: TIntegerArray;
+begin
+  Jobs := nil;
+  SetLength(Jobs, 4);
+  Jobs[0].SubTracks := '1:1';
+  Jobs[1].SubTracks := '';     // not probed
+  Jobs[2].SubTracks := '0:0';  // probed, no subtitles
+  Jobs[3].SubTracks := '1:5';  // not a usable value
+  Need := SubtitleArgsFromProbes(Jobs, Args);
+  AssertEquals('one argument string per job', 4, Length(Args));
+  AssertEquals('needing mkvmerge', 2, Length(Need));
+  AssertEquals(1, Need[0]);
+  AssertEquals(3, Need[1]);
+  AssertTrue('probed tracks give flags', Pos('track:s1', Args[0]) > 0);
+  AssertEquals('no subtitles: no flags', '', Args[2]);
+end;
+
+procedure TMKVBatchTests.QueuedInBatchWaitsForEnd;
+var
+  B: TMKVEditBatch;
+begin
+  FHaveTools := False; // nothing is run: only when Flush comes
+  B := Batch;
+  try
+    B.BeginBatch;
+    B.BeginBatch;
+    B.Queue(FDir + 'a', 'x.mkv', 'x-GRP.mkv', '');
+    B.EndBatch;
+    AssertEquals('inner end: still queued', 1, B.Count);
+    AssertEquals('not flushed yet', 0, FAsked.Count);
+    B.EndBatch;
+    AssertEquals('outer end: flushed', 0, B.Count);
+    AssertEquals('mkvpropedit', FAsked.CommaText);
+    // Outside a batch: straight away.
+    B.Queue(FDir + 'a', 'y.mkv', 'y.mkv', '');
+    AssertEquals(0, B.Count);
+  finally
+    B.Free;
+  end;
+end;
+
+procedure TMKVBatchTests.WithoutPropEditNothingRuns;
+var
+  B: TMKVEditBatch;
+begin
+  FHaveTools := False;
+  B := Batch;
+  try
+    B.Queue(FDir + 'a', 'x.mkv', 'x.mkv', '');
+    AssertEquals('dropped', 0, B.Count);
+    AssertEquals('no command made', 0, FCommands);
+    AssertEquals('mkvmerge not asked for', 'mkvpropedit', FAsked.CommaText);
+  finally
+    B.Free;
+  end;
+end;
+
+{$IFDEF UNIX}
+procedure TMKVBatchTests.FlushEditsEveryFile;
+var
+  B: TMKVEditBatch;
+  Log: TStringList;
+  Tags: TStringList;
+begin
+  B := Batch;
+  Log := TStringList.Create;
+  Tags := TStringList.Create;
+  try
+    B.BeginBatch;
+    // Probed: its flags come from its tracks.
+    B.Queue(FDir + 'a', 'One.mkv',
+      'Show.Name.S02E03.720p.HDTV.x264-KILLERS.mkv', '1:1');
+    // Not probed: mkvmerge lists its tracks.
+    B.Queue(FDir + 'b', 'Two.mkv', 'Two.mkv', '');
+    B.EndBatch;
+    Log.LoadFromFile(FDir + 'edits.log');
+    Log.Sort;
+    AssertEquals('mkvpropedit,mkvmerge', FAsked.CommaText);
+    AssertEquals('both phases shown', 2, FPhases.Count);
+    AssertEquals('two edits, one tags file', 3, Log.Count);
+    // Each in its own folder, on its bare name, titled with it.
+    AssertEquals('a|One.mkv --edit track:s1 --set flag-default=1 ' +
+      '--set flag-forced=1 -e info -s title=One.mkv --tags global:' +
+      FDir + 'tags' + PathDelim + 'release_group_tags_0.xml', Log[0]);
+    AssertEquals('b|Two.mkv --edit track:@2 --set flag-default=1 ' +
+      '--set flag-forced=1 -e info -s title=Two.mkv', Log[1]);
+    AssertEquals('tags file there while it ran', 'tags-there', Log[2]);
+    FindAllFiles(Tags, FDir + 'tags', '*', False);
+    AssertEquals('tags file removed after', 0, Tags.Count);
+  finally
+    Tags.Free;
+    Log.Free;
+    B.Free;
+  end;
+end;
+
+procedure TMKVBatchTests.FlushSkipsMKVMergeWhenAllProbed;
+var
+  B: TMKVEditBatch;
+begin
+  B := Batch;
+  try
+    B.Queue(FDir + 'a', 'One.mkv', 'One.mkv', '0:0');
+    AssertEquals('mkvpropedit', FAsked.CommaText);
+    AssertEquals('only mkvpropedit run', 1, FCommands);
+    AssertTrue(FileExists(FDir + 'edits.log'));
+  finally
+    B.Free;
+  end;
+end;
+{$ENDIF}
+
+initialization
+  RegisterTest(TMKVBatchTests);
+end.

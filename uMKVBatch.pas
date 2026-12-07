@@ -1,0 +1,271 @@
+{ Filey - uMKVBatch.pas
+
+Copyright (C) 2026 Mark A Paley
+
+This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program; if not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>.
+
+See license.txt for an additional permission to combine Filey with OpenSSL.
+
+Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
+}
+
+{ ==============================================================================
+   uMKVBatch
+
+   MKV post-processing after a rename: subtitle flags, title, release group.
+
+   RenameListItem used to do this for each MKV right after renaming it: an
+   mkvmerge run to list the subtitle tracks, then mkvpropedit to write the
+   flags, title and tags - processes started (through Wine, for the bundled
+   Windows builds on Linux) and waited for one file after another. Now a
+   rename run (TForm1.RenameThisList, DealWithSpecialFiles) is wrapped in
+   BeginBatch/EndBatch: RenameListItem only queues each renamed MKV (Queue),
+   and EndBatch processes them all at once (Flush) - every mkvmerge side by
+   side, then every mkvpropedit. The renames themselves, and every DBF
+   write, still happen one at a time on the main thread.
+
+   The tools are the form's: it says whether they are there (OnNeedTools,
+   which can look for them again) and builds their commands
+   (OnToolCommand), and it shows OnProgress in the status bar. What each
+   file is given is worked out in uMKVEdit. Tested in tests/tcMKVBatch.pas.
+============================================================================== }
+
+unit uMKVBatch;
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, uMKVEdit, uUtils;
+
+type
+  TMKVTool = (mtMKVMerge, mtMKVPropEdit);
+  TMKVTools = set of TMKVTool;
+  // True once ATools are there to run.
+  TMKVNeedToolsFunc = function(ATools: TMKVTools): Boolean of object;
+  // ATool's command with AParams.
+  TMKVToolCommandFunc = function(ATool: TMKVTool;
+    const AParams: array of String): TRunExCommand of object;
+  // ADone of ATotal files through APhase (rsReadingMKVTracks or
+  // rsUpdatingMKVTitles).
+  TMKVProgressEvent = procedure(const APhase: String;
+    ADone, ATotal: Integer) of object;
+
+  // The renamed MKV files waiting for their edits, and making them.
+  TMKVEditBatch = class
+  private
+    FOnNeedTools: TMKVNeedToolsFunc;
+    FOnProgress: TMKVProgressEvent;
+    FOnToolCommand: TMKVToolCommandFunc;
+    FPhase: String;
+    FQueue: TMKVEditQueue;
+    FTagDir: String;
+    function NeedTools(ATools: TMKVTools): Boolean;
+    procedure Progress(ADone, ATotal: Integer);
+  public
+    constructor Create;
+    destructor Destroy; override;
+    // Batches nest: the edits are made once the outermost one ends.
+    procedure BeginBatch;
+    procedure EndBatch;
+    // AFileName (its new name) in ADir has just been renamed from
+    // AOriginalName. ASubTracks is its SubTracksFromProbe value, or '' if
+    // the parse pass didn't probe it. Outside a batch it is processed
+    // straight away. Main thread only (GuessReleaseGroup).
+    procedure Queue(const ADir, AFileName, AOriginalName, ASubTracks: String);
+    // See TMKVEditQueue.
+    procedure RememberProbe(const AFileName, AProbe: String);
+    function TakeProbedSubTracks(const AFileName: String): String;
+    function Count: Integer;
+    // Gives every queued MKV its subtitle flags, title and release-group
+    // tags. A file's subtitle tracks come from its probe where there was
+    // one; only the others get an mkvmerge listing, all of those side by
+    // side first. Then every mkvpropedit runs at once, one per file. Each
+    // command runs in the file's own folder, on its bare name - per
+    // process, since the process-wide current directory can't serve
+    // several commands at a time. Pumps messages while it waits; its
+    // callers hold their own re-entrancy gates. Without mkvpropedit the
+    // queued files are dropped.
+    procedure Flush;
+    // Where each file's release-group tags file is written while its
+    // mkvpropedit runs.
+    property TagDir: String read FTagDir write FTagDir;
+    // Unassigned: the tools are taken to be there.
+    property OnNeedTools: TMKVNeedToolsFunc read FOnNeedTools
+      write FOnNeedTools;
+    property OnProgress: TMKVProgressEvent read FOnProgress write FOnProgress;
+    // Must be assigned before anything is flushed.
+    property OnToolCommand: TMKVToolCommandFunc read FOnToolCommand
+      write FOnToolCommand;
+  end;
+
+// Each job's subtitle-flag arguments from its probed tracks (AArgs, one per
+// job). Returns the indexes of the jobs without them, which need
+// mkvmerge's listing instead, in order.
+function SubtitleArgsFromProbes(const AJobs: TMKVEditJobs;
+  out AArgs: TStringArray): TIntegerArray;
+
+implementation
+
+uses
+  uReleaseGroup, uStrings;
+
+function SubtitleArgsFromProbes(const AJobs: TMKVEditJobs;
+  out AArgs: TStringArray): TIntegerArray;
+var
+  i: Integer;
+begin
+  Result := nil;
+  AArgs := nil;
+  SetLength(AArgs, Length(AJobs));
+  for i := 0 to High(AJobs) do
+    if not TrySubtitleFlagArgsFromSubTracks(AJobs[i].SubTracks, AArgs[i]) then
+    begin
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := i;
+    end;
+end;
+
+{ TMKVEditBatch }
+
+constructor TMKVEditBatch.Create;
+begin
+  inherited Create;
+  FQueue := TMKVEditQueue.Create;
+end;
+
+destructor TMKVEditBatch.Destroy;
+begin
+  FQueue.Free;
+  inherited Destroy;
+end;
+
+procedure TMKVEditBatch.BeginBatch;
+begin
+  FQueue.BeginBatch;
+end;
+
+procedure TMKVEditBatch.EndBatch;
+begin
+  if FQueue.EndBatch then Flush;
+end;
+
+procedure TMKVEditBatch.Queue(const ADir, AFileName, AOriginalName,
+  ASubTracks: String);
+var
+  Job: TMKVEditJob;
+begin
+  Job.Dir := ADir;
+  Job.FileName := AFileName;
+  Job.SubTracks := ASubTracks;
+  Job.Group := GuessReleaseGroup(AOriginalName);
+  DebugLog('TMKVEditBatch.Queue: release group for ' + AOriginalName +
+    ' = "' + Job.Group + '"');
+  if FQueue.Add(Job) then Flush;
+end;
+
+procedure TMKVEditBatch.RememberProbe(const AFileName, AProbe: String);
+begin
+  FQueue.RememberProbe(AFileName, AProbe);
+end;
+
+function TMKVEditBatch.TakeProbedSubTracks(const AFileName: String): String;
+begin
+  Result := FQueue.TakeProbedSubTracks(AFileName);
+end;
+
+function TMKVEditBatch.Count: Integer;
+begin
+  Result := FQueue.Count;
+end;
+
+function TMKVEditBatch.NeedTools(ATools: TMKVTools): Boolean;
+begin
+  Result := (not Assigned(FOnNeedTools)) or FOnNeedTools(ATools);
+end;
+
+procedure TMKVEditBatch.Progress(ADone, ATotal: Integer);
+begin
+  if Assigned(FOnProgress) then FOnProgress(FPhase, ADone, ATotal);
+end;
+
+procedure TMKVEditBatch.Flush;
+var
+  bFinished: Boolean;
+  Dirs, IdentifyDirs, Outputs, SubArgs, TagFiles: TStringArray;
+  ExitCodes, IdentifyIdx: TIntegerArray;
+  i, j, n: Integer;
+  Edits, Identify: TRunExCommandArray;
+  Jobs: TMKVEditJobs;
+  sTagFile: String;
+begin
+  if FQueue.Count = 0 then Exit;
+  // Taken off the queue first: anything queued while this waits belongs
+  // to the next flush.
+  Jobs := FQueue.TakeAll;
+  n := Length(Jobs);
+  if not NeedTools([mtMKVPropEdit]) then Exit;
+  Dirs := nil;
+  SetLength(Dirs, n);
+  for i := 0 to n - 1 do Dirs[i] := Jobs[i].Dir;
+  // 1. Every file's subtitle flags: from its probed tracks where there are
+  // some, otherwise from mkvmerge's listing. Only now, and only if some
+  // file needs it: when every file was probed, mkvmerge isn't looked for
+  // (or re-discovered) at all.
+  IdentifyIdx := SubtitleArgsFromProbes(Jobs, SubArgs);
+  if (Length(IdentifyIdx) > 0) and NeedTools([mtMKVMerge]) then
+  begin
+    Identify := nil;
+    IdentifyDirs := nil;
+    SetLength(Identify, Length(IdentifyIdx));
+    SetLength(IdentifyDirs, Length(IdentifyIdx));
+    for j := 0 to High(IdentifyIdx) do
+    begin
+      // mkvmerge's JSON listing of the file's tracks.
+      Identify[j] := FOnToolCommand(mtMKVMerge,
+        ['-J', Jobs[IdentifyIdx[j]].FileName]);
+      IdentifyDirs[j] := Dirs[IdentifyIdx[j]];
+    end;
+    FPhase := rsReadingMKVTracks;
+    Outputs := nil;
+    RunExBatchAndWait(Identify, IdentifyDirs, Outputs, ExitCodes,
+      ParallelThreadCount(4), False, @Progress);
+    for j := 0 to High(IdentifyIdx) do
+      if j <= High(Outputs) then
+        SubArgs[IdentifyIdx[j]] := SubtitleFlagArgsFromJSON(Outputs[j]);
+  end;
+  // 2. One mkvpropedit command per file: subtitle flags, title, and the
+  // release group (each file its own tags file - they run at once).
+  Edits := nil;
+  TagFiles := nil;
+  SetLength(Edits, n);
+  SetLength(TagFiles, n);
+  for i := 0 to n - 1 do
+  begin
+    if Jobs[i].Group <> '' then
+    begin
+      sTagFile := CombinePath(FTagDir,
+        Format('release_group_tags_%d.xml', [i]));
+      if WriteReleaseGroupTagsFile(Jobs[i].Group, sTagFile) then
+        TagFiles[i] := sTagFile;
+    end;
+    Edits[i] := FOnToolCommand(mtMKVPropEdit,
+      MKVPropEditParams(Jobs[i], SubArgs[i], TagFiles[i]));
+  end;
+  FPhase := rsUpdatingMKVTitles;
+  bFinished := RunExBatchAndWait(Edits, Dirs, Outputs, ExitCodes,
+    ParallelThreadCount(4), True, @Progress);
+  // A tags file is only removed once its mkvpropedit has finished with it;
+  // if the wait was given up (a hung mkvpropedit), the rest stay behind
+  // and are simply overwritten next time.
+  for i := 0 to n - 1 do
+    if (TagFiles[i] <> '') and (bFinished or (ExitCodes[i] <> -1)) then
+      DeleteIfExists(TagFiles[i]);
+end;
+
+end.

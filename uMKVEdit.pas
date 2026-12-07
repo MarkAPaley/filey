@@ -21,8 +21,7 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
    group - worked out apart from the window: reading the subtitle tracks
    from ffprobe's or mkvmerge's output, the queue of renamed files a rename
    run collects (TMKVEditQueue), and each file's mkvpropedit arguments
-   (MKVPropEditParams). Moved out of TForm1 (uMain), whose FlushMKVEdits
-   still runs the tools, since it needs the tool paths and the status bar.
+   (MKVPropEditParams). uMKVBatch runs the tools with them.
 
    No form, no tables, no dialogs: tested on its own in
    tests/tcMKVEdit.pas.

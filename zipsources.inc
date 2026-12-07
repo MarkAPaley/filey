@@ -25,7 +25,7 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
    Keep each name in single quotes, and each list ending with ");".
 ============================================================================== }
 
-  cSourceFiles: array[0..61] of String = (
+  cSourceFiles: array[0..62] of String = (
     'uMain.pas', 'uMain.lfm', 'uBaseUtils.pas', 'uManagedUtils.pas',
     'uUtils.pas',
     'uDBF.pas', 'uDBFManager.pas', 'uDesktopIntegration.pas',
@@ -35,7 +35,7 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
     'uShowsImport.pas', 'uSourceZip.pas', 'uVideoProbe.pas',
     'uReleaseGroup.pas', 'uOSDetector.pas', 'uTerminal.pas', 'uCmdLine.pas',
     'uStrings.pas', 'uLanguage.pas', 'uHTTPTrust.pas',
-    'uToolDiscovery.pas', 'uRenameEngine.pas', 'uMKVEdit.pas',
+    'uToolDiscovery.pas', 'uRenameEngine.pas', 'uMKVBatch.pas', 'uMKVEdit.pas',
     'uAboutReport.pas', 'uWineFonts.pas',
     'filey.lpi', 'zipsources.inc',
     'filey.lpr', 'filey64.png', 'license.txt', 'Privacy_Policy.html',
