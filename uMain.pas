@@ -37,7 +37,7 @@ uses
   SynHighlighterPas, {System.UITypes,} SysUtils, {testregistry,} Types,
   TypInfo, uBrowser, uBrowserTab, uDBF, uDBFManager, uDesktopIntegration,
   uEpGuideScraping, uEpisodeMatching, uManagedUtils, uReadmeTab,
-  uResourceExtractor, uSourceCodeTab,
+  uResourceExtractor, uSourceCodeTab, uSourceZip,
   uAboutReport, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
   uUtils, Zipper;
 
@@ -279,10 +279,6 @@ type
     // output at the same index.
     FProbeOutputs: TStringArray;
     FProbePaths: TStringList;
-    FProgressUpdateCounter: Integer;
-    // The zip Zip Sources is making, while it is being made: Cancel stops
-    // it between files (ZipperStartFile).
-    FActiveZipper: TZipper;
     // Readme tab: README.html, links between the bundled documents, Back
     // (uReadmeTab).
     FReadme: TReadmeTab;
@@ -657,6 +653,8 @@ type
     procedure ViewerHotClick(Sender: TObject; const SRC: ThtString;
       var Handled: Boolean);
     function ZapAndRebuildShows(out AFailure: String): Boolean;
+    // For TSourceZipBuilder: True once Cancel was pressed.
+    function ZipCanceled: Boolean;
     procedure ZipperProgress(Sender: TObject; const Pct: double);
     procedure ZipperStartFile(Sender: TObject; const AFileName: String);
 
@@ -1974,80 +1972,39 @@ begin
       False, 'Zap Failed');
 end;
 
+// Tools > ZIP Source Code: filey-src.zip made afresh in g.SourcePath
+// (uSourceZip), with SHOWS.DBF rebuilt first, then copied into the data
+// folder; every file zipped is listed afterwards.
 procedure TForm1.actZipSourcesExecute(Sender: TObject);
-const
-  // cSourceFiles and cResourceFiles: shared with bundleme.sh.
-  {$I zipsources.inc}
-  // The files in g.SourcePath that building Filey needs - what
-  // SourceListChecked expects to find in cSourceFiles.
-  cSourceMasks = '*.pas;*.pp;*.inc;*.lfm;*.lpr;*.lpi';
 var
   Busy: TSmartBusyState;
-  i: Integer;
-  lg, s, sFailure, SP, ParentDir, ResourceDir, TempShowsDBF,
-  TempShowsDir: String;
-  bCanceled, bZipped: Boolean;
   CancelScope: TEnabledScope;
   DForm: TSmartDialogForm;
-  NewEntry: TFullZipFileEntry;
-  sZipFile: String;
+  Missing, Unlisted, Zipped: TSmartStrings;
+  Outcome: TSourceZipResult = szFailed;
+  s, sError, sFailure, sLog, SP, ResourceDir, sZipFile: String;
   Silence: TSmartManagedDialog;
-  z: TZipper;
-  zLanguages, zList: TSmartStrings;
-  zSmartZipper: TSmartZipper;
-
-  // cSourceFiles is a hand-kept list (the SourceCode tab sorts the files
-  // itself - see uSourceCodeTab), so a new unit is easy to leave out of
-  // it. True if both
-  // lists still match what is on disk, or the user chose to zip anyway.
-  // A listed file that isn't there stops the zip outright: ZipAllFiles
-  // would fail part-way through.
-  function SourceListChecked: Boolean;
-  var
-    Found, Missing, Unlisted: TSmartStrings;
-    sFile, sName: String;
-
-    function IsListed(const AFileName: String): Boolean;
-    var
-      sListed: String;
-    begin
-      Result := False;
-      // CompareFilenames ignores case only where the file system does.
-      for sListed in cSourceFiles do
-        if CompareFilenames(sListed, AFileName) = 0 then Exit(True);
-    end;
-
-  begin
-    for sName in cSourceFiles do
-      if not FileExists(CombinePath(SP, sName)) then Missing.Value.Add(sName);
-    for sName in cResourceFiles do
-      if not FileExists(CombinePath(ResourceDir, sName)) then
-        Missing.Value.Add(CombinePath('resources', sName));
-    if Missing.Value.Count > 0 then
-    begin
-      MessageDlgEx(Format(rsZipMissingFiles,
-        [SP, TrimRight(Missing.Value.Text)]), mtError, [mbOK]);
-      Exit(False);
-    end;
-    FindAllFiles(Found.Value, SP, cSourceMasks, False);
-    for sFile in Found.Value do
-    begin
-      sName := ExtractFileName(sFile);
-      if not IsListed(sName) then Unlisted.Value.Add(sName);
-    end;
-    Result := (Unlisted.Value.Count = 0) or
-      (MessageDlgEx(Format(rsZipUnlistedFiles,
-      [SP, TrimRight(Unlisted.Value.Text)]), mtWarning,
-      [mbYes, mbCancel]) = mrYes);
-  end;
-
+  Zip: TSourceZipBuilder;
 begin
   SP := g.SourcePath;
-  ParentDir := CombinePath(SP, '..');
   ResourceDir := CombinePath(SP, 'resources');
-  // Before the zap below, so that a zip called off here leaves the
-  // databases alone.
-  if not SourceListChecked then Exit;
+  // cSourceFiles is a hand-kept list (the Source Code tab sorts the files
+  // itself - see uSourceCodeTab), so a new unit is easy to leave out of
+  // it. Checked before the zap below, so that a zip called off here leaves
+  // the databases alone. A listed file that isn't there stops the zip
+  // outright: it would fail part-way through.
+  FindMissingSourceFiles(cSourceFiles, cResourceFiles, SP, ResourceDir,
+    Missing.Value);
+  if Missing.Value.Count > 0 then
+  begin
+    MessageDlgEx(Format(rsZipMissingFiles,
+      [SP, TrimRight(Missing.Value.Text)]), mtError, [mbOK]);
+    Exit;
+  end;
+  FindUnlistedSourceFiles(cSourceFiles, SP, Unlisted.Value);
+  if (Unlisted.Value.Count > 0) and (MessageDlgEx(Format(rsZipUnlistedFiles,
+    [SP, TrimRight(Unlisted.Value.Text)]), mtWarning,
+    [mbYes, mbCancel]) <> mrYes) then Exit;
   // Always zipped freshly rebuilt - current allshows.txt, every LOOKUPDATE
   // blank - so no "Zap?" question here. If that didn't happen, stop rather
   // than zip the SHOWS.DBF already there.
@@ -2061,105 +2018,60 @@ begin
         'ZipSourcesZapFailed');
     Exit;
   end;
-  bCanceled := False;
-  bZipped := False;
-  z := zSmartZipper.Value;
-  TempShowsDir := sb([IncludeTrailingPathDelimiter(GetTempDir(False)),
-    'filey-zipsrc-', IntToStr(GetTickCount64)]);
-  TempShowsDBF := sb([IncludeTrailingPathDelimiter(TempShowsDir),
-    'SHOWS.DBF']);
+  sZipFile := CombinePath(SP, g.SourceZipFileName);
   Busy := TSmartBusyState.Start(Form1, nil, StatusBar, True);
+  Zip := TSourceZipBuilder.Create(SP, ResourceDir,
+    CombinePath(g.OpPath, 'SHOWS.DBF'), sZipFile);
   try
-    pcMain.ActivePage := tsProgress;
-    FProgressUpdateCounter := 0;
-    pcMain.ActivePage := tsList;
-    StatusBar.Visible := not FStatusBarHiddenByUser;
-    StatusBar.Panels[0].Text := rsZippingSourceFiles;
-    z.OnProgress := @ZipperProgress;
-    z.OnStartFile := @ZipperStartFile;
-    // Made under another name and only then put in place, so a zip that
-    // is cancelled or fails part-way never replaces the last good one.
-    sZipFile := CombinePath(SP, g.SourceZipFileName);
-    z.FileName := sZipFile + '.part';
-    for s in cSourceFiles do zList.Value.Add(CombinePath(SP, s));
-    for s in cResourceFiles do zList.Value.Add(CombinePath(ResourceDir, s));
-    if FDbf[dbShows].aDB.State in [dsEdit, dsInsert] then
-      FDbf[dbShows].aDB.Post;
-    if not CopyFileForceDir(CombinePath(g.OpPath, 'SHOWS.DBF'),
-      TempShowsDBF) then
-      raise Exception.Create(Format(rsZipSnapshotFailed,
-        [g.OpPath.Value, TempShowsDBF]));
-    zList.Value.Add(TempShowsDBF);
-    pcMain.ActivePage := tsProgress;
-    // Cancel stops between files (ZipperStartFile). Busy above disabled
-    // the whole form; CancelScope enables the button (and its parents)
-    // again, and only for the zipping itself.
-    AllowProgressCancel;
-    CancelScope.Enable([ProgressBitBtn]);
-    ProgressBar.Min := 0;
-    ProgressBar.Max := 100;
-    ProgressBar.Position := 0;
-    z.Entries.Clear;
-    for i := 0 to zList.Value.Count - 1 do
-    begin
-      s := zList.Value[i];
-      lg := sb([lg, LE, s]);
-      NewEntry := TFullZipFileEntry(z.Entries.AddFileEntry(s));
-      NewEntry.ArchiveFileName := efn(s);
-      NewEntry.CompressionLevel := clmax;
-    end;
-    // The translations keep their folder in the archive: filey.lpi embeds
-    // them from languages/, so a build from the zip needs them there.
-    FindAllFiles(zLanguages.Value, CombinePath(SP, 'languages'),
-      '*.po;*.pot', False);
-    for s in zLanguages.Value do
-    begin
-      lg := sb([lg, LE, s]);
-      NewEntry := TFullZipFileEntry(z.Entries.AddFileEntry(s));
-      NewEntry.ArchiveFileName := 'languages/' + efn(s);
-      NewEntry.CompressionLevel := clmax;
-    end;
-    FActiveZipper := z;
     try
-      z.ZipAllFiles;
-    finally
-      FActiveZipper := nil;
-      CancelScope.Restore;
+      pcMain.ActivePage := tsList;
+      StatusBar.Visible := not FStatusBarHiddenByUser;
+      StatusBar.Panels[0].Text := rsZippingSourceFiles;
+      Zip.CopyTo := g.FilePathSourceZip.Value;
+      Zip.OnProgress := @ZipperProgress;
+      Zip.OnStartFile := @ZipperStartFile;
+      Zip.OnQueryCancel := @ZipCanceled;
+      // The zip takes a copy of SHOWS.DBF from disk.
+      if FDbf[dbShows].aDB.State in [dsEdit, dsInsert] then
+        FDbf[dbShows].aDB.Post;
+      pcMain.ActivePage := tsProgress;
+      // Cancel stops between files (TSourceZipBuilder). Busy above
+      // disabled the whole form; CancelScope enables the button (and its
+      // parents) again, and only for the zipping itself.
+      AllowProgressCancel;
+      CancelScope.Enable([ProgressBitBtn]);
+      ProgressBar.Min := 0;
+      ProgressBar.Max := 100;
+      ProgressBar.Position := 0;
+      try
+        Outcome := Zip.Build(Zipped.Value, sError);
+      finally
+        CancelScope.Restore;
+      end;
+    except
+      on E: Exception do
+      begin
+        if IsProgrammingError(E) then raise;
+        sError := E.Message;
+        LogError('actZipSourcesExecute failed', E);
+      end;
     end;
-    bCanceled := g.IsProgressCanceled;
-    if bCanceled then
-      DeleteIfExists(z.FileName)
-    else
-    begin
-      // Windows won't rename over an existing file.
-      DeleteIfExists(sZipFile);
-      if not RenameFile(z.FileName, sZipFile) then
-        raise Exception.Create(Format(rsRenameFailed,
-          [SysErrorMessage(GetLastOSError), GetLastOSError, z.FileName,
-          sZipFile]));
-      CopyFile(sZipFile, g.FilePathSourceZip);
-      bZipped := True;
-    end;
-  except
-    on E: Exception do
-    begin
-      if IsProgrammingError(E) then raise;
-      lg := sb([lg, LE, LE, Format(rsErrorPrefix, [E.Message])]);
-      LogError('actZipSourcesExecute failed', E);
-      DeleteIfExists(z.FileName); // a half-made .part, if there is one
-    end;
+  finally
+    Zip.Free;
   end;
-  DeleteIfExists(TempShowsDBF);
-  if DirectoryExists(TempShowsDir) then RemoveDir(TempShowsDir);
   // Ended here, not at the end of this procedure: its restore of the
   // status bar would otherwise overwrite the status set below.
   Busy.Finish;
-  if bCanceled then
+  if Outcome = szCanceled then
   begin
     StatusBar.Panels[0].Text := rsZipCancelled;
     pcMain.ActivePage := tsList;
     Exit;
   end;
+  sLog := '';
+  for s in Zipped.Value do sLog := sb([sLog, LE, s]);
+  if Outcome = szFailed then
+    sLog := sb([sLog, LE, LE, Format(rsErrorPrefix, [sError])]);
   // Every zipped file is listed - too many lines for a message box, which
   // can't scroll - so a window with a scrolling text box instead. Not
   // shown if "Don't show again" was ticked when it was a message box.
@@ -2168,8 +2080,8 @@ begin
   begin
     DForm.Setup(rsInformation, Self.Canvas.Font);
     DForm.Value.DialogMemo.ScrollBars := ssAutoBoth;
-    DForm.Value.DialogMemo.Text := TrimLeft(sb([lg, LE, LE,
-      Format(rsFilesZippedTo, [ns(z.Entries.Count), sZipFile])]));
+    DForm.Value.DialogMemo.Text := TrimLeft(sb([sLog, LE, LE,
+      Format(rsFilesZippedTo, [ns(Zipped.Value.Count), sZipFile])]));
     DForm.AdjustWidthToContent;
     DForm.Value.Height := Max(300, Self.Height - 170);
     DForm.ShowModal;
@@ -2179,7 +2091,7 @@ begin
   // list on every build. (This used to run /usr/bin/windres on filey.rc,
   // which wrote a filey.res holding the zip under a name nothing looks up -
   // and the next build replaced it anyway.)
-  StatusBar.Panels[0].Text := IfThen(bZipped, rsZipDone, rsZipFailed);
+  StatusBar.Panels[0].Text := IfThen(Outcome = szDone, rsZipDone, rsZipFailed);
   pcMain.ActivePage := tsList;
 end;
 
@@ -9461,11 +9373,13 @@ begin
   end;
 end;
 
+function TForm1.ZipCanceled: Boolean;
+begin
+  Result := g.IsProgressCanceled;
+end;
+
 procedure TForm1.ZipperProgress(Sender: TObject; const Pct: double);
 begin
-  // See ZipperStartFile: the zip stops once this file is done.
-  if g.IsProgressCanceled and Assigned(FActiveZipper) then
-    FActiveZipper.Terminate;
   ProgressBar.Position := EnsureRange(Round(Pct), ProgressBar.Min,
     ProgressBar.Max);
   UI.Check; // Keep UI responsive
@@ -9473,17 +9387,9 @@ end;
 
 procedure TForm1.ZipperStartFile(Sender: TObject; const AFileName: String);
 begin
-  // Cancel, pressed while the last file was being compressed: TZipper
-  // finishes no more files once terminated.
-  if g.IsProgressCanceled and Assigned(FActiveZipper) then
-  begin
-    FActiveZipper.Terminate;
-    Exit;
-  end;
   ProgressLabel.Caption := Format(rsCompressingLabel, [AFileName]);
   StatusBar.Panels[0].Text := Format(rsCompressingStatus, [AFileName]);
   StatusBar.Invalidate;
-  Inc(FProgressUpdateCounter);
   UI.Check; // Keep UI responsive
 end;
 

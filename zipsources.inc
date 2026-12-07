@@ -19,19 +19,20 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
    What filey-src.zip holds, besides SHOWS.DBF and languages/*.po and
    *.pot: cSourceFiles from src, cResourceFiles from src/resources, each
    stored in the zip without its folder. Two readers, so one list:
-   - TForm1.actZipSourcesExecute (Tools > ZIP Source Code) includes it
-     in its const section;
+   - uSourceZip (Tools > ZIP Source Code) includes it in its interface
+     const section;
    - bundleme.sh takes every quoted name from it to make the zip itself.
    Keep each name in single quotes, and each list ending with ");".
 ============================================================================== }
 
-  cSourceFiles: array[0..58] of String = (
+  cSourceFiles: array[0..59] of String = (
     'uMain.pas', 'uMain.lfm', 'uBaseUtils.pas', 'uManagedUtils.pas',
     'uUtils.pas',
     'uDBF.pas', 'uDBFManager.pas', 'uDesktopIntegration.pas',
     'uEpGuideScraping.pas',
     'uEpisodeMatching.pas', 'uBrowser.pas', 'uBrowserTab.pas',
     'uReadmeTab.pas', 'uResourceExtractor.pas', 'uSourceCodeTab.pas',
+    'uSourceZip.pas',
     'uReleaseGroup.pas', 'uOSDetector.pas', 'uTerminal.pas', 'uCmdLine.pas',
     'uStrings.pas', 'uLanguage.pas', 'uHTTPTrust.pas',
     'uToolDiscovery.pas', 'uRenameEngine.pas', 'uMKVEdit.pas',
