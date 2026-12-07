@@ -44,6 +44,16 @@ type
   end;
 
   // ShowSearchCandidates: what Select-a-Show starts its filter with.
+  // SplitAtYear and NormalizeTitleAndYear: a show title with its year.
+  TTitleYearTests = class(TTestCase)
+  published
+    procedure SplitsAtFirstYear;
+    procedure NoYearGivesNothing;
+    procedure YearOutOfRangeIsNotAYear;
+    procedure NormalizeJoinsYear;
+    procedure NormalizeKeepsAccentedLetters;
+  end;
+
   TShowSearchCandidateTests = class(TTestCase)
   private
     procedure CheckList(const AWant: array of String;
@@ -251,8 +261,63 @@ begin
   CheckList([], ShowSearchCandidates(['', 'S01E01', '...']));
 end;
 
+{ TTitleYearTests }
+
+procedure TTitleYearTests.SplitsAtFirstYear;
+var
+  sYear, sTitle, sEpName: String;
+begin
+  AssertTrue(SplitAtYear('Partners (2012).S01E01.Pilot.mkv', sYear, sTitle,
+    sEpName));
+  AssertEquals('2012', sYear);
+  AssertEquals('Partners (', sTitle);
+  AssertEquals(').S01E01.Pilot.mkv', sEpName);
+  // Only as far as the next year.
+  AssertTrue(SplitAtYear('Show.1999.Party.2000.mkv', sYear, sTitle, sEpName));
+  AssertEquals('1999', sYear);
+  AssertEquals('Show.', sTitle);
+  AssertEquals('.Party.', sEpName);
+end;
+
+procedure TTitleYearTests.NoYearGivesNothing;
+var
+  sYear, sTitle, sEpName: String;
+begin
+  sYear := 'x';
+  sTitle := 'x';
+  sEpName := 'x';
+  AssertFalse(SplitAtYear('Show.S01E01.mkv', sYear, sTitle, sEpName));
+  AssertEquals('', sYear);
+  AssertEquals('', sTitle);
+  AssertEquals('', sEpName);
+  AssertFalse('blank', SplitAtYear('', sYear, sTitle, sEpName));
+end;
+
+procedure TTitleYearTests.YearOutOfRangeIsNotAYear;
+var
+  sYear, sTitle, sEpName: String;
+begin
+  AssertFalse(SplitAtYear('Show.1899.mkv', sYear, sTitle, sEpName));
+  AssertFalse(SplitAtYear('Show.2100.mkv', sYear, sTitle, sEpName));
+end;
+
+procedure TTitleYearTests.NormalizeJoinsYear;
+begin
+  AssertEquals('Partners_2012', NormalizeTitleAndYear('Partners (2012'));
+  AssertEquals('Show_1999', NormalizeTitleAndYear('Show.1999'));
+  // A lone '.' goes, a lone '(' becomes '_', spaces and others go.
+  AssertEquals('ABC_x-y', NormalizeTitleAndYear('A.B C(x-y!'));
+  AssertEquals('', NormalizeTitleAndYear(''));
+end;
+
+procedure TTitleYearTests.NormalizeKeepsAccentedLetters;
+begin
+  AssertEquals('Café_2019', NormalizeTitleAndYear('Café.2019'));
+end;
+
 initialization
   RegisterTest(TEpisodeMatchingTests);
   RegisterTest(TShowSearchCandidateTests);
+  RegisterTest(TTitleYearTests);
 
 end.

@@ -417,8 +417,6 @@ type
     function FindTitleByDirectory: String;
     function FindTitleByEpisodeName: String;
     function FindTitleWithYear: String;
-    function FindYear(const sInputname: String): String;
-    function FindYearExec(const sInputname, sExpr: String): String;
     // The status bar's height from its font, taking in the current
     // language's script (see StatusBarSampleText).
     procedure FitStatusBarHeight;
@@ -482,7 +480,6 @@ type
       Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint;
       var Handled: Boolean);
     procedure NameStyleMenuClick(Sender: TObject);
-    function NormalizeTitleAndYear(const s: String): String;
     procedure OfferRenameDeepestDir;
     procedure OpenBundledDocExternally(const ADoc, AFallbackURL: String);
     procedure ParseFilesList;
@@ -4517,34 +4514,6 @@ begin
   DebugLog('FindTitleByEpisodeName, Result= ' + Result);
 end;
 
-function TForm1.FindYear(const sInputname: String): String;
-begin
-  Result := FindYearExec(sInputname, '(19|20)\d{2}');  // find: 1900-2099
-end;
-
-function TForm1.FindYearExec(const sInputname, sExpr: String): String;
-var
-  sCleanName: String;
-  YearRegEx: TSmartRegEx;
-begin
-  Result := '';
-  g.Year := '';
-  g.Title := '';
-  g.EpName := '';
-  sCleanName := efn(sInputname);
-  if sCleanName.IsBlank or sExpr.IsBlank then Exit;
-  if not HasValidFileNameChars(sCleanName, False) then Exit;
-  YearRegEx.Value.Expression := sExpr;
-  if not YearRegEx.Value.Exec(sInputname) then Exit;
-  g.Year := YearRegEx.Value.Match[0];
-  FPieces.Value.Clear;
-  YearRegEx.Value.Split(sInputname, FPieces.Value);
-  if FPieces.Value.Count > 0 then g.Title := FPieces.Value.Strings[0];
-  if FPieces.Value.Count > 1 then g.EpName := FPieces.Value.Strings[1];
-  Result := g.Year;
-  DebugLog('FindYearExec, Result= ' + Result);
-end;
-
 // Not AutoSize: that sizes the bar from StatusBar.Font, not from the
 // Canvas.Font StatusBarDrawPanel draws with, and from Latin metrics only.
 // A monospace font seldom has Hangul, kana or CJK, so those come from a
@@ -5433,82 +5402,6 @@ begin
   end;
   StatusBar.Panels[0].Text := Format(rsNewFileNamesStatus,
     [sReserved, sSeparator]);
-end;
-
-function TForm1.NormalizeTitleAndYear(const s: String): String;
-  // Single forward pass instead of six full ReplaceStr passes followed by a
-  // separate filter pass. The year-prefix patterns ('.20'/'.19'/'(20'/'(19')
-  // are checked first at each position - same precedence the six sequential
-  // calls had, since each earlier pass ran before the general '.'/'(' passes
-  // that would otherwise have already consumed those characters.
-const
-  // Read-only - never reassigned - so this belongs in const, not as a
-  // var-with-initializer (which FPC treats as one-time-initialized static
-  // storage rather than a per-call reset; harmless here since nothing ever
-  // writes to it, but const says so honestly instead of by accident).
-  GoodChars: set of char = ['0'..'9', 'A'..'Z', 'a'..'z', '-', '_'];
-var
-  i: Integer = 1;
-  Len: Integer = 0;
-  ULen: Integer = 0;
-  CP: cardinal = 0;
-begin
-  Result := '';
-  if s = '' then Exit;
-  Len := Length(s);
-  while i <= Len do
-  begin
-    case s[i] of
-      '.':
-        if (i + 2 <= Len) and (s[i + 1] = '2') and (s[i + 2] = '0') then
-        begin
-          sb(Result, '_'); sb(Result, '2'); sb(Result, '0');
-          Inc(i, 3);
-        end
-        else if (i + 2 <= Len) and (s[i + 1] = '1') and (s[i + 2] = '9') then
-        begin
-          sb(Result, '_'); sb(Result, '1'); sb(Result, '9');
-          Inc(i, 3);
-        end
-        else
-          Inc(i); // lone '.' - dropped, matching the original '.' -> '' pass
-      '(':
-        if (i + 2 <= Len) and (s[i + 1] = '2') and (s[i + 2] = '0') then
-        begin
-          sb(Result, '_'); sb(Result, '2'); sb(Result, '0');
-          Inc(i, 3);
-        end
-        else if (i + 2 <= Len) and (s[i + 1] = '1') and (s[i + 2] = '9') then
-        begin
-          sb(Result, '_'); sb(Result, '1'); sb(Result, '9');
-          Inc(i, 3);
-        end
-        else
-        begin
-          sb(Result, '_');
-          Inc(i);
-        end;
-      else
-      begin
-        // Byte-only here would test each byte of a multi-byte character
-        // against an ASCII-only set and drop all of them - silently
-        // destroying accented/non-Latin letters in the title instead of
-        // keeping them. Decode the codepoint for anything non-ASCII.
-        ULen := UTF8CodepointSize(@s[i]);
-        if ULen = 1 then
-        begin
-          if s[i] in GoodChars then sb(Result, s[i]);
-        end
-        else
-        begin
-          CP := UTF8CodepointToUnicode(@s[i], ULen);
-          if (CP <= $FFFF) and TCharacter.IsLetterOrDigit(widechar(CP)) then
-            sb(Result, Copy(s, i, ULen));
-        end;
-        Inc(i, ULen);
-      end;
-    end;
-  end;
 end;
 
 procedure TForm1.OfferRenameDeepestDir;
@@ -8337,19 +8230,17 @@ function TForm1.sYearAndEpNumOnlyNoEpName: String;
 var
   curFile: String = '';
   Match: TEpisodeMatch;
+  sEpName, sTitle, sYear: String;
 begin
   Result := '';
   Match := Default(TEpisodeMatch);
   curFile := efnOnly(GetListFrom);
-  // FindYear (-> FindYearExec) now unconditionally resets g.Year, g.Title,
-  // and g.EpName itself on every exit path, so these three lines are
-  // redundant. Left commented rather than deleted until that's proven out
-  // in practice - if FindYearExec's guarantee ever turns out to have a gap,
-  // uncommenting this is the one-line fix.
-  //g.Year := '';
-  //g.Title := '';
-  //g.EpName := '';
-  FindYear(curFile);
+  // SplitAtYear sets all three, to '' when there is no year.
+  SplitAtYear(curFile, sYear, sTitle, sEpName);
+  g.Year := sYear;
+  g.Title := sTitle;
+  g.EpName := sEpName;
+  DebugLog('sYearAndEpNumOnlyNoEpName: year "' + g.Year + '"');
   if g.Year = '' then Exit;
   Match := FEpisodeMatcher.GetEpNumName(g.EpName);
   if not Match.Found then Exit;
