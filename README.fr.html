@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="fr" xml:lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>README – Filey</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    span.underline{text-decoration: underline;}
+    div.column{display: inline-block; vertical-align: top; width: 50%;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    ul.task-list{list-style: none;}
+  </style>
+</head>
+<body>
+<h1 id="filey---tv-episode-file-manager">Filey - Gestionnaire de fichiers d’épisodes TV</h1>
+<figure>
+<img src="./filey64.png" alt="" /><figcaption>Logo de Filey</figcaption>
+</figure>
+<p><strong>Transformez vos fichiers d’épisodes TV désordonnés en collections parfaitement organisées et nommées de façon cohérente.</strong></p>
+<h2 id="what-is-filey">Qu’est-ce que Filey ?</h2>
+<p>Filey renomme et organise automatiquement les fichiers vidéo de vos épisodes TV selon des conventions de nommage cohérentes et professionnelles. Fini la saisie manuelle des titres d’épisodes et les numéros de saison ou d’épisode devinés !</p>
+<p><a href="https://github.com/MarkAPaley/filey/blob/master/README2.md">Plus d’informations (en anglais)</a></p>
+<h3 id="before-filey">Avant Filey :</h3>
+<pre><code>random.file.name.mkv
+Some.Show.S01E01.terrible.naming.avi
+episode_1_season_2_bad_quality.mp4</code></pre>
+<h3 id="after-filey">Après Filey :</h3>
+<pre><code>Game of Thrones S01E01 Winter Is Coming.mkv
+Breaking Bad S02E01 Seven Thirty-Seven.mkv
+The Office S03E01 Gay Witch Hunt.mp4</code></pre>
+<h2 id="key-features">Fonctionnalités principales</h2>
+<p>✅ <strong>Détection intelligente des épisodes</strong> - Identifie automatiquement les numéros de saison et d’épisode dans des formats de nom variés<br />
+✅ <strong>Recherche d’épisodes en ligne</strong> - Télécharge les titres et les informations des épisodes depuis des bases de données en ligne<br />
+✅ <strong>Traitement par lots</strong> - Traite de nombreux fichiers à la fois<br />
+✅ <strong>Analyse vidéo</strong> - Inscrit les informations de l’épisode (nom et numéro, codec, résolution, canaux audio, sous-titres et groupe de diffusion) directement dans les métadonnées de titre des fichiers MKV, pour qu’elles s’affichent en haut de l’écran de VLC<br />
+✅ <strong>Prise en charge des formats</strong> - Fonctionne avec tous les principaux formats vidéo (MKV, MP4, AVI, etc.)<br />
+✅ <strong>Multiplateforme</strong> - Fonctionne sous Windows, Wine et Linux<br />
+✅ <strong>Fonctionnement sûr</strong> - Prévisualisez les modifications avant de les appliquer</p>
+<h2 id="quick-start">Démarrage rapide</h2>
+<h3 id="system-requirements">Configuration requise</h3>
+<ul>
+<li><strong>Windows:</strong> Windows 7 ou version ultérieure</li>
+<li><strong>Linux:</strong> La plupart des distributions récentes</li>
+<li><strong>Dépendances:</strong> Gère automatiquement les outils ffprobe et mkvpropedit</li>
+</ul>
+<h3 id="installation">Installation</h3>
+<ol type="1">
+<li>Téléchargez la dernière version depuis la <a href="https://github.com/MarkAPaley/filey/releases">page des versions</a></li>
+<li>Extrayez les fichiers à l’emplacement de votre choix</li>
+<li>Lancez <code>filey.exe</code> (Windows) ou <code>filey</code> (Linux)</li>
+</ol>
+<h3 id="basic-usage">Utilisation de base</h3>
+<ol type="1">
+<li><strong>Ajouter des fichiers</strong>: Faites glisser vos fichiers d’épisodes TV dans Filey</li>
+<li><strong>Choisir la série</strong>: Choisissez la série dans la base de données ou ajoutez-en une nouvelle</li>
+<li><strong>Vérifier</strong>: Prévisualisez les nouveaux noms de fichiers dans la liste</li>
+<li><strong>Renommer</strong>: Cliquez sur « Renommer les fichiers associés » pour appliquer les modifications</li>
+</ol>
+<h2 id="advanced-features">Fonctionnalités avancées</h2>
+<h3 id="episode-information-lookup">Recherche d’informations sur les épisodes</h3>
+<ul>
+<li>Télécharge automatiquement les titres des épisodes depuis des bases de données en ligne</li>
+<li>Prend en charge les principales bases de données et guides d’épisodes TV</li>
+<li>Met les informations en cache pour une utilisation hors ligne</li>
+</ul>
+<h3 id="video-file-analysis">Analyse des fichiers vidéo</h3>
+<ul>
+<li>Détecte le codec vidéo (x264, x265, etc.)</li>
+<li>Identifie la résolution (720p, 1080p, 4K)</li>
+<li>Analyse les canaux audio (stéréo, surround 5.1)</li>
+<li>Repère les sous-titres intégrés</li>
+</ul>
+<h3 id="batch-operations">Opérations par lots</h3>
+<ul>
+<li>Traite des saisons entières en une seule fois</li>
+<li>Gère les formats et conventions de nommage mélangés</li>
+<li>Conserve l’arborescence des dossiers lors du renommage</li>
+</ul>
+<h3 id="database-management">Gestion de la base de données</h3>
+<ul>
+<li>Base de données de séries intégrée pour un accès rapide</li>
+<li>Ajoutez vos propres séries et informations d’épisodes</li>
+</ul>
+<h2 id="file-format-support">Formats de fichiers pris en charge</h2>
+<h3 id="video-formats">Formats vidéo</h3>
+<p>MKV, MP4, AVI, WMV, MOV, MPEG, M2TS, FLV, WEBM, et bien d’autres</p>
+<h3 id="subtitle-formats">Formats de sous-titres</h3>
+<p>SRT, SUB, IDX, NFO</p>
+<h2 id="troubleshooting">Dépannage</h2>
+<h3 id="common-issues">Problèmes courants</h3>
+<p><strong>Les fichiers ne sont pas renommés :</strong></p>
+<ul>
+<li>Vérifiez que les fichiers ne sont pas utilisés par d’autres programmes</li>
+<li>Vérifiez que vous avez les droits d’écriture sur le dossier</li>
+</ul>
+<p><strong>Les informations de l’épisode sont introuvables :</strong></p>
+<ul>
+<li>Vérifiez que la connexion Internet fonctionne</li>
+<li>Essayez de rechercher le nom de la série manuellement</li>
+<li>Vérifiez l’orthographe du titre de la série</li>
+</ul>
+<p><strong>Wine sous Linux :</strong></p>
+<ul>
+<li>Certaines fonctionnalités peuvent nécessiter Wine pour utiliser des outils Windows</li>
+<li>La plupart des outils Linux natifs sont pris en charge lorsqu’ils sont disponibles</li>
+</ul>
+<p><strong>Le texte japonais, coréen ou chinois s’affiche sous forme de cases vides sous Wine :</strong></p>
+<ul>
+<li>Filey s’en charge tout seul lorsqu’une police CJK comme Noto Sans CJK, WenQuanYi ou Droid Sans Fallback est installée sous Linux ; redémarrez Filey une fois et le texte apparaît</li>
+<li>Sinon, installez-en une (par exemple <code>sudo apt install fonts-noto-cjk</code> sous Debian/Ubuntu), ou fournissez à Wine les polices CJK de Windows avec <code>winetricks cjkfonts</code>, puis redémarrez Filey</li>
+</ul>
+<h2 id="privacy-legal">Confidentialité et mentions légales</h2>
+<ul>
+<li><strong>Politique de confidentialité</strong>: Voir <a href="https://github.com/MarkAPaley/filey/blob/master/Privacy_Policy.html">Privacy_Policy.html</a></li>
+<li><strong>Licence</strong>: GNU General Public License v2 ou ultérieure</li>
+<li><strong>Copyright</strong>: (C) 2026 Mark A Paley</li>
+</ul>
+<h2 id="technical-details">Détails techniques</h2>
+<h3 id="built-with">Conçu avec</h3>
+<ul>
+<li><strong>Langage</strong>: FreePascal/Lazarus</li>
+<li><strong>Base de données</strong>: Fichiers au format dBASE</li>
+<li><strong>Outils externes</strong>: ffprobe, mkvpropedit</li>
+<li><strong>Architecture</strong>: Application graphique multiplateforme</li>
+</ul>
+<h3 id="building-from-source">Compiler à partir des sources</h3>
+<ol type="1">
+<li>Installez <a href="https://www.lazarus-ide.org/">Lazarus</a> (qui inclut Free Pascal), avec les paquets qu’utilise <code>filey.lpi</code> : HtmlViewer (FrameViewer09), TurboPower Internet Pro, dbflaz et SynEdit.</li>
+<li>Clonez ce dépôt.</li>
+<li>Téléchargez <a href="https://github.com/MarkAPaley/filey/releases/latest/download/filey-src.zip"><code>filey-src.zip</code></a> depuis la dernière version et enregistrez-le à côté de <code>filey.lpi</code>. Filey intègre ce fichier, qui contient aussi les versions Windows de ffprobe et de mkvtoolnix fournies avec Filey ; il est trop volumineux pour être conservé dans le dépôt lui-même.</li>
+<li>Ouvrez <code>filey.lpi</code> dans Lazarus et compilez-le, ou exécutez <code>lazbuild --build-mode="Linux Release" filey.lpi</code>.</li>
+</ol>
+<h3 id="system-integration">Intégration au système</h3>
+<ul>
+<li>Prend en charge le glisser-déposer de fichiers</li>
+<li>S’intègre aux associations de fichiers du système</li>
+<li>Respecte la police et le thème du système</li>
+</ul>
+<hr />
+<p><strong>Prêt à organiser votre collection de séries ?</strong> <a href="https://github.com/MarkAPaley/filey/releases">Téléchargez Filey</a> et gérez vos fichiers d’épisodes comme un pro !</p>
+</body>
+</html>

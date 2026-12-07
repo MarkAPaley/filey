@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="pl" xml:lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>README – Filey</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    span.underline{text-decoration: underline;}
+    div.column{display: inline-block; vertical-align: top; width: 50%;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    ul.task-list{list-style: none;}
+  </style>
+</head>
+<body>
+<h1 id="filey---tv-episode-file-manager">Filey - Menedżer plików z odcinkami seriali</h1>
+<figure>
+<img src="./filey64.png" alt="" /><figcaption>Logo Filey</figcaption>
+</figure>
+<p><strong>Zamień nieuporządkowane pliki z odcinkami seriali w idealnie zorganizowane kolekcje o spójnych nazwach.</strong></p>
+<h2 id="what-is-filey">Czym jest Filey?</h2>
+<p>Filey automatycznie zmienia nazwy plików wideo z odcinkami seriali i porządkuje je według spójnych, profesjonalnych zasad nazewnictwa. Koniec z ręcznym wpisywaniem tytułów odcinków i zgadywaniem numerów sezonów i odcinków!</p>
+<p><a href="https://github.com/MarkAPaley/filey/blob/master/README2.md">Więcej informacji (po angielsku)</a></p>
+<h3 id="before-filey">Przed Filey:</h3>
+<pre><code>random.file.name.mkv
+Some.Show.S01E01.terrible.naming.avi
+episode_1_season_2_bad_quality.mp4</code></pre>
+<h3 id="after-filey">Po Filey:</h3>
+<pre><code>Game of Thrones S01E01 Winter Is Coming.mkv
+Breaking Bad S02E01 Seven Thirty-Seven.mkv
+The Office S03E01 Gay Witch Hunt.mp4</code></pre>
+<h2 id="key-features">Najważniejsze funkcje</h2>
+<p>✅ <strong>Inteligentne wykrywanie odcinków</strong> - Automatycznie rozpoznaje numery sezonów i odcinków w różnych formatach nazw<br />
+✅ <strong>Wyszukiwanie odcinków online</strong> - Pobiera tytuły i informacje o odcinkach z internetowych baz danych<br />
+✅ <strong>Przetwarzanie wsadowe</strong> - Obsługuje wiele plików naraz<br />
+✅ <strong>Analiza wideo</strong> - Zapisuje informacje o odcinku (nazwę i numer, kodek, rozdzielczość, kanały audio, napisy i grupę wydającą) bezpośrednio w metadanych tytułu plików MKV, by VLC wyświetlał je u góry ekranu<br />
+✅ <strong>Obsługiwane formaty</strong> - Działa ze wszystkimi popularnymi formatami wideo (MKV, MP4, AVI itp.)<br />
+✅ <strong>Wieloplatformowość</strong> - Działa w systemach Windows i Linux oraz w Wine<br />
+✅ <strong>Bezpieczne działanie</strong> - Podgląd zmian przed ich zastosowaniem</p>
+<h2 id="quick-start">Szybki start</h2>
+<h3 id="system-requirements">Wymagania systemowe</h3>
+<ul>
+<li><strong>Windows:</strong> Windows 7 lub nowszy</li>
+<li><strong>Linux:</strong> Większość współczesnych dystrybucji</li>
+<li><strong>Zależności:</strong> Automatycznie obsługuje narzędzia ffprobe i mkvpropedit</li>
+</ul>
+<h3 id="installation">Instalacja</h3>
+<ol type="1">
+<li>Pobierz najnowszą wersję ze <a href="https://github.com/MarkAPaley/filey/releases">strony wydań</a></li>
+<li>Rozpakuj pliki w wybranym miejscu</li>
+<li>Uruchom <code>filey.exe</code> (Windows) lub <code>filey</code> (Linux)</li>
+</ol>
+<h3 id="basic-usage">Podstawy obsługi</h3>
+<ol type="1">
+<li><strong>Dodaj pliki</strong>: Przeciągnij i upuść pliki z odcinkami seriali do Filey</li>
+<li><strong>Wybierz serial</strong>: Wybierz serial z bazy danych lub dodaj nowy</li>
+<li><strong>Sprawdź</strong>: Obejrzyj nowe nazwy plików na liście</li>
+<li><strong>Zmień nazwy</strong>: Kliknij „Zmień nazwy dopasowanych plików”, aby zastosować zmiany</li>
+</ol>
+<h2 id="advanced-features">Funkcje zaawansowane</h2>
+<h3 id="episode-information-lookup">Wyszukiwanie informacji o odcinkach</h3>
+<ul>
+<li>Automatycznie pobiera tytuły odcinków z internetowych baz danych</li>
+<li>Obsługuje główne bazy danych seriali i przewodniki po odcinkach</li>
+<li>Przechowuje informacje w pamięci podręcznej do użytku offline</li>
+</ul>
+<h3 id="video-file-analysis">Analiza plików wideo</h3>
+<ul>
+<li>Wykrywa kodek wideo (x264, x265 itp.)</li>
+<li>Rozpoznaje rozdzielczość (720p, 1080p, 4K)</li>
+<li>Analizuje kanały audio (stereo, dźwięk przestrzenny 5.1)</li>
+<li>Znajduje osadzone napisy</li>
+</ul>
+<h3 id="batch-operations">Operacje wsadowe</h3>
+<ul>
+<li>Przetwarzanie całych sezonów naraz</li>
+<li>Obsługa mieszanych formatów i konwencji nazewnictwa</li>
+<li>Zachowanie struktury folderów podczas zmiany nazw</li>
+</ul>
+<h3 id="database-management">Zarządzanie bazą danych</h3>
+<ul>
+<li>Wbudowana baza seriali zapewniająca szybki dostęp</li>
+<li>Dodawanie własnych seriali i informacji o odcinkach</li>
+</ul>
+<h2 id="file-format-support">Obsługiwane formaty plików</h2>
+<h3 id="video-formats">Formaty wideo</h3>
+<p>MKV, MP4, AVI, WMV, MOV, MPEG, M2TS, FLV, WEBM i inne</p>
+<h3 id="subtitle-formats">Formaty napisów</h3>
+<p>SRT, SUB, IDX, NFO</p>
+<h2 id="troubleshooting">Rozwiązywanie problemów</h2>
+<h3 id="common-issues">Typowe problemy</h3>
+<p><strong>Nazwy plików nie są zmieniane:</strong></p>
+<ul>
+<li>Sprawdź, czy pliki nie są używane przez inne programy</li>
+<li>Sprawdź, czy masz uprawnienia do zapisu w folderze</li>
+</ul>
+<p><strong>Nie znaleziono informacji o odcinku:</strong></p>
+<ul>
+<li>Upewnij się, że połączenie z internetem działa</li>
+<li>Spróbuj ręcznie wyszukać nazwę serialu</li>
+<li>Sprawdź pisownię tytułu serialu</li>
+</ul>
+<p><strong>Wymagania Wine w systemie Linux:</strong></p>
+<ul>
+<li>Niektóre funkcje mogą wymagać Wine do uruchamiania narzędzi Windows</li>
+<li>Większość natywnych narzędzi systemu Linux jest obsługiwana, jeśli są dostępne</li>
+</ul>
+<p><strong>Tekst japoński, koreański lub chiński wyświetla się w Wine jako puste prostokąty:</strong></p>
+<ul>
+<li>Filey konfiguruje to sam, gdy w systemie Linux jest zainstalowana czcionka CJK, taka jak Noto Sans CJK, WenQuanYi lub Droid Sans Fallback; uruchom Filey ponownie i tekst się pojawi</li>
+<li>W przeciwnym razie zainstaluj taką czcionkę (na przykład <code>sudo apt install fonts-noto-cjk</code> w Debianie/Ubuntu) albo udostępnij Wine czcionki CJK systemu Windows poleceniem <code>winetricks cjkfonts</code>, a następnie uruchom Filey ponownie</li>
+</ul>
+<h2 id="privacy-legal">Prywatność i kwestie prawne</h2>
+<ul>
+<li><strong>Polityka prywatności</strong>: Zobacz <a href="https://github.com/MarkAPaley/filey/blob/master/Privacy_Policy.html">Privacy_Policy.html</a></li>
+<li><strong>Licencja</strong>: GNU General Public License w wersji 2 lub nowszej</li>
+<li><strong>Prawa autorskie</strong>: (C) 2026 Mark A Paley</li>
+</ul>
+<h2 id="technical-details">Szczegóły techniczne</h2>
+<h3 id="built-with">Zbudowano przy użyciu</h3>
+<ul>
+<li><strong>Język</strong>: FreePascal/Lazarus</li>
+<li><strong>Baza danych</strong>: Pliki w formacie dBASE</li>
+<li><strong>Narzędzia zewnętrzne</strong>: ffprobe, mkvpropedit</li>
+<li><strong>Architektura</strong>: Wieloplatformowa aplikacja z interfejsem graficznym</li>
+</ul>
+<h3 id="building-from-source">Kompilacja ze źródeł</h3>
+<ol type="1">
+<li>Zainstaluj <a href="https://www.lazarus-ide.org/">Lazarus</a> (zawiera Free Pascal) wraz z pakietami, których używa <code>filey.lpi</code>: HtmlViewer (FrameViewer09), TurboPower Internet Pro, dbflaz i SynEdit.</li>
+<li>Sklonuj to repozytorium.</li>
+<li>Pobierz <a href="https://github.com/MarkAPaley/filey/releases/latest/download/filey-src.zip"><code>filey-src.zip</code></a> z najnowszego wydania i zapisz obok <code>filey.lpi</code>. Filey osadza ten plik, który zawiera też wersje ffprobe i mkvtoolnix dla systemu Windows dołączane do Filey; jest zbyt duży, by przechowywać go w samym repozytorium.</li>
+<li>Otwórz <code>filey.lpi</code> w Lazarusie i skompiluj projekt albo uruchom <code>lazbuild --build-mode="Linux Release" filey.lpi</code>.</li>
+</ol>
+<h3 id="system-integration">Integracja z systemem</h3>
+<ul>
+<li>Obsługuje operacje na plikach metodą przeciągnij i upuść</li>
+<li>Współpracuje z systemowymi skojarzeniami plików</li>
+<li>Uwzględnia systemową czcionkę i motyw</li>
+</ul>
+<hr />
+<p><strong>Gotowy, by uporządkować swoją kolekcję seriali?</strong> <a href="https://github.com/MarkAPaley/filey/releases">Pobierz Filey</a> i zarządzaj plikami odcinków jak profesjonalista!</p>
+</body>
+</html>

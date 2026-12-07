@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ja" xml:lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>README – Filey</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    span.underline{text-decoration: underline;}
+    div.column{display: inline-block; vertical-align: top; width: 50%;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    ul.task-list{list-style: none;}
+  </style>
+</head>
+<body>
+<h1 id="filey---tv-episode-file-manager">Filey - テレビ番組エピソードファイル管理ツール</h1>
+<figure>
+<img src="./filey64.png" alt="" /><figcaption>Filey のロゴ</figcaption>
+</figure>
+<p><strong>散らかったテレビ番組のエピソードファイルを、きちんと整理され、名前のそろったコレクションに変えましょう。</strong></p>
+<h2 id="what-is-filey">Filey とは</h2>
+<p>Filey は、テレビ番組のエピソード動画ファイルの名前を、一貫したプロフェッショナルな命名規則に従って自動で変更し、整理します。エピソードのタイトルを手入力したり、シーズン番号やエピソード番号を推測したりする必要はもうありません。</p>
+<p><a href="https://github.com/MarkAPaley/filey/blob/master/README2.md">詳しい情報（英語）</a></p>
+<h3 id="before-filey">Filey を使う前：</h3>
+<pre><code>random.file.name.mkv
+Some.Show.S01E01.terrible.naming.avi
+episode_1_season_2_bad_quality.mp4</code></pre>
+<h3 id="after-filey">Filey を使った後：</h3>
+<pre><code>Game of Thrones S01E01 Winter Is Coming.mkv
+Breaking Bad S02E01 Seven Thirty-Seven.mkv
+The Office S03E01 Gay Witch Hunt.mp4</code></pre>
+<h2 id="key-features">主な機能</h2>
+<p>✅ <strong>スマートなエピソード検出</strong> - さまざまな命名形式からシーズン番号とエピソード番号を自動で識別します<br />
+✅ <strong>オンラインでのエピソード検索</strong> - オンラインのデータベースからエピソードのタイトルと情報をダウンロードします<br />
+✅ <strong>一括処理</strong> - 多数のファイルをまとめて処理できます<br />
+✅ <strong>動画の解析</strong> - エピソード情報（タイトルと番号、コーデック、解像度、音声チャンネル、字幕、リリースグループ）を MKV のタイトルメタデータに直接書き込み、VLC の画面上部に表示させます<br />
+✅ <strong>幅広い形式に対応</strong> - 主要な動画形式（MKV、MP4、AVI など）すべてで動作します<br />
+✅ <strong>クロスプラットフォーム</strong> - Windows、Wine、Linux で動作します<br />
+✅ <strong>安全な操作</strong> - 変更を適用する前にプレビューできます</p>
+<h2 id="quick-start">クイックスタート</h2>
+<h3 id="system-requirements">動作環境</h3>
+<ul>
+<li><strong>Windows:</strong> Windows 7 以降</li>
+<li><strong>Linux:</strong> 最近のほとんどのディストリビューション</li>
+<li><strong>依存関係:</strong> ffprobe と mkvpropedit は自動で用意されます</li>
+</ul>
+<h3 id="installation">インストール</h3>
+<ol type="1">
+<li> <a href="https://github.com/MarkAPaley/filey/releases">リリースページ</a>から最新版をダウンロードします</li>
+<li>ファイルを好きな場所に展開します</li>
+<li><code>filey.exe</code>（Windows）または <code>filey</code>（Linux）を実行します</li>
+</ol>
+<h3 id="basic-usage">基本的な使い方</h3>
+<ol type="1">
+<li><strong>ファイルを追加</strong>: テレビ番組のエピソードファイルを Filey にドラッグ＆ドロップします</li>
+<li><strong>番組を選択</strong>: データベースから番組を選ぶか、新しい番組を追加します</li>
+<li><strong>確認</strong>: 一覧で新しいファイル名をプレビューします</li>
+<li><strong>名前の変更</strong>: 「一致したファイルの名前を変更」をクリックして変更を適用します</li>
+</ol>
+<h2 id="advanced-features">高度な機能</h2>
+<h3 id="episode-information-lookup">エピソード情報の検索</h3>
+<ul>
+<li>オンラインのデータベースからエピソードのタイトルを自動でダウンロードします</li>
+<li>主要なテレビ番組データベースやエピソードガイドに対応しています</li>
+<li>オフラインでも使えるよう情報をキャッシュします</li>
+</ul>
+<h3 id="video-file-analysis">動画ファイルの解析</h3>
+<ul>
+<li>動画コーデック（x264、x265 など）を検出します</li>
+<li>解像度（720p、1080p、4K）を識別します</li>
+<li>音声チャンネル（ステレオ、5.1 サラウンド）を解析します</li>
+<li>埋め込まれた字幕を見つけます</li>
+</ul>
+<h3 id="batch-operations">一括操作</h3>
+<ul>
+<li>シーズン全体をまとめて処理</li>
+<li>形式や命名規則が混在していても処理</li>
+<li>名前を変更してもフォルダー構成はそのまま</li>
+</ul>
+<h3 id="database-management">データベース管理</h3>
+<ul>
+<li>すばやく使える番組データベースを内蔵</li>
+<li>独自の番組やエピソード情報を追加可能</li>
+</ul>
+<h2 id="file-format-support">対応ファイル形式</h2>
+<h3 id="video-formats">動画形式</h3>
+<p>MKV, MP4, AVI, WMV, MOV, MPEG, M2TS, FLV, WEBM など</p>
+<h3 id="subtitle-formats">字幕形式</h3>
+<p>SRT, SUB, IDX, NFO</p>
+<h2 id="troubleshooting">トラブルシューティング</h2>
+<h3 id="common-issues">よくある問題</h3>
+<p><strong>ファイルの名前が変更されない：</strong></p>
+<ul>
+<li>ファイルが他のプログラムで使用中でないか確認してください</li>
+<li>フォルダーへの書き込み権限があるか確認してください</li>
+</ul>
+<p><strong>エピソード情報が見つからない：</strong></p>
+<ul>
+<li>インターネットに接続できているか確認してください</li>
+<li>番組名を手動で検索してみてください</li>
+<li>番組タイトルのつづりを確認してください</li>
+</ul>
+<p><strong>Linux での Wine の要件：</strong></p>
+<ul>
+<li>一部の機能では、Windows 用ツールを使うために Wine が必要になる場合があります</li>
+<li>Linux ネイティブのツールがあれば、ほとんどの場合それを使用できます</li>
+</ul>
+<p><strong>Wine で日本語・韓国語・中国語の文字が空の四角形で表示される：</strong></p>
+<ul>
+<li>Linux に Noto Sans CJK、WenQuanYi、Droid Sans Fallback などの CJK フォントがインストールされていれば、Filey が自動で設定します。Filey を一度再起動すると文字が表示されます</li>
+<li>インストールされていない場合は、CJK フォントをインストールする（Debian/Ubuntu では <code>sudo apt install fonts-noto-cjk</code> など）か、 <code>winetricks cjkfonts</code> で Windows の CJK フォントを Wine に導入してから、Filey を再起動してください</li>
+</ul>
+<h2 id="privacy-legal">プライバシーと法的情報</h2>
+<ul>
+<li><strong>プライバシーポリシー</strong>:  <a href="https://github.com/MarkAPaley/filey/blob/master/Privacy_Policy.html">Privacy_Policy.html</a> をご覧ください</li>
+<li><strong>ライセンス</strong>: GNU General Public License v2 以降</li>
+<li><strong>著作権</strong>: (C) 2026 Mark A Paley</li>
+</ul>
+<h2 id="technical-details">技術的な詳細</h2>
+<h3 id="built-with">使用技術</h3>
+<ul>
+<li><strong>言語</strong>: FreePascal/Lazarus</li>
+<li><strong>データベース</strong>: dBASE 形式のファイル</li>
+<li><strong>外部ツール</strong>: ffprobe, mkvpropedit</li>
+<li><strong>アーキテクチャ</strong>: クロスプラットフォームの GUI アプリケーション</li>
+</ul>
+<h3 id="building-from-source">ソースからのビルド</h3>
+<ol type="1">
+<li> <a href="https://www.lazarus-ide.org/">Lazarus</a> （Free Pascal を含む）を、<code>filey.lpi</code> が使うパッケージ（HtmlViewer (FrameViewer09)、TurboPower Internet Pro、dbflaz、SynEdit）とともにインストールします。</li>
+<li>このリポジトリをクローンします。</li>
+<li>最新リリースから <a href="https://github.com/MarkAPaley/filey/releases/latest/download/filey-src.zip"><code>filey-src.zip</code></a> をダウンロードし、<code>filey.lpi</code> と同じ場所に保存します。Filey はこのファイルを埋め込みます。このファイルには Filey に同梱される Windows 版の ffprobe と mkvtoolnix も含まれており、リポジトリに置くには大きすぎます。</li>
+<li>Lazarus で <code>filey.lpi</code> を開いてビルドするか、<code>lazbuild --build-mode="Linux Release" filey.lpi</code> を実行します。</li>
+</ol>
+<h3 id="system-integration">システムとの統合</h3>
+<ul>
+<li>ドラッグ＆ドロップによるファイル操作に対応</li>
+<li>システムのファイルの関連付けと連携</li>
+<li>システムのフォントとテーマ設定に従います</li>
+</ul>
+<hr />
+<p><strong>テレビ番組のコレクションを整理しませんか？</strong> <a href="https://github.com/MarkAPaley/filey/releases">Filey をダウンロード</a>して、エピソードファイルをプロのように管理しましょう！</p>
+</body>
+</html>

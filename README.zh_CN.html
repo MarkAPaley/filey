@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN" xml:lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>README – Filey</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    span.underline{text-decoration: underline;}
+    div.column{display: inline-block; vertical-align: top; width: 50%;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    ul.task-list{list-style: none;}
+  </style>
+</head>
+<body>
+<h1 id="filey---tv-episode-file-manager">Filey - 电视剧集文件管理器</h1>
+<figure>
+<img src="./filey64.png" alt="" /><figcaption>Filey 标志</figcaption>
+</figure>
+<p><strong>把杂乱的电视剧集文件变成井井有条、命名统一的收藏。</strong></p>
+<h2 id="what-is-filey">Filey 是什么？</h2>
+<p>Filey 会按照统一、专业的命名规范，自动重命名并整理你的电视剧集视频文件。从此无需手动输入剧集标题，也不用再猜季号和集号！</p>
+<p><a href="https://github.com/MarkAPaley/filey/blob/master/README2.md">更多信息（英文）</a></p>
+<h3 id="before-filey">使用 Filey 之前：</h3>
+<pre><code>random.file.name.mkv
+Some.Show.S01E01.terrible.naming.avi
+episode_1_season_2_bad_quality.mp4</code></pre>
+<h3 id="after-filey">使用 Filey 之后：</h3>
+<pre><code>Game of Thrones S01E01 Winter Is Coming.mkv
+Breaking Bad S02E01 Seven Thirty-Seven.mkv
+The Office S03E01 Gay Witch Hunt.mp4</code></pre>
+<h2 id="key-features">主要功能</h2>
+<p>✅ <strong>智能剧集识别</strong> - 自动从各种命名格式中识别季号和集号<br />
+✅ <strong>在线剧集查询</strong> - 从在线数据库下载剧集标题和信息<br />
+✅ <strong>批量处理</strong> - 一次处理大量文件<br />
+✅ <strong>视频分析</strong> - 将剧集信息（名称和编号、编解码器、分辨率、音频声道、字幕和发布组）直接写入 MKV 的标题元数据，在 VLC 画面顶部显示<br />
+✅ <strong>格式支持</strong> - 支持所有主流视频格式（MKV、MP4、AVI 等）<br />
+✅ <strong>跨平台</strong> - 可在 Windows、Wine 和 Linux 上运行<br />
+✅ <strong>安全操作</strong> - 应用更改前可先预览</p>
+<h2 id="quick-start">快速入门</h2>
+<h3 id="system-requirements">系统要求</h3>
+<ul>
+<li><strong>Windows:</strong> Windows 7 或更高版本</li>
+<li><strong>Linux:</strong> 大多数现代发行版</li>
+<li><strong>依赖项:</strong> 自动处理 ffprobe 和 mkvpropedit 工具</li>
+</ul>
+<h3 id="installation">安装</h3>
+<ol type="1">
+<li>从 <a href="https://github.com/MarkAPaley/filey/releases">发布页面</a>下载最新版本</li>
+<li>将文件解压到你喜欢的位置</li>
+<li>运行 <code>filey.exe</code>（Windows）或 <code>filey</code>（Linux）</li>
+</ol>
+<h3 id="basic-usage">基本用法</h3>
+<ol type="1">
+<li><strong>添加文件</strong>: 将电视剧集文件拖放到 Filey 中</li>
+<li><strong>选择剧集</strong>: 从数据库中选择电视剧，或添加新的电视剧</li>
+<li><strong>检查</strong>: 在列表中预览新的文件名</li>
+<li><strong>重命名</strong>: 点击“重命名已匹配的文件”应用更改</li>
+</ol>
+<h2 id="advanced-features">高级功能</h2>
+<h3 id="episode-information-lookup">剧集信息查询</h3>
+<ul>
+<li>自动从在线数据库下载剧集标题</li>
+<li>支持主要的电视数据库和剧集指南</li>
+<li>缓存信息，供离线使用</li>
+</ul>
+<h3 id="video-file-analysis">视频文件分析</h3>
+<ul>
+<li>检测视频编解码器（x264、x265 等）</li>
+<li>识别分辨率（720p、1080p、4K）</li>
+<li>分析音频声道（立体声、5.1 环绕声）</li>
+<li>查找内嵌字幕</li>
+</ul>
+<h3 id="batch-operations">批量操作</h3>
+<ul>
+<li>一次处理整季</li>
+<li>处理混合的格式和命名规范</li>
+<li>重命名时保留文件夹结构</li>
+</ul>
+<h3 id="database-management">数据库管理</h3>
+<ul>
+<li>内置电视剧数据库，快速访问</li>
+<li>添加自定义电视剧和剧集信息</li>
+</ul>
+<h2 id="file-format-support">支持的文件格式</h2>
+<h3 id="video-formats">视频格式</h3>
+<p>MKV, MP4, AVI, WMV, MOV, MPEG, M2TS, FLV, WEBM 等</p>
+<h3 id="subtitle-formats">字幕格式</h3>
+<p>SRT, SUB, IDX, NFO</p>
+<h2 id="troubleshooting">故障排除</h2>
+<h3 id="common-issues">常见问题</h3>
+<p><strong>文件没有被重命名：</strong></p>
+<ul>
+<li>检查文件是否正被其他程序使用</li>
+<li>确认你对该文件夹有写入权限</li>
+</ul>
+<p><strong>找不到剧集信息：</strong></p>
+<ul>
+<li>确认互联网连接正常</li>
+<li>尝试手动搜索剧名</li>
+<li>检查剧名的拼写</li>
+</ul>
+<p><strong>Linux 上的 Wine 要求：</strong></p>
+<ul>
+<li>部分功能可能需要 Wine 才能使用 Windows 工具</li>
+<li>如有可用的原生 Linux 工具，大多可以使用</li>
+</ul>
+<p><strong>在 Wine 下日文、韩文或中文显示为空方框：</strong></p>
+<ul>
+<li>如果 Linux 上安装了 Noto Sans CJK、文泉驿（WenQuanYi）或 Droid Sans Fallback 等 CJK 字体，Filey 会自动完成设置；重启 Filey 一次，文字就会显示</li>
+<li>否则，请安装一种 CJK 字体（例如在 Debian/Ubuntu 上运行 <code>sudo apt install fonts-noto-cjk</code> 命令），或用 <code>winetricks cjkfonts</code> 为 Wine 安装 Windows 的 CJK 字体，然后重启 Filey</li>
+</ul>
+<h2 id="privacy-legal">隐私与法律</h2>
+<ul>
+<li><strong>隐私政策</strong>: 参见 <a href="https://github.com/MarkAPaley/filey/blob/master/Privacy_Policy.html">Privacy_Policy.html</a></li>
+<li><strong>许可证</strong>: GNU 通用公共许可证第 2 版或更高版本</li>
+<li><strong>版权</strong>: (C) 2026 Mark A Paley</li>
+</ul>
+<h2 id="technical-details">技术细节</h2>
+<h3 id="built-with">构建技术</h3>
+<ul>
+<li><strong>语言</strong>: FreePascal/Lazarus</li>
+<li><strong>数据库</strong>: dBASE 格式文件</li>
+<li><strong>外部工具</strong>: ffprobe, mkvpropedit</li>
+<li><strong>架构</strong>: 跨平台图形界面应用程序</li>
+</ul>
+<h3 id="building-from-source">从源代码构建</h3>
+<ol type="1">
+<li>安装 <a href="https://www.lazarus-ide.org/">Lazarus</a> （已包含 Free Pascal），以及 <code>filey.lpi</code> 使用的软件包：HtmlViewer (FrameViewer09)、TurboPower Internet Pro、dbflaz 和 SynEdit。</li>
+<li>克隆本仓库。</li>
+<li>从最新版本下载 <a href="https://github.com/MarkAPaley/filey/releases/latest/download/filey-src.zip"><code>filey-src.zip</code></a> 并将其保存在 <code>filey.lpi</code> 旁边。Filey 会内嵌此文件，其中还包含 Filey 随附的 Windows 版 ffprobe 和 mkvtoolnix；它太大，无法直接放在仓库中。</li>
+<li>在 Lazarus 中打开 <code>filey.lpi</code> 并构建，或运行 <code>lazbuild --build-mode="Linux Release" filey.lpi</code>。</li>
+</ol>
+<h3 id="system-integration">系统集成</h3>
+<ul>
+<li>支持拖放文件操作</li>
+<li>与系统文件关联集成</li>
+<li>遵循系统字体和主题设置</li>
+</ul>
+<hr />
+<p><strong>准备好整理你的电视剧收藏了吗？</strong> <a href="https://github.com/MarkAPaley/filey/releases">下载 Filey</a>，像专业人士一样管理你的剧集文件吧！</p>
+</body>
+</html>

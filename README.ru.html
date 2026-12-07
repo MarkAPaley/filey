@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="ru" xml:lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>README – Filey</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    span.underline{text-decoration: underline;}
+    div.column{display: inline-block; vertical-align: top; width: 50%;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    ul.task-list{list-style: none;}
+  </style>
+</head>
+<body>
+<h1 id="filey---tv-episode-file-manager">Filey - менеджер файлов с эпизодами сериалов</h1>
+<figure>
+<img src="./filey64.png" alt="" /><figcaption>Логотип Filey</figcaption>
+</figure>
+<p><strong>Превратите беспорядочные файлы с эпизодами сериалов в идеально упорядоченные коллекции с единообразными названиями.</strong></p>
+<h2 id="what-is-filey">Что такое Filey?</h2>
+<p>Filey автоматически переименовывает и упорядочивает видеофайлы с эпизодами сериалов по единым профессиональным правилам именования. Больше не нужно вручную вводить названия эпизодов или угадывать номера сезонов и серий!</p>
+<p><a href="https://github.com/MarkAPaley/filey/blob/master/README2.md">Подробнее (на английском)</a></p>
+<h3 id="before-filey">До Filey:</h3>
+<pre><code>random.file.name.mkv
+Some.Show.S01E01.terrible.naming.avi
+episode_1_season_2_bad_quality.mp4</code></pre>
+<h3 id="after-filey">После Filey:</h3>
+<pre><code>Game of Thrones S01E01 Winter Is Coming.mkv
+Breaking Bad S02E01 Seven Thirty-Seven.mkv
+The Office S03E01 Gay Witch Hunt.mp4</code></pre>
+<h2 id="key-features">Основные возможности</h2>
+<p>✅ <strong>Умное распознавание эпизодов</strong> - Автоматически определяет номера сезонов и эпизодов в именах самых разных форматов<br />
+✅ <strong>Поиск эпизодов в интернете</strong> - Загружает названия эпизодов и сведения о них из онлайн-баз данных<br />
+✅ <strong>Пакетная обработка</strong> - Обрабатывает много файлов за раз<br />
+✅ <strong>Анализ видео</strong> - Записывает сведения об эпизоде (название и номер, кодек, разрешение, аудиоканалы, субтитры и релиз-группу) прямо в метаданные заголовка файлов MKV, чтобы VLC показывал их вверху экрана<br />
+✅ <strong>Поддержка форматов</strong> - Работает со всеми основными видеоформатами (MKV, MP4, AVI и др.)<br />
+✅ <strong>Кроссплатформенность</strong> - Работает в Windows, Wine и Linux<br />
+✅ <strong>Безопасная работа</strong> - Позволяет просмотреть изменения до их применения</p>
+<h2 id="quick-start">Быстрый старт</h2>
+<h3 id="system-requirements">Системные требования</h3>
+<ul>
+<li><strong>Windows:</strong> Windows 7 или новее</li>
+<li><strong>Linux:</strong> Большинство современных дистрибутивов</li>
+<li><strong>Зависимости:</strong> Инструменты ffprobe и mkvpropedit подключаются автоматически</li>
+</ul>
+<h3 id="installation">Установка</h3>
+<ol type="1">
+<li>Скачайте последнюю версию со <a href="https://github.com/MarkAPaley/filey/releases">страницы выпусков</a></li>
+<li>Распакуйте файлы в удобное место</li>
+<li>Запустите <code>filey.exe</code> (Windows) или <code>filey</code> (Linux)</li>
+</ol>
+<h3 id="basic-usage">Основы работы</h3>
+<ol type="1">
+<li><strong>Добавьте файлы</strong>: Перетащите файлы с эпизодами сериалов в Filey</li>
+<li><strong>Выберите сериал</strong>: Выберите сериал из базы данных или добавьте новый</li>
+<li><strong>Проверьте</strong>: Просмотрите новые имена файлов в списке</li>
+<li><strong>Переименуйте</strong>: Нажмите «Переименовать сопоставленные файлы», чтобы применить изменения</li>
+</ol>
+<h2 id="advanced-features">Расширенные возможности</h2>
+<h3 id="episode-information-lookup">Поиск сведений об эпизодах</h3>
+<ul>
+<li>Автоматически загружает названия эпизодов из онлайн-баз данных</li>
+<li>Поддерживает основные базы данных сериалов и путеводители по эпизодам</li>
+<li>Кэширует сведения для работы без интернета</li>
+</ul>
+<h3 id="video-file-analysis">Анализ видеофайлов</h3>
+<ul>
+<li>Определяет видеокодек (x264, x265 и др.)</li>
+<li>Определяет разрешение (720p, 1080p, 4K)</li>
+<li>Анализирует аудиоканалы (стерео, объёмный звук 5.1)</li>
+<li>Находит встроенные субтитры</li>
+</ul>
+<h3 id="batch-operations">Пакетные операции</h3>
+<ul>
+<li>Обработка целых сезонов за раз</li>
+<li>Работа со смешанными форматами и правилами именования</li>
+<li>Сохранение структуры папок при переименовании</li>
+</ul>
+<h3 id="database-management">Управление базой данных</h3>
+<ul>
+<li>Встроенная база сериалов для быстрого доступа</li>
+<li>Добавление собственных сериалов и сведений об эпизодах</li>
+</ul>
+<h2 id="file-format-support">Поддерживаемые форматы файлов</h2>
+<h3 id="video-formats">Видеоформаты</h3>
+<p>MKV, MP4, AVI, WMV, MOV, MPEG, M2TS, FLV, WEBM и другие</p>
+<h3 id="subtitle-formats">Форматы субтитров</h3>
+<p>SRT, SUB, IDX, NFO</p>
+<h2 id="troubleshooting">Устранение неполадок</h2>
+<h3 id="common-issues">Частые проблемы</h3>
+<p><strong>Файлы не переименовываются:</strong></p>
+<ul>
+<li>Убедитесь, что файлы не используются другими программами</li>
+<li>Проверьте, есть ли у вас права на запись в папку</li>
+</ul>
+<p><strong>Сведения об эпизоде не найдены:</strong></p>
+<ul>
+<li>Убедитесь, что подключение к интернету работает</li>
+<li>Попробуйте найти название сериала вручную</li>
+<li>Проверьте написание названия сериала</li>
+</ul>
+<p><strong>Wine в Linux:</strong></p>
+<ul>
+<li>Для некоторых функций может понадобиться Wine, чтобы запускать инструменты Windows</li>
+<li>Большинство собственных инструментов Linux поддерживается, если они установлены</li>
+</ul>
+<p><strong>Японский, корейский или китайский текст в Wine отображается пустыми прямоугольниками:</strong></p>
+<ul>
+<li>Filey настраивает это сам, если в Linux установлен шрифт CJK, например Noto Sans CJK, WenQuanYi или Droid Sans Fallback; перезапустите Filey один раз, и текст появится</li>
+<li>В противном случае установите такой шрифт (например, <code>sudo apt install fonts-noto-cjk</code> в Debian/Ubuntu) или передайте Wine шрифты CJK из Windows командой <code>winetricks cjkfonts</code>, а затем перезапустите Filey</li>
+</ul>
+<h2 id="privacy-legal">Конфиденциальность и правовая информация</h2>
+<ul>
+<li><strong>Политика конфиденциальности</strong>: См. <a href="https://github.com/MarkAPaley/filey/blob/master/Privacy_Policy.html">Privacy_Policy.html</a></li>
+<li><strong>Лицензия</strong>: GNU General Public License версии 2 или новее</li>
+<li><strong>Авторские права</strong>: (C) 2026 Mark A Paley</li>
+</ul>
+<h2 id="technical-details">Технические подробности</h2>
+<h3 id="built-with">Создано с помощью</h3>
+<ul>
+<li><strong>Язык</strong>: FreePascal/Lazarus</li>
+<li><strong>База данных</strong>: Файлы в формате dBASE</li>
+<li><strong>Внешние инструменты</strong>: ffprobe, mkvpropedit</li>
+<li><strong>Архитектура</strong>: Кроссплатформенное приложение с графическим интерфейсом</li>
+</ul>
+<h3 id="building-from-source">Сборка из исходного кода</h3>
+<ol type="1">
+<li>Установите <a href="https://www.lazarus-ide.org/">Lazarus</a> (включает Free Pascal) с пакетами, которые использует <code>filey.lpi</code>: HtmlViewer (FrameViewer09), TurboPower Internet Pro, dbflaz и SynEdit.</li>
+<li>Клонируйте этот репозиторий.</li>
+<li>Скачайте <a href="https://github.com/MarkAPaley/filey/releases/latest/download/filey-src.zip"><code>filey-src.zip</code></a> из последнего выпуска и сохраните рядом с <code>filey.lpi</code>. Filey встраивает этот файл; в нём также есть версии ffprobe и mkvtoolnix для Windows, которые поставляются с Filey, и он слишком велик, чтобы хранить его в самом репозитории.</li>
+<li>Откройте <code>filey.lpi</code> в Lazarus и соберите проект или выполните <code>lazbuild --build-mode="Linux Release" filey.lpi</code>.</li>
+</ol>
+<h3 id="system-integration">Интеграция с системой</h3>
+<ul>
+<li>Поддерживает операции с файлами путём перетаскивания</li>
+<li>Работает с системными сопоставлениями файлов</li>
+<li>Использует системный шрифт и тему оформления</li>
+</ul>
+<hr />
+<p><strong>Готовы навести порядок в своей коллекции сериалов?</strong> <a href="https://github.com/MarkAPaley/filey/releases">Скачайте Filey</a> и управляйте файлами эпизодов как профессионал!</p>
+</body>
+</html>

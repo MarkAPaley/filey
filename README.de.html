@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="de" xml:lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>README – Filey</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    span.underline{text-decoration: underline;}
+    div.column{display: inline-block; vertical-align: top; width: 50%;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    ul.task-list{list-style: none;}
+  </style>
+</head>
+<body>
+<h1 id="filey---tv-episode-file-manager">Filey - Verwaltung für TV-Episodendateien</h1>
+<figure>
+<img src="./filey64.png" alt="" /><figcaption>Filey-Logo</figcaption>
+</figure>
+<p><strong>Verwandeln Sie Ihre unordentlichen TV-Episodendateien in perfekt geordnete, einheitlich benannte Sammlungen.</strong></p>
+<h2 id="what-is-filey">Was ist Filey?</h2>
+<p>Filey benennt und ordnet die Videodateien Ihrer TV-Episoden automatisch nach einheitlichen, professionellen Namensregeln. Nie wieder Episodentitel von Hand eintippen oder Staffel- und Episodennummern raten!</p>
+<p><a href="https://github.com/MarkAPaley/filey/blob/master/README2.md">Weitere Informationen (Englisch)</a></p>
+<h3 id="before-filey">Vor Filey:</h3>
+<pre><code>random.file.name.mkv
+Some.Show.S01E01.terrible.naming.avi
+episode_1_season_2_bad_quality.mp4</code></pre>
+<h3 id="after-filey">Nach Filey:</h3>
+<pre><code>Game of Thrones S01E01 Winter Is Coming.mkv
+Breaking Bad S02E01 Seven Thirty-Seven.mkv
+The Office S03E01 Gay Witch Hunt.mp4</code></pre>
+<h2 id="key-features">Hauptfunktionen</h2>
+<p>✅ <strong>Intelligente Episodenerkennung</strong> - Erkennt Staffel- und Episodennummern automatisch in den verschiedensten Namensformaten<br />
+✅ <strong>Online-Episodensuche</strong> - Lädt Episodentitel und -informationen aus Online-Datenbanken herunter<br />
+✅ <strong>Stapelverarbeitung</strong> - Bearbeitet viele Dateien auf einmal<br />
+✅ <strong>Videoanalyse</strong> - Schreibt Episodeninformationen (Name und Nummer, Codec, Auflösung, Audiokanäle, Untertitel und Release-Gruppe) direkt in die Titel-Metadaten von MKV-Dateien, sodass VLC sie oben im Bild anzeigt<br />
+✅ <strong>Formatunterstützung</strong> - Funktioniert mit allen gängigen Videoformaten (MKV, MP4, AVI usw.)<br />
+✅ <strong>Plattformübergreifend</strong> - Läuft unter Windows, Wine und Linux<br />
+✅ <strong>Sicherer Betrieb</strong> - Zeigt Änderungen als Vorschau an, bevor sie ausgeführt werden</p>
+<h2 id="quick-start">Schnellstart</h2>
+<h3 id="system-requirements">Systemvoraussetzungen</h3>
+<ul>
+<li><strong>Windows:</strong> Windows 7 oder neuer</li>
+<li><strong>Linux:</strong> Die meisten aktuellen Distributionen</li>
+<li><strong>Abhängigkeiten:</strong> Die Werkzeuge ffprobe und mkvpropedit werden automatisch bereitgestellt</li>
+</ul>
+<h3 id="installation">Installation</h3>
+<ol type="1">
+<li>Laden Sie die neueste Version von der <a href="https://github.com/MarkAPaley/filey/releases">Release-Seite</a> herunter</li>
+<li>Entpacken Sie die Dateien an einen Ort Ihrer Wahl</li>
+<li>Starten Sie <code>filey.exe</code> (Windows) oder <code>filey</code> (Linux)</li>
+</ol>
+<h3 id="basic-usage">Grundlegende Bedienung</h3>
+<ol type="1">
+<li><strong>Dateien hinzufügen</strong>: Ziehen Sie Ihre TV-Episodendateien per Drag-and-drop in Filey</li>
+<li><strong>Serie auswählen</strong>: Wählen Sie die Serie aus der Datenbank oder fügen Sie eine neue hinzu</li>
+<li><strong>Prüfen</strong>: Sehen Sie sich die neuen Dateinamen in der Liste an</li>
+<li><strong>Umbenennen</strong>: Klicken Sie auf „Zugeordnete Dateien umbenennen“, um die Änderungen auszuführen</li>
+</ol>
+<h2 id="advanced-features">Erweiterte Funktionen</h2>
+<h3 id="episode-information-lookup">Abruf von Episodeninformationen</h3>
+<ul>
+<li>Lädt Episodentitel automatisch aus Online-Datenbanken herunter</li>
+<li>Unterstützt wichtige TV-Datenbanken und Episodenführer</li>
+<li>Speichert Informationen für die Offline-Nutzung zwischen</li>
+</ul>
+<h3 id="video-file-analysis">Analyse von Videodateien</h3>
+<ul>
+<li>Erkennt den Videocodec (x264, x265 usw.)</li>
+<li>Ermittelt die Auflösung (720p, 1080p, 4K)</li>
+<li>Analysiert die Audiokanäle (Stereo, 5.1-Surround)</li>
+<li>Findet eingebettete Untertitel</li>
+</ul>
+<h3 id="batch-operations">Stapelvorgänge</h3>
+<ul>
+<li>Ganze Staffeln auf einmal verarbeiten</li>
+<li>Gemischte Formate und Namensschemata verarbeiten</li>
+<li>Ordnerstruktur beim Umbenennen beibehalten</li>
+</ul>
+<h3 id="database-management">Datenbankverwaltung</h3>
+<ul>
+<li>Integrierte Seriendatenbank für schnellen Zugriff</li>
+<li>Eigene Serien und Episodeninformationen hinzufügen</li>
+</ul>
+<h2 id="file-format-support">Unterstützte Dateiformate</h2>
+<h3 id="video-formats">Videoformate</h3>
+<p>MKV, MP4, AVI, WMV, MOV, MPEG, M2TS, FLV, WEBM und weitere</p>
+<h3 id="subtitle-formats">Untertitelformate</h3>
+<p>SRT, SUB, IDX, NFO</p>
+<h2 id="troubleshooting">Fehlerbehebung</h2>
+<h3 id="common-issues">Häufige Probleme</h3>
+<p><strong>Dateien werden nicht umbenannt:</strong></p>
+<ul>
+<li>Prüfen Sie, ob die Dateien gerade von anderen Programmen verwendet werden</li>
+<li>Prüfen Sie, ob Sie Schreibrechte für den Ordner haben</li>
+</ul>
+<p><strong>Episodeninformationen werden nicht gefunden:</strong></p>
+<ul>
+<li>Stellen Sie sicher, dass die Internetverbindung funktioniert</li>
+<li>Suchen Sie den Seriennamen von Hand</li>
+<li>Prüfen Sie die Schreibweise des Serientitels</li>
+</ul>
+<p><strong>Wine unter Linux:</strong></p>
+<ul>
+<li>Einige Funktionen benötigen Wine, um Windows-Werkzeuge auszuführen</li>
+<li>Die meisten nativen Linux-Werkzeuge werden unterstützt, sofern vorhanden</li>
+</ul>
+<p><strong>Japanischer, koreanischer oder chinesischer Text erscheint unter Wine als leere Kästchen:</strong></p>
+<ul>
+<li>Filey richtet das selbst ein, wenn unter Linux eine CJK-Schrift wie Noto Sans CJK, WenQuanYi oder Droid Sans Fallback installiert ist; starten Sie Filey einmal neu, dann erscheint der Text</li>
+<li>Andernfalls installieren Sie eine (zum Beispiel <code>sudo apt install fonts-noto-cjk</code> unter Debian/Ubuntu) oder geben Wine die CJK-Schriften von Windows mit <code>winetricks cjkfonts</code> und starten Filey dann neu</li>
+</ul>
+<h2 id="privacy-legal">Datenschutz &amp; Rechtliches</h2>
+<ul>
+<li><strong>Datenschutzerklärung</strong>: Siehe <a href="https://github.com/MarkAPaley/filey/blob/master/Privacy_Policy.html">Privacy_Policy.html</a></li>
+<li><strong>Lizenz</strong>: GNU General Public License v2 oder neuer</li>
+<li><strong>Copyright</strong>: (C) 2026 Mark A Paley</li>
+</ul>
+<h2 id="technical-details">Technische Details</h2>
+<h3 id="built-with">Entwickelt mit</h3>
+<ul>
+<li><strong>Sprache</strong>: FreePascal/Lazarus</li>
+<li><strong>Datenbank</strong>: Dateien im dBASE-Format</li>
+<li><strong>Externe Werkzeuge</strong>: ffprobe, mkvpropedit</li>
+<li><strong>Architektur</strong>: Plattformübergreifende Anwendung mit grafischer Oberfläche</li>
+</ul>
+<h3 id="building-from-source">Aus dem Quellcode erstellen</h3>
+<ol type="1">
+<li>Installieren Sie <a href="https://www.lazarus-ide.org/">Lazarus</a> (enthält Free Pascal) mit den Paketen, die <code>filey.lpi</code> verwendet: HtmlViewer (FrameViewer09), TurboPower Internet Pro, dbflaz und SynEdit.</li>
+<li>Klonen Sie dieses Repository.</li>
+<li>Laden Sie <a href="https://github.com/MarkAPaley/filey/releases/latest/download/filey-src.zip"><code>filey-src.zip</code></a> aus der neuesten Version herunter und speichern Sie die Datei neben <code>filey.lpi</code>. Filey bettet diese Datei ein; sie enthält auch die Windows-Versionen von ffprobe und mkvtoolnix, die Filey mitliefert, und ist zu groß, um sie im Repository selbst abzulegen.</li>
+<li>Öffnen Sie <code>filey.lpi</code> in Lazarus und erstellen Sie das Projekt, oder führen Sie <code>lazbuild --build-mode="Linux Release" filey.lpi</code> aus.</li>
+</ol>
+<h3 id="system-integration">Systemintegration</h3>
+<ul>
+<li>Unterstützt Dateivorgänge per Drag-and-drop</li>
+<li>Arbeitet mit den Dateizuordnungen des Systems zusammen</li>
+<li>Übernimmt Schriftart und Design des Systems</li>
+</ul>
+<hr />
+<p><strong>Bereit, Ihre TV-Sammlung zu ordnen?</strong> <a href="https://github.com/MarkAPaley/filey/releases">Laden Sie Filey herunter</a> und verwalten Sie Ihre Episodendateien wie ein Profi!</p>
+</body>
+</html>
