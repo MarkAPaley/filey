@@ -2051,37 +2051,8 @@ end;
 
 procedure TForm1.actZipSourcesExecute(Sender: TObject);
 const
-  cSourceFiles: array[0..56] of String = (
-    'uMain.pas', 'uMain.lfm', 'uBaseUtils.pas', 'uManagedUtils.pas',
-    'uUtils.pas',
-    'uDBF.pas', 'uDBFManager.pas', 'uDesktopIntegration.pas',
-    'uEpGuideScraping.pas',
-    'uEpisodeMatching.pas', 'uBrowser.pas', 'uBrowserTab.pas',
-    'uReadmeTab.pas', 'uResourceExtractor.pas',
-    'uReleaseGroup.pas', 'uOSDetector.pas', 'uTerminal.pas', 'uCmdLine.pas',
-    'uStrings.pas', 'uLanguage.pas', 'uHTTPTrust.pas',
-    'uToolDiscovery.pas', 'uRenameEngine.pas', 'uMKVEdit.pas',
-    'uAboutReport.pas', 'uWineFonts.pas',
-    'filey.lpi',
-    'filey.lpr', 'filey64.png', 'license.txt', 'Privacy_Policy.html',
-    // Its translations (LoadBundledDoc shows the one for the language).
-    'Privacy_Policy.de.html', 'Privacy_Policy.es.html',
-    'Privacy_Policy.fr.html', 'Privacy_Policy.it.html',
-    'Privacy_Policy.ja.html', 'Privacy_Policy.ko.html',
-    'Privacy_Policy.nl.html', 'Privacy_Policy.pl.html',
-    'Privacy_Policy.pt_BR.html', 'Privacy_Policy.ru.html',
-    'Privacy_Policy.zh_CN.html',
-    'README.html', 'README.md', 'README2.html', 'README2.md',
-    // README.html's translations, shown the same way.
-    'README.de.html', 'README.es.html', 'README.fr.html', 'README.it.html',
-    'README.ja.html', 'README.ko.html', 'README.nl.html', 'README.pl.html',
-    'README.pt_BR.html', 'README.ru.html', 'README.zh_CN.html');
-  // OpenSSL 3.5.10 for Windows: the *-x64 DLLs for win64 builds, the others
-  // for win32 (see uUtils.CRYPTO_DLL_NAME). cacert.pem: Mozilla's trusted
-  // root certificates, for checking HTTPS certificates (uHTTPTrust).
-  cResourceFiles: array[0..7] of String = (
-    'cacert.pem', 'ffprobe.exe', 'libcrypto-3.dll', 'libcrypto-3-x64.dll',
-    'libssl-3.dll', 'libssl-3-x64.dll', 'mkvmerge.exe', 'mkvpropedit.exe');
+  // cSourceFiles and cResourceFiles: shared with bundleme.sh.
+  {$I zipsources.inc}
   // The files in g.SourcePath that building Filey needs - what
   // SourceListChecked expects to find in cSourceFiles.
   cSourceMasks = '*.pas;*.pp;*.inc;*.lfm;*.lpr;*.lpi';

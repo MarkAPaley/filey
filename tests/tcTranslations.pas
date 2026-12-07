@@ -89,8 +89,8 @@ end;
 // Each language's Privacy_Policy.<code>.html (uReadmeTab.LocalizedDocName)
 // is in src, with the same sections as the English one. Without it, that
 // language's Privacy tab quietly shows the English policy. (Zip Sources
-// takes these files from actZipSourcesExecute's cSourceFiles: add a new
-// one there too.)
+// takes these files from cSourceFiles in zipsources.inc: add a new one
+// there too.)
 procedure TTranslationTests.EveryLanguageHasAPrivacyPolicy;
 
   function CountOf(const ANeedle, AText: String): Integer;
