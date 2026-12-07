@@ -2154,7 +2154,7 @@ begin
       // Mirrors the retry pattern in uMain.pas's InitSSLInterface call
       // sites: on "Could not initialize OpenSSL", attempt to (re-)extract
       // the OpenSSL DLLs and try exactly once more before giving
-      // up. EnsureOpenSSLDllsPresent lives in uUtils.pas (not TForm1)
+      // up. EnsureOpenSSLDllsPresent lives in uZipExtract.pas (not TForm1)
       // specifically so this unit - which cannot see TForm1's methods -
       // can share the same extraction logic instead of duplicating it;
       // this unit can't use uUtils either (uUtils uses it), so it is

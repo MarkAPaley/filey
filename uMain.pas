@@ -39,7 +39,7 @@ uses
   uEpGuideScraping, uEpisodeMatching, uManagedUtils, uReadmeTab,
   uResourceExtractor, uShowsImport, uSourceCodeTab, uSourceZip,
   uAboutReport, uMKVBatch, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
-  uUtils, uVideoProbe, Zipper;
+  uUtils, uVideoProbe, uZipExtract, Zipper;
 
 const
   Subtitle_Extensions: array[1..4] of String =
@@ -352,7 +352,7 @@ type
     procedure CheckLogCheckBoxes;
     procedure CheckResourceFiles;
     // Deletes files earlier versions of filey left by mistake in the folder
-    // it was started from (see uUtils.IsStrayManifestFile and
+    // it was started from (see uZipExtract.IsStrayManifestFile and
     // uDBF.IsFileyTableLeftover). Each file is only removed after its
     // contents prove it is one of those.
     procedure CleanUpStrayFiles;

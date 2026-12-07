@@ -135,7 +135,7 @@ implementation
 
 uses
   Controls, Forms, LazUTF8, LCLIntf, openssl, StrUtils, uBaseUtils,
-  uStrings, uUtils;
+  uStrings, uUtils, uZipExtract;
 
 constructor TBrowserTab.Create(AOwner: TComponent; APanel: TIpHtmlPanel;
   AUrlEdit: TEdit; ABackButton, AForwardButton, AGoButton: TSpeedButton);

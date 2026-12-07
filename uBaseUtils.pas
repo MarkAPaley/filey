@@ -37,7 +37,7 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 
    EnsureOpenSSLDllsPresent can't live here (it uses uManagedUtils' RAII
    streams), so uManagedUtils reaches it through EnsureOpenSSLDllsHook,
-   which uUtils' initialization sets.
+   which uZipExtract's initialization sets.
 ============================================================================== }
 
 unit uBaseUtils;
@@ -86,7 +86,7 @@ var
   // Release, unlike debug.log which is Debug-only.
   ErrorLogger: TLazLoggerFile;
 
-  // uUtils.EnsureOpenSSLDllsPresent, set by uUtils' initialization. Called
+  // uZipExtract.EnsureOpenSSLDllsPresent, set by its initialization. Called
   // by TSmartHTTP.Heal (uManagedUtils), which can't use uUtils. Use
   // EnsureOpenSSLDlls below rather than calling it directly.
   EnsureOpenSSLDllsHook: function: Boolean = nil;

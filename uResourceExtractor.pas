@@ -45,7 +45,7 @@ unit uResourceExtractor;
 interface
 
 uses
-  Classes, SysUtils, Zipper, uUtils;
+  Classes, SysUtils, Zipper, uUtils, uZipExtract;
 
 type
   // AWhat is starting to be extracted: one file name, or a list of them.
@@ -85,7 +85,7 @@ type
     // Brings AFileName in Folder up to date with the copy in the zip:
     // extracted when missing and - unless AOnlyIfMissing - replaced when it
     // isn't this build's copy (one an older build left, or damaged since;
-    // see uUtils.IsExtractedFileCurrent). AOnlyIfMissing is for files
+    // see uZipExtract.IsExtractedFileCurrent). AOnlyIfMissing is for files
     // Filey itself writes to after extracting them (the seed SHOWS.DBF),
     // which must never be replaced. True if the file is there afterwards -
     // and, when checked, current. Matches
