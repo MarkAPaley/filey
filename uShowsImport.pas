@@ -35,7 +35,7 @@ unit uShowsImport;
 interface
 
 uses
-  Classes, SysUtils, db, dbf, uUtils;
+  Classes, SysUtils, db, dbf, uUtils, uRunEx;
 
 const
   ALLSHOWS_URL = 'https://epguides.com/common/allshows.txt';

@@ -39,7 +39,7 @@ uses
   uEpGuideScraping, uEpisodeMatching, uManagedUtils, uReadmeTab,
   uResourceExtractor, uShowsImport, uSourceCodeTab, uSourceZip,
   uAboutReport, uMKVBatch, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
-  uUtils, uVideoProbe, uZipExtract, Zipper;
+  uUtils, uRunEx, uVideoProbe, uZipExtract, Zipper;
 
 const
   Subtitle_Extensions: array[1..4] of String =

@@ -20,7 +20,7 @@ interface
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  Classes, DB, SysUtils, fpcunit, testregistry, uUtils;
+  Classes, DB, SysUtils, fpcunit, testregistry, uUtils, uRunEx;
 
 type
   TRenameWouldReplaceTests = class(TTestCase)

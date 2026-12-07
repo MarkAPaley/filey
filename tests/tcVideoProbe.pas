@@ -21,7 +21,7 @@ unit tcVideoProbe;
 interface
 
 uses
-  Classes, SysUtils, fpcunit, testregistry, uUtils, uVideoProbe;
+  Classes, SysUtils, fpcunit, testregistry, uUtils, uRunEx, uVideoProbe;
 
 type
   TVideoProbeTests = class(TTestCase)

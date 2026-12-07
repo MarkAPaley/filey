@@ -45,7 +45,7 @@ unit uResourceExtractor;
 interface
 
 uses
-  Classes, SysUtils, Zipper, uUtils, uZipExtract;
+  Classes, SysUtils, Zipper, uUtils, uRunEx, uZipExtract;
 
 type
   // AWhat is starting to be extracted: one file name, or a list of them.

@@ -41,7 +41,7 @@ unit uMKVBatch;
 interface
 
 uses
-  Classes, SysUtils, uMKVEdit, uUtils;
+  Classes, SysUtils, uMKVEdit, uUtils, uRunEx;
 
 type
   TMKVTool = (mtMKVMerge, mtMKVPropEdit);

@@ -35,7 +35,7 @@ unit uVideoProbe;
 interface
 
 uses
-  Classes, SysUtils, uUtils;
+  Classes, SysUtils, uUtils, uRunEx;
 
 type
   // The labels ffprobe's output gives a file's new name. Each is '' when

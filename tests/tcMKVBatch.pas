@@ -22,7 +22,7 @@ unit tcMKVBatch;
 interface
 
 uses
-  Classes, SysUtils, fpcunit, testregistry, uMKVBatch, uMKVEdit, uUtils;
+  Classes, SysUtils, fpcunit, testregistry, uMKVBatch, uMKVEdit, uUtils, uRunEx;
 
 type
   TMKVBatchTests = class(TTestCase)

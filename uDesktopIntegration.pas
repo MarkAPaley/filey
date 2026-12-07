@@ -75,7 +75,7 @@ implementation
 uses
   {$IFDEF WINDOWS}ActiveX, ComObj, ShlObj, Windows,{$ENDIF}
   DOS, FileUtil, Forms, LazFileUtils, LazUTF8, SysUtils, uManagedUtils,
-  uUtils;
+  uUtils, uRunEx;
 
 {$IFDEF UNIX}
 // FindDefaultExecutablePath, with any exception logged and turned into ''.

@@ -89,7 +89,7 @@ function ToolVersionOnly(const ALine: String): String;
 implementation
 
 uses
-  StrUtils, openssl, uBaseUtils, uManagedUtils, uStrings, uUtils;
+  StrUtils, openssl, uBaseUtils, uManagedUtils, uStrings, uUtils, uRunEx;
 
 constructor TAboutReport.Create(AIsLinux: Boolean;
   APkgFamily: TLinuxPkgFamily);

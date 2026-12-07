@@ -38,7 +38,7 @@ unit uToolDiscovery;
 interface
 
 uses
-  SysUtils, uUtils;
+  SysUtils, uUtils, uRunEx;
 
 type
   TExternalTool = (etFFProbe, etMKVPropEdit, etMKVMerge);
