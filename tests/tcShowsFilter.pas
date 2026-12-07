@@ -40,7 +40,8 @@ type
   published
     procedure OneExactMatchIsFound;
     procedure FolderNameFindsShow;
-    procedure SeveralMatchesGiveTheBroadList;
+    procedure WholeKeyBeatsSubstring;
+    procedure SameTitleTwiceGivesTheBroadList;
     procedure BroadMatchIgnoresCase;
     procedure NoMatchGivesNothing;
     procedure StillWorksAfterReopen;
@@ -128,15 +129,28 @@ begin
   AssertEquals('Doctor Who (2005)', FFilter.Find('DoctorWho_2005'));
 end;
 
-procedure TShowsFilterTests.SeveralMatchesGiveTheBroadList;
+procedure TShowsFilterTests.WholeKeyBeatsSubstring;
 begin
-  // The key is looked for anywhere in SEARCHTHIS, so "Reacher" is in
-  // "Preacher" too: two matches, not one. The broad list follows, and
-  // the first show in it is given.
-  AssertEquals('Preacher', FFilter.Find('Reacher'));
+  // "REACHER" is inside "PREACHER" too, but only Reacher has it as a
+  // whole key. (It used to fall to the broad list and give Preacher.)
+  AssertEquals('Reacher', FFilter.Find('Reacher'));
+  AssertEquals('Reacher', Listed);
+  AssertEquals('Preacher', FFilter.Find('preacher'));
+  // The filter box's way: anywhere only, so both are listed.
+  AssertEquals('Preacher', FFilter.Find('Reacher', False));
   AssertEquals('Preacher,Reacher', Listed);
+end;
+
+procedure TShowsFilterTests.SameTitleTwiceGivesTheBroadList;
+begin
+  AddShow('The Office', 'OfficeUK');
+  AddShow('The Office', 'Office_2001');
+  // Two shows have "THE OFFICE" whole: the broad list follows, and the
+  // first show in it is given.
+  AssertEquals('The Office (US)', FFilter.Find('The Office'));
+  AssertEquals('"The Office (US)","The Office","The Office"', Listed);
   AssertEquals('broad filter', 'TITLE', FTables[dbShows].aFilterDescription);
-  AssertEquals('its text', 'REACHER', FTables[dbShows].aFilterText);
+  AssertEquals('its text', 'THE OFFICE', FTables[dbShows].aFilterText);
 end;
 
 procedure TShowsFilterTests.BroadMatchIgnoresCase;
@@ -153,6 +167,11 @@ end;
 procedure TShowsFilterTests.NoMatchGivesNothing;
 begin
   AssertEquals('', FFilter.Find('Babylon 5'));
+  AssertEquals('', Listed);
+  // A show with no folder has '||' in SEARCHTHIS; an empty key still
+  // matches nothing.
+  AddShow('Nowhere', '');
+  AssertEquals('', FFilter.Find(''));
   AssertEquals('', Listed);
 end;
 

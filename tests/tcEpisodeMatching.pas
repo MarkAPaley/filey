@@ -70,6 +70,7 @@ type
     procedure LookedUpTodayIsNot;
     procedure FirstMatchGivesFolder;
     procedure SamePageOnce;
+    procedure WholeKeyFirst;
     procedure FewerThanTwoIsNothing;
   end;
 
@@ -362,6 +363,19 @@ begin
   AssertEquals(BASE + 'Alpha/,' + BASE + 'Beta/',
     Pages(['alpha', 'show', 'beta'], ['alpha show', 'Alpha', '',
     'beta', 'Beta', '']));
+end;
+
+procedure TEpsPagePlanTests.WholeKeyFirst;
+begin
+  // As SEARCHTHIS holds them. "reacher" is in both, but whole only in
+  // Reacher's, so both pages are fetched.
+  AssertEquals(BASE + 'Preacher/,' + BASE + 'Reacher/',
+    Pages(['preacher', 'reacher'], ['|PREACHER|PREACHER|', 'Preacher', '',
+    '|REACHER|REACHER|', 'Reacher', '']));
+  // Two shows have it whole: neither is fetched.
+  AssertEquals('', Pages(['office', 'alpha'], ['|OFFICE|OFFICEUK|',
+    'OfficeUK', '', '|OFFICE|OFFICE_2001|', 'Office_2001', '',
+    '|ALPHA|ALPHA|', 'Alpha', '']));
 end;
 
 procedure TEpsPagePlanTests.FewerThanTwoIsNothing;

@@ -172,21 +172,22 @@ type
   // Which shows' episode pages to download ahead of a lookup, together,
   // rather than one by one as each show's first file comes up. Made with
   // the title keys still to be looked up; then each SHOWS.DBF row is
-  // passed to AddShow, in one pass. A key is counted against a show the
-  // way TShowsFilter.Find's exact step finds one (uShowsFilter: the key
-  // anywhere in SEARCHTHIS).
+  // passed to AddShow, in one pass. A key is matched to a show the way
+  // TShowsFilter.Find's exact step matches one: a whole key in SEARCHTHIS
+  // first, and only when no show has it whole, anywhere in SEARCHTHIS -
+  // so the page fetched ahead is the show the lookup will settle on.
   TEpsPagePlan = class
   private
-    FCounts: array of Integer;
-    FDates, FDirs, FKeys: array of String;
+    FCounts, FWholeCounts: array of Integer;
+    FDates, FDirs, FKeys, FWholeDates, FWholeDirs: array of String;
   public
     constructor Create(AKeys: TStrings);
     // One show: its SEARCHTHIS, DIRECTORY and LOOKUPDATE. The first show
-    // a key matches gives its folder and date.
+    // a key matches (whole, and anywhere) gives its folder and date.
     procedure AddShow(const ASearchThis, ADirectory, ALookUpDate: String);
     // The pages to fetch, as DownLoadEps would ask for them (ABaseURL +
     // folder + '/'), each once: for each key that matched exactly one
-    // show, with a folder, not looked up on AToday. Empty when that comes
+    // show (whole, or anywhere when no show had it whole), with a folder, not looked up on AToday. Empty when that comes
     // to fewer than two - one page has nothing to overlap with. The caller
     // frees the list.
     function PagesToFetch(const AToday, ABaseURL: String): TStringList;
@@ -671,6 +672,9 @@ begin
   SetLength(FCounts, Length(FKeys));
   SetLength(FDirs, Length(FKeys));
   SetLength(FDates, Length(FKeys));
+  SetLength(FWholeCounts, Length(FKeys));
+  SetLength(FWholeDirs, Length(FKeys));
+  SetLength(FWholeDates, Length(FKeys));
 end;
 
 procedure TEpsPagePlan.AddShow(const ASearchThis, ADirectory,
@@ -687,22 +691,46 @@ begin
         FDirs[k] := Trim(ADirectory);
         FDates[k] := Trim(ALookUpDate);
       end;
+      // A key never holds '|': this is one of SEARCHTHIS's keys, whole.
+      if UTF8ContainsText(ASearchThis, '|' + FKeys[k] + '|') then
+      begin
+        Inc(FWholeCounts[k]);
+        if FWholeCounts[k] = 1 then
+        begin
+          FWholeDirs[k] := Trim(ADirectory);
+          FWholeDates[k] := Trim(ALookUpDate);
+        end;
+      end;
     end;
 end;
 
 function TEpsPagePlan.PagesToFetch(const AToday, ABaseURL: String): TStringList;
 var
   i: Integer;
-  sURL: String;
+  sDate, sDir, sURL: String;
 begin
   Result := TStringList.Create;
   Result.CaseSensitive := True;
   for i := 0 to High(FKeys) do
-    if (FCounts[i] = 1) and (FDirs[i] <> '') and (FDates[i] <> AToday) then
+  begin
+    if FWholeCounts[i] = 1 then
     begin
-      sURL := ABaseURL + FDirs[i] + '/';
+      sDir := FWholeDirs[i];
+      sDate := FWholeDates[i];
+    end
+    else if (FWholeCounts[i] = 0) and (FCounts[i] = 1) then
+    begin
+      sDir := FDirs[i];
+      sDate := FDates[i];
+    end
+    else
+      Continue;
+    if (sDir <> '') and (sDate <> AToday) then
+    begin
+      sURL := ABaseURL + sDir + '/';
       if Result.IndexOf(sURL) < 0 then Result.Add(sURL);
     end;
+  end;
   if Result.Count < 2 then Result.Clear;
 end;
 

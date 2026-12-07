@@ -17,7 +17,7 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
    uShowsFilter
 
    Finding a show in SHOWS.DBF by filtering it: the exact filter (a title's
-   Key in SEARCHTHIS), the broad one (the text anywhere in TITLE or
+   Key in SEARCHTHIS, as a whole key or anywhere), the broad one (the text anywhere in TITLE or
    DIRECTORY, case ignored, so "Reacher" also lists "Preacher"), Find,
    which tries the first and falls back to the second, and FirstMatching,
    which picks what Select-a-Show starts with.
@@ -53,27 +53,39 @@ type
   TShowsFilter = class
   private
     FDirIdx, FSearchIdx, FTitleIdx: Integer;
-    FExactFind: String;
+    FExactFind, FExactNeedle: String;
+    FExactWhole: Boolean;
     FFields: TTableFields;
     FNeedleLo, FNeedleSrc: String;
     FShows: PDBRecord;
     function Field(DataSet: TDataSet; var AIdx: Integer;
       const AName: String): TField;
     function NeedleLower: String;
+    function OnlyMatch(out ATitle: String): Integer;
   public
     // AShows: the form's SHOWS.DBF entry, read on every call. AFields gives
     // the found show's title.
     constructor Create(AShows: PDBRecord; AFields: TTableFields);
     // OnFilterRecord handlers. ExactTitle: SEARCHTHIS holds the Key that
-    // Find was given. TitleOrDir: TITLE or DIRECTORY holds aFilterText,
+    // Find was given - as one of its whole keys, or anywhere, depending on
+    // which pass Find is making. TitleOrDir: TITLE or DIRECTORY holds aFilterText,
     // case ignored; an empty aFilterText matches none, as it always has.
     procedure ExactTitle(DataSet: TDataSet; var Accept: Boolean);
     procedure TitleOrDir(DataSet: TDataSet; var Accept: Boolean);
-    // The show AText names: SHOWS is filtered on its Key, and if exactly
-    // one show matches, that show's title. Otherwise SHOWS is left
-    // filtered broadly on AText (the candidates Select-a-Show would offer)
-    // and the first of them is given - '' when there are none.
-    function Find(const AText: String): String;
+    // The show AText names. SHOWS is filtered on its Key: first as a whole
+    // key (SEARCHTHIS is '|title key|folder key|'), and when no show has
+    // it whole, anywhere in SEARCHTHIS. Exactly one show matching gives
+    // that show's title. A whole key comes first so that "Arrow" is Arrow,
+    // not also "Allen v. Farrow"; anywhere still finds "The Office (US)"
+    // from "the office". Otherwise SHOWS is left filtered broadly on AText
+    // (the candidates Select-a-Show would offer) and the first of them is
+    // given - '' when there are none.
+    //   AWholeKeyFirst False skips the whole-key pass: today's rule
+    // alone, for the AllShows filter box. A partial word ("doct") is never
+    // a whole key, so there every keystroke would pay for a pass over the
+    // whole table, and only the grid's filter is wanted, not the one show.
+    function Find(const AText: String;
+      AWholeKeyFirst: Boolean = True): String;
     // The first of ShowSearchCandidates(ATitle, AFolder) - the list's
     // title, then its folder name, shortened word by word - that some show
     // broadly matches, with SHOWS left filtered on it; '' when none does.
@@ -133,9 +145,16 @@ begin
   // Both sides are Key output (FExactFind := AText.Key in Find; SEARCHTHIS
   // holds the Key of the title and of the directory), already upper-cased
   // and normalised the same way, so an exact byte match is the right test
-  // - case-folding both again per record bought nothing.
-  Accept := Pos(FExactFind, Field(DataSet, FSearchIdx,
-    'SEARCHTHIS').AsString) > 0;
+  // - case-folding both again per record bought nothing. A key never
+  // holds '|', so '|' + key + '|' is one of SEARCHTHIS's keys, whole. An
+  // empty key matches nothing either way (Pos('', s) is 0; and '||' would
+  // be a show with no folder key).
+  if FExactWhole then
+    Accept := (FExactFind <> '') and (Pos(FExactNeedle, Field(DataSet,
+      FSearchIdx, 'SEARCHTHIS').AsString) > 0)
+  else
+    Accept := Pos(FExactFind, Field(DataSet, FSearchIdx,
+      'SEARCHTHIS').AsString) > 0;
 end;
 
 procedure TShowsFilter.TitleOrDir(DataSet: TDataSet; var Accept: Boolean);
@@ -152,7 +171,31 @@ begin
     'DIRECTORY').AsString)) > 0);
 end;
 
-function TShowsFilter.Find(const AText: String): String;
+// How many shows the filter now lets through, counting no further than two;
+// ATitle the one show's title when there is exactly one, else ''.
+// Exactly one match means a first one and no second. This stops at the
+// second match instead of counting them all: ExactRecordCount walks the
+// whole table through the filter, on every keystroke. After Next runs off
+// the end, the one match is still the current record. (The extra scroll
+// is cheap: Find's guard has controls disabled, so SHOWS' scroll handlers
+// return at once.)
+function TShowsFilter.OnlyMatch(out ATitle: String): Integer;
+var
+  db: TDbf;
+begin
+  ATitle := '';
+  db := FShows^.aDB;
+  db.First; // filters again, with the filter's settings as they now are
+  if db.EOF then Exit(0);
+  ATitle := FFields.ShowsTitle;
+  db.Next;
+  if db.EOF then Exit(1);
+  ATitle := '';
+  Result := 2;
+end;
+
+function TShowsFilter.Find(const AText: String;
+  AWholeKeyFirst: Boolean): String;
 var
   db: TDbf;
   Guard: TDataLayoutGuard;
@@ -161,24 +204,19 @@ begin
   db := FShows^.aDB;
   Guard := TDataLayoutGuard.Create(db);
   FExactFind := AText.Key; //standardize Title with KEY stringhelper
+  FExactNeedle := '|' + FExactFind + '|';
   // Set once here; the filter used to set it for every record.
   FShows^.aFilterDescription := FExactFind;
   db.OnFilterRecord := @ExactTitle;
   db.Filtered := True;
   // The filter changed what ExactRecordCount reports.
   FShows^.aRecCountDirty := True;
-  db.First;
-  // Exactly one match means a first one and no second. This stops at the
-  // second match instead of counting them all: ExactRecordCount walks
-  // the whole table through the filter, on every keystroke. After Next
-  // runs off the end, the one match is still the current record. (The
-  // extra scroll is cheap: the guard above has controls disabled, so
-  // SHOWS' scroll handlers return at once.)
-  if not db.EOF then
+  FExactWhole := AWholeKeyFirst;
+  if (OnlyMatch(Result) = 0) and AWholeKeyFirst then
   begin
-    Result := FFields.ShowsTitle;
-    db.Next;
-    if not db.EOF then Result := '';
+    // No show has it as a whole key: anywhere, as before.
+    FExactWhole := False;
+    OnlyMatch(Result);
   end;
   if Result <> '' then Exit;
   // This ensures the Grid is populated with all potential candidates

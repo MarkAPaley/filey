@@ -6195,7 +6195,8 @@ begin
   else
   begin
     ShowsFilterEdit.Text := sStart;
-    FShowsFilter.Find(sStart); // in case the box already held sStart
+    // In case the box already held sStart; as the box's own change does.
+    FShowsFilter.Find(sStart, False);
   end;
   FDbf[dbShows].aRecCountDirty := True;
   AdjustColumns(DBGridShows);
@@ -7312,7 +7313,8 @@ end;
 
 procedure TForm1.ShowsFilterEditChange(Sender: TObject);
 begin
-  FShowsFilter.Find(ShowsFilterEdit.Text);
+  // Only the grid's filter is wanted here: no whole-key pass (see Find).
+  FShowsFilter.Find(ShowsFilterEdit.Text, False);
   ShowsFilterEdit.Button.Enabled := ShowsFilterEdit.Text <> '';
   SmartAutoAdjustColumns(DBGridShows, FShowsColumnsThrottle);
 end;
