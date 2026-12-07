@@ -37,7 +37,7 @@ uses
   SynHighlighterPas, {System.UITypes,} SysUtils, {testregistry,} Types,
   TypInfo, uBrowser, uBrowserTab, uDBF, uDBFManager, uDesktopIntegration,
   uEpGuideScraping, uEpisodeMatching, uManagedUtils, uReadmeTab,
-  uResourceExtractor, uSourceCodeTab, uSourceZip,
+  uResourceExtractor, uShowsImport, uSourceCodeTab, uSourceZip,
   uAboutReport, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
   uUtils, Zipper;
 
@@ -247,16 +247,6 @@ type
     // worth fetching ahead.
     FEpsPrefetch: TBrowserDownloadBatch;
     FEpsPrefetchURLs: TStringList;
-    // ImportShowsRows' parsing jobs (ImportParseJob): allshows.txt's
-    // lines, and for each line the title, directory and search key it
-    // gives and whether it gives a row at all. Each job writes only its
-    // own lines' entries.
-    FImportDirs: TStringArray;
-    FImportKeys: TStringArray;
-    FImportLines: TStrings;
-    FImportTitles: TStringArray;
-    FImportTotal: Integer;
-    FImportUse: TBooleanArray;
     // The MKV files a rename run has renamed, waiting for their subtitle
     // flags, title and tags (FlushMKVEdits), and each probed MKV's
     // subtitle tracks until it is renamed (uMKVEdit). Created in
@@ -472,11 +462,10 @@ type
     function GetUndo: Boolean;
     procedure IHtmlViewer1LinkClick(Sender: TObject;
       const SRC: ThtString; var Handled: Boolean);
+    // SyncShowsDatabase's TShowsImport events.
     function ImportCancelCheck: Boolean;
-    procedure ImportParseJob(AIndex: Integer);
     procedure ImportParseProgress(ADone, ATotal: Integer);
-    function ImportShowsRows(aDB: TDbf; const CSVLines: TSmartStrings;
-      TotalLines: Integer; const StartTime: TDateTime): Integer;
+    procedure ImportRowProgress(Sender: TShowsImport; ALine, AAdded: Integer);
     procedure InitializeDBFs;
     function InitializeShowsDownloadSSL: Boolean;
     procedure InitializeVariables;
@@ -493,8 +482,6 @@ type
       const ADoc: String): Boolean;
     procedure LoadConfiguration(ini: TIniFile);
     function LoadResourceToString(const ResourceName: String): String;
-    function LoadShowsCSV(const ShowsFile: String;
-      const CSVLines: TSmartStrings): Integer;
     function LocateRecordInBackground(aDB: TDbf; const FieldName: String;
       const Value: variant; Options: TLocateOptions = []): Boolean;
     procedure LogIt(const Op: TRenameOperationState);
@@ -519,7 +506,6 @@ type
     procedure StopEpsPrefetch;
     function TakePrefetchedEpsPage(const AURL: String;
       out AContent: String): Boolean;
-    procedure PrepareShowsTableForImport(aDB: TDbf);
     procedure ProbeProgress(ADone, ATotal: Integer);
     function ProbeCommand(const sFind: String): TRunExCommand;
     function ProbeFile(const sFind: String): String;
@@ -542,9 +528,6 @@ type
     procedure RenameThisList(aDB: TDbf);
     // RenameThisList's question for each file (uRenameEngine's AConfirm).
     function ConfirmRename(const AFrom, ATo: String): TModalResult;
-    procedure ReportShowsImportProgress(
-      CurrentLine, TotalLines, ProcessedCount: Integer;
-      const StartTime: TDateTime);
     procedure RestoreDBGridState(aDB: TDbf; Grid: TDBGrid;
       const SavedState: TDBGridState);
     procedure RightMouseFonts(Sender: TObject; Button: TMouseButton;
@@ -1035,15 +1018,6 @@ begin
   for sName in ADefaults do
     if Screen.Fonts.IndexOf(sName) >= 0 then Exit(sName);
   Result := AFallback;
-end;
-
-// SHOWS.DBF's SEARCHTHIS for one row: the Key of the title and of the
-// epguides directory, each followed by '|', with one more '|' in front.
-// The import and RefreshShowsSearchKeys both build it here, so they can't
-// drift apart.
-function ShowsSearchKey(const ATitle, ADir: String): String;
-begin
-  Result := sb(['|', ATitle.Key, '|', ADir.Key, '|']);
 end;
 
 const
@@ -4184,27 +4158,13 @@ end;
 // logged the reason) if SSL setup fails; the caller treats that the same
 // as "file still doesn't exist".
 function TForm1.DownloadShowsFile(const ShowsFile: String): Boolean;
-var
-  Client: TFPHTTPClient;
-  RawText: TSmartStrings; // RAII: scratch buffer for the raw HTTP payload
 begin
   Result := False;
   ProgressLabel.Caption := rsDownloadingShowsList;
   UI.Check; // Keep UI responsive during download
 
   if not InitializeShowsDownloadSSL then Exit;
-
-  RawText.Setup(Self);
-  // An instance rather than TFPHTTPClient.SimpleGet, which makes its own
-  // client and so could not be told to check the certificate.
-  Client := TFPHTTPClient.Create(nil);
-  try
-    SecureHTTPClient(Client);
-    RawText.Value.Text := Client.Get('https://epguides.com/common/allshows.txt');
-  finally
-    Client.Free;
-  end;
-  RawText.Value.SaveToFile(ShowsFile);
+  DownloadAllShows(ShowsFile);
   Result := True;
 end;
 
@@ -4431,13 +4391,9 @@ procedure TForm1.FinalizeShowsImport(aDB: TDbf; ProcessedCount: Integer;
 begin
   ProgressLabel.Caption := rsFinalizingIndexes;
   UI.Check;
-  PackThisTable(aDB);
+  FinishShowsTable(aDB);
   DBFRecordCountChanged(aDB);
-  // On SORTKEY, which TAccessDbf filled in as each row was posted.
-  AddIndexExclusive(aDB, SHOWS_ORDER_TAG, SHOWS_ORDER_FIELDS,
-    [ixCaseInsensitive, ixunique]);
-  aDB.IndexName := SHOWS_ORDER_TAG;
-  // Every row was just keyed by ImportShowsRows with the current Key, so
+  // Every row was just keyed by TShowsImport with the current Key, so
   // RefreshShowsSearchKeys has nothing to do.
   SearchKeysAreCurrent;
   StatusBar.Panels[0].Text :=
@@ -4976,55 +4932,10 @@ begin
   Handled := True;
 end;
 
-// The main import loop: walks CSVLines (skipping the header), appends
-// one aDB row per non-blank, well-formed line. Returns rows processed.
-// Honors cancel/shutdown by breaking early, same as before.
-const
-  // allshows.txt lines per ImportParseJob: enough that handing out a job
-  // costs nothing next to doing it, few enough that the work spreads
-  // evenly over the threads and the progress moves smoothly.
-  IMPORT_PARSE_CHUNK = 500;
-
+// SyncShowsDatabase's import stops for Cancel, or when filey is closing.
 function TForm1.ImportCancelCheck: Boolean;
 begin
   Result := g.IsProgressCanceled or FIsShuttingDown;
-end;
-
-// One chunk of allshows.txt's lines, parsed on a worker thread: the same
-// work the import loop used to do per line before appending its row, but
-// with a TStringList of its own and writing only to its own lines' entries
-// in FImportTitles/FImportDirs/FImportKeys/FImportUse. Nothing here
-// touches SHOWS.DBF or the LCL; DecodeHTMLEntities, Trim and
-// ShowsSearchKey (TMyStringHelper.Key) only work on the strings they're
-// given.
-procedure TForm1.ImportParseJob(AIndex: Integer);
-var
-  Fields: TStringList;
-  iFirst, iLast, iLine: Integer;
-  sLine, sTitle: String;
-begin
-  // Line 0 is the header.
-  iFirst := 1 + AIndex * IMPORT_PARSE_CHUNK;
-  iLast := Min(FImportTotal - 1, iFirst + IMPORT_PARSE_CHUNK - 1);
-  Fields := TStringList.Create;
-  try
-    Fields.StrictDelimiter := True;
-    Fields.Delimiter := ',';
-    for iLine := iFirst to iLast do
-    begin
-      sLine := FImportLines[iLine];
-      if not sLine.IsNotBlank then Continue;
-      Fields.DelimitedText := sLine;
-      if (Fields.Count < 3) or IsEmptyRecord(Fields) then Continue;
-      sTitle := DecodeHTMLEntities(Fields[0].Trim).Replace(#10, '');
-      FImportTitles[iLine] := sTitle;
-      FImportDirs[iLine] := Fields[1].Trim;
-      FImportKeys[iLine] := ShowsSearchKey(sTitle, FImportDirs[iLine]);
-      FImportUse[iLine] := True;
-    end;
-  finally
-    Fields.Free;
-  end;
 end;
 
 procedure TForm1.ImportParseProgress(ADone, ATotal: Integer);
@@ -5034,83 +4945,14 @@ begin
     [Round(ADone * 100 / ATotal)]);
 end;
 
-// Fills SHOWS.DBF from allshows.txt's lines (CSVLines, header first).
-// Returns rows added. Honors cancel/shutdown by stopping early.
-//
-// Two steps. First every line is parsed - split into fields, entities
-// decoded, search key built - side by side on worker threads
-// (ImportParseJob). Then the rows are appended to SHOWS.DBF here, on the
-// main thread, one after another as before: a .dbf has a single writer.
-// How much the first step saves depends on how the import's time divides
-// between the two; DebugLog reports both.
-function TForm1.ImportShowsRows(aDB: TDbf; const CSVLines: TSmartStrings;
-  TotalLines: Integer; const StartTime: TDateTime): Integer;
-var
-  CurrentLine, iJobs, UpdateCounter: Integer;
-  FldTitle, FldDir, FldSearch: TField; // looked up once, not per row
-  ParseStart, WriteStart: QWord;
-const
-  BATCH_SIZE = 250;
+procedure TForm1.ImportRowProgress(Sender: TShowsImport;
+  ALine, AAdded: Integer);
 begin
-  Result := 0;
-  if TotalLines <= 1 then Exit;
-  FImportLines := CSVLines.Value;
-  FImportTotal := TotalLines;
-  FImportTitles := nil;
-  FImportDirs := nil;
-  FImportKeys := nil;
-  FImportUse := nil;
-  SetLength(FImportTitles, TotalLines);
-  SetLength(FImportDirs, TotalLines);
-  SetLength(FImportKeys, TotalLines);
-  SetLength(FImportUse, TotalLines);
-  try
-    // 1. Parse, in parallel.
-    ParseStart := GetTickCount64;
-    iJobs := (TotalLines - 1 + IMPORT_PARSE_CHUNK - 1) div IMPORT_PARSE_CHUNK;
-    RunParallel(iJobs, @ImportParseJob, ParallelThreadCount,
-      @ImportParseProgress, @ImportCancelCheck);
-    DebugLog(sb(['ImportShowsRows: parsed ', TotalLines - 1, ' lines in ',
-      GetTickCount64 - ParseStart, ' ms']));
-    if ImportCancelCheck then Exit;
-
-    // 2. Append, on the main thread.
-    WriteStart := GetTickCount64;
-    FldTitle := aDB.FieldByName('TITLE');
-    FldDir := aDB.FieldByName('DIRECTORY');
-    FldSearch := aDB.FieldByName('SEARCHTHIS');
-    CurrentLine := 1; // Skip header
-    UpdateCounter := 0;
-    while (CurrentLine < TotalLines) do
-    begin
-      if g.IsProgressCanceled or FIsShuttingDown then Break;
-      if FImportUse[CurrentLine] then
-      begin
-        aDB.Append;
-        FldTitle.AsString := FImportTitles[CurrentLine];
-        FldDir.AsString := FImportDirs[CurrentLine];
-        FldSearch.AsString := FImportKeys[CurrentLine];
-        aDB.Post;
-        Inc(Result);
-        Inc(UpdateCounter);
-      end;
-      Inc(CurrentLine);
-      if UpdateCounter >= BATCH_SIZE then
-      begin
-        ReportShowsImportProgress(CurrentLine, TotalLines, Result, StartTime);
-        UI.Check;
-        UpdateCounter := 0;
-      end;
-    end;
-    DebugLog(sb(['ImportShowsRows: appended ', Result, ' rows in ',
-      GetTickCount64 - WriteStart, ' ms']));
-  finally
-    FImportLines := nil;
-    FImportTitles := nil;
-    FImportDirs := nil;
-    FImportKeys := nil;
-    FImportUse := nil;
-  end;
+  ProgressBar.Position := ALine;
+  ProgressLabel.Caption :=
+    Format(rsImportProgress, [AAdded, Sender.LineCount,
+    SecondsBetween(Now, Sender.StartTime)]);
+  UI.Check;
 end;
 
 procedure TForm1.InitializeDBFs;
@@ -5362,21 +5204,6 @@ begin
         '</body></html>';
     end;
   end;
-end;
-
-// Loads ShowsFile into CSVLines (already Setup by the caller), correctly
-// decoded. Returns the resulting line count.
-function TForm1.LoadShowsCSV(const ShowsFile: String;
-  const CSVLines: TSmartStrings): Integer;
-begin
-  // allshows.txt comes down from epguides.com as Windows-1252, not UTF-8
-  // (see ProcessCP1252CSV's banner) - a plain LoadFromFile here lets the
-  // CP1252 bytes get (mis)interpreted as UTF-8/system codepage, which is
-  // exactly what produces mojibake for any show title with an accented or
-  // curly-quote character. ProcessCP1252CSV decodes it properly and
-  // clears/repopulates CSVLines.Value itself.
-  ProcessCP1252CSV(CSVLines.Value, ShowsFile);
-  Result := CSVLines.Value.Count;
 end;
 
 function TForm1.LocateRecordInBackground(aDB: TDbf; const FieldName: String;
@@ -6397,20 +6224,6 @@ begin
   Result := True;
 end;
 
-// Clears out the old rows and drops the TITLE index before the bulk load,
-// so uniqueness isn't re-checked on every single Append/Post.
-procedure TForm1.PrepareShowsTableForImport(aDB: TDbf);
-begin
-  ZapPackTable(aDB);
-  DBFRecordCountChanged(aDB);
-  // A TITLE unique index surviving from a prior sync (Zap/PackTable clears
-  // rows, not index files) would otherwise stay live through every single
-  // Append/Post below, paying for a uniqueness check per row instead of
-  // once at the end. Drop it now; FinalizeShowsImport rebuilds it in one
-  // pass once the bulk load is done.
-  DeleteIndexIfPresentExclusive(aDB, 'TITLE');
-end;
-
 // PrefetchProbes' progress, as each file's ffprobe finishes.
 procedure TForm1.ProbeProgress(ADone, ATotal: Integer);
 begin
@@ -6848,18 +6661,6 @@ begin
     if bMKVBatchOpen then EndMKVBatch;
     FIsRenaming := False;
   end;
-end;
-
-// Throttled progress update, called every BATCH_SIZE rows from the
-// import loop below.
-procedure TForm1.ReportShowsImportProgress(
-  CurrentLine, TotalLines, ProcessedCount: Integer;
-  const StartTime: TDateTime);
-begin
-  ProgressBar.Position := CurrentLine;
-  ProgressLabel.Caption :=
-    Format(rsImportProgress, [ProcessedCount, TotalLines,
-    SecondsBetween(Now, StartTime)]);
 end;
 
 procedure TForm1.RestoreDBGridState(aDB: TDbf; Grid: TDBGrid;
@@ -8743,6 +8544,7 @@ var
   CSVLines: TSmartStrings;  // RAII: Managed StringList
   db: TDbf;
   Guard: TDataLayoutGuard;  // RAII: Restores UI/DB on crash or shutdown
+  Import: TShowsImport;
   ProcessedCount, TotalLines: Integer;
   ShowsFile: String;
   StartTime: TDateTime;
@@ -8777,8 +8579,12 @@ begin
   if not FileExists(ShowsFile) then Exit;
 
   // 4. Load & Prepare Data
+  // allshows.txt comes down from epguides.com as Windows-1252, not UTF-8
+  // (see ProcessCP1252CSV's banner): a plain LoadFromFile would turn every
+  // title with an accented or curly-quote character into mojibake.
   CSVLines.Setup(Self);
-  TotalLines := LoadShowsCSV(ShowsFile, CSVLines);
+  ProcessCP1252CSV(CSVLines.Value, ShowsFile);
+  TotalLines := CSVLines.Value.Count;
   if TotalLines = 0 then Exit;
 
   // 5. Database & UI Prep
@@ -8789,6 +8595,7 @@ begin
   AllowProgressCancel;
   ProgressBar.Max := TotalLines;
   PrepareShowsTableForImport(db);
+  DBFRecordCountChanged(db);
 
   // 6. MAIN IMPORT LOOP
   SuspendedBeforeScroll := TEventSuspender.Start(db, 'BeforeScroll');
@@ -8796,10 +8603,22 @@ begin
   // normally or via an exception); AfterScroll (and its StatusBar
   // feedback) keeps firing normally throughout the import and the
   // indexing step below - SuspendedBeforeScroll is a local of THIS
-  // procedure and stays alive across both the ImportShowsRows and
-  // FinalizeShowsImport calls, exactly as it did in the original single
+  // procedure and stays alive across both the import and the
+  // FinalizeShowsImport call, exactly as it did in the original single
   // procedure.
-  ProcessedCount := ImportShowsRows(db, CSVLines, TotalLines, StartTime);
+  Import := TShowsImport.Create(CSVLines.Value);
+  try
+    Import.StartTime := StartTime;
+    Import.OnParseProgress := @ImportParseProgress;
+    Import.OnQueryCancel := @ImportCancelCheck;
+    Import.OnRowProgress := @ImportRowProgress;
+    // Lines parsed side by side on worker threads, then the rows appended
+    // here, one after another: a .dbf has a single writer.
+    if Import.Parse then ProcessedCount := Import.AppendTo(db)
+    else ProcessedCount := 0;
+  finally
+    Import.Free;
+  end;
 
   // 7. Cleanup / Indexing (Only if not shutting down)
   if FIsShuttingDown then Exit;
