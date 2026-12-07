@@ -39,8 +39,8 @@ uses
   uEpGuideScraping, uEpisodeMatching, uManagedUtils, uReadmeTab,
   uResourceExtractor, uShowsImport, uSourceCodeTab, uSourceZip,
   uAboutReport, uMKVBatch, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
-  uUtils, uNewName, uRunEx, uTableFields, uVideoProbe, uZipExtract,
-  Zipper;
+  uUtils, uNewName, uRunEx, uShowsFilter, uTableFields, uVideoProbe,
+  uZipExtract, Zipper;
 
 const
   Subtitle_Extensions: array[1..4] of String =
@@ -126,7 +126,7 @@ type
     WordSeparator: TWordSeparator;
 
     AllShowsTxt, DisplayVersion, EpGuidesURL, EpName, EpNum,
-    ExactFind, FileNameFFProbe, FileNameMKVMerge,
+    FileNameFFProbe, FileNameMKVMerge,
     FileNameMKVPropEdit, FoundTitle, IniFileName, KernelVersion,
     LastTitleFound, MarketingName,
     SelectedTitle, SourceZipFileName, Title, Today, URL,
@@ -265,12 +265,8 @@ type
     // many times in a row is wasted, noticeable work. See
     // SmartAutoAdjustColumns.
     FShowsColumnsThrottle: TThrottledUI;
-    // For the AllShows filter callbacks, which run once per record on
-    // every keystroke: SHOWS.DBF field positions plus one (0 = not looked
-    // up yet; see ShowsFilterField), and aFilterText lower-cased once
-    // (FShowsNeedleLo) rather than once per record (see ShowsNeedleLower).
-    FShowsDirIdx, FShowsSearchIdx, FShowsTitleIdx: Integer;
-    FShowsNeedleLo, FShowsNeedleSrc: String;
+    // Finding a show by filtering SHOWS.DBF (uShowsFilter).
+    FShowsFilter: TShowsFilter;
     // True once SHOWS.DBF's SEARCHTHIS keys are known to be what the
     // current Key makes (SEARCH_KEY_VERSION). SaveConfiguration records it.
     FSearchKeysCurrent: Boolean;
@@ -377,18 +373,9 @@ type
     procedure ExtractProgress(ADone, ATotal: Integer);
     procedure FilterEpsOnTitle(DataSet: TDataSet; var Accept: Boolean);
     procedure FilterLogOnUndo(DataSet: TDataSet; var Accept: Boolean);
-    procedure FilterShowsOnDirInTitle(DataSet: TDataSet;
-      var Accept: Boolean);
-    procedure FilterShowsOnExactTitle(DataSet: TDataSet;
-      var Accept: Boolean);
-    procedure FilterShowsOnTitleDir(DataSet: TDataSet; var Accept: Boolean);
-    function ShowsFilterField(DataSet: TDataSet; var AIdx: Integer;
-      const AName: String): TField;
-    function ShowsNeedleLower: String;
     procedure FinalizeShowsImport(aDB: TDbf; ProcessedCount: Integer;
       const StartTime: TDateTime);
     function FindExecutableFile(const FileName: String): String;
-    function FindMyTitle(const sFind: String): String;
     function FindTitleByDirectory: String;
     function FindTitleByEpisodeName: String;
     function FindTitleWithYear: String;
@@ -490,10 +477,6 @@ type
     // Empties the shows filter (and the episodes one) and shows the whole
     // list - without ending a Select-a-Show pick, which only Cancel does.
     procedure ClearShowsFilter;
-    // The first of ShowSearchCandidates (the list's title, then its
-    // folder) that some show matches, with SHOWS left filtered on it; ''
-    // when none does.
-    function FirstMatchingShowsFilter: String;
     // Runs a Clear that was pressed mid-scan, once nothing walks LIST.
     procedure RunPendingClear;
     // SHOWS.DBF's SEARCHTHIS keys are current: records SEARCH_KEY_VERSION
@@ -1291,7 +1274,7 @@ end;
 procedure TForm1.ClearShowsFilter;
 begin
   if not Assigned(FDbf[dbEps].aDB) then Exit;
-  // First: emptying the box runs FindMyTitle(''), which filters on
+  // First: emptying the box runs FShowsFilter.Find(''), which filters on
   // nothing; the lines below then lift the filter.
   ShowsFilterEdit.Text := '';
   FDbf[dbEps].aFilterDescription := '';
@@ -1305,31 +1288,6 @@ begin
   if DbfHasIndex(FDbf[dbShows].aDB, 'TITLE') then
     FDbf[dbShows].aDB.IndexName := 'TITLE';
   AdjustColumns(DBGridShows);
-end;
-
-function TForm1.FirstMatchingShowsFilter: String;
-var
-  db: TDbf;
-  sCandidate: String;
-begin
-  Result := '';
-  db := FDbf[dbShows].aDB;
-  if not Assigned(db) then Exit;
-  db.DisableControls;
-  try
-    for sCandidate in ShowSearchCandidates([FFields.ListTitle,
-      GetDeepestDir(FFields.ListFromPath)]) do
-    begin
-      FDbf[dbShows].aFilterDescription := 'TITLE';
-      FDbf[dbShows].aFilterText := Trim(UTF8UpperCase(sCandidate));
-      db.OnFilterRecord := @FilterShowsOnTitleDir;
-      db.Filtered := True;
-      db.First;
-      if not db.EOF then Exit(sCandidate);
-    end;
-  finally
-    db.EnableControls;
-  end;
 end;
 
 procedure TForm1.RunPendingClear;
@@ -4099,93 +4057,6 @@ begin
   Accept := GetUndo;
 end;
 
-// The three AllShows filters run once per SHOWS.DBF record on every
-// keystroke in ShowsFilterEdit, three or four passes over ~13,700 records,
-// so each does as little per record as it can: fields by cached position
-// (ShowsFilterField) not FieldByName, the filter text lower-cased once
-// (ShowsNeedleLower) not per record, and the filter's description set by
-// whoever switches the filter on, not rewritten for every record.
-// Substring tests use plain Pos on UTF-8: UTF-8 is self-synchronising, so a
-// byte match of valid UTF-8 text is always a match of whole characters,
-// and only "found or not" is needed, not UTF8Pos's character index.
-
-// Not assigned anywhere at present. Whoever switches it on should also set
-// FDbf[dbShows].aFilterDescription := 'DIRinTITLE' (it used to do that
-// itself, for every record).
-procedure TForm1.FilterShowsOnDirInTitle(DataSet: TDataSet;
-  var Accept: Boolean);
-var
-  sNeedle: String;
-begin
-  Accept := True;
-  if not DataSet.Active then Exit;
-  sNeedle := ShowsNeedleLower;
-  if sNeedle = '' then Exit;
-  Accept := Pos(sNeedle, UTF8LowerCase(ShowsFilterField(DataSet,
-    FShowsDirIdx, 'DIRECTORY').AsString)) > 0;
-end;
-
-procedure TForm1.FilterShowsOnExactTitle(DataSet: TDataSet;
-  var Accept: Boolean);
-begin
-  Accept := True;
-  if not DataSet.Active then Exit;
-  // Both sides are Key output (g.ExactFind := sFind.Key in FindMyTitle;
-  // SEARCHTHIS holds the Key of the title and of the directory), already
-  // upper-cased and normalised the same way, so an exact byte match is
-  // the right test - case-folding both again per record bought nothing.
-  Accept := Pos(g.ExactFind, ShowsFilterField(DataSet, FShowsSearchIdx,
-    'SEARCHTHIS').AsString) > 0;
-end;
-
-procedure TForm1.FilterShowsOnTitleDir(DataSet: TDataSet; var Accept: Boolean);
-var
-  sNeedle: String;
-begin
-  // Broad match: keep the list populated with anything containing the
-  // string, so "Preacher" shows when "Reacher" isn't exactly what was
-  // wanted. An empty filter text matches nothing, as it always has.
-  sNeedle := ShowsNeedleLower;
-  Accept := (Pos(sNeedle, UTF8LowerCase(ShowsFilterField(DataSet,
-    FShowsTitleIdx, 'TITLE').AsString)) > 0) or
-    (Pos(sNeedle, UTF8LowerCase(ShowsFilterField(DataSet, FShowsDirIdx,
-    'DIRECTORY').AsString)) > 0);
-end;
-
-// DataSet's field AName, by the position remembered in AIdx (plus one, so
-// 0 means not looked up yet). The positions are fixed by SHOWS.DBF's
-// schema (DbfMatchesSchema enforces it), so they stay right even when the
-// table is closed and reopened (ZapPackTable), which frees and recreates
-// the TField objects themselves - which is why positions are remembered
-// here, not TFields. The name check is a short, case-sensitive compare
-// and falls back to FieldByName if anything ever does move.
-function TForm1.ShowsFilterField(DataSet: TDataSet; var AIdx: Integer;
-  const AName: String): TField;
-begin
-  if (AIdx > 0) and (AIdx <= DataSet.FieldCount) then
-  begin
-    Result := DataSet.Fields[AIdx - 1];
-    if Result.FieldName = AName then Exit;
-  end;
-  Result := DataSet.FieldByName(AName);
-  AIdx := Result.Index + 1;
-end;
-
-// FDbf[dbShows].aFilterText, lower-cased - worked out again only when
-// aFilterText changes. aFilterText is set in several places, so this
-// notices the change itself rather than relying on each of them. While
-// it is unchanged, FShowsNeedleSrc shares its string, and comparing two
-// references to the same string returns at once without reading the text.
-function TForm1.ShowsNeedleLower: String;
-begin
-  if FShowsNeedleSrc <> FDbf[dbShows].aFilterText then
-  begin
-    FShowsNeedleSrc := FDbf[dbShows].aFilterText;
-    FShowsNeedleLo := UTF8LowerCase(FShowsNeedleSrc);
-  end;
-  Result := FShowsNeedleLo;
-end;
-
 // Packs the table, rebuilds the TITLE index, and reports the outcome.
 // Only reached when the loop above finished without a shutdown request.
 procedure TForm1.FinalizeShowsImport(aDB: TDbf; ProcessedCount: Integer;
@@ -4220,55 +4091,11 @@ begin
   end;
 end;
 
-function TForm1.FindMyTitle(const sFind: String): String;
-var
-  db: TDbf;
-  Guard: TDataLayoutGuard;
-begin
-  Result := '';
-  db := FDbf[dbShows].aDB;
-  Guard := TDataLayoutGuard.Create(db);
-  // Speed up the scan
-  //g.ExactFind := sb(['|', Trim(UTF8UpperCase(sFind)), '|']);
-  g.ExactFind := sFind.Key; //standardize Title with KEY stringhelper
-  // Set once here; FilterShowsOnExactTitle used to set it for every record.
-  FDbf[dbShows].aFilterDescription := g.ExactFind;
-  db.OnFilterRecord := @FilterShowsOnExactTitle;
-  db.Filtered := True;
-  DBFRecordCountChanged(db); // filter changed what ExactRecordCount reports
-  db.First;
-  // Exactly one match means a first one and no second. This stops at the
-  // second match instead of counting them all: ExactRecordCount walks
-  // the whole table through the filter, on every keystroke. After Next
-  // runs off the end, the one match is still the current record. (The
-  // extra scroll is cheap: the guard above has controls disabled, so
-  // SHOWS' scroll handlers return at once.)
-  if not db.EOF then
-  begin
-    Result := FFields.ShowsTitle;
-    db.Next;
-    if not db.EOF then Result := '';
-  end;
-  if Result <> '' then Exit;
-  // This ensures the Grid is populated with all potential candidates
-  // (Reacher, Preacher, etc) just in case we need to show the dialog.
-  FDbf[dbShows].aFilterDescription := 'TITLE';
-  FDbf[dbShows].aFilterText := Trim(UTF8UpperCase(sFind));
-  db.OnFilterRecord := @FilterShowsOnTitleDir;
-  db.Filtered := True;
-  DBFRecordCountChanged(db); // filter changed again
-  db.First;
-  //DebugLog('Broad Found count= ' + db.ExactRecordCount.toString);
-  //SelectAShow;
-  Result := FFields.ShowsTitle;
-  DebugLog('FindMyTitle, Result= ' + Result);
-end;
-
 function TForm1.FindTitleByDirectory: String;
 begin
   Result := '';
   try
-    Result := FindMyTitle(GetDeepestDir(FFields.ListFromPath));
+    Result := FShowsFilter.Find(GetDeepestDir(FFields.ListFromPath));
     DebugLog('FindTitleByDirectory, Result= ' + Result);
   except
     on E: Exception do
@@ -4318,7 +4145,7 @@ function TForm1.FindTitleWithYear: String;
 begin
   Result := '';
   try
-    Result := FindMyTitle(sYearAndEpNumOnlyNoEpName);
+    Result := FShowsFilter.Find(sYearAndEpNumOnlyNoEpName);
   except
     on E: Exception do
     begin
@@ -4384,6 +4211,7 @@ procedure TForm1.FormCreate(Sender: TObject);
 begin
   FFields := TTableFields.Create(@FDbf, @FIsShuttingDown);
   FFields.OnReadOnly := @TableReadOnly;
+  FShowsFilter := TShowsFilter.Create(@FDbf[dbShows], FFields);
   FEpisodeMatcher := TEpisodeMatcher.Create;
   FMKVBatch := TMKVEditBatch.Create;
   FMKVBatch.OnNeedTools := @MKVNeedTools;
@@ -5440,9 +5268,9 @@ begin
   g.WasSelected := False;
   g.FoundTitle := TLookupRunner.Start
     //.OnError(DebugLog) // Inject your existing LogError method here
-    .TryValue(FindMyTitle(FFields.ListTitle))
+    .TryValue(FShowsFilter.Find(FFields.ListTitle))
     .TryValue(FindTitleByEpisodeName).TryMethod(@FindTitleWithYear)
-    .TryValue(FindMyTitle(g.LastTitleFound))
+    .TryValue(FShowsFilter.Find(g.LastTitleFound))
     .TryMethod(@FindTitleByDirectory).ElseExec(@SelectAShow).FoundValue;
   DebugLog('PerformTitleLookup, g.FoundTitle= ' + g.FoundTitle);
   // The directory name was demonstrably the problem only when every
@@ -6360,13 +6188,14 @@ begin
   // when nothing does. (It used to keep whatever the last automatic
   // matcher had tried - often the whole release folder name, which no
   // show matches - so the grid came up empty.)
-  sStart := FirstMatchingShowsFilter;
+  sStart := FShowsFilter.FirstMatching(FFields.ListTitle,
+    GetDeepestDir(FFields.ListFromPath));
   if sStart = '' then
     ClearShowsFilter
   else
   begin
     ShowsFilterEdit.Text := sStart;
-    FindMyTitle(sStart); // in case the box already held sStart
+    FShowsFilter.Find(sStart); // in case the box already held sStart
   end;
   FDbf[dbShows].aRecCountDirty := True;
   AdjustColumns(DBGridShows);
@@ -7483,14 +7312,14 @@ end;
 
 procedure TForm1.ShowsFilterEditChange(Sender: TObject);
 begin
-  FindMyTitle(ShowsFilterEdit.Text);
+  FShowsFilter.Find(ShowsFilterEdit.Text);
   ShowsFilterEdit.Button.Enabled := ShowsFilterEdit.Text <> '';
   SmartAutoAdjustColumns(DBGridShows, FShowsColumnsThrottle);
 end;
 
 procedure TForm1.ShowsFilterEditEditingDone(Sender: TObject);
 begin
-  // Do NOT Put FindMyTitle(ShowsFilterEdit.Text) here, causes MAYHEM!
+  // Do NOT Put FShowsFilter.Find(ShowsFilterEdit.Text) here, causes MAYHEM!
   // if ShowsFilterEdit.GetTextLen=0 then ShowsFilterEdit.Button.Click;
   SmartAutoAdjustColumns(DBGridShows, FShowsColumnsThrottle);
 end;
@@ -8491,6 +8320,7 @@ begin
   inherited Destroy;
   // Last: freeing the controls above may still read a field, which
   // FIsShuttingDown makes a no-op.
+  FreeAndNil(FShowsFilter);
   FreeAndNil(FFields);
 end;
 

@@ -173,8 +173,8 @@ type
   // rather than one by one as each show's first file comes up. Made with
   // the title keys still to be looked up; then each SHOWS.DBF row is
   // passed to AddShow, in one pass. A key is counted against a show the
-  // way FindMyTitle's exact step finds one (FilterShowsOnExactTitle: the
-  // key anywhere in SEARCHTHIS, case ignored).
+  // way TShowsFilter.Find's exact step finds one (uShowsFilter: the key
+  // anywhere in SEARCHTHIS).
   TEpsPagePlan = class
   private
     FCounts: array of Integer;

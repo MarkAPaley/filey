@@ -38,7 +38,7 @@ uses
   tcEpisodeMatching, tcReleaseGroup, tcUtils, tcHTTPTrust, tcToolDiscovery,
   tcRenameEngine, tcMKVEdit, tcAboutReport, tcTranslations, tcReadmeLinks,
   tcResourceExtractor, tcShowsImport, tcSourceCodeTab, tcSourceZip,
-  tcMKVBatch, tcNewName, tcTableFields, tcVideoProbe;
+  tcMKVBatch, tcNewName, tcShowsFilter, tcTableFields, tcVideoProbe;
 
 type
   TFileyTestRunner = class(TTestRunner)
