@@ -198,11 +198,8 @@ const
   //  FORWARD DECLARATIONS  (alphabetical)
   // =============================================================================
 
-procedure ApplyFormFonts(AForm: TCustomForm; AFontDialog: TFontDialog);
 function ASCIIFold(const s: String): String;
 function CombinePath(const APath, AFileName: String): String;
-procedure ConcatenateFiles(const InFileNames: array of String;
-  const OutFileName: String);
 // Renames AFileName (and, if present, the same-stem .DBT/.CDX/.FPT
 // companion files) aside into OpPath's 'backup' subdirectory, timestamped,
 // so whatever's left at AFileName's original path no longer exists.
@@ -214,8 +211,6 @@ procedure ConcatenateFiles(const InFileNames: array of String;
 // begin with); returns False only if AFileName exists and the rename
 // failed, which the caller should treat as "still can't safely proceed".
 function QuarantineFile(const AFileName: String): Boolean;
-procedure ConfigureDllSearchPath;
-function ContainsInsensitive(const Sub, Main: String): Boolean;
 function CopyFileForceDir(const aSource, aDest: String): Boolean;
 
 // Copies the rest of ASource (from its current Position) into ADest in 1 MB
@@ -228,7 +223,6 @@ function CopyStreamWithProgress(aSource, aDest: TStream;
 
 procedure DebugLog(const Msg: String);
 function DecodeHTMLEntities(const s: String): String;
-function DecodeHTMLEntity(const AEntity: String): String;
 function DeleteIfExists(const AFileName: String): Boolean;
 function efn(const fn: String): String;
 function efnOnly(const fn: String): String;
@@ -256,23 +250,7 @@ function IsProgrammingError(E: Exception): Boolean;
 // So 1440x1080 (anamorphic HD) is 1080, 1280x960 (4:3) stays 960, and
 // 720x576 stays 576. A width that isn't a number leaves AHeight as it is.
 function VideoResolutionLabel(const AWidth, AHeight: String): String;
-// AOnProgress (optional) is raised with 0..100 as the entry decompresses,
-// measured against that entry's own uncompressed size.
-function ExtractFileFromZip(const AZipFileName, AArchiveFileName,
-  ADiskFileName: String; AOnProgress: Zipper.TProgressEvent = nil): Boolean;
-function ExtractFromZipIfNotFound(
-  const AZipFileName, AArchiveFileName, ADiskFileName: String;
-  AOnProgress: Zipper.TProgressEvent = nil): Boolean;
 
-// Extracts AArchiveFileName from AZipFileName to ADiskFileName unless the
-// file already there is exactly that entry (IsExtractedFileCurrent) - so a
-// copy left behind by an older build, or damaged since, gets replaced.
-// (ExtractFromZipIfNotFound only ever puts back a missing file; a file the
-// program changes after extracting it, like SHOWS.DBF, must be treated
-// that way, never replaced.) True if ADiskFileName is current afterwards.
-function ExtractFromZipIfStale(
-  const AZipFileName, AArchiveFileName, ADiskFileName: String;
-  AOnProgress: Zipper.TProgressEvent = nil): Boolean;
 
 
 // Guarantees CRYPTO_DLL_NAME and SSL_DLL_NAME exist on disk in OpPath before
@@ -296,19 +274,9 @@ function ExtractFromZipIfStale(
 // returns (whether they already were, or were just extracted); False if
 // at least one is still missing afterward. Never raises.
 function EnsureOpenSSLDllsPresent: Boolean;
-function FastRemovePunctuation(const s: String): String;
 function FileExists(const Path: String): Boolean;
-function FileExistsStr(const aCaseSensitiveFileName: String): Boolean;
-function FindAllFilesThrottled(const APath: String;
-  const AMask: String = ''; ASearchSubDirs: Boolean = True): TStringList;
-function FindBestFont(const PriorityList: array of String): String;
-procedure FindFilesWithMaskList(AList: TStrings; const APath: String;
-  AMaskList: TMaskList);
-function FindHTMLEntity(const AName: String): String;
 function FixWinFileName(const s: String): String;
-procedure FreeAndNilIfAssigned(var Obj);
 function GetDeepestDir(const AFileName: String): String;
-function GetSubDirs(const APath: String): TStringList;
 function GetToolVer(const AExecutable: String;
   const AVersionArg: String = '--version'): String;
 function HasInternetConnection: Boolean;
@@ -325,7 +293,6 @@ function IfThen(const AValue: Boolean): String; overload;
 procedure IncreaseAllFonts(AForm: TCustomForm; AStatusBar: TStatusBar;
   AToolBar: TToolBar; const AAmount: Integer);
 procedure InitializeDebugLog(const FileName: String = 'debug.log');
-function IsDirectoryEmpty(const directory: String): Boolean;
 function IsEmptyRecord(const Fields: TStringList): Boolean;
 
 // True if ADiskFileName holds exactly the AArchiveFileName entry of
@@ -344,11 +311,7 @@ function IsExtractedFileCurrent(
 // stored as *-i386.dll for the 32-bit pair - so this is ADiskName.
 function SourceZipEntryName(const ADiskName: String): String;
 
-function IsGridEmpty(const AGrid: TDBGrid): Boolean;
 function IsNativeWin32Control(const ACtrl: TWinControl): Boolean;
-function IsReservedFileName(const AFileName: String): Boolean;
-function IsStringAllUpper(const s: String): Boolean;
-procedure LoadEnvironment(AList: TStringList);
 procedure LogError(const AMessage: String; AException: Exception = nil);
 function MessageDlgEx(const AMsg: String; ADlgType: TMsgDlgType;
   AButtons: TMsgDlgButtons; AParent: TForm = nil): TModalResult;
@@ -379,14 +342,12 @@ function ns(const AValue: int64): String; inline; overload;
 function ns(const AValue: double; const ADecimals: Integer = 2): String;
   inline; overload;
 function PosInsensitive(const SubStr, s: String): Integer;
-function PosInsensitiveASCII(const SubStr, s: String): Integer;
 // Decodes AFileName from disk as Windows-1252 (not UTF-8) and appends each
 // line, converted to UTF-8, onto CSVLines - clearing it first. Windows-1252
 // is what epguides.com's allshows.txt is actually encoded in.
 function ProcessCP1252CSV(CSVLines: TStrings;
   const AFileName: String): TStrings;
 function RemoveAllSpacesAndDots(const s: String): String;
-function RemoveDiacritics(const s: String): String;
 
 // Extracts AArchiveFileName from AZipFileName to ADiskFileName, replacing
 // whatever is there, by way of a temporary file beside it: a failed or
@@ -396,11 +357,6 @@ function RemoveDiacritics(const s: String): String;
 function ReplaceFromZip(const AZipFileName, AArchiveFileName,
   ADiskFileName: String; AOnProgress: Zipper.TProgressEvent = nil): Boolean;
 
-function ReplAllCI(const s, OldVal: String; const NewVal: String = ''): String;
-  inline;
-function ReplAllCITrim(const s, OldVal: String;
-  const NewVal: String = ''): String; inline;
-procedure ResolveSmartInput(var AInput: String);
 function RunEx(const sCommandLine: String;
   bRedirectErr: Boolean = False): String; overload;
 function RunEx(const sCommandLine: String; out AExitCode: Integer;
@@ -415,29 +371,6 @@ function RunExCommand(const AWinePrefix, AExecutable: String;
   const AParams: array of String): TRunExCommand;
 // ACommand as one line, for logs and messages only: it is never run.
 function RunExCommandText(const ACommand: TRunExCommand): String;
-// Fire-and-forget async version of RunEx: launches the command on a
-// background thread and returns immediately, so the caller (typically the
-// UI thread) never blocks. ACallback is invoked once the command finishes,
-// marshalled back onto the main thread automatically.
-procedure RunExAsync(const sCommandLine: String; ACallback: TRunExCallback;
-  bRedirectErr: Boolean = False);
-// Runs many command lines in parallel, at most AMaxConcurrency at a time,
-// re-filling the pool as each one finishes. AItemCallback fires per command
-// (completion order, not submission order); ACompleteCallback fires once
-// after the whole batch is done. Both callbacks are marshalled onto the
-// main thread automatically.
-procedure RunExBatch(const ACommandLines: array of String;
-  AItemCallback: TRunExBatchItemCallback;
-  ACompleteCallback: TRunExBatchCompleteCallback = nil;
-  AMaxConcurrency: Integer = 4; bRedirectErr: Boolean = False); overload;
-// The same, with each command run in its own working directory:
-// ACurrentDirs[i] for ACommandLines[i] ('' or a missing entry: the
-// program's own). Unlike SetCurrentDir, that is per process, so it is safe
-// with several commands running at once.
-procedure RunExBatch(const ACommandLines, ACurrentDirs: array of String;
-  AItemCallback: TRunExBatchItemCallback;
-  ACompleteCallback: TRunExBatchCompleteCallback = nil;
-  AMaxConcurrency: Integer = 4; bRedirectErr: Boolean = False); overload;
 // Runs ACommandLines through RunExBatch (in ACurrentDirs, as above) and
 // waits for them, keeping the window responsive (Application.
 // ProcessMessages), then returns each command's output and exit code at
@@ -505,13 +438,9 @@ procedure ToggleBoolean(AObject: TObject;
 function ToolBarWidthSize(const AToolBar: TToolBar): Integer;
 function ToolRunsOK(const AWinePrefix, AExePath: String;
   const AVersionArg: String = '--version'): Boolean;
-function TrimPeriod(const s: String): String;
-function UpPipe(const s: String): String;
 function UTF8ContainsText(const AText, ASubText: String): Boolean;
 function UTF8ProperCase(const AText: String;
   const AWordDelims: TSysCharSet): String;
-function ValidateFileName(const AFileName: String): Boolean;
-function ValidatePath(const APath: String): Boolean;
 function VarRecToVariant(const AVarRec: TVarRec): variant;
 
 //jcf:format=on
@@ -525,6 +454,15 @@ uses
   Character, crc, db, FileUtil, Graphics, LazFileUtils, LazUTF8,
   LConvEncoding, Math, Process, StrUtils, SynEdit, TypInfo,
   Variants, uManagedUtils, uStrings, URIParser; //, ZStream {for clmax};
+
+// Private to this unit, and used above their bodies.
+function ExtractFileFromZip(const AZipFileName, AArchiveFileName,
+  ADiskFileName: String; AOnProgress: Zipper.TProgressEvent = nil): Boolean;
+  forward;
+function FindHTMLEntity(const AName: String): String; forward;
+function IsReservedFileName(const AFileName: String): Boolean; forward;
+function ReplAllCI(const s, OldVal: String; const NewVal: String = ''): String;
+  forward;
 
 var
   // Serializes ReadManifestEntry and WriteManifestEntry: each reads
@@ -849,17 +787,6 @@ begin
   end;
 end;
 
-function ExtractFromZipIfStale(
-  const AZipFileName, AArchiveFileName, ADiskFileName: String;
-  AOnProgress: Zipper.TProgressEvent): Boolean;
-begin
-  if IsExtractedFileCurrent(AZipFileName, AArchiveFileName,
-    ADiskFileName) then
-    Exit(True);
-  Result := ReplaceFromZip(AZipFileName, AArchiveFileName,
-    ADiskFileName, AOnProgress);
-end;
-
 function IsExtractedFileCurrent(
   const AZipFileName, AArchiveFileName, ADiskFileName: String): Boolean;
 var
@@ -1014,20 +941,6 @@ begin
   Right := Temp;
 end;
 
-procedure ApplyFormFonts(AForm: TCustomForm; AFontDialog: TFontDialog);
-var
-  LComp: TComponent;
-begin
-  AFontDialog.Font.Assign(AForm.Canvas.Font);
-  AFontDialog.Title := rsChangeFonts;
-  if AFontDialog.Execute then
-  begin
-    for LComp in AForm do if (LComp is TControl) and not
-        (LComp is TSynEdit) then TControl(LComp).Font.Assign(AFontDialog.Font);
-    AForm.Canvas.Font.Assign(AFontDialog.Font);
-  end;
-end;
-
 function ASCIIFold(const s: String): String;
 begin
   Result := uBaseUtils.ASCIIFold(s);
@@ -1173,40 +1086,7 @@ begin
   Result := uBaseUtils.CombinePath(APath, AFileName);
 end;
 
-procedure ConcatenateFiles(const InFileNames: array of String;
-  const OutFileName: String);
-var
-  i: Integer = 0;
-  InStream: TSmartFileStream;
-  OutStream: TSmartFileStream;
-begin
-  OutStream.Setup(OutFileName, fmCreate);
-  for i := 0 to High(InFileNames) do
-  begin
-    InStream.Setup(InFileNames[i], fmOpenRead);
-    OutStream.Value.CopyFrom(InStream.Value, InStream.Value.Size);
-  end;
-end;
-
 //jcf:format=on
-procedure ConfigureDllSearchPath;
-{$IFDEF WINDOWS}
-begin
-  if not SetDllDirectoryW(pwidechar(CnfgFilePath)) then
-    LogError('Could not set DLL search directory: ' +
-      SysErrorMessage(GetLastError));
-end;
-{$ELSE}
-begin
-  NoOp
-end;
-{$ENDIF}
-
-function ContainsInsensitive(const Sub, Main: String): Boolean;
-begin
-  Result := PosInsensitive(Sub, Main) > 0;
-end;
-
 function ContainsText(const AText, ASubText: String): Boolean;
 begin
   Result := UTF8ContainsText(AText, ASubText);
@@ -1533,6 +1413,8 @@ begin
   Result := uBaseUtils.efnOnly(fn);
 end;
 
+// AOnProgress (optional) is raised with 0..100 as the entry decompresses,
+// measured against that entry's own uncompressed size.
 function ExtractFileFromZip(const AZipFileName, AArchiveFileName,
   ADiskFileName: String; AOnProgress: Zipper.TProgressEvent): Boolean;
 var
@@ -1554,7 +1436,7 @@ end;
 
 function ExtractFromZipIfNotFound(
   const AZipFileName, AArchiveFileName, ADiskFileName: String;
-  AOnProgress: Zipper.TProgressEvent): Boolean;
+  AOnProgress: Zipper.TProgressEvent = nil): Boolean;
 begin
   if FileExists(ADiskFileName) then Exit(True);
   try
@@ -1643,40 +1525,6 @@ begin
   {$ENDIF}
 end;
 
-function FastRemovePunctuation(const s: String): String;
-const
-  AlphaNumeric: set of char = ['A'..'Z', 'a'..'z', '0'..'9'];
-var
-  i, ULen: Integer;
-  CP: cardinal;
-begin
-  // Walks codepoints (like ASCIIFold does), not bytes: a byte-only version
-  // of this filter would test each byte of a multi-byte character against
-  // an ASCII-only set and silently drop every one of them, destroying any
-  // accented or non-Latin letter instead of keeping it.
-  Result := '';
-  if s = '' then Exit;
-  i := 1;
-  while i <= Length(s) do
-  begin
-    ULen := UTF8CodepointSize(@s[i]);
-    if ULen = 1 then
-    begin
-      if s[i] in AlphaNumeric then Result := Result + s[i];
-    end
-    else
-    begin
-      CP := UTF8CodepointToUnicode(@s[i], ULen);
-      // TCharacter classifies the Basic Multilingual Plane (WideChar);
-      // codepoints above it (rare - e.g. emoji) are dropped, same as
-      // punctuation always was.
-      if (CP <= $FFFF) and TCharacter.IsLetterOrDigit(widechar(CP)) then
-        Result := Result + Copy(s, i, ULen);
-    end;
-    Inc(i, ULen);
-  end;
-end;
-
 function ExpandPathName(const Dir: String): String;
 begin
   Result := AppendPathDelim(SafeExpandFilename(Dir));
@@ -1685,51 +1533,6 @@ end;
 function FileExists(const Path: String): Boolean;
 begin
   Result := uBaseUtils.FileExists(Path);
-end;
-
-function FileExistsStr(const aCaseSensitiveFileName: String): Boolean;
-var
-  sFixed, sPath: String;
-  SearchRec: TSearchRec;
-  FindResult: LongInt;
-begin
-  Result := False;
-  sFixed := SafeExpandFilename(aCaseSensitiveFileName);
-  sPath := ExtractFilePath(sFixed);
-  FindResult := FindFirst(sFixed, faAnyFile, SearchRec);
-  try
-    while FindResult = 0 do
-    begin
-      if CompareStr(sFixed, CombinePath(sPath, SearchRec.Name)) = 0 then
-        Exit(True);
-      FindResult := FindNext(SearchRec);
-    end;
-  finally
-    FindClose(SearchRec);
-  end;
-end;
-
-function FindAllFilesThrottled(const APath: String; const AMask: String;
-  ASearchSubDirs: Boolean): TStringList;
-var
-  Searcher: TSmartFileSearcher;
-begin
-  Result := Searcher.FindAllThrottled(APath, AMask, ASearchSubDirs);
-end;
-
-function FindBestFont(const PriorityList: array of String): String;
-var
-  FntName: String;
-begin
-  Result := 'Monospace';
-  for FntName in PriorityList do
-  begin
-    if Screen.Fonts.IndexOf(FntName) >= 0 then
-    begin
-      Result := FntName;
-      Break;
-    end;
-  end;
 end;
 
 procedure FindFilesWithMaskList(AList: TStrings; const APath: String;
@@ -1818,11 +1621,6 @@ begin
       Result := 'error_file';
     end;
   end;
-end;
-
-procedure FreeAndNilIfAssigned(var Obj);
-begin
-  if Assigned(Pointer(Obj)) then FreeAndNil(TObject(Obj));
 end;
 
 function GetDeepestDir(const AFileName: String): String;
@@ -1999,11 +1797,6 @@ begin
   for s in Fields do if s.IsNotBlank then Exit(False);
 end;
 
-function IsGridEmpty(const AGrid: TDBGrid): Boolean;
-begin
-  Result := (AGrid = nil) or (AGrid.Columns.Count = 0);
-end;
-
 procedure InitializeDebugLog(const FileName: String = 'debug.log');
 begin
   uBaseUtils.InitializeDebugLog(FileName);
@@ -2054,42 +1847,6 @@ begin
   // Filenames like "CON" or "NUL" are perfectly legal in Linux/macOS.
     if AFileName = '/dev/null' then Exit(True);
   {$ENDIF}
-end;
-
-function IsStringAllUpper(const s: String): Boolean;
-var
-  i, ULen: Integer;
-  CP: cardinal;
-begin
-  // Classifies decoded codepoints, not raw bytes: TCharacter.IsLetter/
-  // IsUpper on a lone byte of a multi-byte UTF-8 character tests that
-  // byte's ordinal value in isolation, not the actual letter it's part
-  // of, and gives an unreliable answer for any accented input.
-  if s.IsEmpty then Exit(False);
-  Result := True;
-  i := 1;
-  while i <= Length(s) do
-  begin
-    ULen := UTF8CodepointSize(@s[i]);
-    CP := UTF8CodepointToUnicode(@s[i], ULen);
-    if (CP <= $FFFF) and TCharacter.IsLetter(widechar(CP)) and
-      not TCharacter.IsUpper(widechar(CP)) then Exit(False);
-    Inc(i, ULen);
-  end;
-end;
-
-procedure LoadEnvironment(AList: TStringList);
-var
-  i: Integer;
-begin
-  AList.BeginUpdate;
-  try
-    AList.Clear;
-    for i := 1 to GetEnvironmentVariableCount do
-      AList.Add(GetEnvironmentString(i - 1));
-  finally
-    AList.EndUpdate;
-  end;
 end;
 
 procedure LogError(const AMessage: String; AException: Exception = nil);
@@ -2156,17 +1913,6 @@ begin //a bit slower, but Unicode foreign language support
   Result := UTF8Pos(UTF8LowerCase(SubStr), UTF8LowerCase(s));
 end;
 
-function PosInsensitiveASCII(const SubStr, s: String): Integer;
-var
-  FoundPtr: PChar;
-begin //speedy, but only US ASCII chars, not Unicode
-  if SubStr.IsEmpty then Exit(0);
-  FoundPtr := SearchBuf(PChar(s), Length(s), 0, 0, SubStr, [soDown]);
-  if FoundPtr <> nil then Result := FoundPtr - PChar(s) + 1
-  else
-    Result := 0;
-end;
-
 function ProcessCP1252CSV(CSVLines: TStrings;
   const AFileName: String): TStrings;
 var
@@ -2227,113 +1973,11 @@ begin
   Result := ReplAllCI(ReplAllCI(s, '.', ''), ' ', '');
 end;
 
-function RemoveDiacritics(const s: String): String;
-var
-  F: Boolean = False;
-  i: SizeInt = 0;
-  PS: PChar = nil;
-  PD: PChar = nil;
-begin
-  Result := '';
-  SetLength(Result, Length(s));
-  PS := PChar(s);
-  PD := PChar(Result);
-  i := 0;
-  while PS^ <> #0 do
-  begin
-    F := PS^ = #195;
-    if F then case PS[1] of
-        #128..#134: PD^ := 'A';
-        #135: PD^ := 'C';
-        #136..#139: PD^ := 'E';
-        #140..#143: PD^ := 'I';
-        #144: PD^ := 'D';
-        #145: PD^ := 'N';
-        #146..#150,
-        #152: PD^ := 'O';
-        #151: PD^ := 'x';
-        #153..#156: PD^ := 'U';
-        #157: PD^ := 'Y';
-        #158: PD^ := 'P';
-        #159: PD^ := 's';
-        #160..#166: PD^ := 'a';
-        #167: PD^ := 'c';
-        #168..#171: PD^ := 'e';
-        #172..#175: PD^ := 'i';
-        #176: PD^ := 'd';
-        #177: PD^ := 'n';
-        #178..#182,
-        #184: PD^ := 'o';
-        #183: PD^ := '-';
-        #185..#188: PD^ := 'u';
-        #190: PD^ := 'p';
-        #189,
-        #191: PD^ := 'y';
-        else
-          F := False;
-      end;
-    if F then Inc(PS)
-    else PD^ := PS^;
-    Inc(i);
-    Inc(PD);
-    Inc(PS);
-  end;
-  SetLength(Result, i);
-end;
-
 //Case Insensitive
 function ReplAllCI(const s, OldVal: String; const NewVal: String = ''): String;
   inline;
 begin
   Result := StringReplace(s, OldVal, NewVal, [rfReplaceAll, rfIgnoreCase]);
-end;
-
-function ReplAllCITrim(const s, OldVal: String;
-  const NewVal: String = ''): String; inline;
-begin
-  Result := Trim(StringReplace(s, OldVal, NewVal,
-    [rfReplaceAll, rfIgnoreCase]));
-end;
-
-procedure ResolveSmartInput(var AInput: String);
-var
-  URI: TURI;
-  sExpanded: String;
-begin
-  AInput := Trim(AInput);
-  if AInput = '' then Exit;
-  // 1. Check if it's an existing local file
-  sExpanded := SafeExpandFilename(AInput);
-  if FileExists(sExpanded) then
-  begin
-    AInput := sExpanded;
-    Exit;
-  end;
-  // 2. Parse and Fix Protocol
-  URI := ParseURI(AInput);
-  if (URI.Protocol = '') and (Pos('.', AInput) > 0) then
-  begin
-    AInput := 'https://' + AInput;
-    URI := ParseURI(AInput);
-  end;
-  // 3. Re-assemble manually (The most compatible way)
-  if URI.Protocol <> '' then
-  begin
-    URI.Path := ResolveDots(URI.Path);
-    AInput := URI.Protocol + '://';
-    if URI.Username <> '' then
-    begin
-      AInput := AInput + URI.Username;
-      if URI.Password <> '' then AInput := AInput + ':' + URI.Password;
-      AInput := AInput + '@';
-    end;
-    AInput := AInput + URI.Host;
-    // FIX: Port is a Word (integer). Check if it's set and convert to string.}
-    if URI.Port > 0 then AInput := AInput + ':' + IntToStr(URI.Port);
-    if (URI.Path <> '') and (URI.Path[1] <> '/') then AInput := AInput + '/';
-    AInput := AInput + URI.Path;
-    if URI.Document <> '' then AInput := AInput + '?' + URI.Document;
-  end;
 end;
 
 // Configures, launches and drains an already-populated process. Both RunEx
@@ -2620,6 +2264,10 @@ begin
   Result := RunExCommandText(FCommand);
 end;
 
+// Fire-and-forget async version of RunEx: launches the command on a
+// background thread and returns immediately, so the caller (typically the
+// UI thread) never blocks. ACallback is invoked once the command finishes,
+// marshalled back onto the main thread automatically.
 procedure RunExAsync(const sCommandLine: String; ACallback: TRunExCallback;
   bRedirectErr: Boolean = False);
 begin
@@ -2720,19 +2368,28 @@ begin
     Result[i] := CommandFromLine(ACommandLines[i]);
 end;
 
+// Runs many command lines in parallel, at most AMaxConcurrency at a time,
+// re-filling the pool as each one finishes. AItemCallback fires per command
+// (completion order, not submission order); ACompleteCallback fires once
+// after the whole batch is done. Both callbacks are marshalled onto the
+// main thread automatically.
 procedure RunExBatch(const ACommandLines: array of String;
   AItemCallback: TRunExBatchItemCallback;
-  ACompleteCallback: TRunExBatchCompleteCallback; AMaxConcurrency: Integer;
-  bRedirectErr: Boolean);
+  ACompleteCallback: TRunExBatchCompleteCallback = nil;
+  AMaxConcurrency: Integer = 4; bRedirectErr: Boolean = False); overload;
 begin
   TRunExBatchCoordinator.Create(CommandsFromLines(ACommandLines), [],
     AItemCallback, ACompleteCallback, AMaxConcurrency, bRedirectErr).Start;
 end;
 
+// The same, with each command run in its own working directory:
+// ACurrentDirs[i] for ACommandLines[i] ('' or a missing entry: the
+// program's own). Unlike SetCurrentDir, that is per process, so it is safe
+// with several commands running at once.
 procedure RunExBatch(const ACommandLines, ACurrentDirs: array of String;
   AItemCallback: TRunExBatchItemCallback;
-  ACompleteCallback: TRunExBatchCompleteCallback; AMaxConcurrency: Integer;
-  bRedirectErr: Boolean);
+  ACompleteCallback: TRunExBatchCompleteCallback = nil;
+  AMaxConcurrency: Integer = 4; bRedirectErr: Boolean = False); overload;
 begin
   TRunExBatchCoordinator.Create(CommandsFromLines(ACommandLines),
     ACurrentDirs, AItemCallback, ACompleteCallback, AMaxConcurrency,
@@ -3235,78 +2892,6 @@ begin
   else
     sOut := RunEx(AExePath, [AVersionArg], iExit);
   Result := (iExit = 0);
-end;
-
-function TrimPeriod(const s: String): String;
-begin
-  Result := Trim(s);
-  while (Length(Result) > 0) and (Result[1] = '.') do
-    System.Delete(Result, 1, 1);
-  while (Length(Result) > 0) and (Result[Length(Result)] = '.') do
-    System.Delete(Result, Length(Result), 1);
-  Result := Trim(Result);
-end;
-
-function UpPipe(const s: String): String;
-begin
-  Result := sb(['|', UTF8UpperCase(s), '|']);
-end;
-
-function ValidateFileName(const AFileName: String): Boolean;
-const
-  INVALID_CHARS: set of char =
-    ['<', '>', ':', '"', '/', '\', '|', '?', '*'];
-var
-  i: Integer;
-  TrimmedName: String;
-begin
-  Result := False;
-  try
-    TrimmedName := Trim(AFileName);
-    // Check for empty or too long names.
-    // UTF8Length, not Length: Length() on a String counts BYTES, so a CJK
-    // filename (3 bytes/char in UTF-8) hit the old 255-byte ceiling at
-    // around 85 real characters. UTF8Length counts codepoints instead.
-    if (TrimmedName = '') or (UTF8Length(TrimmedName) >
-      MAX_PATH_LENGTH) then
-      Exit;
-    // Check for invalid characters
-    for i := 1 to Length(TrimmedName) do
-    begin
-      if (TrimmedName[i] in INVALID_CHARS) or
-        (Ord(TrimmedName[i]) < 32) then Exit;
-    end;
-    // Check for reserved names (Windows)
-    if IsReservedFileName(TrimmedName) then Exit;
-    Result := True;
-  except
-    on E: Exception do
-    begin
-      LogError('Error validating filename: ' + AFileName, E);
-      Result := False;
-    end;
-  end;
-end;
-
-function ValidatePath(const APath: String): Boolean;
-var
-  TrimmedPath: String = '';
-begin
-  Result := False;
-  try
-    TrimmedPath := Trim(APath);
-    if TrimmedPath = '' then Exit;
-    // See ValidateFileName: UTF8Length counts codepoints, not bytes.
-    if UTF8Length(TrimmedPath) > MAX_PATH_LENGTH then Exit;
-    // Additional path validation could go here
-    Result := True;
-  except
-    on E: Exception do
-    begin
-      LogError('Error validating path: ' + APath, E);
-      Result := False;
-    end;
-  end;
 end;
 
 

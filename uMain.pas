@@ -6549,9 +6549,9 @@ begin
     Op.SkipCount := 0;
     // UTF8UpperCase rather than the byte-wise UpCase, matching how every
     // other "uppercase for comparison" call site in this codebase already
-    // treats this operation (see IsMKV above, uDBFManager.CreateAndOpenDBFs,
-    // uUtils.ValidateFileName). TableName is always an ASCII .DBF filename
-    // today, so this is a consistency fix rather than a live buOp.
+    // treats this operation (see IsMKV above, uDBFManager.CreateAndOpenDBFs).
+    // TableName is always an ASCII .DBF filename today, so this is a
+    // consistency fix rather than a live bug.
     Op.CurDB := UTF8UpperCase(aDB.TableName);
     Op.IsCancel := False;
     // Reset the sticky "All" answer. Without this, once the user picks
