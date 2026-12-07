@@ -39,7 +39,7 @@ uses
   uEpGuideScraping, uEpisodeMatching, uManagedUtils, uReadmeTab,
   uResourceExtractor, uShowsImport, uSourceCodeTab, uSourceZip,
   uAboutReport, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
-  uUtils, Zipper;
+  uUtils, uVideoProbe, Zipper;
 
 const
   Subtitle_Extensions: array[1..4] of String =
@@ -264,11 +264,8 @@ type
     FLastToolRecheck: QWord;
     FPieces: TSmartStrings;
     // ffprobe results gathered in parallel by PrefetchProbes, for
-    // ParseFilesList's parse pass only (nil outside it). FProbePaths holds
-    // each probed path, unsorted, and FProbeOutputs the matching ffprobe
-    // output at the same index.
-    FProbeOutputs: TStringArray;
-    FProbePaths: TStringList;
+    // ParseFilesList's parse pass only (nil outside it).
+    FProbes: TVideoProbeCache;
     // Readme tab: README.html, links between the bundled documents, Back
     // (uReadmeTab).
     FReadme: TReadmeTab;
@@ -4857,7 +4854,7 @@ end;
 procedure TForm1.GetMKVAttributes(const curFile: String);
 var
   db: TDbf;
-  checkdup, sCodec, sHeight, sAudioChan, sSubtitles: String;
+  Labels: TProbeLabels;
   s: String = '';
 begin
   s := ProbeFile(curFile);
@@ -4868,30 +4865,12 @@ begin
     FMKVQueue.RememberProbe(curFile, s);
   db := FDbf[dbList].aDB;
   db.Edit;
-  {checkdup prevents re-adding info that's already there}
-  checkdup := db.FieldByName('TO').AsString;
-  sCodec := UTF8UpperCase(ExtractAfterStr('codec_name=', s));
-  if UTF8ContainsText(sCodec, '264') then sCodec := 'x264';
-  if UTF8ContainsText(checkdup, sCodec) then sCodec := '';
-  // By class, as release names label it: a 1920x960 show is "1080p".
-  sHeight := VideoResolutionLabel(ExtractAfterStr('width=', s),
-    ExtractAfterStr('height=', s));
-  if UTF8ContainsText(checkdup, sHeight) then sHeight := '';
-  sAudioChan := ExtractAfterStr('channels=', s);
-  if sAudioChan = '2' then sAudioChan := '';
-  if sAudioChan = '6' then sAudioChan := 'DD5.1';
-  if UTF8ContainsText(s, 'codec_name=eac3') or
-    UTF8ContainsText(s, 'E-AC-3,') then sAudioChan := 'EAC3' + sAudioChan;
-  if UTF8ContainsText(s, 'codec_name=mp3') then sAudioChan := 'MP3';
-  if UTF8ContainsText(checkdup, sAudioChan) then sAudioChan := '';
-  sSubtitles :=
-    IfThen(UTF8ContainsText(s, '=SubRip ') or UTF8ContainsText(s, '=subtitle'),
-    'Subs', '');
-  if UTF8ContainsText(checkdup, sSubtitles) then sSubtitles := '';
-  db.FieldByName('CODEC').AsString := sCodec;
-  db.FieldByName('HEIGHT').AsString := sHeight;
-  db.FieldByName('AUDIOCHAN').AsString := sAudioChan;
-  db.FieldByName('SUBTITLES').AsString := sSubtitles;
+  // Not what the new name (TO) already has.
+  Labels := ProbeLabels(s, db.FieldByName('TO').AsString);
+  db.FieldByName('CODEC').AsString := Labels.Codec;
+  db.FieldByName('HEIGHT').AsString := Labels.Height;
+  db.FieldByName('AUDIOCHAN').AsString := Labels.AudioChan;
+  db.FieldByName('SUBTITLES').AsString := Labels.Subtitles;
   db.Post;
 end;
 
@@ -5686,8 +5665,7 @@ begin
     PrefetchProbes;
     ParsePass;
   finally
-    FreeAndNil(FProbePaths);
-    SetLength(FProbeOutputs, 0);
+    FreeAndNil(FProbes);
   end;
   actLookupEpsExecute(Form1);
   // Clear was pressed: AddFiles clears the list as soon as this returns.
@@ -5962,10 +5940,7 @@ end;
 // ffprobe could say about them is used. ParseTitleNEpNum skips them too.
 procedure TForm1.PrefetchProbes;
 var
-  Commands: TRunExCommandArray;
   db: TDbf;
-  ExitCodes: TIntegerArray;
-  i: Integer;
 
   // Its own routine so the guard (which disables LIST's controls and puts
   // the cursor back) is released before the wait below pumps messages.
@@ -5983,47 +5958,33 @@ var
       // ProbeFile: FROM still holds the full path at this point.
       sFile := GetListFrom;
       if sFile.IsNotEmpty and Video_File_Extensions.Value.Find(
-        UTF8UpperCase(ExtractFileExt(sFile)), iExt) and
-        (FProbePaths.IndexOf(sFile) < 0) then
-        FProbePaths.Add(sFile);
+        UTF8UpperCase(ExtractFileExt(sFile)), iExt) then
+        FProbes.Add(sFile); // once, however often it is listed
       db.Next;
     end;
   end;
 
 begin
-  FreeAndNil(FProbePaths);
-  FProbeOutputs := nil;
+  FreeAndNil(FProbes);
   if FIsShuttingDown then Exit;
   db := FDbf[dbList].aDB;
   if not (Assigned(db) and db.Active) then Exit;
-  FProbePaths := TStringList.Create;
-  // Unsorted, so each path's index stays its command's index. Exact
-  // matches only: the very same strings are looked up again in ProbeFile.
-  FProbePaths.CaseSensitive := True;
+  // The very same strings are looked up again in ProbeFile.
+  FProbes := TVideoProbeCache.Create;
   CollectVideoFiles;
-  if FProbePaths.Count = 0 then Exit;
+  if FProbes.Count = 0 then Exit;
   if not EnsureToolAvailable(g.FilePathFFProbe, g.WineFFProbe,
     'ffprobe', 'ffprobe.exe', '-version') then
   begin
-    FreeAndNil(FProbePaths);
+    FreeAndNil(FProbes);
     Exit;
   end;
-  Commands := nil;
-  SetLength(Commands, FProbePaths.Count);
-  for i := 0 to FProbePaths.Count - 1 do
-    Commands[i] := ProbeCommand(FProbePaths[i]);
-  ProbeProgress(0, FProbePaths.Count);
-  // Each ffprobe is mostly waiting on the disk and on process start-up
-  // (Wine's, for the bundled Windows build on Linux), so a few more than
-  // the processor count still helps - but not so many that a spinning disk
-  // thrashes between files. If ffprobe hangs, RunExBatchAndWait stops
-  // waiting after two minutes without a result; whatever is missing is
-  // then probed one at a time by ProbeFile, as before.
-  // The wait is deliberately not cut short by FIsShuttingDown: it is
-  // only a few seconds, and AddFiles' FIsScanning gate keeps a second drop
-  // out meanwhile.
-  RunExBatchAndWait(Commands, [], FProbeOutputs, ExitCodes,
-    ParallelThreadCount, True, @ProbeProgress);
+  ProbeProgress(0, FProbes.Count);
+  // Whatever doesn't come back (see TVideoProbeCache.Run) is probed one at
+  // a time by ProbeFile, as before. The wait is deliberately not cut short
+  // by FIsShuttingDown: it is only a few seconds, and AddFiles'
+  // FIsScanning gate keeps a second drop out meanwhile.
+  FProbes.Run(@ProbeCommand, @ProbeProgress);
 end;
 
 // ---------------------------------------------------------------------------
@@ -6245,24 +6206,18 @@ end;
 
 function TForm1.ProbeFile(const sFind: String): String;
 var
-  i, iExit: Integer;
+  iExit: Integer;
 begin
   Result := '';
   if sFind.IsEmpty then Exit;
   // Already probed by PrefetchProbes, during ParseFilesList's parse pass.
-  if Assigned(FProbePaths) then
+  // A file it has no output for - ffprobe failed, or PrefetchProbes
+  // stopped waiting before this file came back - is probed again below,
+  // one at a time, exactly as before PrefetchProbes existed.
+  if Assigned(FProbes) and FProbes.TryGet(sFind, Result) then
   begin
-    i := FProbePaths.IndexOf(sFind);
-    // An empty result - ffprobe failed, or PrefetchProbes stopped waiting
-    // before this file came back - is probed again below, one at a time,
-    // exactly as before PrefetchProbes existed.
-    if (i >= 0) and (i <= High(FProbeOutputs)) and
-      (FProbeOutputs[i] <> '') then
-    begin
-      Result := FProbeOutputs[i];
-      DebugLog('Probefile (prefetched) ' + sFind + ' = ' + Result);
-      Exit;
-    end;
+    DebugLog('Probefile (prefetched) ' + sFind + ' = ' + Result);
+    Exit;
   end;
   if not EnsureToolAvailable(g.FilePathFFProbe, g.WineFFProbe,
     'ffprobe', 'ffprobe.exe', '-version') then Exit;
