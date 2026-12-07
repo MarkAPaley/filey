@@ -4538,8 +4538,6 @@ begin
     FFields.ListTitle := FixWinFileName(curFileNameOnly);
     Exit;
   end;
-  g.EpNum := Match.EpNum;
-  g.EpName := Match.EpName; // Explicit global assignment!
   EpisodeNumber := Match.EpNum;
   // Match.Matched, not EpisodeNumber: the marker as the file writes it
   // ("3x01", "101") - see TEpisodeMatch.Matched.
@@ -5418,11 +5416,6 @@ begin
   // Wine, for the bundled ffprobe.exe on Linux).
   if FFields.ListTreeLevel = '0' then GetMKVAttributes(curFile);
   Match := FEpisodeMatcher.GetEpNumName(curFile);
-  if Match.Found then
-  begin
-    g.EpNum := Match.EpNum;
-    g.EpName := Match.EpName; // Explicit global assignment!
-  end;
   EpisodeNumber := Match.EpNum;
   if Length(EpisodeNumber) = 0 then Exit;
   // Validate the episode number format
