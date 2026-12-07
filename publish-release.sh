@@ -2,7 +2,8 @@
 #
 # publish-release.sh -- publishes a filey release on GitHub: creates the
 # tag v<version> on the commit you have checked out, and a GitHub Release
-# for it with the release files attached as downloads.
+# for it with the release files attached as downloads. The tag is then
+# also pushed to origin's other push URLs, such as GitLab.
 #
 # Run it after bundleme.sh, once the files are in src/releases/ and the
 # commit the release was built from is pushed:
@@ -227,10 +228,19 @@ for f in "${ASSETS[@]}"; do PATHS+=("$RELEASES/$f"); done
 PATHS+=("$SRC_ZIP")
 
 # --target takes the full commit id. gh creates the tag on GitHub; it is
-# fetched afterwards so the local repository has it too.
+# fetched afterwards so the local repository has it too, and pushed to
+# origin's other push URLs (GitLab), which a tag made on GitHub never
+# reaches. The Release is out by then, so a failed push only warns.
 gh release create "$TAG" "${PATHS[@]}" -R "$REPO" --target "$COMMIT" \
   --title "$TITLE" "${NOTES_ARGS[@]}" "${DRAFT_ARGS[@]}"
-[ $DRAFT -eq 1 ] || git fetch --quiet origin "refs/tags/$TAG:refs/tags/$TAG" || true
+if [ $DRAFT -eq 0 ] && git fetch --quiet origin "refs/tags/$TAG:refs/tags/$TAG"; then
+  while IFS= read -r url; do
+    case "$url" in *github.com[/:]*) continue ;; esac
+    echo "Pushing $TAG to $url"
+    git push --quiet "$url" "refs/tags/$TAG" ||
+      warn "could not push $TAG to $url; push it later with: git push $url refs/tags/$TAG"
+  done < <(git remote get-url --push --all origin)
+fi
 
 echo
 echo "Done: https://github.com/$REPO/releases/tag/$TAG"
