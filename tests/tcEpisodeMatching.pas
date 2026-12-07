@@ -43,6 +43,22 @@ type
     procedure ValidateEpisodeNumber;
   end;
 
+  // ReadFileName: what a file's name gives its LIST.DBF row.
+  TReadFileNameTests = class(TTestCase)
+  private
+    FMatcher: TEpisodeMatcher;
+  protected
+    procedure SetUp; override;
+    procedure TearDown; override;
+  published
+    procedure NameGivesAll;
+    procedure FolderGivesEpisodeNumber;
+    procedure OtherFilesGiveNoEpisodeNumber;
+    procedure NoMarkerGivesTitleOnly;
+    procedure BlankEpisodeNameStillSet;
+    procedure NothingGivenNothingRead;
+  end;
+
   // ShowSearchCandidates: what Select-a-Show starts its filter with.
   // SplitAtYear and NormalizeTitleAndYear: a show title with its year.
   TTitleYearTests = class(TTestCase)
@@ -173,6 +189,84 @@ begin
   CheckName('Show.Name.S01E01.mkv', '');
   // Whatever follows, technical tags included: it's what the file says.
   CheckName('Breaking.Bad.s02e01.720p.mkv', '720p');
+end;
+
+procedure TReadFileNameTests.SetUp;
+begin
+  FMatcher := TEpisodeMatcher.Create;
+end;
+
+procedure TReadFileNameTests.TearDown;
+begin
+  FMatcher.Free;
+end;
+
+procedure TReadFileNameTests.NameGivesAll;
+var
+  P: TFileNameParts;
+begin
+  P := FMatcher.ReadFileName('/tv/Game of Thrones S01E01 Winter Is Coming.mkv',
+    'Game of Thrones S01E01 Winter Is Coming.mkv', True);
+  AssertEquals('S01E01', P.EpNum);
+  AssertEquals('', P.BadEpNum);
+  AssertTrue(P.HasEpName);
+  AssertEquals('Winter Is Coming', P.EpName);
+  AssertEquals('Game of Thrones', P.Title);
+end;
+
+procedure TReadFileNameTests.FolderGivesEpisodeNumber;
+var
+  P: TFileNameParts;
+begin
+  // The name has no marker; the folder it was dropped from has.
+  P := FMatcher.ReadFileName('/tv/Show.S02E03/video.mkv', 'video.mkv', True);
+  AssertEquals('S02E03', P.EpNum);
+  AssertEquals('video', P.Title);
+end;
+
+procedure TReadFileNameTests.OtherFilesGiveNoEpisodeNumber;
+var
+  P: TFileNameParts;
+begin
+  P := FMatcher.ReadFileName('Show.S01E01.Pilot.nfo', 'Show.S01E01.Pilot.nfo',
+    False);
+  AssertEquals('no number', '', P.EpNum);
+  // The name and title are still read.
+  AssertTrue(P.HasEpName);
+  AssertEquals('Pilot', P.EpName);
+  AssertEquals('Show', P.Title);
+end;
+
+procedure TReadFileNameTests.NoMarkerGivesTitleOnly;
+var
+  P: TFileNameParts;
+begin
+  P := FMatcher.ReadFileName('random.file.name.mkv', 'random.file.name.mkv',
+    True);
+  AssertEquals('', P.EpNum);
+  AssertFalse('EPNAME left alone', P.HasEpName);
+  AssertEquals('random.file.name', P.Title);
+end;
+
+procedure TReadFileNameTests.BlankEpisodeNameStillSet;
+var
+  P: TFileNameParts;
+begin
+  P := FMatcher.ReadFileName('Show.Name.S01E01.mkv', 'Show.Name.S01E01.mkv',
+    True);
+  AssertEquals('S01E01', P.EpNum);
+  AssertTrue('EPNAME cleared', P.HasEpName);
+  AssertEquals('', P.EpName);
+end;
+
+procedure TReadFileNameTests.NothingGivenNothingRead;
+var
+  P: TFileNameParts;
+begin
+  P := FMatcher.ReadFileName('', '', True);
+  AssertEquals('', P.EpNum);
+  AssertFalse(P.HasEpName);
+  AssertEquals('', P.Title);
 end;
 
 procedure TEpisodeMatchingTests.BuildEpisodeNumber;
@@ -319,5 +413,6 @@ initialization
   RegisterTest(TEpisodeMatchingTests);
   RegisterTest(TShowSearchCandidateTests);
   RegisterTest(TTitleYearTests);
+  RegisterTest(TReadFileNameTests);
 
 end.

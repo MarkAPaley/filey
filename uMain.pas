@@ -397,7 +397,6 @@ type
     procedure FitStatusBarHeight;
     function StatusBarSampleText: String;
     procedure ForceDBGridLogInCellEditing;
-    function GetEpName(const curFile: String): String;
     function GetGridForDataset(const aDB: TDbf): TDBGrid; overload;
     procedure GetMKVAttributes(const curFile: String);
     // FMKVBatch's events: the tools, and its progress in the status bar.
@@ -443,7 +442,10 @@ type
     procedure OpenBundledDocExternally(const ADoc, AFallbackURL: String);
     procedure ParseFilesList;
     procedure ParseHTMLToMemo;
-    function ParseTitleNEpNum(const curFile: String): String;
+    // Fills LIST's current row from its FROM: the extension, paths and
+    // tree level, ffprobe's labels for a video file, and the episode
+    // number, episode name and title the name gives (ReadFileName).
+    procedure ParseListRow;
     procedure PerformTitleLookup;
     procedure PostRecord(const aDB: TDbf);
     procedure PrefetchProbes;
@@ -4520,35 +4522,6 @@ begin
   Self.EnableAlign;
 end;
 
-function TForm1.GetEpName(const curFile: String): String;
-var
-  curFileNameOnly: String = '';
-  EpisodeNumber: String = '';
-  Match: TEpisodeMatch;
-begin
-  Result := '';
-  PanelFilesGrid.ShowHint := True;
-  if Length(curFile) = 0 then Exit;
-  curFileNameOnly := efnOnly(curFile);
-  if Length(curFileNameOnly) = 0 then Exit;
-  Match := FEpisodeMatcher.GetEpNumName(curFile);
-  if not Match.Found then
-  begin
-    // Fallback: Use cleaned filename as title if no episode number found
-    FFields.ListTitle := FixWinFileName(curFileNameOnly);
-    Exit;
-  end;
-  EpisodeNumber := Match.EpNum;
-  // Match.Matched, not EpisodeNumber: the marker as the file writes it
-  // ("3x01", "101") - see TEpisodeMatch.Matched.
-  Result := FEpisodeMatcher.ExtractEpisodeName(curFile, Match.Matched);
-  FFields.ListEpName := Result;
-  // Extract title (everything before episode number)
-  FFields.ListTitle := FEpisodeMatcher.ExtractTitleFromFilename(curFile,
-    Match.Matched);
-  DebugLog('GetEpName, Result= ' + Result);
-end;
-
 function TForm1.GetGridForDataset(const aDB: TDbf): TDBGrid;
 var
   i: Integer;
@@ -5176,7 +5149,7 @@ begin
   end;
   NewDirPath := OldFolder.Value; // Rename() updates Value on success
   // LIST stores FROMPATH/TOPATH exactly as ExtractFilePath produced them in
-  // ParseTitleNEpNum - i.e. WITH a trailing delimiter. OldDirPath has had
+  // ParseListRow - i.e. WITH a trailing delimiter. OldDirPath has had
   // that delimiter stripped by ExcludeTrailingPathDelimiter above, so
   // comparing the two never matched: UpdatedCount was always 0, and every
   // other pending row in this folder was left pointing at a directory that
@@ -5253,7 +5226,7 @@ var
 // fill in during the lookup. Previously the guard lived for the whole
 // procedure and actLookupEpsExecute cancelled it from the inside with an
 // unbalanced EnableControls. RAII still restores LIST on every path,
-// including an exception from ParseTitleNEpNum/GetEpName mid-loop.
+// including an exception from ParseListRow mid-loop.
   procedure ParsePass;
   var
     Guard: TDataLayoutGuard;
@@ -5262,8 +5235,7 @@ var
     db.First;
     while not db.EOF do
     begin
-      ParseTitleNEpNum(FFields.ListFrom);
-      GetEpName(FFields.ListFrom);
+      ParseListRow;
       Inc(ProcessedCount);
       if (ProcessedCount mod 25) = 0 then
       begin
@@ -5375,64 +5347,6 @@ begin
   Memo1.Lines.EndUpdate;
 end;
 
-function TForm1.ParseTitleNEpNum(const curFile: String): String;
-var
-  curFilePath, EpisodeName, EpisodeNumber, sUpExt: String;
-  IndexOf: Integer = 0;
-  Match: TEpisodeMatch;
-begin
-  DebugLog('ParseTitleNEpNum, curFile= ' + curFile);
-  Result := '';
-  Match := Default(TEpisodeMatch);
-  if Length(curFile) = 0 then Exit;
-  // Check if file contains extension separator
-  if UTF8ContainsText(FFields.ListFrom, ExtractFileExt(curFile)) then
-    FFields.ListFrom := efn(curFile);
-  DebugLog('ParseTitleNEpNum, FFields.ListFrom= ' + FFields.ListFrom);
-  FFields.ListExt := ExtractFileExt(curFile);
-  FFields.ListTitle := '';
-  curFilePath := ExtractFilePath(curFile);
-  FFields.ListFromPath := curFilePath;
-  FFields.ListToPath := curFilePath;
-  sUpExt := UTF8UpperCase(FFields.ListExt);
-  // assign video file 0, associated file 1, anything else 9
-  if Video_File_Extensions.Value.Find(sUpExt, IndexOf) then
-    FFields.ListTreeLevel := '0'
-  else
-    // IndexStr (StrUtils) instead of "in". The in-operator over an
-    // array-of-String is not available in any RELEASED FPC - it fails to
-    // compile on 3.2.2 in both objfpc and delphi modes ("Operator is not
-    // overloaded"), and there is no operator overload for it in this
-    // project. IndexStr accepts the static array directly as an open array
-    // and does the same case-sensitive linear match on every version.
-    FFields.ListTreeLevel := IfThen(IndexStr(sUpExt, Subtitle_Extensions) >
-      -1, '1', '9');
-  // Only process video and subtitle files
-  if (IndexStr(sUpExt, Subtitle_Extensions) < 0) and not
-    (Video_File_Extensions.Value.Find(sUpExt, IndexOf)) then Exit;
-  // Video files only: an associated file's name comes from its video
-  // file's (AssignRootNameToAssociatedFiles), so what ffprobe says about a
-  // subtitle file was never used - it only cost a process start (through
-  // Wine, for the bundled ffprobe.exe on Linux).
-  if FFields.ListTreeLevel = '0' then GetMKVAttributes(curFile);
-  Match := FEpisodeMatcher.GetEpNumName(curFile);
-  EpisodeNumber := Match.EpNum;
-  if Length(EpisodeNumber) = 0 then Exit;
-  // Validate the episode number format
-  if not FEpisodeMatcher.ValidateEpisodeNumber(EpisodeNumber) then
-  begin
-    LogError(sb(['Invalid episode number format: ', EpisodeNumber,
-      ' from file: ', Copy(curFile, 1, 50)]));
-    Exit;
-  end;
-  FFields.ListEpNum := EpisodeNumber;
-  // Match.Matched: the marker as the file writes it (TEpisodeMatch).
-  EpisodeName := FEpisodeMatcher.ExtractEpisodeName(curFile, Match.Matched);
-  if Length(EpisodeName) > 0 then FFields.ListEpName := EpisodeName;
-  Result := EpisodeNumber;
-  DebugLog('ParseTitleNEpNum, EpisodeNumber= ' + EpisodeNumber);
-end;
-
 procedure TForm1.pcAboutChange(Sender: TObject);
 begin
   LazyLoadSourceCode;
@@ -5464,6 +5378,56 @@ end;
 procedure TForm1.pcMainResize(Sender: TObject);
 begin
   UpdateStatusBar; // show correct DBF for current tab on statusbar
+end;
+
+procedure TForm1.ParseListRow;
+var
+  bEpisodeFile: Boolean;
+  IndexOf: Integer = 0;
+  Parts: TFileNameParts;
+  sGiven, sUpExt: String;
+begin
+  PanelFilesGrid.ShowHint := True;
+  sGiven := FFields.ListFrom;
+  DebugLog('ParseListRow, FROM= ' + sGiven);
+  if sGiven = '' then Exit;
+  // A dropped file comes with its folder; FROM keeps its name alone.
+  if UTF8ContainsText(sGiven, ExtractFileExt(sGiven)) then
+    FFields.ListFrom := efn(sGiven);
+  FFields.ListExt := ExtractFileExt(sGiven);
+  FFields.ListTitle := '';
+  FFields.ListFromPath := ExtractFilePath(sGiven);
+  FFields.ListToPath := ExtractFilePath(sGiven);
+  sUpExt := UTF8UpperCase(FFields.ListExt);
+  // assign video file 0, associated file 1, anything else 9
+  if Video_File_Extensions.Value.Find(sUpExt, IndexOf) then
+    FFields.ListTreeLevel := '0'
+  else
+    // IndexStr (StrUtils) instead of "in". The in-operator over an
+    // array-of-String is not available in any RELEASED FPC - it fails to
+    // compile on 3.2.2 in both objfpc and delphi modes ("Operator is not
+    // overloaded"), and there is no operator overload for it in this
+    // project. IndexStr accepts the static array directly as an open array
+    // and does the same case-sensitive linear match on every version.
+    FFields.ListTreeLevel := IfThen(IndexStr(sUpExt, Subtitle_Extensions) >
+      -1, '1', '9');
+  bEpisodeFile := Video_File_Extensions.Value.Find(sUpExt, IndexOf) or
+    (IndexStr(sUpExt, Subtitle_Extensions) > -1);
+  // Video files only: an associated file's name comes from its video
+  // file's (AssignRootNameToAssociatedFiles), so what ffprobe says about a
+  // subtitle file was never used - it only cost a process start (through
+  // Wine, for the bundled ffprobe.exe on Linux).
+  if FFields.ListTreeLevel = '0' then GetMKVAttributes(sGiven);
+  // FROM as it now reads: the name alone, entities decoded.
+  Parts := FEpisodeMatcher.ReadFileName(sGiven, FFields.ListFrom,
+    bEpisodeFile);
+  if Parts.BadEpNum <> '' then
+    LogError(sb(['Invalid episode number format: ', Parts.BadEpNum,
+      ' from file: ', Copy(sGiven, 1, 50)]));
+  if Parts.EpNum <> '' then FFields.ListEpNum := Parts.EpNum;
+  if Parts.HasEpName then FFields.ListEpName := Parts.EpName;
+  FFields.ListTitle := Parts.Title;
+  DebugLog('ParseListRow, EPNUM= ' + Parts.EpNum + ', TITLE= ' + Parts.Title);
 end;
 
 procedure TForm1.PerformTitleLookup;
@@ -5557,7 +5521,7 @@ end;
 //
 // Subtitle and other associated files aren't probed: their names come
 // from their video file's (AssignRootNameToAssociatedFiles), so nothing
-// ffprobe could say about them is used. ParseTitleNEpNum skips them too.
+// ffprobe could say about them is used. ParseListRow skips them too.
 procedure TForm1.PrefetchProbes;
 var
   db: TDbf;
@@ -5574,7 +5538,7 @@ var
     db.First;
     while not db.EOF do
     begin
-      // The same string ParsePass will hand ParseTitleNEpNum, and so
+      // The same string ParseListRow will read from FROM, and so
       // ProbeFile: FROM still holds the full path at this point.
       sFile := FFields.ListFrom;
       if sFile.IsNotEmpty and Video_File_Extensions.Value.Find(

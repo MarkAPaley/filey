@@ -93,6 +93,21 @@ type
     Matched: String;
   end;
 
+  // What a file's name says for its row in LIST.DBF (ReadFileName).
+  TFileNameParts = record
+    // Normalised (SnnEnn); '' when there is none, or it isn't valid.
+    EpNum: String;
+    // An episode number found but not valid ('' otherwise), to be logged.
+    BadEpNum: String;
+    // HasEpName False: nothing to say about the episode name, and EPNAME is
+    // left as it is. True: EpName is it, even ''.
+    EpName: String;
+    HasEpName: Boolean;
+    // The show's title: what comes before the episode marker, or the whole
+    // name made safe when there is none.
+    Title: String;
+  end;
+
   { TEpisodeMatcher }
   TEpisodeMatcher = class
   private
@@ -133,6 +148,17 @@ type
       const FileName, EpisodeNumber: String): String;
     function FormatEpStr(s: String): String;
     function GetEpNumName(const curFile: String): TEpisodeMatch;
+    // The episode number, episode name and title in a file's name. AGiven
+    // is the file as it was added, perhaps with its folder; AName its name
+    // alone. The episode number is looked for in AGiven, so a folder named
+    // for the episode can supply it, and only for an episode file
+    // (AEpisodeFile: a video or subtitle file). The episode name and title
+    // come from AName; an episode name from AGiven is kept only when AName
+    // has no episode marker. One match when AGiven is AName.
+    //   ('/tv/Show.S01E02.Pilot.mkv', 'Show.S01E02.Pilot.mkv', True)
+    //     -> EpNum 'S01E02', EpName 'Pilot', Title 'Show'
+    function ReadFileName(const AGiven, AName: String;
+      AEpisodeFile: Boolean): TFileNameParts;
     function ValidateEpisodeNumber(const EpisodeNum: String): Boolean;
     destructor Destroy; override;
     // Assign this to a method (e.g. Form1.FixWinFileName) that turns a raw
@@ -526,6 +552,46 @@ begin
   else
     Result := Trim(ExtractFileName(AFileName));
   if Result.IsEmpty then Result := 'unnamed_file';
+end;
+
+function TEpisodeMatcher.ReadFileName(const AGiven, AName: String;
+  AEpisodeFile: Boolean): TFileNameParts;
+var
+  Given, Named: TEpisodeMatch;
+  sEpName: String;
+begin
+  Result := Default(TFileNameParts);
+  Given := Default(TEpisodeMatch);
+  if AEpisodeFile and (AGiven <> '') then
+  begin
+    Given := GetEpNumName(AGiven);
+    if Given.EpNum <> '' then
+      if ValidateEpisodeNumber(Given.EpNum) then
+      begin
+        Result.EpNum := Given.EpNum;
+        // Given.Matched: the marker as the file writes it (TEpisodeMatch).
+        sEpName := ExtractEpisodeName(AGiven, Given.Matched);
+        if sEpName <> '' then
+        begin
+          Result.EpName := sEpName;
+          Result.HasEpName := True;
+        end;
+      end
+      else
+        Result.BadEpNum := Given.EpNum;
+  end;
+  if (AName = '') or (ExtractFileNameOnly(AName) = '') then Exit;
+  if AEpisodeFile and (AName = AGiven) then Named := Given
+  else
+    Named := GetEpNumName(AName);
+  if not Named.Found then
+  begin
+    Result.Title := FixWinFileName(ExtractFileNameOnly(AName));
+    Exit;
+  end;
+  Result.EpName := ExtractEpisodeName(AName, Named.Matched);
+  Result.HasEpName := True;
+  Result.Title := ExtractTitleFromFilename(AName, Named.Matched);
 end;
 
 function TEpisodeMatcher.ValidateEpisodeNumber(
