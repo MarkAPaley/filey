@@ -39,7 +39,8 @@ uses
   uEpGuideScraping, uEpisodeMatching, uManagedUtils, uReadmeTab,
   uResourceExtractor, uShowsImport, uSourceCodeTab, uSourceZip,
   uAboutReport, uMKVBatch, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
-  uUtils, uRunEx, uTableFields, uVideoProbe, uZipExtract, Zipper;
+  uUtils, uNewName, uRunEx, uTableFields, uVideoProbe, uZipExtract,
+  Zipper;
 
 const
   Subtitle_Extensions: array[1..4] of String =
@@ -95,15 +96,8 @@ type
   // TEpisodePattern, TEpPatterns and TEpisodeMatch now live in
   // uEpisodeMatching, alongside the episode-matching logic that uses them.
 
-  // What goes in place of the characters Windows forbids in file names
-  // (: ? * / \ | < > "), in a new file name: look-alikes (꞉ ？ ∗ ∕ ∖ ǀ ‹ ›
-  // and curly quotes; uManagedUtils.RESERVED_LOOKALIKES), or '_'. File
-  // menu > New file names; ini: [Main] ReservedCharacters = lookalike |
-  // underscore.
-  TReservedCharStyle = (rcsLookalike, rcsUnderscore);
-  // What separates the words and parts of a new file name. Settings menu > New
-  // file names; ini: [Main] WordSeparator = space | dot.
-  TWordSeparator = (wsSpace, wsDot);
+  // TReservedCharStyle and TWordSeparator now live in uNewName, with the
+  // new-name building that uses them.
 
   TGlobals = record
     // The real .AppImage file when running from one (see
@@ -323,15 +317,6 @@ type
     // Application.OnActivate: looks for missing tools again after the user
     // has copied or run an install command (see FToolRecheckUntil).
     procedure AppActivate(Sender: TObject);
-    // Guesses the release group from the ORIGINAL ("From") file name and,
-    // if one is found, inserts "-Group" right before ABaseName's extension
-    // (e.g. "Show.S01E01.720p.mkv" -> "Show.S01E01.720p-LOL.mkv"). Returns
-    // ABaseName unchanged if no group can be guessed. See uReleaseGroup.
-    function AppendReleaseGroup(const ABaseName: String): String;
-    // AText with the characters Windows forbids replaced by their
-    // look-alikes, when g.ReservedCharStyle says so; otherwise unchanged,
-    // for FixWinFileName to make them '_'.
-    function ApplyReservedCharStyle(const AText: String): String;
     procedure ApplySpringColumn(const Grid: TDBGrid;
       const AIndex: Integer = -1);
     // Offers, once, to move an AppImage run from Downloads, /tmp or
@@ -353,12 +338,6 @@ type
     // contents prove it is one of those.
     procedure CleanUpStrayFiles;
     procedure CloseGrid(var aGrid: TDBGrid);
-    // The new name for LIST's current row, from its TITLE, EPNUM, EPNAME,
-    // HEIGHT, CODEC, AUDIOCHAN, SUBTITLES and EXTENSION, styled as
-    // g.ReservedCharStyle and g.WordSeparator say and made safe for Windows.
-    // AFromFileName: TITLE/EPNAME came from parsing the old file name
-    // (no episode match), so their dots separate words.
-    function ComposeNewName(AFromFileName: Boolean): String;
     procedure ConfigureDBFDataSource(aDbType: TDbType;
       ADataSource: TDataSource);
     procedure ConfigureOpenSSLLibPaths;
@@ -2494,66 +2473,6 @@ begin
   if ShowsFilterEdit.CanFocus then SafeSetFocus(ShowsFilterEdit);
 end;
 
-function TForm1.AppendReleaseGroup(const ABaseName: String): String;
-var
-  sExt, sGroup, sStem: String;
-begin
-  Result := ABaseName;
-  if ABaseName.IsEmpty then Exit;
-  // Guessed from the ORIGINAL name (the "From" field), never from
-  // ABaseName itself - the "To" name is our own freshly-built
-  // Title.EpNum.EpName...-style name and has no release group of its own
-  // to find.
-  sGroup := GuessReleaseGroup(FFields.ListFrom);
-  if sGroup.IsEmpty then Exit;
-  sExt := ExtractFileExt(ABaseName);
-  sStem := Copy(ABaseName, 1, Length(ABaseName) - Length(sExt));
-  Result := sb([sStem, '-', sGroup, sExt]);
-end;
-
-function TForm1.ApplyReservedCharStyle(const AText: String): String;
-var
-  bReplaced: Boolean;
-  c: Char;
-  i, j: Integer;
-  SB: TStringBuilder;
-begin
-  // rcsUnderscore: FixWinFileName turns them into '_', as before.
-  if g.ReservedCharStyle <> rcsLookalike then Exit(AText);
-  // Byte by byte: every character replaced is ASCII, and an ASCII byte is
-  // never part of a multi-byte UTF-8 character, so the rest pass through
-  // untouched.
-  SB := TStringBuilder.Create(Length(AText) + 16);
-  try
-    for i := 1 to Length(AText) do
-    begin
-      c := AText[i];
-      if c = '"' then
-      begin
-        // Opening quote at the start or after a space or an opening
-        // bracket; closing quote everywhere else.
-        if (i = 1) or (AText[i - 1] in [' ', #9, '(', '[', '{']) then
-          SB.Append(QUOTE_OPEN_LOOKALIKE)
-        else
-          SB.Append(QUOTE_CLOSE_LOOKALIKE);
-        Continue;
-      end;
-      bReplaced := False;
-      for j := Low(RESERVED_LOOKALIKES) to High(RESERVED_LOOKALIKES) do
-        if RESERVED_LOOKALIKES[j].Reserved = c then
-        begin
-          SB.Append(RESERVED_LOOKALIKES[j].Lookalike);
-          bReplaced := True;
-          Break;
-        end;
-      if not bReplaced then SB.Append(c);
-    end;
-    Result := SB.ToString;
-  finally
-    SB.Free;
-  end;
-end;
-
 procedure TForm1.ApplySpringColumn(const Grid: TDBGrid;
   const AIndex: Integer = -1);
 var
@@ -2617,6 +2536,7 @@ var
   s1: String = '';
   s2: String = '';
   sFinalResult: String = '';
+  Parts: TNameParts;
 begin
   g.LastTitleFound := FFields.ListTitle;
   ShowsFilterEdit.Text := g.FoundTitle;
@@ -2648,13 +2568,22 @@ begin
     FFields.ListEpName := FFields.EpsEpName;
     FFields.ListDirectory := FFields.ShowsDirectory;
   end;
-  sFinalResult := ComposeNewName(not EpIsFound);
+  Parts.Title := FFields.ListTitle;
+  Parts.EpNum := FFields.ListEpNum;
+  Parts.EpName := FFields.ListEpName;
+  Parts.Height := FFields.GetValue(dbList, 'HEIGHT');
+  Parts.Codec := FFields.GetValue(dbList, 'CODEC');
+  Parts.AudioChan := FFields.GetValue(dbList, 'AUDIOCHAN');
+  Parts.Subtitles := FFields.GetValue(dbList, 'SUBTITLES');
+  Parts.Extension := FFields.ListExt;
+  sFinalResult := ComposeNewName(Parts, g.WordSeparator, g.ReservedCharStyle,
+    not EpIsFound);
   DebugLog('AssignFoundEp, sFinalResult= ' + sFinalResult);
   // Note: do NOT set db.Exclusive := True here — it has no matching
   // restore and would lock the dataset for all subsequent lookups in
   // the same batch (causing S02E01, S03E01, etc. to be skipped).
   if FFields.ListTreeLevel = '0' then
-    FFields.ListTo := AppendReleaseGroup(sFinalResult);
+    FFields.ListTo := AppendReleaseGroup(sFinalResult, FFields.ListFrom);
 end;
 
 procedure TForm1.AssignListFieldIfEmpty(const sFieldName, sValue: String);
@@ -3040,93 +2969,6 @@ begin
   aGrid.DataSource := nil;
   SafeClearGridColumns(aGrid);
   FreeAndNil(aGrid);
-end;
-
-function TForm1.ComposeNewName(AFromFileName: Boolean): String;
-const
-  // LIST fields, in the order they appear in the new name.
-  NAME_FIELDS: array[0..6] of String = ('TITLE', 'EPNUM', 'EPNAME',
-    'HEIGHT', 'CODEC', 'AUDIOCHAN', 'SUBTITLES');
-var
-  db: TDbf;
-  i: Integer;
-  SB: TStringBuilder;
-  sJoined, sPart, sSep: String;
-
-  // A title or episode name parsed from a scene-style file name has its
-  // words joined by dots ("Valles.Marineris", "Part.1"). For the spaces
-  // style those dots become spaces - but not a dot between two digits
-  // ("5.1"), and not in what looks like an abbreviation, where every piece
-  // is a single character ("S.W.A.T."), nor in a name that already has
-  // spaces. '.' is ASCII, so byte-wise is UTF-8 safe.
-  function DotsToSpaces(const AText: String): String;
-  var
-    bLongPiece: Boolean;
-    j, iPieceLen: Integer;
-  begin
-    Result := AText;
-    if (Pos(' ', AText) > 0) or (Pos('.', AText) = 0) then Exit;
-    bLongPiece := False;
-    iPieceLen := 0;
-    for j := 1 to Length(AText) do
-      if AText[j] = '.' then iPieceLen := 0
-      else
-      begin
-        Inc(iPieceLen);
-        if iPieceLen >= 2 then bLongPiece := True;
-      end;
-    if not bLongPiece then Exit;
-    for j := 1 to Length(Result) do
-      if (Result[j] = '.') and not ((j > 1) and (j < Length(Result)) and
-        (Result[j - 1] in ['0'..'9']) and (Result[j + 1] in ['0'..'9'])) then
-        Result[j] := ' ';
-  end;
-
-  // Runs of ASep (' ' or '.') collapsed to one, and trimmed off both ends.
-  function Tidy(const AText: String; ASep: Char): String;
-  begin
-    Result := AText;
-    while Pos(ASep + ASep, Result) > 0 do
-      Result := StringReplace(Result, ASep + ASep, ASep, [rfReplaceAll]);
-    Result := TrimSet(Result, [ASep, ' ']);
-  end;
-
-begin
-  db := FDbf[dbList].aDB;
-  if g.WordSeparator = wsDot then sSep := '.'
-  else
-    sSep := ' ';
-  SB := TStringBuilder.Create;
-  try
-    for i := 0 to High(NAME_FIELDS) do
-    begin
-      sPart := Trim(db.FieldByName(NAME_FIELDS[i]).AsString);
-      if sPart = '' then Continue;
-      if NAME_FIELDS[i] = 'HEIGHT' then sPart := sPart + 'p';
-      sPart := ApplyReservedCharStyle(sPart);
-      // With underscores, any '/' or '\' is still here, and FixWinFileName
-      // would take everything before it for a folder ("Face/Off" ->
-      // "Off"); so they become '_' now, as the other characters will.
-      sPart := StringReplace(sPart, '/', '_', [rfReplaceAll]);
-      sPart := StringReplace(sPart, '\', '_', [rfReplaceAll]);
-      if g.WordSeparator = wsDot then
-        sPart := Tidy(StringReplace(sPart, ' ', '.', [rfReplaceAll]), '.')
-      else
-      begin
-        if AFromFileName and ((NAME_FIELDS[i] = 'TITLE') or
-          (NAME_FIELDS[i] = 'EPNAME')) then sPart := DotsToSpaces(sPart);
-        sPart := Tidy(sPart, ' ');
-      end;
-      if sPart = '' then Continue;
-      if SB.Length > 0 then SB.Append(sSep);
-      SB.Append(sPart);
-    end;
-    sJoined := SB.ToString;
-  finally
-    SB.Free;
-  end;
-  // EXTENSION already starts with its dot (".mkv").
-  Result := FixWinFileName(sJoined + Trim(db.FieldByName('EXTENSION').AsString));
 end;
 
 // Binds the per-table event handlers that uDBFManager.CreateAndOpenDBFs has
@@ -5322,7 +5164,7 @@ begin
   // and then never match the name compared against it here, so this would
   // offer the same rename every time. They are dropped here first.
   NewDirName := TrimRightSet(FixWinFileName(ApplyReservedCharStyle(
-    g.FoundTitle)), ['.', ' ']);
+    g.FoundTitle, g.ReservedCharStyle)), ['.', ' ']);
   // Nothing to do if we couldn't build a usable name, or the folder is
   // already named after the show.
   if NewDirName.IsEmpty or SameText(OldDirName, NewDirName) then Exit;
