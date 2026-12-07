@@ -197,6 +197,13 @@ type
     // original and the copy is deleted when the table is freed.
     rmWorkingCopy);
 
+  // filey's own exceptions. EFileyDatabaseException is raised when a field
+  // can't be written (uTableFields); the others are not raised at present.
+  EFileyException = class(Exception);
+  EFileyFileException = class(EFileyException);
+  EFileyDatabaseException = class(EFileyException);
+  EFileyNetworkException = class(EFileyException);
+
   // Raised when anything tries to modify a physically read-only table.
   // Descends from EDatabaseError so every existing "on E: EDatabaseError"
   // handler (e.g. TForm1.actZapExecute) already catches it.

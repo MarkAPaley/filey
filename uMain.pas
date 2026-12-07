@@ -39,7 +39,7 @@ uses
   uEpGuideScraping, uEpisodeMatching, uManagedUtils, uReadmeTab,
   uResourceExtractor, uShowsImport, uSourceCodeTab, uSourceZip,
   uAboutReport, uMKVBatch, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
-  uUtils, uRunEx, uVideoProbe, uZipExtract, Zipper;
+  uUtils, uRunEx, uTableFields, uVideoProbe, uZipExtract, Zipper;
 
 const
   Subtitle_Extensions: array[1..4] of String =
@@ -76,12 +76,6 @@ type
   end;
 
   // ===== IMPROVED TYPE DEFINITIONS =====
-
-  { Exception classes for better error handling }
-  EFileyException = class(Exception);
-  EFileyFileException = class(EFileyException);
-  EFileyDatabaseException = class(EFileyException);
-  EFileyNetworkException = class(EFileyException);
 
   { Procedure type for database operations }
   TDatabaseOperation = procedure of object;
@@ -204,6 +198,8 @@ type
     FBrowserSourceURL: String;
     FDbf: TDBFArray;
     FEpisodeMatcher: TEpisodeMatcher;
+    // Field access to the current record of each table in FDbf.
+    FFields: TTableFields;
     // Puts filey-src.zip and what it carries on disk (uResourceExtractor).
     FExtractor: TResourceExtractor;
     // About > Info "Install with: ..." rows (see CopyInstallCommand and
@@ -422,25 +418,9 @@ type
     procedure FitStatusBarHeight;
     function StatusBarSampleText: String;
     procedure ForceDBGridLogInCellEditing;
-    function GetDbField(aDbType: TDbType; const aField: String): String;
     function GetEpName(const curFile: String): String;
-    function GetEpsEpName: String;
-    function GetEpsSortOrder: String;
-    function GetEpsTitle: String;
     function GetGridForDataset(const aDB: TDbf): TDBGrid; overload;
-    function GetListEpName: String;
-    function GetListEpNum: String;
-    function GetListExt: String;
-    function GetListFrom: String;
-    function GetListFromPath: String;
-    function GetListTitle: String;
-    function GetListTo: String;
-    function GetListTreeLevel: String;
     procedure GetMKVAttributes(const curFile: String);
-    function GetShowsDirectory: String;
-    function GetShowsLookUpDate: String;
-    function GetShowsSearchThis: String;
-    function GetShowsTitle: String;
     // FMKVBatch's events: the tools, and its progress in the status bar.
     function MKVNeedTools(ATools: TMKVTools): Boolean;
     procedure MKVProgress(const APhase: String; ADone, ATotal: Integer);
@@ -522,9 +502,6 @@ type
     // see uTerminal). The command also goes on the clipboard first, so it
     // is at hand even when no terminal can be opened.
     procedure RunInstallInTerminal(const ACommand: String);
-    function SafeGetDbField(aDbType: TDbType; const aField: String): String;
-    procedure SafeSetDbField(const aDbType: TDbType;
-      const aField, AValue: String);
     procedure SaveAboutRecNo;
     procedure SaveConfiguration(ini: TIniFile);
     function SaveDBGridState(aDB: TDbf; Grid: TDBGrid): TDBGridState;
@@ -544,22 +521,10 @@ type
     procedure SetBitBtnUndoEnabled;
     procedure SetBounds(aCtrl: TControl;
       ALeft, ATop, AWidth, AHeight: Integer); overload;
-    procedure SetDbField(const aDbType: TDbType;
-      const aField, aString: String);
     procedure SetFilterEpsOnTitle;
-    procedure SetListDirectory(const aString: String);
-    procedure SetListEpName(const aString: String);
-    procedure SetListEpNum(const aString: String);
-    procedure SetListExt(const aString: String);
-    procedure SetListFrom(const aString: String);
-    procedure SetListFromPath(const aString: String);
-    procedure SetListNameNPath(const aString: String);
     procedure SetListTextWidth;
-    procedure SetListTitle(const aString: String);
-    procedure SetListTo(const aString: String);
-    procedure SetListToPath(const aString: String);
-    procedure SetListTreeLevel(const aString: String);
-    procedure SetLogUndo(const aBoolean: Boolean);
+    // FFields.OnReadOnly: a field write that read-only media stopped.
+    procedure TableReadOnly(const AMessage: String);
     procedure SetTabSheetListButtons;
     procedure BrowserStatusChange(Sender: TObject);
     procedure SetupBrowser;
@@ -1371,8 +1336,8 @@ begin
   if not Assigned(db) then Exit;
   db.DisableControls;
   try
-    for sCandidate in ShowSearchCandidates([GetListTitle,
-      GetDeepestDir(GetListFromPath)]) do
+    for sCandidate in ShowSearchCandidates([FFields.ListTitle,
+      GetDeepestDir(FFields.ListFromPath)]) do
     begin
       FDbf[dbShows].aFilterDescription := 'TITLE';
       FDbf[dbShows].aFilterText := Trim(UTF8UpperCase(sCandidate));
@@ -1483,7 +1448,7 @@ begin
         // Check if we should continue
         if FIsShuttingDown or FStopScan then Break;
         // Skip if already looked up
-        if GetListTo = '' then
+        if FFields.ListTo = '' then
         begin
           // Process this record
           ProcessEpisodeLookup;
@@ -1606,7 +1571,7 @@ begin
       g.Title := fSrcTitle.AsString;
       if g.Title = '' then
       begin
-        SetDbField(dbTempEps, 'TITLE', GetDbField(dbShows, 'TITLE'));
+        FFields.SetValue(dbTempEps, 'TITLE', FFields.GetValue(dbShows, 'TITLE'));
         g.Title := fSrcTitle.AsString;
       end;
       g.EpNum := fSrcEpNum.AsString;
@@ -1809,20 +1774,20 @@ procedure TForm1.actSelectExecute(Sender: TObject);
     Guard := TDataLayoutGuard.Create(FDbf[dbEps].aDB);
     if not g.IsInternetConnected then StatusBar.Panels[0].Text :=
         rsEpisodesNotUpdatedOffline
-    else if GetDbField(dbShows, 'LOOKUPDATE') <> g.Today then
+    else if FFields.GetValue(dbShows, 'LOOKUPDATE') <> g.Today then
     begin
       // Not loaded into the Browser tab here: that would download the page
       // a second time on every selection, and ParseHTMLToMemo doesn't use
       // it. tsBrowserShow shows g.URL when the tab is next opened.
-      g.URL := sb([g.EpGuidesURL, GetShowsDirectory, '/']);
+      g.URL := sb([g.EpGuidesURL, FFields.ShowsDirectory, '/']);
       ParseHTMLToMemo;
       actMemoToEpsExecute(Form1);
-      SetDbField(dbShows, 'LOOKUPDATE', g.Today);
+      FFields.SetValue(dbShows, 'LOOKUPDATE', g.Today);
     end;
-    g.FoundTitle := GetShowsTitle;
+    g.FoundTitle := FFields.ShowsTitle;
     g.LastTitleFound := g.FoundTitle;
     FDbf[dbShows].aFilterText := g.FoundTitle;
-    SetListTitle(g.FoundTitle);
+    FFields.ListTitle := g.FoundTitle;
     SetFilterEpsOnTitle;
     g.WasSelected := True;
     g.SelectedTitle := g.FoundTitle;
@@ -2089,7 +2054,7 @@ begin
     begin
       UI.Check;
       db.Append;
-      SetListFrom(s);
+      FFields.ListFrom := s;
       OpenDialog.FileName := s; //set InitialDir via SaveConfiguration
       PostRecord(db);
     end;
@@ -2507,7 +2472,7 @@ var
   Grid: TDBGrid;
   Guard: TDataLayoutGuard;
 begin
-  if (GetEpsTitle = GetShowsTitle) then Exit;
+  if (FFields.EpsTitle = FFields.ShowsTitle) then Exit;
   Grid := DBGridEps;
   db := FDbf[dbEps].aDB;
   Guard := TDataLayoutGuard.Create(db); // don't guard Grid here
@@ -2517,7 +2482,7 @@ begin
   Grid.Columns[2].SizePriority := 1;
   Grid.Columns[3].Visible := False;
   Grid.AutoAdjustColumns;
-  if (db.ExactRecordCount > 0) or (GetShowsLookUpDate = g.Today) then Exit;
+  if (db.ExactRecordCount > 0) or (FFields.ShowsLookUpDate = g.Today) then Exit;
   DownLoadEps; // re-adjusts DBGridEps' columns itself once done
 end;
 
@@ -2539,7 +2504,7 @@ begin
   // ABaseName itself - the "To" name is our own freshly-built
   // Title.EpNum.EpName...-style name and has no release group of its own
   // to find.
-  sGroup := GuessReleaseGroup(GetListFrom);
+  sGroup := GuessReleaseGroup(FFields.ListFrom);
   if sGroup.IsEmpty then Exit;
   sExt := ExtractFileExt(ABaseName);
   sStem := Copy(ABaseName, 1, Length(ABaseName) - Length(sExt));
@@ -2653,10 +2618,10 @@ var
   s2: String = '';
   sFinalResult: String = '';
 begin
-  g.LastTitleFound := GetListTitle;
+  g.LastTitleFound := FFields.ListTitle;
   ShowsFilterEdit.Text := g.FoundTitle;
   s1 := Trim(g.FoundTitle);
-  s2 := GetListEpNum;
+  s2 := FFields.ListEpNum;
   MyVarArray := VarArrayOf([s1, s2]);
   // turn off Filtering to allow Locate to work correctly
   db := FDbf[dbEps].aDB;
@@ -2676,20 +2641,20 @@ begin
   end;
   if EpIsFound then
   begin
-    SetListTitle(GetEpsTitle);
+    FFields.ListTitle := FFields.EpsTitle;
     // As epguides spells it, spaces and all: ComposeNewName decides what
     // separates the words. (It used to be stored with spaces made dots,
     // which ComposeNewName could not tell from a real "Dr. Who" dot.)
-    SetListEpName(GetEpsEpName);
-    SetListDirectory(GetShowsDirectory);
+    FFields.ListEpName := FFields.EpsEpName;
+    FFields.ListDirectory := FFields.ShowsDirectory;
   end;
   sFinalResult := ComposeNewName(not EpIsFound);
   DebugLog('AssignFoundEp, sFinalResult= ' + sFinalResult);
   // Note: do NOT set db.Exclusive := True here — it has no matching
   // restore and would lock the dataset for all subsequent lookups in
   // the same batch (causing S02E01, S03E01, etc. to be skipped).
-  if GetListTreeLevel = '0' then
-    SetListTo(AppendReleaseGroup(sFinalResult));
+  if FFields.ListTreeLevel = '0' then
+    FFields.ListTo := AppendReleaseGroup(sFinalResult);
 end;
 
 procedure TForm1.AssignListFieldIfEmpty(const sFieldName, sValue: String);
@@ -2708,9 +2673,10 @@ begin
   db.First;
   while not db.EOF do
   begin
-    if GetListTreeLevel = '0' then RootTo := efnOnly(GetListTo);
-    if GetListTreeLevel = '1' then
-      SetListTo(FixWinFileName(RootTo + GetDbField(dbList, 'EXTENSION')));
+    if FFields.ListTreeLevel = '0' then RootTo := efnOnly(FFields.ListTo);
+    if FFields.ListTreeLevel = '1' then
+      FFields.ListTo := FixWinFileName(RootTo +
+        FFields.GetValue(dbList, 'EXTENSION'));
     db.Next;
   end;
 end;
@@ -3347,6 +3313,12 @@ begin
     FWineCjkRestartNeeded := True;
 end;
 
+// The status bar says why a field wasn't saved.
+procedure TForm1.TableReadOnly(const AMessage: String);
+begin
+  StatusBar.Panels[0].Text := AMessage;
+end;
+
 procedure TForm1.TellWineCjkRestart(Data: PtrInt);
 const
   // Not a resourcestring: until the restart, Japanese, Korean or Chinese
@@ -3816,10 +3788,10 @@ begin
   if not (DataSet.Active or FDbf[dbEps].aDB.Active) then Exit;
   if not Assigned(FDbf[dbEps].aDB) then Exit;
   // don't try this until after Eps is created
-  g.URL := sb([g.EpGuidesURL, GetShowsDirectory, '/']);
-  FDbf[dbEps].aFilterText := GetShowsTitle;
+  g.URL := sb([g.EpGuidesURL, FFields.ShowsDirectory, '/']);
+  FDbf[dbEps].aFilterText := FFields.ShowsTitle;
   curRec := FDbf[dbEps].aDB.PhysicalRecNo;
-  if not FDbf[dbEps].aDB.Locate('TITLE', GetShowsTitle, []) then
+  if not FDbf[dbEps].aDB.Locate('TITLE', FFields.ShowsTitle, []) then
     FDbf[dbEps].aDB.PhysicalRecNo := curRec; // Eps.physicalrecno?
   ShowStatusDBF(dbShows);
 end;
@@ -3970,16 +3942,16 @@ begin
   db.First;
   while (not db.EOF) and (not Op.IsCancel) do
   begin
-    if GetListTo.IsNotEmpty then
+    if FFields.ListTo.IsNotEmpty then
     begin
       db.Next;
       Continue;
     end;
-    sTestExt := UTF8UpperCase(ExtractFileExt(GetListFrom));
+    sTestExt := UTF8UpperCase(ExtractFileExt(FFields.ListFrom));
     // Use 'i' here for the Find result
     if Video_File_Extensions.Value.Find(sTestExt, i) then
     begin
-      sTestName := efnOnly(GetListFrom);
+      sTestName := efnOnly(FFields.ListFrom);
       if FRegEx.Value.Exec(sTestName) and
         (FRegEx.Value.Match[0] = sTestName) then
       begin
@@ -3988,10 +3960,10 @@ begin
         db.First;
         while (not db.EOF) and (not Op.IsCancel) do
         begin
-          if (GetListTo = '') and
-            (UTF8UpperCase(ExtractFileExt(GetListFrom)) = '.NFO') then
+          if (FFields.ListTo = '') and
+            (UTF8UpperCase(ExtractFileExt(FFields.ListFrom)) = '.NFO') then
           begin
-            sTestName := efnOnly(GetListFrom);
+            sTestName := efnOnly(FFields.ListFrom);
             if Pos(sSpecialName, sTestName) = 1 then
             begin
               FPieces.Value.Clear;
@@ -4127,15 +4099,15 @@ var
   Busy: TSmartBusyState;
 begin
   if not g.IsInternetConnected then Exit;
-  if GetShowsTitle.IsEmpty then Exit;
+  if FFields.ShowsTitle.IsEmpty then Exit;
   StatusBar.Panels[0].Text := rsDownloadingEpisodeNames;
-  if GetShowsLookUpDate = g.Today then Exit;
+  if FFields.ShowsLookUpDate = g.Today then Exit;
   // only 1 Lookup per day per show
   Busy := TSmartBusyState.Start(Form1, nil, StatusBar, False);
-  g.URL := g.EpGuidesURL + GetShowsDirectory + '/';
+  g.URL := g.EpGuidesURL + FFields.ShowsDirectory + '/';
   ParseHTMLToMemo;
   actMemoToEpsExecute(Self);
-  SetDbField(dbShows, 'LOOKUPDATE', g.Today);
+  FFields.SetValue(dbShows, 'LOOKUPDATE', g.Today);
   FDbf[dbEps].aDB.First;
   AdjustColumns(DBGridEps);
 end;
@@ -4429,7 +4401,7 @@ begin
   // SHOWS' scroll handlers return at once.)
   if not db.EOF then
   begin
-    Result := GetShowsTitle;
+    Result := FFields.ShowsTitle;
     db.Next;
     if not db.EOF then Result := '';
   end;
@@ -4444,7 +4416,7 @@ begin
   db.First;
   //DebugLog('Broad Found count= ' + db.ExactRecordCount.toString);
   //SelectAShow;
-  Result := GetShowsTitle;
+  Result := FFields.ShowsTitle;
   DebugLog('FindMyTitle, Result= ' + Result);
 end;
 
@@ -4452,7 +4424,7 @@ function TForm1.FindTitleByDirectory: String;
 begin
   Result := '';
   try
-    Result := FindMyTitle(GetDeepestDir(GetListFromPath));
+    Result := FindMyTitle(GetDeepestDir(FFields.ListFromPath));
     DebugLog('FindTitleByDirectory, Result= ' + Result);
   except
     on E: Exception do
@@ -4471,26 +4443,26 @@ var
   Guard: TDataLayoutGuard;
 begin
   Result := '';
-  sFind := GetListEpName;   //ep name from file list, not scraped database
+  sFind := FFields.ListEpName;   //ep name from file list, not scraped database
   // Exit if there is no name to search for, or if the file itself is just "Pilot"
   if (sFind = '') or SameText(sFind, 'Pilot') then Exit;
   db := FDbf[dbEps].aDB;
   Guard := TDataLayoutGuard.Create(db);
   StatusBar.Panels[0].Text := rsSearchingTitleByEpisode;
-  FDbf[dbEps].aFilterText := GetListTitle;
+  FDbf[dbEps].aFilterText := FFields.ListTitle;
   SetFilterEpsOnTitle;
   DownLoadEps;
   db.First;
   while not db.EOF do
   begin
     //DownLoadEps(Sender);  //probably doesn't belong in this loop
-    sEpRaw := GetEpsSortOrder; // Example: "REACHERS01E01PILOT"
+    sEpRaw := FFields.EpsSortOrder; // Example: "REACHERS01E01PILOT"
     // Check if 'S01E01PILOT' is CONTAINED inside the SortOrder,
     // rather than trying to match it perfectly.
     if (not UTF8ContainsText(sEpRaw, 'S01E01PILOT')) and
       UTF8ContainsText(sEpRaw, sFind) then
     begin
-      Result := GetEpsTitle;
+      Result := FFields.EpsTitle;
       Break; // Found it!
     end;
     db.Next;
@@ -4566,6 +4538,8 @@ end;
 
 procedure TForm1.FormCreate(Sender: TObject);
 begin
+  FFields := TTableFields.Create(@FDbf, @FIsShuttingDown);
+  FFields.OnReadOnly := @TableReadOnly;
   FEpisodeMatcher := TEpisodeMatcher.Create;
   FMKVBatch := TMKVEditBatch.Create;
   FMKVBatch.OnNeedTools := @MKVNeedTools;
@@ -4704,11 +4678,6 @@ begin
   Self.EnableAlign;
 end;
 
-function TForm1.GetDbField(aDbType: TDbType; const aField: String): String;
-begin
-  Result := SafeGetDbField(aDbType, aField);
-end;
-
 function TForm1.GetEpName(const curFile: String): String;
 var
   curFileNameOnly: String = '';
@@ -4724,7 +4693,7 @@ begin
   if not Match.Found then
   begin
     // Fallback: Use cleaned filename as title if no episode number found
-    SetListTitle(FixWinFileName(curFileNameOnly));
+    FFields.ListTitle := FixWinFileName(curFileNameOnly);
     Exit;
   end;
   g.EpNum := Match.EpNum;
@@ -4733,26 +4702,11 @@ begin
   // Match.Matched, not EpisodeNumber: the marker as the file writes it
   // ("3x01", "101") - see TEpisodeMatch.Matched.
   Result := FEpisodeMatcher.ExtractEpisodeName(curFile, Match.Matched);
-  SetListEpName(Result);
+  FFields.ListEpName := Result;
   // Extract title (everything before episode number)
-  SetListTitle(FEpisodeMatcher.ExtractTitleFromFilename(curFile,
-    Match.Matched));
+  FFields.ListTitle := FEpisodeMatcher.ExtractTitleFromFilename(curFile,
+    Match.Matched);
   DebugLog('GetEpName, Result= ' + Result);
-end;
-
-function TForm1.GetEpsEpName: String;
-begin
-  Result := SafeGetDbField(dbEps, 'EPNAME');
-end;
-
-function TForm1.GetEpsSortOrder: String;
-begin
-  Result := SafeGetDbField(dbEps, 'SORTORDER');
-end;
-
-function TForm1.GetEpsTitle: String;
-begin
-  Result := SafeGetDbField(dbEps, 'TITLE');
 end;
 
 function TForm1.GetGridForDataset(const aDB: TDbf): TDBGrid;
@@ -4778,46 +4732,6 @@ begin
   end;
 end;
 
-function TForm1.GetListEpName: String;
-begin
-  Result := SafeGetDbField(dbList, 'EPNAME');
-end;
-
-function TForm1.GetListEpNum: String;
-begin
-  Result := SafeGetDbField(dbList, 'EPNUM');
-end;
-
-function TForm1.GetListExt: String;
-begin
-  Result := SafeGetDbField(dbList, 'EXTENSION');
-end;
-
-function TForm1.GetListFrom: String;
-begin
-  Result := SafeGetDbField(dbList, 'FROM');
-end;
-
-function TForm1.GetListFromPath: String;
-begin
-  Result := SafeGetDbField(dbList, 'FROMPATH');
-end;
-
-function TForm1.GetListTitle: String;
-begin
-  Result := SafeGetDbField(dbList, 'TITLE');
-end;
-
-function TForm1.GetListTo: String;
-begin
-  Result := SafeGetDbField(dbList, 'TO');
-end;
-
-function TForm1.GetListTreeLevel: String;
-begin
-  Result := SafeGetDbField(dbList, 'TREELEVEL');
-end;
-
 procedure TForm1.GetMKVAttributes(const curFile: String);
 var
   db: TDbf;
@@ -4839,26 +4753,6 @@ begin
   db.FieldByName('AUDIOCHAN').AsString := Labels.AudioChan;
   db.FieldByName('SUBTITLES').AsString := Labels.Subtitles;
   db.Post;
-end;
-
-function TForm1.GetShowsDirectory: String;
-begin
-  Result := SafeGetDbField(dbShows, 'DIRECTORY');
-end;
-
-function TForm1.GetShowsLookUpDate: String;
-begin
-  Result := SafeGetDbField(dbShows, 'LOOKUPDATE');
-end;
-
-function TForm1.GetShowsSearchThis: String;
-begin
-  Result := SafeGetDbField(dbShows, 'SEARCHTHIS');
-end;
-
-function TForm1.GetShowsTitle: String;
-begin
-  Result := SafeGetDbField(dbShows, 'TITLE');
 end;
 
 function TForm1.GetUndo: Boolean;
@@ -5230,7 +5124,7 @@ begin
   fFromPath.AsString := Op.FromPath;
   fTo.AsString := Op.sTo;
   fToPath.AsString := Op.ToPath;
-  SetLogUndo(False);
+  FFields.SetLogUndo(False);
   PostRecord(db);
 end;
 
@@ -5415,7 +5309,7 @@ var
   UpdatedCount: Integer;
 begin
   if FIsShuttingDown or g.FoundTitle.IsEmpty then Exit;
-  OldDirPath := ExcludeTrailingPathDelimiter(GetListFromPath);
+  OldDirPath := ExcludeTrailingPathDelimiter(FFields.ListFromPath);
   OldFolder := OldDirPath;
   if OldDirPath.IsEmpty or not OldFolder.DirExists then Exit;
   OldDirName := efn(OldDirPath);
@@ -5528,8 +5422,8 @@ var
     db.First;
     while not db.EOF do
     begin
-      ParseTitleNEpNum(GetListFrom);
-      GetEpName(GetListFrom);
+      ParseTitleNEpNum(FFields.ListFrom);
+      GetEpName(FFields.ListFrom);
       Inc(ProcessedCount);
       if (ProcessedCount mod 25) = 0 then
       begin
@@ -5622,16 +5516,16 @@ begin
   if HasTitle then Memo1.Lines.Add(sCurTitle);
   for i := 0 to High(Rows) do
   begin
-    SetDbField(dbTempEps, 'TITLE', sCurTitle);
+    FFields.SetValue(dbTempEps, 'TITLE', sCurTitle);
     sEpNum := FEpisodeMatcher.FormatEpStr(Rows[i].EpNum);
     if IsDebugBuild then
       DebugLog(sb(['sEpNum= ', sEpNum, '  sLeft= ', Rows[i].EpNum]));
-    SetDbField(dbTempEps, 'EPNUM', sEpNum);
+    FFields.SetValue(dbTempEps, 'EPNUM', sEpNum);
     // Read back from the table, so the memo shows what was actually stored
     // (field widths can truncate).
-    sOut := sb([sOut, Space, GetDbField(dbTempEps, 'EPNUM')]);
-    SetDbField(dbTempEps, 'EPNAME', Rows[i].EpName);
-    sOut := sb([sOut, Space, GetDbField(dbTempEps, 'EPNAME')]);
+    sOut := sb([sOut, Space, FFields.GetValue(dbTempEps, 'EPNUM')]);
+    FFields.SetValue(dbTempEps, 'EPNAME', Rows[i].EpName);
+    sOut := sb([sOut, Space, FFields.GetValue(dbTempEps, 'EPNAME')]);
     Memo1.Lines.Add(sOut);
     sOut := '';
     PostRecord(FDbf[dbTempEps].aDB);
@@ -5652,18 +5546,18 @@ begin
   Match := Default(TEpisodeMatch);
   if Length(curFile) = 0 then Exit;
   // Check if file contains extension separator
-  if UTF8ContainsText(GetListFrom, ExtractFileExt(curFile)) then
-    SetListFrom(efn(curFile));
-  DebugLog('ParseTitleNEpNum, GetListFrom= ' + GetListFrom);
-  SetListExt(ExtractFileExt(curFile));
-  SetListTitle('');
+  if UTF8ContainsText(FFields.ListFrom, ExtractFileExt(curFile)) then
+    FFields.ListFrom := efn(curFile);
+  DebugLog('ParseTitleNEpNum, FFields.ListFrom= ' + FFields.ListFrom);
+  FFields.ListExt := ExtractFileExt(curFile);
+  FFields.ListTitle := '';
   curFilePath := ExtractFilePath(curFile);
-  SetListFromPath(curFilePath);
-  SetListToPath(curFilePath);
-  sUpExt := UTF8UpperCase(GetListExt);
+  FFields.ListFromPath := curFilePath;
+  FFields.ListToPath := curFilePath;
+  sUpExt := UTF8UpperCase(FFields.ListExt);
   // assign video file 0, associated file 1, anything else 9
   if Video_File_Extensions.Value.Find(sUpExt, IndexOf) then
-    SetListTreeLevel('0')
+    FFields.ListTreeLevel := '0'
   else
     // IndexStr (StrUtils) instead of "in". The in-operator over an
     // array-of-String is not available in any RELEASED FPC - it fails to
@@ -5671,8 +5565,8 @@ begin
     // overloaded"), and there is no operator overload for it in this
     // project. IndexStr accepts the static array directly as an open array
     // and does the same case-sensitive linear match on every version.
-    SetListTreeLevel(IfThen(IndexStr(sUpExt, Subtitle_Extensions) >
-      -1, '1', '9'));
+    FFields.ListTreeLevel := IfThen(IndexStr(sUpExt, Subtitle_Extensions) >
+      -1, '1', '9');
   // Only process video and subtitle files
   if (IndexStr(sUpExt, Subtitle_Extensions) < 0) and not
     (Video_File_Extensions.Value.Find(sUpExt, IndexOf)) then Exit;
@@ -5680,7 +5574,7 @@ begin
   // file's (AssignRootNameToAssociatedFiles), so what ffprobe says about a
   // subtitle file was never used - it only cost a process start (through
   // Wine, for the bundled ffprobe.exe on Linux).
-  if GetListTreeLevel = '0' then GetMKVAttributes(curFile);
+  if FFields.ListTreeLevel = '0' then GetMKVAttributes(curFile);
   Match := FEpisodeMatcher.GetEpNumName(curFile);
   if Match.Found then
   begin
@@ -5696,10 +5590,10 @@ begin
       ' from file: ', Copy(curFile, 1, 50)]));
     Exit;
   end;
-  SetListEpNum(EpisodeNumber);
+  FFields.ListEpNum := EpisodeNumber;
   // Match.Matched: the marker as the file writes it (TEpisodeMatch).
   EpisodeName := FEpisodeMatcher.ExtractEpisodeName(curFile, Match.Matched);
-  if Length(EpisodeName) > 0 then SetListEpName(EpisodeName);
+  if Length(EpisodeName) > 0 then FFields.ListEpName := EpisodeName;
   Result := EpisodeNumber;
   DebugLog('ParseTitleNEpNum, EpisodeNumber= ' + EpisodeNumber);
 end;
@@ -5739,15 +5633,15 @@ end;
 
 procedure TForm1.PerformTitleLookup;
 begin
-  FDbf[dbShows].aFilterText := GetListTitle;
-  DebugLog('PerformTitleLookup, GetListTitle= ' + GetListTitle);
+  FDbf[dbShows].aFilterText := FFields.ListTitle;
+  DebugLog('PerformTitleLookup, FFields.ListTitle= ' + FFields.ListTitle);
   // Reset before the chain runs: only actSelectExecute (via SelectAShow's
   // ElseExec fallback) sets this True, which is the one signal we need
   // to know whether a rename should be offered afterward.
   g.WasSelected := False;
   g.FoundTitle := TLookupRunner.Start
     //.OnError(DebugLog) // Inject your existing LogError method here
-    .TryValue(FindMyTitle(GetListTitle))
+    .TryValue(FindMyTitle(FFields.ListTitle))
     .TryValue(FindTitleByEpisodeName).TryMethod(@FindTitleWithYear)
     .TryValue(FindMyTitle(g.LastTitleFound))
     .TryMethod(@FindTitleByDirectory).ElseExec(@SelectAShow).FoundValue;
@@ -5847,7 +5741,7 @@ var
     begin
       // The same string ParsePass will hand ParseTitleNEpNum, and so
       // ProbeFile: FROM still holds the full path at this point.
-      sFile := GetListFrom;
+      sFile := FFields.ListFrom;
       if sFile.IsNotEmpty and Video_File_Extensions.Value.Find(
         UTF8UpperCase(ExtractFileExt(sFile)), iExt) then
         FProbes.Add(sFile); // once, however often it is listed
@@ -5920,9 +5814,9 @@ var
     db.First;
     while not db.EOF do
     begin
-      if (GetListTreeLevel = '0') and GetListTo.IsEmpty then
+      if (FFields.ListTreeLevel = '0') and FFields.ListTo.IsEmpty then
       begin
-        sKey := GetListTitle.Key;
+        sKey := FFields.ListTitle.Key;
         if sKey.IsNotEmpty then Keys.Add(sKey);
       end;
       db.Next;
@@ -6126,7 +6020,7 @@ begin
     g.LastTitleFound := g.SelectedTitle;
   end;
   // 2. Lookup if data is missing (PerformTitleLookup handles its own logging)
-  if (g.LastTitleFound.IsEmpty) or (GetListTo.IsEmpty) then PerformTitleLookup;
+  if (g.LastTitleFound.IsEmpty) or (FFields.ListTo.IsEmpty) then PerformTitleLookup;
   DebugLog('ProcessEpisodeLookup, g.FoundTitle= ' + g.FoundTitle);
   // Guard: Final check before updating UI
   if g.FoundTitle.IsEmpty then Exit;
@@ -6158,9 +6052,9 @@ begin
   Result := False;
   db := FDbf[dbList].aDB;
   if db.EOF then Exit;
-  Op.From := efnOnly(GetListFrom) + ExtractFileExt(GetListFrom);
-  Op.FromPath := ExtractFilePath(GetListFrom);
-  Op.sTo := Trim(efn(ATargetPiece) + ExtractFileExt(GetListFrom));
+  Op.From := efnOnly(FFields.ListFrom) + ExtractFileExt(FFields.ListFrom);
+  Op.FromPath := ExtractFilePath(FFields.ListFrom);
+  Op.sTo := Trim(efn(ATargetPiece) + ExtractFileExt(FFields.ListFrom));
   Op.ToPath := Op.FromPath;
   //{put new in same dir as old}
   if (Op.buttonSelected <> mrAll) then Op.buttonSelected :=
@@ -6177,11 +6071,11 @@ begin
   end;
   if Op.buttonSelected in [mrYes, mrAll] then Result := RenameListItem(db, Op);
   if not Result then Exit;
-  SetListTo(Op.sTo);
-  SetListToPath(Op.ToPath);
-  SetListNameNPath(CombinePath(Op.ToPath, Op.sTo));
-  SetListTitle('');
-  SetListEpNum('');
+  FFields.ListTo := Op.sTo;
+  FFields.ListToPath := Op.ToPath;
+  FFields.ListNameNPath := CombinePath(Op.ToPath, Op.sTo);
+  FFields.ListTitle := '';
+  FFields.ListEpNum := '';
   SwapFromTo(Op);
 end;
 
@@ -6382,7 +6276,7 @@ begin
       StatusBar.Panels[0].Text :=
         Format(rsSystemErrorCouldNotRename, [Op.From]);
       DebugLog(StatusBar.Panels[0].Text);
-      // No SetLogUndo(False) here: it edits and posts LOG.DBF's CURRENT
+      // No FFields.SetLogUndo(False) here: it edits and posts LOG.DBF's CURRENT
       // row - but on the LIST.DBF path nothing was logged for this file,
       // so it cleared the Undo flag of whatever unrelated LOG row the
       // cursor was on. On the LOG.DBF (undo) path the row is handled by
@@ -6553,79 +6447,6 @@ procedure TForm1.RightMouseFonts(Sender: TObject; Button: TMouseButton;
   Shift: TShiftState; X, Y: Integer);
 begin
   if Button = mbRight then actFormFontsExecute(Sender);
-end;
-
-function TForm1.SafeGetDbField(aDbType: TDbType; const aField: String): String;
-var
-  db: TDbf;
-begin
-  Result := '';
-  db := FDbf[aDbType].aDB;
-  if FIsShuttingDown or not FDbf[aDbType].aIsInitialized then Exit;
-  try
-    if not db.Active then Exit;
-    if db.EOF and db.BOF then Exit;
-    Result := Trim(db.FieldByName(aField).AsString);
-  except
-    on E: Exception do
-    begin
-      if IsProgrammingError(E) then raise;
-      LogError('Error reading field ' + aField + ' from ' +
-        GetEnumName(TypeInfo(TDbType), Ord(aDbType)), E);
-      Result := '';
-    end;
-  end;
-end;
-
-procedure TForm1.SafeSetDbField(const aDbType: TDbType;
-  const aField, AValue: String);
-var
-  bReadOnly: Boolean = False;
-  db: TDbf;
-  Guard: TDataLayoutGuard;
-begin
-  if FIsShuttingDown or not FDbf[aDbType].aIsInitialized then Exit;
-  // Read-only media isn't an error worth an exception here: callers such
-  // as DownLoadEps' "LookUpDate := today" are best-effort bookkeeping.
-  if IsPhysicallyReadOnly(FDbf[aDbType].aDB) then
-  begin
-    StatusBar.Panels[0].Text :=
-      Format(rsNotSavedFieldReadOnly, [STATUS_READONLY_TAG,
-      FDbf[aDbType].aDB.TableName, aField,
-      DbfReadOnlyReason(FDbf[aDbType].aDB)]);
-    Exit;
-  end;
-  try
-    db := FDbf[aDbType].aDB;
-    Guard := TDataLayoutGuard.Create(db);
-    if not db.Active then Exit;
-    bReadOnly := db.ReadOnly;
-    db.ReadOnly := False;
-    try
-      db.Edit;
-      db.FieldByName(aField).AsString := AValue;
-      db.Post;
-    except
-      on E: Exception do
-      begin
-        if IsProgrammingError(E) then raise;
-        db.Cancel;
-        raise EFileyDatabaseException.CreateFmt(
-          rsErrorUpdatingField,
-          [db.TableName, aField, AValue, E.Message]);
-      end;
-    end;
-    db.ReadOnly := bReadOnly;
-  except
-    on E: EFileyDatabaseException do raise;
-    on E: Exception do
-    begin
-      // A bug keeps its own type, rather than becoming a database error.
-      if IsProgrammingError(E) then raise;
-      raise EFileyDatabaseException.CreateFmt(
-        rsUnexpectedSafeSetDbField, [E.Message]);
-    end;
-  end;
 end;
 
 // Saves where the user was in ABOUT.DBF, for SetupDbAbout to restore after
@@ -6863,12 +6684,6 @@ begin
   aCtrl.SetBounds(ALeft, ATop, AWidth, AHeight);
 end;
 
-procedure TForm1.SetDbField(const aDbType: TDbType;
-  const aField, aString: String);
-begin
-  SafeSetDbField(aDbType, aField, DecodeHTMLEntities(aString));
-end;
-
 procedure TForm1.SetFilterEpsOnTitle;
 var
   db: TDbf;
@@ -6881,12 +6696,12 @@ begin
   // them.
   db := FDbf[dbEps].aDB;
   // 1. Prepare Data
-  // The filter target must be GetShowsTitle (the currently SELECTED show,
-  // from dbShows), not GetEpsTitle (dbEps's OWN current row) - this used
-  // to read GetEpsTitle, which is provably wrong: AfterEpsShow only calls
-  // this procedure when "if (GetEpsTitle = GetShowsTitle) then Exit" has
+  // The filter target must be FFields.ShowsTitle (the currently SELECTED
+  // show, from dbShows), not FFields.EpsTitle (dbEps's OWN current row) -
+  // this used to read EpsTitle, which is provably wrong: AfterEpsShow only
+  // calls this procedure when "if (EpsTitle = ShowsTitle) then Exit" has
   // already found them DIFFERENT, specifically to correct that mismatch by
-  // filtering to the selected show. Filtering by GetEpsTitle instead just
+  // filtering to the selected show. Filtering by EpsTitle instead just
   // re-applies whichever wrong title was already on screen - a no-op at
   // best. It "worked" in practice only when something upstream (e.g. a
   // fresh Append/Locate onto a newly-downloaded episode in
@@ -6896,7 +6711,7 @@ begin
   // simply enough shows in EPS.DBF that the coincidence stopped landing -
   // the Episodes tab silently filtered to whatever show was last viewed
   // instead of the one just selected.
-  FDbf[dbEps].aFilterText := GetShowsTitle;
+  FDbf[dbEps].aFilterText := FFields.ShowsTitle;
   FDbf[dbEps].aFilterDescription := FDbf[dbEps].aFilterText.Quote;
   // 2. Prepare the High-Speed Pointer
   // We do this BEFORE the filter loop starts
@@ -6909,42 +6724,6 @@ begin
   db.Filtered := True;
   FDbf[dbEps].aRecCountDirty := True;
   db.First;
-end;
-
-procedure TForm1.SetListDirectory(const aString: String);
-begin
-  SetDbField(dbList, 'DIRECTORY', aString);
-end;
-
-procedure TForm1.SetListEpName(const aString: String);
-begin
-  SetDbField(dbList, 'EPNAME', aString);
-end;
-
-procedure TForm1.SetListEpNum(const aString: String);
-begin
-  SetDbField(dbList, 'EPNUM', aString);
-end;
-
-procedure TForm1.SetListExt(const aString: String);
-begin
-  SetDbField(dbList, 'EXTENSION', aString);
-end;
-
-procedure TForm1.SetListFrom(const aString: String);
-begin
-  SetDbField(dbList, 'FROM', aString);
-end;
-
-procedure TForm1.SetListFromPath(const aString: String);
-begin
-  if GetDbField(dbList, 'FROMPATH') = '' then
-    SetDbField(dbList, 'FROMPATH', aString);
-end;
-
-procedure TForm1.SetListNameNPath(const aString: String);
-begin
-  SetDbField(dbList, 'NAMENPATH', aString);
 end;
 
 procedure TForm1.SetListTextWidth;
@@ -6965,7 +6744,7 @@ begin
   db.First;
   while not db.EOF do
   begin
-    curWidth := bmp.Value.Canvas.TextWidth(GetListFrom);
+    curWidth := bmp.Value.Canvas.TextWidth(FFields.ListFrom);
     if Widest < curWidth then Widest := curWidth;
     db.Next;
   end;
@@ -6974,37 +6753,6 @@ begin
   DBGridList.Width := Widest;
   db.RecNo := curRec;
   db.EnableControls;
-end;
-
-procedure TForm1.SetListTitle(const aString: String);
-begin
-  SetDbField(dbList, 'TITLE', aString);
-end;
-
-procedure TForm1.SetListTo(const aString: String);
-begin
-  SetDbField(dbList, 'TO', aString);
-end;
-
-procedure TForm1.SetListToPath(const aString: String);
-begin
-  if GetDbField(dbList, 'TOPATH') = '' then
-    SetDbField(dbList, 'TOPATH', aString);
-end;
-
-procedure TForm1.SetListTreeLevel(const aString: String);
-begin
-  SetDbField(dbList, 'TREELEVEL', aString);
-end;
-
-procedure TForm1.SetLogUndo(const aBoolean: Boolean);
-var
-  db: TDbf;
-begin
-  db := FDbf[dbLog].aDB;
-  db.Edit;
-  db.FieldByName('UNDO').AsBoolean := aBoolean;
-  db.Post;
 end;
 
 procedure TForm1.SetTabSheetListButtons;
@@ -7028,8 +6776,8 @@ begin
     db.First;
     while not db.EOF do
     begin
-      if GetListFrom <> '' then Inc(CountFrom);
-      if GetListTo <> '' then Inc(CountTo);
+      if FFields.ListFrom <> '' then Inc(CountFrom);
+      if FFields.ListTo <> '' then Inc(CountTo);
       db.Next;
     end;
     BitBtnLookupEps.Enabled := (CountFrom > 0) and (CountTo < CountFrom);
@@ -7902,10 +7650,10 @@ begin
   db.First;
   while not db.EOF do
   begin
-    if Length(GetListEpNum) > 0 then
+    if Length(FFields.ListEpNum) > 0 then
     begin
       Inc(ParsedFiles);
-      if FEpisodeMatcher.ValidateEpisodeNumber(GetListEpNum) then
+      if FEpisodeMatcher.ValidateEpisodeNumber(FFields.ListEpNum) then
         Inc(ValidEpisodes);
     end;
     UI.Check;
@@ -8207,13 +7955,13 @@ var
   db: TDbf;
 begin
   db := FDbf[dbList].aDB;
-  Op.From := GetListTo;
+  Op.From := FFields.ListTo;
   if Op.ToPath <> '' then Op.FromPath := Op.ToPath;
   db.Edit;
   try
     for LField in db.Fields do LField.Clear;
     //Clear is safer/faster than AsString := ''
-    SetListFrom(CombinePath(Op.FromPath, Op.From));
+    FFields.ListFrom := CombinePath(Op.FromPath, Op.From);
     PostRecord(db);
   except
     on E: Exception do
@@ -8234,7 +7982,7 @@ var
 begin
   Result := '';
   Match := Default(TEpisodeMatch);
-  curFile := efnOnly(GetListFrom);
+  curFile := efnOnly(FFields.ListFrom);
   // SplitAtYear sets all three, to '' when there is no year.
   SplitAtYear(curFile, sYear, sTitle, sEpName);
   g.Year := sYear;
@@ -8246,9 +7994,9 @@ begin
   if not Match.Found then Exit;
   g.EpNum := Match.EpNum;
   if g.EpNum = '' then Exit;
-  SetListTitle(NormalizeTitleAndYear(g.Title + g.Year));
-  SetListEpNum(g.EpNum);
-  Result := GetListTitle;
+  FFields.ListTitle := NormalizeTitleAndYear(g.Title + g.Year);
+  FFields.ListEpNum := g.EpNum;
+  Result := FFields.ListTitle;
 end;
 
 // Orchestrator - same 7 steps as before, each step now a call instead of
@@ -8970,6 +8718,9 @@ begin
     on E: Exception do LogError('Error during form destruction', E);
   end;
   inherited Destroy;
+  // Last: freeing the controls above may still read a field, which
+  // FIsShuttingDown makes a no-op.
+  FreeAndNil(FFields);
 end;
 
 
