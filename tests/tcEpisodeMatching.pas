@@ -59,6 +59,20 @@ type
     procedure NothingGivenNothingRead;
   end;
 
+  // TEpsPagePlan: which episode pages a lookup downloads ahead.
+  TEpsPagePlanTests = class(TTestCase)
+  private
+    function Pages(const AKeys: array of String;
+      const AShows: array of String): String;
+  published
+    procedure ShowFoundOnceIsFetched;
+    procedure AmbiguousOrMissingIsNot;
+    procedure LookedUpTodayIsNot;
+    procedure FirstMatchGivesFolder;
+    procedure SamePageOnce;
+    procedure FewerThanTwoIsNothing;
+  end;
+
   // ShowSearchCandidates: what Select-a-Show starts its filter with.
   // SplitAtYear and NormalizeTitleAndYear: a show title with its year.
   TTitleYearTests = class(TTestCase)
@@ -269,6 +283,93 @@ begin
   AssertEquals('', P.Title);
 end;
 
+const
+  TODAY = '20261207';
+  BASE = 'https://epguides.com/';
+
+// AShows: SEARCHTHIS, DIRECTORY, LOOKUPDATE for each show in turn. The
+// pages, comma-separated.
+function TEpsPagePlanTests.Pages(const AKeys: array of String;
+  const AShows: array of String): String;
+var
+  i: Integer;
+  Keys, URLs: TStringList;
+  Plan: TEpsPagePlan;
+begin
+  Keys := TStringList.Create;
+  try
+    for i := 0 to High(AKeys) do Keys.Add(AKeys[i]);
+    Plan := TEpsPagePlan.Create(Keys);
+    try
+      i := 0;
+      while i + 2 <= High(AShows) do
+      begin
+        Plan.AddShow(AShows[i], AShows[i + 1], AShows[i + 2]);
+        Inc(i, 3);
+      end;
+      URLs := Plan.PagesToFetch(TODAY, BASE);
+      try
+        Result := URLs.CommaText;
+      finally
+        URLs.Free;
+      end;
+    finally
+      Plan.Free;
+    end;
+  finally
+    Keys.Free;
+  end;
+end;
+
+procedure TEpsPagePlanTests.ShowFoundOnceIsFetched;
+begin
+  AssertEquals(BASE + 'Alpha/,' + BASE + 'Beta/',
+    Pages(['alpha', 'beta'], ['the alpha show', 'Alpha', '20260101',
+    'BETA', 'Beta', '']));
+end;
+
+procedure TEpsPagePlanTests.AmbiguousOrMissingIsNot;
+begin
+  // 'alpha' is in two shows, 'gamma' in none, 'beta' and 'delta' once.
+  AssertEquals(BASE + 'Beta/,' + BASE + 'Delta/',
+    Pages(['alpha', 'beta', 'gamma', 'delta'], ['alpha one', 'A1', '',
+    'alpha two', 'A2', '', 'beta', 'Beta', '', 'delta', 'Delta', '']));
+  // A show with no folder can't be fetched either.
+  AssertEquals('', Pages(['alpha', 'beta'], ['alpha', 'Alpha', '',
+    'beta', '  ', '']));
+end;
+
+procedure TEpsPagePlanTests.LookedUpTodayIsNot;
+begin
+  AssertEquals('', Pages(['alpha', 'beta'], ['alpha', 'Alpha', TODAY,
+    'beta', 'Beta', '']));
+  AssertEquals(BASE + 'Alpha/,' + BASE + 'Beta/',
+    Pages(['alpha', 'beta'], ['alpha', 'Alpha', ' 20261206 ',
+    'beta', 'Beta', '']));
+end;
+
+procedure TEpsPagePlanTests.FirstMatchGivesFolder;
+begin
+  // Trimmed, from the first show that matched.
+  AssertEquals(BASE + 'Alpha/,' + BASE + 'Beta/',
+    Pages(['alpha', 'beta'], ['alpha', ' Alpha ', '', 'beta', 'Beta', '']));
+end;
+
+procedure TEpsPagePlanTests.SamePageOnce;
+begin
+  // Two keys found in the same show: one page, then too few to bother.
+  AssertEquals('', Pages(['alpha', 'show'], ['alpha show', 'Alpha', '']));
+  AssertEquals(BASE + 'Alpha/,' + BASE + 'Beta/',
+    Pages(['alpha', 'show', 'beta'], ['alpha show', 'Alpha', '',
+    'beta', 'Beta', '']));
+end;
+
+procedure TEpsPagePlanTests.FewerThanTwoIsNothing;
+begin
+  AssertEquals('', Pages(['alpha'], ['alpha', 'Alpha', '']));
+  AssertEquals('', Pages([], []));
+end;
+
 procedure TEpisodeMatchingTests.BuildEpisodeNumber;
 begin
   AssertEquals('S01E05', FMatcher.BuildEpisodeNumber('1', '5', True, True));
@@ -414,5 +515,6 @@ initialization
   RegisterTest(TShowSearchCandidateTests);
   RegisterTest(TTitleYearTests);
   RegisterTest(TReadFileNameTests);
+  RegisterTest(TEpsPagePlanTests);
 
 end.

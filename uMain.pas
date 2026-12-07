@@ -5593,11 +5593,8 @@ end;
 
 procedure TForm1.StartEpsPrefetch;
 var
-  Counts: TIntegerArray;
-  Dates, Dirs: TStringArray;
-  i: Integer;
   Keys, URLs: TStringList;
-  sURL: String;
+  Plan: TEpsPagePlan;
 
   // The distinct title keys still to be looked up: LIST's video files
   // without a new name yet.
@@ -5622,19 +5619,15 @@ var
     end;
   end;
 
-  // One pass over SHOWS.DBF for all the keys at once, counting matches the
-  // way FindMyTitle's exact step does (FilterShowsOnExactTitle: the key
-  // anywhere in SEARCHTHIS) and keeping the first match's directory and
-  // LOOKUPDATE. SHOWS' filter and position are put back afterwards.
+  // One pass over SHOWS.DBF, every show handed to Plan. SHOWS' filter and
+  // position are put back afterwards.
   procedure ScanShows;
   var
     bWasFiltered: Boolean;
     db: TDbf;
     FldDate, FldDir, FldSearch: TField;
     Guard: TDataLayoutGuard;
-    k: Integer;
     OldOnFilter: TFilterRecordEvent;
-    sSearch: String;
   begin
     db := FDbf[dbShows].aDB;
     if not (Assigned(db) and db.Active) then Exit;
@@ -5650,17 +5643,7 @@ var
       while not db.EOF do
       begin
         if FIsShuttingDown then Exit;
-        sSearch := FldSearch.AsString;
-        for k := 0 to Keys.Count - 1 do
-          if UTF8ContainsText(sSearch, Keys[k]) then
-          begin
-            Inc(Counts[k]);
-            if Counts[k] = 1 then
-            begin
-              Dirs[k] := Trim(FldDir.AsString);
-              Dates[k] := Trim(FldDate.AsString);
-            end;
-          end;
+        Plan.AddShow(FldSearch.AsString, FldDir.AsString, FldDate.AsString);
         db.Next;
       end;
     finally
@@ -5675,7 +5658,8 @@ begin
   if FIsShuttingDown or not g.IsInternetConnected or
     not BrowserThreadsAvailable then Exit;
   Keys := TStringList.Create;
-  URLs := TStringList.Create;
+  Plan := nil;
+  URLs := nil;
   try
     Keys.Sorted := True;
     Keys.Duplicates := dupIgnore;
@@ -5683,24 +5667,11 @@ begin
     CollectTitleKeys;
     // One show (the usual case): nothing to overlap.
     if Keys.Count < 2 then Exit;
-    Counts := nil;
-    Dirs := nil;
-    Dates := nil;
-    SetLength(Counts, Keys.Count);
-    SetLength(Dirs, Keys.Count);
-    SetLength(Dates, Keys.Count);
+    Plan := TEpsPagePlan.Create(Keys);
     ScanShows;
     if FIsShuttingDown then Exit;
-    // DownLoadEps' own rules: the page for a show found exactly once, not
-    // already fetched today, at the same address DownLoadEps builds.
-    URLs.CaseSensitive := True;
-    for i := 0 to Keys.Count - 1 do
-      if (Counts[i] = 1) and Dirs[i].IsNotEmpty and (Dates[i] <> g.Today) then
-      begin
-        sURL := g.EpGuidesURL + Dirs[i] + '/';
-        if URLs.IndexOf(sURL) < 0 then URLs.Add(sURL);
-      end;
-    if URLs.Count < 2 then Exit;
+    URLs := Plan.PagesToFetch(g.Today, g.EpGuidesURL);
+    if URLs.Count = 0 then Exit;
     if not InitializeShowsDownloadSSL then Exit;
     DebugLog(sb(['StartEpsPrefetch: fetching ', URLs.Count,
       ' episode pages ahead: ', URLs.CommaText]));
@@ -5710,6 +5681,7 @@ begin
     StartBrowserDownloads(FEpsPrefetch, Min(4, FEpsPrefetchURLs.Count));
   finally
     Keys.Free;
+    Plan.Free;
     URLs.Free;
   end;
 end;

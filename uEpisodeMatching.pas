@@ -168,6 +168,30 @@ type
       read FOnSanitizeFileName write FOnSanitizeFileName;
   end;
 
+type
+  // Which shows' episode pages to download ahead of a lookup, together,
+  // rather than one by one as each show's first file comes up. Made with
+  // the title keys still to be looked up; then each SHOWS.DBF row is
+  // passed to AddShow, in one pass. A key is counted against a show the
+  // way FindMyTitle's exact step finds one (FilterShowsOnExactTitle: the
+  // key anywhere in SEARCHTHIS, case ignored).
+  TEpsPagePlan = class
+  private
+    FCounts: array of Integer;
+    FDates, FDirs, FKeys: array of String;
+  public
+    constructor Create(AKeys: TStrings);
+    // One show: its SEARCHTHIS, DIRECTORY and LOOKUPDATE. The first show
+    // a key matches gives its folder and date.
+    procedure AddShow(const ASearchThis, ADirectory, ALookUpDate: String);
+    // The pages to fetch, as DownLoadEps would ask for them (ABaseURL +
+    // folder + '/'), each once: for each key that matched exactly one
+    // show, with a folder, not looked up on AToday. Empty when that comes
+    // to fewer than two - one page has nothing to overlap with. The caller
+    // frees the list.
+    function PagesToFetch(const AToday, ABaseURL: String): TStringList;
+  end;
+
 // What to put in the shows filter when no show matched by itself and the
 // person has to pick one: words from each of ASources (the title parsed
 // from the file name, then the folder name), cut where the release details
@@ -636,6 +660,51 @@ end;
 //jcf:format=on
 
 {$ENDREGION}
+
+constructor TEpsPagePlan.Create(AKeys: TStrings);
+var
+  i: Integer;
+begin
+  inherited Create;
+  SetLength(FKeys, AKeys.Count);
+  for i := 0 to AKeys.Count - 1 do FKeys[i] := AKeys[i];
+  SetLength(FCounts, Length(FKeys));
+  SetLength(FDirs, Length(FKeys));
+  SetLength(FDates, Length(FKeys));
+end;
+
+procedure TEpsPagePlan.AddShow(const ASearchThis, ADirectory,
+  ALookUpDate: String);
+var
+  k: Integer;
+begin
+  for k := 0 to High(FKeys) do
+    if UTF8ContainsText(ASearchThis, FKeys[k]) then
+    begin
+      Inc(FCounts[k]);
+      if FCounts[k] = 1 then
+      begin
+        FDirs[k] := Trim(ADirectory);
+        FDates[k] := Trim(ALookUpDate);
+      end;
+    end;
+end;
+
+function TEpsPagePlan.PagesToFetch(const AToday, ABaseURL: String): TStringList;
+var
+  i: Integer;
+  sURL: String;
+begin
+  Result := TStringList.Create;
+  Result.CaseSensitive := True;
+  for i := 0 to High(FKeys) do
+    if (FCounts[i] = 1) and (FDirs[i] <> '') and (FDates[i] <> AToday) then
+    begin
+      sURL := ABaseURL + FDirs[i] + '/';
+      if Result.IndexOf(sURL) < 0 then Result.Add(sURL);
+    end;
+  if Result.Count < 2 then Result.Clear;
+end;
 
 function ShowSearchCandidates(const ASources: array of String): TStringArray;
 const
