@@ -1815,7 +1815,6 @@ object Form1: TForm1
       Caption = 'Memo'
       ClientHeight = 520
       ClientWidth = 754
-      OnResize = tsMemoResize
       ParentShowHint = False
       object Memo1: TMemo
         Height = 470
@@ -6480,9 +6479,6 @@ object Form1: TForm1
             ParentShowHint = False
             ShowHint = True
             TabOrder = 1
-            OnChange = ComboBoxSourceFilesChange
-            OnKeyDown = ComboBoxSourceFilesKeyDown
-            OnSelect = ComboBoxSourceFilesSelect
           end
           object pcSourceCode: TPageControl
             Height = 460
@@ -6492,7 +6488,6 @@ object Form1: TForm1
             Align = alClient
             Images = ImageListFiley
             ImagesWidth = 38
-            OnChange = pcSourceCodeChange
             TabOrder = 0
           end
         end

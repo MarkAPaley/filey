@@ -37,7 +37,7 @@ uses
   Classes, consoletestrunner, fpcunit,
   tcEpisodeMatching, tcReleaseGroup, tcUtils, tcHTTPTrust, tcToolDiscovery,
   tcRenameEngine, tcMKVEdit, tcAboutReport, tcTranslations, tcReadmeLinks,
-  tcResourceExtractor;
+  tcResourceExtractor, tcSourceCodeTab;
 
 type
   TFileyTestRunner = class(TTestRunner)

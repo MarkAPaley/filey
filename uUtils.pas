@@ -122,18 +122,6 @@ type
   TParallelCancelCheck = function: Boolean of object;
 
   // =============================================================================
-  //  ExtractFileFromZip() CALLBACK TYPE
-  // =============================================================================
-  // Passed to the callback overload of ExtractFileFromZip in place of a disk
-  // destination, for callers that want the extracted entry handed to them
-  // in memory (e.g. loading straight into a UI control) instead of written
-  // to a file. AStream is positioned at 0 and is a TMemoryStream owned by
-  // ExtractFileFromZip - it is freed the moment the callback returns, so
-  // don't keep a reference to it.
-  TZipExtractCallback = procedure(AStream: TStream;
-    const AArchiveFileName: String) of object;
-
-  // =============================================================================
   //  OS-DETECTION CONSTANTS
   // =============================================================================
 const
@@ -272,10 +260,6 @@ function VideoResolutionLabel(const AWidth, AHeight: String): String;
 // measured against that entry's own uncompressed size.
 function ExtractFileFromZip(const AZipFileName, AArchiveFileName,
   ADiskFileName: String; AOnProgress: Zipper.TProgressEvent = nil): Boolean;
-  overload;
-
-function ExtractFileFromZip(const AZipFileName, AArchiveFileName: String;
-  ACallback: TZipExtractCallback): Boolean; overload;
 function ExtractFromZipIfNotFound(
   const AZipFileName, AArchiveFileName, ADiskFileName: String;
   AOnProgress: Zipper.TProgressEvent = nil): Boolean;
@@ -1456,14 +1440,12 @@ type
   // doesn't run afoul of this unit's "no RAII types" rule; it's kept out of
   // the interface section entirely so it never becomes part of this unit's
   // public surface. One instance handles exactly one UnZipFiles call
-  // (constructed, attached, used, freed by the ExtractFileFromZip overload
-  // that owns it) and is not meant to be reused across calls.
+  // (constructed, attached, used and freed by ExtractFileFromZip) and is
+  // not meant to be reused across calls.
   TZipStreamRelay = class
   private
-    FCallback: TZipExtractCallback; // when assigned, takes priority over
-    FDiskFileName: String; // used when FCallback is unassigned
-    // FDiskFileName
-    FOnProgress: Zipper.TProgressEvent; // optional; disk mode only
+    FDiskFileName: String;
+    FOnProgress: Zipper.TProgressEvent; // optional
     procedure DoCreateStream(Sender: TObject; var AStream: TStream;
       AItem: TFullZipFileEntry);
     procedure DoDoneStream(Sender: TObject; var AStream: TStream;
@@ -1472,7 +1454,6 @@ type
   public
     constructor CreateForDisk(const ADiskFileName: String;
       AOnProgress: Zipper.TProgressEvent = nil);
-    constructor CreateForCallback(ACallback: TZipExtractCallback);
     procedure Attach(AUnZipper: TUnZipper);
   end;
 
@@ -1481,14 +1462,7 @@ constructor TZipStreamRelay.CreateForDisk(const ADiskFileName: String;
 begin
   inherited Create;
   FDiskFileName := ADiskFileName;
-  FCallback := nil;
   FOnProgress := AOnProgress;
-end;
-
-constructor TZipStreamRelay.CreateForCallback(ACallback: TZipExtractCallback);
-begin
-  inherited Create;
-  FCallback := ACallback;
 end;
 
 procedure TZipStreamRelay.Attach(AUnZipper: TUnZipper);
@@ -1536,13 +1510,11 @@ procedure TZipStreamRelay.DoDoneStream(Sender: TObject;
 begin
   try
     AStream.Position := 0;
-    if Assigned(FCallback) then FCallback(AStream, AItem.ArchiveFileName)
-    else
-      with TFileStream.Create(FDiskFileName, fmCreate) do try
-        CopyFrom(AStream, AStream.Size);
-      finally
-        Free;
-      end;
+    with TFileStream.Create(FDiskFileName, fmCreate) do try
+      CopyFrom(AStream, AStream.Size);
+    finally
+      Free;
+    end;
     DebugLog('Unzipped OK: ' + AItem.ArchiveFileName);
   finally
     // AStream was created in DoCreateStream (TMemoryStream.Create) above;
@@ -1575,27 +1547,6 @@ begin
     SL.Value.Add(AArchiveFileName);
     uz.Value.UnZipFiles(SL.Value);
     Result := FileExists(ADiskFileName);
-  finally
-    Relay.Free;
-  end;
-end;
-
-function ExtractFileFromZip(const AZipFileName, AArchiveFileName: String;
-  ACallback: TZipExtractCallback): Boolean;
-var
-  Relay: TZipStreamRelay;
-  SL: TSmartStrings;
-  uz: TSmartUnZipper;
-begin
-  Result := False;
-  if not Assigned(ACallback) then Exit;
-  Relay := TZipStreamRelay.CreateForCallback(ACallback);
-  try
-    uz.Value.FileName := AZipFileName;
-    Relay.Attach(uz.Value);
-    SL.Value.Add(AArchiveFileName);
-    uz.Value.UnZipFiles(SL.Value);
-    Result := True;
   finally
     Relay.Free;
   end;

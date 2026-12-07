@@ -37,7 +37,7 @@ uses
   SynHighlighterPas, {System.UITypes,} SysUtils, {testregistry,} Types,
   TypInfo, uBrowser, uBrowserTab, uDBF, uDBFManager, uDesktopIntegration,
   uEpGuideScraping, uEpisodeMatching, uManagedUtils, uReadmeTab,
-  uResourceExtractor,
+  uResourceExtractor, uSourceCodeTab,
   uAboutReport, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
   uUtils, Zipper;
 
@@ -128,9 +128,9 @@ type
     IsIniFileDeleted, IsInternetConnected, IsHideBadPath,
     IsHideRenamedCount, IsHideZipCount,
     IsLinux, IsModalWait, IsProgressCanceled, IsWindows,
-    IsWine, SearchDirectionForward, WasSelected: Boolean;
+    IsWine, WasSelected: Boolean;
 
-    buttonSelected, SourceFilesCount: Integer;
+    buttonSelected: Integer;
 
     // New file name style. The first value of each is the default, which
     // is also what Default(TGlobals) gives.
@@ -286,6 +286,8 @@ type
     // Readme tab: README.html, links between the bundled documents, Back
     // (uReadmeTab).
     FReadme: TReadmeTab;
+    // About > Source Code's tabs, find boxes and file drop-down.
+    FSourceTab: TSourceCodeTab;
     // Debounces AutoAdjustColumns calls on DBGridShows: several event
     // handlers (tab Show, filter Change/KeyPress/KeyUp/EditingDone) can
     // each fire it in quick succession for a single user action, and on
@@ -302,10 +304,6 @@ type
     // True once SHOWS.DBF's SEARCHTHIS keys are known to be what the
     // current Key makes (SEARCH_KEY_VERSION). SaveConfiguration records it.
     FSearchKeysCurrent: Boolean;
-    FSourceManager: TSourceViewManager;
-    // True while code, not the user, changes ComboBoxSourceFiles, so its
-    // OnChange doesn't take that for typing.
-    FSourceComboUpdating: Boolean;
     FStartupQueued: Boolean;
     // Set by StatusBarDrawPanel; DeferredStartup waits for it.
     FStatusBarPainted: Boolean;
@@ -339,29 +337,10 @@ type
     // the program - see its declaration.)
     LastKeyTyped: char;
     MyComponent: TComponent;
-    MyObject: TObject;
-    // Target control for OnZipEntryExtracted (set immediately before a
-    // callback-mode ExtractFileFromZip call, valid only for the duration
-    // of that call).
     UI: TThrottledUI;
     Video_File_Extensions: TSmartStrings;
-    function ActiveSourceSynEdit: TSynEdit;
     procedure AddFiles(const aFileStrings: TStrings);
     procedure AddRow(const Cat, Desc: String);
-    // ComboBoxSourceFiles: the drop-down above the SourceCode tabs.
-    // Its list is the tabs whose file names contain AFilter, ignoring
-    // case (all of them when AFilter is empty); each item's Objects[] is
-    // its tab's page index.
-    procedure FillSourceFilesCombo(const AFilter: String);
-    // The page index of the tab for file name AName, or -1.
-    function SourcePageOfName(const AName: String): Integer;
-    // The full list, with the active tab's file name in the box.
-    procedure ShowActiveSourceFileInCombo;
-    // Switches to SourceCode tab APageIndex, and into its editor if
-    // AFocusEditor.
-    procedure ShowSourceTab(APageIndex: Integer; AFocusEditor: Boolean);
-    function AddtsSourceCode(pc: TPageControl;
-      const TabCaption: String): TTabSheet;
     procedure AdjustColumns(const Sender: TObject);
     procedure AfterEpsShow(Data: PtrInt);
     procedure AfterShowsShow(Data: PtrInt);
@@ -379,7 +358,6 @@ type
     function ApplyReservedCharStyle(const AText: String): String;
     procedure ApplySpringColumn(const Grid: TDBGrid;
       const AIndex: Integer = -1);
-    procedure ApplyStandardColors(const ASynEdit: TSynEdit);
     // Offers, once, to move an AppImage run from Downloads, /tmp or
     // removable media to ~/Applications (see uOSDetector). Queued by
     // DeferredStartup so it comes after the window is up.
@@ -393,7 +371,6 @@ type
     procedure BuildAboutReport;
     procedure CheckLogCheckBoxes;
     procedure CheckResourceFiles;
-    procedure CleanupSourceRAII;
     // Deletes files earlier versions of filey left by mistake in the folder
     // it was started from (see uUtils.IsStrayManifestFile and
     // uDBF.IsFileyTableLeftover). Each file is only removed after its
@@ -443,8 +420,6 @@ type
       var AWinePrefix: String;
       const ALinuxExeName, AWindowsExeName, AVersionArg: String): Boolean;
     procedure ExtractProgress(ADone, ATotal: Integer);
-    procedure ExtractResourceToObject(const AFileName: TFilePath;
-      AObject: TObject);
     procedure FilterEpsOnTitle(DataSet: TDataSet; var Accept: Boolean);
     procedure FilterLogOnUndo(DataSet: TDataSet; var Accept: Boolean);
     procedure FilterShowsOnDirInTitle(DataSet: TDataSet;
@@ -527,7 +502,6 @@ type
     function LocateRecordInBackground(aDB: TDbf; const FieldName: String;
       const Value: variant; Options: TLocateOptions = []): Boolean;
     procedure LogIt(const Op: TRenameOperationState);
-    function MakeSourceSheets: Integer;
     procedure MessageList(const Title: String; const SL: TStringList);
     procedure MessageRenamedCount(const Op: TRenameOperationState);
     // Names of the external tools not found, comma-separated; '' if none.
@@ -538,8 +512,6 @@ type
     procedure NameStyleMenuClick(Sender: TObject);
     function NormalizeTitleAndYear(const s: String): String;
     procedure OfferRenameDeepestDir;
-    procedure OnZipEntryExtracted(AStream: TStream;
-      const AArchiveFileName: String);
     procedure OpenBundledDocExternally(const ADoc, AFallbackURL: String);
     procedure ParseFilesList;
     procedure ParseHTMLToMemo;
@@ -624,11 +596,11 @@ type
     procedure SetListTreeLevel(const aString: String);
     procedure SetLogUndo(const aBoolean: Boolean);
     procedure SetTabSheetListButtons;
-    procedure SetTabSheetMemoButtons;
-    procedure SetTabSheetSourceCodeButtons(Sender: TObject);
     procedure BrowserStatusChange(Sender: TObject);
     procedure SetupBrowser;
     procedure SetupReadme;
+    procedure SetupSourceCode;
+    procedure SourceTabStatusChange(Sender: TObject);
     // For TBrowserTab and TReadmeTab: True once the program is closing.
     function QueryShuttingDown: Boolean;
     procedure SetupDbAbout;
@@ -671,9 +643,6 @@ type
     procedure SwapFromTo(var Op: TRenameOperationState);
     function sYearAndEpNumOnlyNoEpName: String;
     procedure SyncShowsDatabase;
-    procedure SynEditOnEnter(Sender: TObject);
-    procedure SynEditStatusChange(Sender: TObject;
-      Changes: TSynStatusChanges);
     procedure TabSheetAlignButtons;
     procedure ToggleLogUndoBoxes(Value: Boolean);
     procedure UpdateStatusBar;
@@ -687,8 +656,6 @@ type
     procedure ValidateAndDiscoverToolsNow;
     procedure ViewerHotClick(Sender: TObject; const SRC: ThtString;
       var Handled: Boolean);
-    procedure WriteSourceCodeFont(ini: TIniFile; APage: TTabSheet;
-      AEdit: TSynEdit);
     function ZapAndRebuildShows(out AFailure: String): Boolean;
     procedure ZipperProgress(Sender: TObject; const Pct: double);
     procedure ZipperStartFile(Sender: TObject; const AFileName: String);
@@ -855,9 +822,7 @@ type
     procedure BitBtnCancelClick(Sender: TObject);
     procedure BitBtnIconClick(Sender: TObject);
     procedure BitBtnLookupEpsMouseEnter(Sender: TObject);
-    procedure BitBtnNextClick(Sender: TObject);
     procedure BitBtnOpenReadmeClick(Sender: TObject);
-    procedure BitBtnPrevClick(Sender: TObject);
     procedure BitBtnUndoClick(Sender: TObject);
     procedure btGoClick(Sender: TObject);
     procedure DBGridAboutMouseDown(Sender: TObject; Button: TMouseButton;
@@ -873,10 +838,6 @@ type
     procedure DBGridListSetColumnWidths;
     procedure DBGridLogCellClick(Column: TColumn);
     procedure DBGridLogColEnter(Sender: TObject);
-    procedure ComboBoxSourceFilesChange(Sender: TObject);
-    procedure ComboBoxSourceFilesKeyDown(Sender: TObject; var Key: Word;
-      Shift: TShiftState);
-    procedure ComboBoxSourceFilesSelect(Sender: TObject);
     procedure DBGridLogDblClick(Sender: TObject);
     procedure DBGridLogDrawColumnCell(Sender: TObject;
       const Rect: TRect; DataCol: Integer; Column: TColumn;
@@ -900,12 +861,6 @@ type
     procedure DBNavigatorLogClick(Sender: TObject; Button: TDBNavButtonType);
     procedure DrawSimpleCheckBox(const Rect: TRect; Checked: Boolean;
       Selected: Boolean);
-    procedure EditButtonClick(Sender: TObject);
-    procedure EditChange(Sender: TObject);
-    procedure EditKeyDown(Sender: TObject; var Key: word;
-      Shift: TShiftState);
-    procedure EditKeyUp(Sender: TObject; var Key: word; Shift: TShiftState);
-    procedure EditMouseEnter(Sender: TObject);
     procedure edUrlEditingDone(Sender: TObject);
     procedure edUrlMouseEnter(Sender: TObject);
     procedure EpsAfterScroll(DataSet: TDataSet);
@@ -928,7 +883,6 @@ type
     procedure pcMainChange(Sender: TObject);
     procedure pcMainChanging(Sender: TObject; var AllowChange: Boolean);
     procedure pcMainResize(Sender: TObject);
-    procedure pcSourceCodeChange(Sender: TObject);
     procedure ShowDBFsStatusClick(Sender: TObject);
     procedure ShowsFilterEditButtonClick(Sender: TObject);
     procedure ShowsFilterEditChange(Sender: TObject);
@@ -941,8 +895,6 @@ type
       Panel: TStatusPanel; const Rect: TRect);
     procedure StatusBarMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
-    procedure SynEditKeyDown(Sender: TObject; var Key: word;
-      Shift: TShiftState);
     procedure TestKeyDown(Sender: TObject; var Key: word;
       Shift: TShiftState);
     procedure ToolBarFilesResize(Sender: TObject);
@@ -960,7 +912,6 @@ type
     procedure tsListShow(Sender: TObject);
     procedure tsLogResize(Sender: TObject);
     procedure tsLogShow(Sender: TObject);
-    procedure tsMemoResize(Sender: TObject);
     procedure tsPrivacyShow(Sender: TObject);
     procedure tsReadmeHide(Sender: TObject);
     procedure tsReadmeShow(Sender: TObject);
@@ -1039,7 +990,7 @@ const
   INI_MAIN = 'Main';
   // [Main] keys. Each name is written once here, so a reader and its
   // writer can't disagree on spelling. (Source Code tab fonts are keyed by
-  // the tab's name instead - see WriteSourceCodeFont.)
+  // the tab's name instead - see TSourceCodeTab.SaveFont.)
   INI_KEY_ASK_MOVE_APPIMAGE = 'AskMoveAppImage';
   // Retired by IniVersion 3 (became ReservedCharacters); UpgradeIniFile
   // still reads it once to carry an older ini's choice over.
@@ -1154,10 +1105,8 @@ begin
     g.CnfgFilePath := uUtils.OpPath;
     //InitializeDebugLog;  //moved to uUtils.pas Initialization section
     InitializeVariables;
-    g.SearchDirectionForward := True;
     // Complex type initializations using Default()
     MyComponent := Default(TComponent);
-    MyObject := Default(TObject);
     // Initialize DBF records array using Default()
     for DbIndex :=
       Low(TDbType) to High(TDbType) do FDbf[DbIndex] := Default(TDBRecord);
@@ -1536,18 +1485,6 @@ begin
     if IsPublishedProp(LComp, 'ParentShowHint') then
       SetPropValue(LComp, 'ParentShowHint', True);
   end;
-end;
-
-function TForm1.ActiveSourceSynEdit: TSynEdit;
-var
-  i: Integer;
-  Page: TTabSheet;
-begin
-  Result := nil;
-  if (pcSourceCode.PageCount = 0) or (pcSourceCode.ActivePage = nil) then Exit;
-  Page := pcSourceCode.ActivePage;
-  for i := 0 to Page.ComponentCount - 1 do
-    if Page.Components[i] is TSynEdit then Exit(TSynEdit(Page.Components[i]));
 end;
 
 procedure TForm1.actLookupEpsExecute(Sender: TObject);
@@ -1961,33 +1898,21 @@ end;
 
 procedure TForm1.actSouceCodeFontExecute(Sender: TObject);
 var
-  LComp: TComponent;
-  LPage: TTabSheet;
-  LEdit: TSynEdit; // Local typecast alias for readability
+  LEdit: TSynEdit;
 begin
-  if pcSourceCode.PageCount <= 0 then Exit;
-  LPage := pcSourceCode.Pages[pcSourceCode.ActivePageIndex];
-  for LComp in LPage do
-  begin
-    if LComp is TSynEdit then
-    begin
-      LEdit := TSynEdit(LComp);
-      FontDialog.Font.Assign(LEdit.Font);
-      if LEdit.Font.Size < 6 then FontDialog.Font.Size := 10;
-      FontDialog.Title := rsChangeEditorFont;
-      FontDialog.Options :=
-        [fdFixedPitchOnly, fdForceFontExist, fdLimitSize];
-      if FontDialog.Execute then
-      begin
-        LEdit.Font.Assign(FontDialog.Font);
-        // Saved now, not only at exit: leaving the Source Code tab frees
-        // these pages (tsSourceCodeExit), so SaveConfiguration usually has
-        // none left to save.
-        if not g.IsIniFileDeleted then
-          WriteSourceCodeFont(AppIni.Value, LPage, LEdit);
-      end;
-    end;
-  end;
+  LEdit := FSourceTab.ActiveEditor;
+  if not Assigned(LEdit) then Exit;
+  FontDialog.Font.Assign(LEdit.Font);
+  if LEdit.Font.Size < 6 then FontDialog.Font.Size := 10;
+  FontDialog.Title := rsChangeEditorFont;
+  FontDialog.Options := [fdFixedPitchOnly, fdForceFontExist, fdLimitSize];
+  if not FontDialog.Execute then Exit;
+  LEdit.Font.Assign(FontDialog.Font);
+  // Saved now, not only at exit: leaving the Source Code tab frees these
+  // pages (tsSourceCodeExit), so SaveConfiguration usually has none left
+  // to save.
+  if not g.IsIniFileDeleted then
+    FSourceTab.SaveActiveFont(AppIni.Value);
 end;
 
 procedure TForm1.actStatusBarFontExecute(Sender: TObject);
@@ -2072,7 +1997,7 @@ var
   zSmartZipper: TSmartZipper;
 
   // cSourceFiles is a hand-kept list (the SourceCode tab sorts the files
-  // itself - see MakeSourceSheets), so a new unit is easy to leave out of
+  // itself - see uSourceCodeTab), so a new unit is easy to leave out of
   // it. True if both
   // lists still match what is on disk, or the user chose to zip anyway.
   // A listed file that isn't there stops the zip outright: ZipAllFiles
@@ -2670,159 +2595,6 @@ begin
     [FInstallTerminal.Terminal.Name, ACommand]);
 end;
 
-function TForm1.AddtsSourceCode(pc: TPageControl;
-  const TabCaption: String): TTabSheet;
-var
-  bn, bp: TBitBtn;
-  eb: TEditButton;
-  Guard: TDataLayoutGuard;
-  i: Integer;
-  MS: TSmartMemoryStream;
-  pn: TPanel;
-  se: TSynEdit;
-  SrcStream: TMemoryStream;
-  UniqueSuffix: String;
-begin
-  Guard := TDataLayoutGuard.CreateLayOut(pc);
-  // 1. Create the TabSheet
-  i := g.SourceFilesCount - 1;
-  // 0-based arrays
-  FSourceManager.AddSourceView(pc, efn(TabCaption), TabCaption);
-  Result := FSourceManager.GetTabSheet(i);
-  Result.PageControl := pc;
-  Result.Caption := efn(TabCaption);
-  Result.ImageIndex := IfThen(UTF8ContainsText('.pas,.lpr',
-    lowercase(ExtractFileExt(TabCaption))), 1, 0);
-  // 2. Generate Suffix based on PageIndex (0-based) to match Event Handlers
-  UniqueSuffix := i.toString;
-  // 3. Create Panel
-  pn := FSourceManager.GetPanel(i);
-  pn.Align := alTop;
-  pn.AutoSize := False;
-  pn.Caption := '';
-  pn.Height := 44;
-  eb := FSourceManager.GetEditButton(i);
-  eb.Name := 'EditButton' + UniqueSuffix;
-  eb.Caption := '';
-  eb.Align := alLeft;
-  eb.AutoSelect := True;
-  eb.AutoSize := True;
-  eb.ButtonHint := rsClearFindHint;
-  eb.ButtonWidth := 38;
-  eb.Button.Caption := '';
-  //remove the '..'
-  eb.Button.AutoSize := True;
-  //eb.Button.Width:= 42;
-  eb.DirectInput := True;
-  eb.Enabled := True;
-  eb.Height := 44;
-  eb.Hint := rsFindTextHint;
-  eb.ImageIndex := 3;
-  eb.Images := ImageListFiley;
-  eb.ImageWidth := 32;
-  eb.NumGlyphs := 1;
-  eb.Parent := pn;
-  eb.PasswordChar := #0;
-  eb.TabOrder := 1;
-  eb.Width := tsAbout.ClientWidth div 2;
-  // Assign Events last to avoid triggering them during setup
-  eb.OnButtonClick := @EditButtonClick;
-  eb.OnChange := @EditChange;
-  eb.OnKeyDown := @EditKeyDown;
-  eb.OnKeyUp := @EditKeyUp;
-  eb.OnMouseEnter := @EditMouseEnter;
-  // 5. Create BitBtnNext
-  bn := FSourceManager.GetBitBtnNext(i);
-  bn.Name := 'BitBtnNext' + UniqueSuffix;
-  bn.Caption := '';
-  bn.Align := alLeft;
-  bn.AutoSize := True;
-  bn.BorderSpacing.CellAlignHorizontal := ccaFill;
-  bn.BorderSpacing.CellAlignVertical := ccaFill;
-  bn.GlyphShowMode := gsmApplication;
-  bn.Height := 50;
-  bn.Hint := rsFindNextHint;
-  bn.ImageIndex := 18;
-  bn.Images := ImageListFiley;
-  bn.ImageWidth := 32;
-  bn.Kind := bkCustom;
-  bn.Parent := pn;
-  bn.Spacing := 4;
-  bn.TabOrder := 0;
-  bn.Width := 48;
-  bn.OnClick := @BitBtnNextClick;
-  // 6. Create BitBtnPrev
-  bp := FSourceManager.GetBitBtnPrev(i);
-  bp.Name := 'BitBtnPrev' + UniqueSuffix;
-  bp.Caption := '';
-  bp.Align := alLeft;
-  bp.AutoSize := True;
-  bp.BorderSpacing.CellAlignHorizontal := ccaFill;
-  bp.BorderSpacing.CellAlignVertical := ccaFill;
-  bp.GlyphShowMode := gsmAlways;
-  bp.Height := 44;
-  bp.Hint := rsFindPreviousHint;
-  bp.ImageIndex := 19;
-  bp.Images := ImageListFiley;
-  bp.ImageWidth := 32;
-  bp.Kind := bkCustom;
-  bp.NumGlyphs := 1;
-  bp.Parent := pn;
-  bp.Spacing := 4;
-  bp.TabOrder := 2;
-  bp.Width := 48;
-  bp.OnClick := @BitBtnPrevClick;
-  // 6. Create SynEdit
-  se := FSourceManager.GetSynEdit(i);
-  se.Name := 'SynEdit' + UniqueSuffix;
-  se.Caption := '';
-  se.Align := alClient;
-  se.Font.Assign(StatusBar.Canvas.Font);
-  se.Font.Style := [];
-  se.Font.Pitch := Graphics.fpFixed;
-  TSynEdit(se).Gutter.Color := $00F0F0F0;
-  se.Gutter.LineNumberPart.Index := $00AF912B;
-  se.Highlighter := SynFreePascalSyn1;
-  se.Hint := rsSourceCodeHint;
-  se.PopupMenu := MenuSourceCode;
-  se.ReadOnly := True;
-  se.MouseOptions := [emCtrlWheelZoom];
-  se.OnEnter := @SynEditOnEnter;
-  se.OnKeyDown := @SynEditKeyDown;
-  se.OnStatusChange := @SynEditStatusChange;
-  ApplyStandardColors(se);
-  // Load content.
-  // MS.Value on the LEFT of ':=' is SetValue; MS.Value inside Assigned() is
-  // the LAZY getter, which creates a fresh empty TMemoryStream whenever
-  // FStream is nil. So "if Assigned(MS.Value)" was unconditionally True and
-  // a nil return from ReadFromEmbeddedZip silently loaded an empty
-  // editor instead of being caught. Test the real return value.
-  SrcStream := ReadFromEmbeddedZip(TabCaption);
-  if Assigned(SrcStream) then
-  begin
-    MS.Value := SrcStream;   // record takes ownership from here on
-    MS.Value.Position := 0;
-    se.Lines.LoadFromStream(MS.Value);
-  end
-  else
-    LogError('Could not read from source zip: ' + TabCaption);
-  se.ReadOnly := True;
-  if i = 0 then
-    // Fix: Force Focus logic
-  begin
-    pc.ActivePageIndex := 0;
-    Self.ActiveControl := se;
-    SafeSetFocus(se);
-  end;
-  // se.EndUpdate removed: there is no matching se.BeginUpdate anywhere in
-  // this routine. (The TDataLayoutGuard is on pc, a TPageControl, so it
-  // takes the DisableAutoSizing/DisableAlign branch, not BeginUpdate.) An
-  // unpaired EndUpdate drives TCustomSynEdit's paint-lock counter to -1,
-  // after which the "if FPaintLock = 1" logic in every later Begin/End pair
-  // is off by one and repaints get silently dropped. If batching was the
-  // intent, add "se.BeginUpdate;" right after se is obtained instead.
-end;
-
 // NOTE: Deliberately kept in TForm1, not uUtils.pas. Despite the generic
 // Sender: TObject parameter, this method's logic is hardwired to this
 // form's specific grid (DBGridShows) and throttle field
@@ -2985,29 +2757,6 @@ begin
     SpringColumn.Width := MIN_SPRING_WIDTH;
 end;
 
-procedure TForm1.ApplyStandardColors(const ASynEdit: TSynEdit);
-const
-  clNotepadQQ = TColor($FAFAFA);
-  clOrange = TColor($00A5FF);
-  clWhiteSmoke = TColor($F5F5F5);
-var
-  FP: TSynFreePascalSyn;
-  Guard: TDataLayoutGuard;
-begin
-  if not (ASynEdit.Highlighter is TSynFreePascalSyn) then Exit;
-  FP := TSynFreePascalSyn(ASynEdit.Highlighter);
-  Guard := TDataLayoutGuard.CreateLayOut(ASynEdit);
-  ASynEdit.Color := clWhiteSmoke;  //or clNotepadQQ
-  ASynEdit.ReadOnly := True;
-  FP.Attribute[Ord(tkComment)].Foreground := clGreen;
-  FP.Attribute[Ord(tkDirective)].Foreground := clMaroon;
-  FP.Attribute[Ord(tkKey)].Foreground := clBlue;
-  FP.Attribute[Ord(tkKey)].Style := [fsBold];
-  FP.Attribute[Ord(tkNumber)].Foreground := clOrange;
-  FP.Attribute[Ord(tkString)].Foreground := clGray;
-  FP.Attribute[Ord(tkSymbol)].Foreground := clNavy;
-end;
-
 procedure TForm1.AssignDBGridLogEvents;
 begin
   DBGridLog.OnCellClick := @DBGridLogCellClick;
@@ -3140,55 +2889,11 @@ begin
   SetTabSheetListButtons;
 end;
 
-procedure TForm1.BitBtnNextClick(Sender: TObject);
-var
-  ASearch: String = '';
-  p: Integer = 0;
-  sSynEditName: String = '';
-  EditBtn: TEditButton;
-  SynEdit: TSynEdit;
-begin
-  if pcSourceCode.PageCount = 0 then Exit;
-  p := pcSourceCode.ActivePageIndex;
-  if p < 0 then Exit;
-  EditBtn := pcSourceCode.Page[p].FindComponent(
-    sb(['EditButton', p.toString])) as TEditButton;
-  if EditBtn = nil then Exit;
-  ASearch := EditBtn.Text;
-  sSynEditName := sb(['SynEdit', p.toString]);
-  SynEdit := pcSourceCode.Page[p].FindComponent(sSynEditName) as TSynEdit;
-  if SynEdit = nil then Exit;
-  g.SearchDirectionForward := True;
-  SynEdit.SearchReplace(ASearch, '', []);
-end;
-
 procedure TForm1.BitBtnOpenReadmeClick(Sender: TObject);
 begin
   // (Two constants: the compiler joins them, so no run-time concatenation.)
   OpenBundledDocExternally(README_EXTERNAL_DOCS[0],
     FILEY_REPO_URL + 'blob/master/README2.md');
-end;
-
-procedure TForm1.BitBtnPrevClick(Sender: TObject);
-var
-  ASearch: String;
-  p: Integer;
-  sSynEditName: String;
-  EditBtn: TEditButton;
-  SynEdit: TSynEdit;
-begin
-  if pcSourceCode.PageCount = 0 then Exit;
-  p := pcSourceCode.ActivePageIndex;
-  if p < 0 then Exit;
-  EditBtn := pcSourceCode.Page[p].FindComponent(
-    sb(['EditButton', p.toString])) as TEditButton;
-  if EditBtn = nil then Exit;
-  ASearch := EditBtn.Text;
-  sSynEditName := sb(['SynEdit', p.toString]);
-  SynEdit := pcSourceCode.Page[p].FindComponent(sSynEditName) as TSynEdit;
-  if SynEdit = nil then Exit;
-  g.SearchDirectionForward := False;
-  SynEdit.SearchReplace(ASearch, '', [ssoBackwards]);
 end;
 
 procedure TForm1.BitBtnUndoClick(Sender: TObject);
@@ -3490,11 +3195,6 @@ begin
   if (pcMain.ActivePage = tsProgress) and (PrevPage <> tsProgress) then
     pcMain.ActivePage := PrevPage;
   DebugLog('Exit CheckResourceFiles');
-end;
-
-procedure TForm1.CleanupSourceRAII;
-begin
-  FSourceManager.Clear;
 end;
 
 procedure TForm1.CloseGrid(var aGrid: TDBGrid);
@@ -4616,72 +4316,6 @@ begin
   c.Pen.Width := 1;
 end;
 
-procedure TForm1.EditButtonClick(Sender: TObject);
-begin
-  if Sender.ClassName = 'TEditButton' then TEditButton(Sender).Text := '';
-  g.SearchDirectionForward := True;
-  SetTabSheetMemoButtons;
-end;
-
-procedure TForm1.EditChange(Sender: TObject);
-var
-  ASearch, s: String;
-  EditBtn: TEditButton;
-  p: Integer;
-  Page: TTabSheet;
-  SynEdit: TSynEdit;
-begin
-  if pcSourceCode.PageCount = 0 then Exit;
-  p := pcSourceCode.ActivePageIndex;
-  if p < 0 then Exit;
-  Page := pcSourceCode.Page[p] as TTabSheet;
-  s := 'EditButton' + p.toString;
-  EditBtn := Page.FindComponent(s) as TEditButton;
-  if EditBtn = nil then Exit;
-  ASearch := EditBtn.Text;
-  if g.SearchDirectionForward then
-  begin
-    s := 'SynEdit' + p.toString;
-    SynEdit := Page.FindComponent(s) as TSynEdit;
-    if SynEdit <> nil then SynEdit.SearchReplace(ASearch, '', []);
-  end;
-end;
-
-procedure TForm1.EditKeyDown(Sender: TObject; var Key: word;
-  Shift: TShiftState);
-var
-  s: String = '';
-  CP: Integer = 0;
-begin
-  if pcSourceCode.PageCount = 0 then Exit;
-  if pcSourceCode.ActivePageIndex < 0 then Exit;
-  CP := pcSourceCode.ActivePageIndex;
-  s := TObject(Sender).ClassName + CP.toString;
-  s := RightStr(s, Length(s) - 1);
-  // chop off the 'T' from component name
-  MyComponent := pcSourceCode.Page[CP].FindComponent(s);
-  case Key of
-    VK_RETURN: if g.SearchDirectionForward then BitBtnNextClick(Sender)
-      else
-        BitBtnPrevClick(Sender);
-    VK_F3: if ssShift in Shift then BitBtnPrevClick(Sender)
-      else
-        BitBtnNextClick(Sender)
-    else
-      NoOp
-  end;
-end;
-
-procedure TForm1.EditKeyUp(Sender: TObject; var Key: word; Shift: TShiftState);
-begin
-  SetTabSheetMemoButtons;
-end;
-
-procedure TForm1.EditMouseEnter(Sender: TObject);
-begin
-  SetTabSheetSourceCodeButtons(Sender);
-end;
-
 procedure TForm1.edUrlEditingDone(Sender: TObject);
 begin
   if Assigned(FBrowser) then FBrowser.UrlEditingDone;
@@ -4774,43 +4408,6 @@ begin
   if ATotal <= 0 then Exit;
   ProgressBar.Position := EnsureRange(Round(ADone * 100 / ATotal),
     ProgressBar.Min, ProgressBar.Max);
-end;
-
-procedure TForm1.ExtractResourceToObject(const AFileName: TFilePath;
-  AObject: TObject);
-var
-  dlg: TSmartManagedDialog;
-begin
-  // 1. Exit Clause Waterfall
-  if not Assigned(AObject) then Exit;
-  if (AObject is TSynEdit) and (TSynEdit(AObject).Lines.Count > 0) then Exit;
-  if (AObject is THtmlViewer) and
-    (Length(THtmlViewer(AObject).DocumentSource) > 0) then Exit;
-  // 2. Extraction
-  try
-    // ExtractFileFromZip below opens g.FilePathSourceZip.Value from DISK via
-    // TSmartUnZipper - it never touches an in-memory resource stream, so
-    // there is nothing to set up here.
-    MyObject := AObject;
-    uUtils.ExtractFileFromZip(g.FilePathSourceZip.Value, AFileName,
-      @OnZipEntryExtracted); // No s.Free needed!
-  except
-    on E: Exception do
-    begin
-      if IsProgrammingError(E) then raise;
-      // Update the status bar as requested
-      StatusBar.Panels[0].Text := Format(rsErrorPrefix, [E.Message]);
-      // Use your DialogID system instead of haphazard booleans
-      dlg.Setup('ExtractFail_' + AFileName);
-      // Unique ID based on the file
-      dlg.Value.Caption := rsExtractionError;
-      dlg.Value.Text := Format(rsFailedToExtract, [AFileName.Value]);
-      dlg.Value.ExpandedText := E.Message;
-      dlg.Value.MainIcon := tdiError;
-      // Execute will automatically check the INI to see if this ID is "Silenced"
-      dlg.Execute;
-    end;
-  end;
 end;
 
 procedure TForm1.FilterEpsOnTitle(DataSet: TDataSet; var Accept: Boolean);
@@ -5184,29 +4781,32 @@ begin
   WaitForBrowserThreads(2000);
 
   // Must run before `inherited Destroy`'s automatic owner-cascade gets to
-  // the source-view controls. FSourceManager.AddSourceView creates each
-  // TabSheet/BitBtn/EditButton/Panel/SynEdit with its LCL parent as OWNER
+  // the source-view controls. TSourceCodeTab's TSourceViewManager
+  // (AddSourceView) creates each TabSheet/BitBtn/EditButton/Panel/SynEdit
+  // with its LCL parent as OWNER
   // (not just visual Parent), so the LCL will free all of them on its own
   // the moment the owning PageControl is destroyed - which happens
   // automatically as part of TForm1's own teardown, with no way for
-  // FSourceManager's record fields to find out.
+  // the manager's record fields to find out.
 
   // Normally that's harmless: tsSourceCodeExit already calls
-  // FSourceManager.Clear the moment you leave that tab, which empties the
+  // FSourceTab.Clear the moment you leave that tab, which empties the
   // arrays, so the record's own Finalize operator later finds nothing to
   // do. But if the app closes while tsSourceCode is still the active tab,
   // tsSourceCodeExit never fires - so FTabSheets/FBitBtnNexts/etc are
   // still populated when TForm1 starts destructing. The LCL's automatic
   // cascade then frees the controls first (as a side effect of freeing
-  // the PageControl), and FSourceManager's Finalize - which runs only
-  // AFTER TForm1.Destroy's inherited chain completes - tries to free them
+  // the PageControl), and the manager's Finalize - which runs only when
+  // FSourceTab itself is freed, as the form comes apart - tries to free them
   // again. Assigned() doesn't catch this: the pointer isn't nil, it's
   // just dangling, so the second Free is a genuine double-free -> GPF.
 
   // Calling Clear here guarantees it always runs exactly once, on live
   // objects, before that cascade starts - so there's nothing left for the
   // automatic cascade OR the later record Finalize to double-free.
-  FSourceManager.Clear;
+  if Assigned(FSourceTab) then FSourceTab.Clear;
+  // As FBrowser and FReadme above: freed with the form, after this.
+  FSourceTab := nil;
   FreeAndNil(FEpisodeMatcher);
   FreeAndNil(FMKVQueue);
 end;
@@ -5683,38 +5283,16 @@ begin
   Result := Assigned(FDbf[aDbType].aDB) and FDbf[aDbType].aDB.Active;
 end;
 
+// Makes the Source Code tabs the first time they're on view: About's
+// Source Code page while About is the page on view. pcMainChange and
+// pcAboutChange call it, so it's the same whichever tab is clicked last.
 procedure TForm1.LazyLoadSourceCode;
-var
-  c, comp: TComponent;
-  ini: TIniFile;
-  Page: TTabSheet;
-  Syn: TSynEdit;
 begin
-  if (pcMain.ActivePage <> tsAbout) or (pcAbout.ActivePage <> tsSourceCode) or
-    (pcSourceCode.PageCount <> 0) then Exit;
-  MakeSourceSheets;
-  // The TIniFile actSouceCodeFontExecute and SaveConfiguration write to,
-  // rather than a second one opened on the same file.
-  ini := AppIni.Value;
-  // Used to be guarded by "if pcSourceCode.PageCount = 0", which is never
-  // true straight after MakeSourceSheets, so no saved font was applied.
-  for c in pcSourceCode do
-    if c is TTabSheet then
-    begin
-      Page := TTabSheet(c);
-      for comp in Page do
-        if comp is TSynEdit then
-        begin
-          Syn := TSynEdit(comp);
-          // Keys: see WriteSourceCodeFont. Defaults are what
-          // AddtsSourceCode already gave the editor.
-          Syn.Font.Name := ini.ReadString(INI_MAIN, Page.Name + '.Font.Name',
-            Syn.Font.Name);
-          Syn.Font.Size := ini.ReadInteger(INI_MAIN, Page.Name + '.Font.Size',
-            Syn.Font.Size);
-        end;
-    end;
-  pcSourceCode.Realign; //realign inner PageControl's new children
+  if not Assigned(FSourceTab) or (pcMain.ActivePage <> tsAbout) or
+    (pcAbout.ActivePage <> tsSourceCode) or not FSourceTab.IsEmpty then Exit;
+  // AppIni: the TIniFile actSouceCodeFontExecute and SaveConfiguration
+  // write the fonts to, rather than a second one opened on the same file.
+  FSourceTab.Build(g.FilePathSourceZip.Value, AppIni.Value);
 end;
 
 // Shows ADoc, as FILEY-SRC.ZIP carries it, in AViewer: its translation
@@ -5969,85 +5547,6 @@ begin
   fToPath.AsString := Op.ToPath;
   SetLogUndo(False);
   PostRecord(db);
-end;
-
-// Where a file goes in the SourceCode tab's order: uMain.pas, then
-// uMain.lfm, then the other units and forms, then the project files
-// (filey.lpi, filey.lpr).
-function SourceTabRank(const AFileName: String): Integer;
-var
-  sExt, sName: String;
-begin
-  sName := ExtractFileName(AFileName);
-  sExt := LowerCase(ExtractFileExt(sName));
-  if CompareText(sName, 'uMain.pas') = 0 then Result := 0
-  else if CompareText(sName, 'uMain.lfm') = 0 then Result := 1
-  else if (sExt = '.lpi') or (sExt = '.lpr') then Result := 3
-  else Result := 2;
-end;
-
-// TStringList.CustomSort order for the SourceCode tabs: by SourceTabRank,
-// then alphabetically, ignoring case (uBrowser.pas before uBrowserTab.pas).
-function CompareSourceTabs(List: TStringList; Index1, Index2: Integer): Integer;
-begin
-  Result := SourceTabRank(List[Index1]) - SourceTabRank(List[Index2]);
-  if Result = 0 then
-    Result := CompareText(ExtractFileName(List[Index1]),
-      ExtractFileName(List[Index2]));
-end;
-
-// Diagnostic snapshot taken at entry, before the IsEmpty check decides
-// whether to exit early. See original comment for what it's chasing.
-function TForm1.MakeSourceSheets: Integer;
-
-  // Builds every source tab under one layout lock, so the whole batch gets
-  // a single layout pass. The guard is released when this nested routine
-  // returns - before the focus code below, which needs the new controls to
-  // have real window handles (the LCL only creates those once layout runs).
-  procedure BuildSheets;
-  var
-    Guard: TDataLayoutGuard;
-    i: Integer;
-    s: String;
-    Names: TSmartStrings;
-    z: TUnZipper;
-    zSmart: TSmartUnZipper;
-  begin
-    Guard := TDataLayoutGuard.CreateLayOut(pcSourceCode);
-    z := zSmart.Value;
-    g.SourceFilesCount := 0;
-    z.FileName := g.FilePathSourceZip.Value;
-    // Examine() only reads the central directory to populate z.Entries - it
-    // never decompresses anything, so it has no OnCreateStream/OnDoneStream
-    // to wire up.
-    z.Examine;
-    // Sorted before any tab is made: AddtsSourceCode names each tab's
-    // controls by its index, which must stay its page index.
-    for i := 0 to z.Entries.Count - 1 do
-    begin
-      s := z.Entries[i].ArchiveFileName;
-      if UTF8ContainsText('.lpi,.lpr,.pas,.lfm', ExtractFileExt(s)) then
-        Names.Value.Add(s);
-    end;
-    Names.Value.CustomSort(@CompareSourceTabs);
-    for s in Names.Value do
-    begin
-      Inc(g.SourceFilesCount);
-      AddtsSourceCode(pcSourceCode, s);
-    end;
-  end;
-
-begin
-  BuildSheets;
-  Result := pcSourceCode.PageCount;
-  if g.SourceFilesCount = 0 then Exit;
-  // Layout has run, so the first editor now has a handle and is Showing.
-  // SetFocus also makes it the form's ActiveControl.
-  pcSourceCode.ActivePageIndex := 0;
-  // The drop-down above the tabs lists them in the same order, so a file
-  // can be picked without scrolling the tab row.
-  ShowActiveSourceFileInCombo;
-  SafeSetFocus(FSourceManager.GetSynEdit(0));
 end;
 
 procedure TForm1.MenuItem11Click(Sender: TObject);
@@ -6374,35 +5873,6 @@ begin
     Format(rsRenamedFolder, [NewDirName, UpdatedCount]);
 end;
 
-// Callback for uUtils.ExtractFileFromZip's callback overload - fires once
-// the requested entry has been fully decompressed into AStream (positioned
-// at 0). Loads the entry straight into whichever control ExtractResourceTo
-// Object stashed in MyObject; never touches disk. Do not hold onto AStream
-// past this call - uUtils frees it as soon as this callback returns.
-procedure TForm1.OnZipEntryExtracted(AStream: TStream;
-  const AArchiveFileName: String);
-var
-  sHtml: TSmartStringStream;
-begin
-  if MyObject is TSynEdit then
-  begin
-    TSynEdit(MyObject).Lines.LoadFromStream(AStream);
-    if IsDebugBuild then DebugLog('Unzipped OK (TSynEdit): ' +
-        AArchiveFileName);
-  end
-  else if MyObject is THtmlViewer then
-  begin
-    sHtml.Setup('');
-    sHtml.Value.CopyFrom(AStream, AStream.Size);
-    THtmlViewer(MyObject).LoadFromString(sHtml.Value.DataString);
-    if IsDebugBuild then DebugLog('Unzipped OK (THtmlViewer): ' +
-        AArchiveFileName);
-  end
-  else if IsDebugBuild then
-    DebugLog('Unzip FAILED - MyObject not a recognised control for: ' +
-      AArchiveFileName);
-end;
-
 // Opens ADoc (a README_EXTERNAL_DOCS name) in the system's default program,
 // from the copy CheckResourceFiles extracted to g.OpPath - extracting it
 // again first if it has gone missing or isn't this build's - so it works
@@ -6561,7 +6031,6 @@ begin
     UI.Check;
   end;
   Memo1.Lines.EndUpdate;
-  SetTabSheetMemoButtons;
 end;
 
 function TForm1.ParseTitleNEpNum(const curFile: String): String;
@@ -6629,15 +6098,7 @@ end;
 
 procedure TForm1.pcAboutChange(Sender: TObject);
 begin
-  // Using ActivePage is robust against tab reordering
-  if pcAbout.ActivePage = tsSourceCode then
-  begin
-    if pcSourceCode.PageCount = 0 then
-    begin
-      MakeSourceSheets;
-      SetTabSheetMemoButtons;
-    end;
-  end;
+  LazyLoadSourceCode;
   if pcAbout.Showing and pcAbout.Visible and pcAbout.Enabled then
     UpdateStatusBar;
 end;
@@ -6666,165 +6127,6 @@ end;
 procedure TForm1.pcMainResize(Sender: TObject);
 begin
   UpdateStatusBar; // show correct DBF for current tab on statusbar
-end;
-
-procedure TForm1.pcSourceCodeChange(Sender: TObject);
-var
-  CurrentSheet: TTabSheet;
-  i: Integer;
-  Syn: TSynEdit;
-begin
-  if pcSourceCode.PageCount = 0 then Exit;
-  CurrentSheet := pcSourceCode.ActivePage;
-  if (CurrentSheet = nil) then Exit;
-  // Search for the SynEdit on this tab
-  Syn := nil;
-  for i := 0 to CurrentSheet.ComponentCount - 1 do
-    if CurrentSheet.Components[i] is TSynEdit then
-    begin
-      Syn := TSynEdit(CurrentSheet.Components[i]);
-      Break;
-    end;
-  // Only load if the editor is currently empty
-  if Assigned(Syn) and (Syn.Lines.Count = 0) then
-  begin
-    if FileExists(CurrentSheet.Caption) then
-      Syn.Lines.LoadFromFile(CurrentSheet.Caption);
-  end;
-  SetTabSheetMemoButtons;
-  ShowStatusSourceCode;
-  ShowActiveSourceFileInCombo;
-end;
-
-procedure TForm1.FillSourceFilesCombo(const AFilter: String);
-var
-  i: Integer;
-  sNeedle: String;
-  WasUpdating: Boolean;
-begin
-  sNeedle := UTF8LowerCase(AFilter);
-  WasUpdating := FSourceComboUpdating;
-  FSourceComboUpdating := True;
-  ComboBoxSourceFiles.Items.BeginUpdate;
-  try
-    ComboBoxSourceFiles.Items.Clear;
-    for i := 0 to pcSourceCode.PageCount - 1 do
-      if (sNeedle = '') or
-        (Pos(sNeedle, UTF8LowerCase(pcSourceCode.Pages[i].Caption)) > 0) then
-        ComboBoxSourceFiles.Items.AddObject(pcSourceCode.Pages[i].Caption,
-          TObject(PtrInt(i)));
-  finally
-    ComboBoxSourceFiles.Items.EndUpdate;
-    FSourceComboUpdating := WasUpdating;
-  end;
-end;
-
-function TForm1.SourcePageOfName(const AName: String): Integer;
-begin
-  for Result := 0 to pcSourceCode.PageCount - 1 do
-    if UTF8CompareText(pcSourceCode.Pages[Result].Caption, AName) = 0 then
-      Exit;
-  Result := -1;
-end;
-
-procedure TForm1.ShowActiveSourceFileInCombo;
-begin
-  FSourceComboUpdating := True;
-  try
-    FillSourceFilesCombo('');
-    // Items are in page order here, so the indexes are the same.
-    ComboBoxSourceFiles.ItemIndex := pcSourceCode.ActivePageIndex;
-  finally
-    FSourceComboUpdating := False;
-  end;
-end;
-
-// Setting ActivePageIndex in code doesn't fire pcSourceCode's OnChange,
-// so pcSourceCodeChange is called here to do what a click on the tab
-// would (it also puts the file's name in the drop-down).
-procedure TForm1.ShowSourceTab(APageIndex: Integer; AFocusEditor: Boolean);
-begin
-  if (APageIndex < 0) or (APageIndex >= pcSourceCode.PageCount) then Exit;
-  if pcSourceCode.ActivePageIndex <> APageIndex then
-  begin
-    pcSourceCode.ActivePageIndex := APageIndex;
-    pcSourceCodeChange(pcSourceCode);
-  end
-  else
-    ShowActiveSourceFileInCombo;
-  if AFocusEditor then SafeSetFocus(ActiveSourceSynEdit);
-end;
-
-// Typing in the drop-down filters its list to the file names containing
-// the text. A whole file name - one picked from the list, or typed in
-// full - brings back the whole list instead of a list of one.
-procedure TForm1.ComboBoxSourceFilesChange(Sender: TObject);
-var
-  iCaret: Integer;
-  sText: String;
-begin
-  if FSourceComboUpdating or (pcSourceCode.PageCount = 0) then Exit;
-  sText := ComboBoxSourceFiles.Text;
-  iCaret := ComboBoxSourceFiles.SelStart;
-  FSourceComboUpdating := True;
-  try
-    if SourcePageOfName(sText) >= 0 then
-      FillSourceFilesCombo('')
-    else
-      FillSourceFilesCombo(sText);
-    // Some widgetsets empty the box along with its list.
-    if ComboBoxSourceFiles.Text <> sText then
-      ComboBoxSourceFiles.Text := sText;
-    ComboBoxSourceFiles.SelStart := iCaret;
-    ComboBoxSourceFiles.SelLength := 0;
-  finally
-    FSourceComboUpdating := False;
-  end;
-end;
-
-// Enter: a whole file name, or the only one left in the filtered list,
-// opens that file's tab and moves into its editor; with several left, the
-// list drops down to choose from. Escape: back to the active tab's name
-// and the full list. While the list is down, both keys are the list's own.
-procedure TForm1.ComboBoxSourceFilesKeyDown(Sender: TObject; var Key: Word;
-  Shift: TShiftState);
-var
-  iPage: Integer;
-begin
-  if (Shift <> []) or ComboBoxSourceFiles.DroppedDown or
-    (pcSourceCode.PageCount = 0) then Exit;
-  case Key of
-    VK_RETURN:
-    begin
-      Key := 0;
-      iPage := SourcePageOfName(ComboBoxSourceFiles.Text);
-      if (iPage < 0) and (ComboBoxSourceFiles.Items.Count = 1) then
-        iPage := PtrInt(ComboBoxSourceFiles.Items.Objects[0]);
-      if iPage >= 0 then
-        ShowSourceTab(iPage, True)
-      else if ComboBoxSourceFiles.Items.Count > 1 then
-        ComboBoxSourceFiles.DroppedDown := True;
-    end;
-    VK_ESCAPE:
-    begin
-      Key := 0;
-      ShowActiveSourceFileInCombo;
-      ComboBoxSourceFiles.SelectAll;
-    end;
-  end;
-end;
-
-// A file picked from the list: its tab is shown at once, but the focus
-// stays here, so the list can still be stepped through with the arrow
-// keys (Enter then moves into the editor).
-procedure TForm1.ComboBoxSourceFilesSelect(Sender: TObject);
-var
-  i: Integer;
-begin
-  if FSourceComboUpdating then Exit;
-  i := ComboBoxSourceFiles.ItemIndex;
-  if (i < 0) or (i >= ComboBoxSourceFiles.Items.Count) then Exit;
-  ShowSourceTab(PtrInt(ComboBoxSourceFiles.Items.Objects[i]), False);
 end;
 
 procedure TForm1.PerformTitleLookup;
@@ -7785,24 +7087,6 @@ procedure TForm1.SaveConfiguration(ini: TIniFile);
 var
   bWasCaching: Boolean;
   f: TFont;
-  i: Integer;
-
-  procedure SaveTabFonts(APageIndex: Integer);
-  var
-    Page: TTabSheet;
-    Edit: TSynEdit;
-    j: Integer;
-  begin
-    Page := pcSourceCode.Pages[APageIndex];
-    for j := 0 to Page.ComponentCount - 1 do
-      if Page.Components[j] is TSynEdit then
-      begin
-        Edit := TSynEdit(Page.Components[j]);
-        // Was 'TabSheetSourceCode<n>.Font.*', which nothing read back.
-        WriteSourceCodeFont(ini, Page, Edit);
-      end;
-  end;
-
 begin
   if g.IsIniFileDeleted or not Assigned(ini) then Exit;
   // One write of the file at the end instead of one per key (TIniFile
@@ -7844,7 +7128,7 @@ begin
     ini.WriteBool(INI_MAIN, INI_KEY_STATUSBAR_FONT_BOLD, f.Bold);
     // (PageControlSourceCode.PageCount, once written here, was never read:
     // UpgradeIniFile removes it from older inis.)
-    for i := 0 to pcSourceCode.PageCount - 1 do SaveTabFonts(i);
+    if Assigned(FSourceTab) then FSourceTab.SaveFonts(ini);
     ini.UpdateFile;
   except
     on E: Exception do
@@ -8196,35 +7480,6 @@ begin
   end;
 end;
 
-procedure TForm1.SetTabSheetMemoButtons;
-var
-  p: Integer = 0;
-  b: Boolean = False;
-  EditBtn: TEditButton;
-  NextBtn, PrevBtn: TBitBtn;
-begin
-  //EXIT GUARD: Check if there are any pages or if the index is valid
-  if (pcSourceCode.PageCount = 0) or (pcSourceCode.ActivePageIndex < 0) then
-    Exit;
-  p := pcSourceCode.ActivePageIndex;
-  EditBtn := pcSourceCode.Page[p].FindComponent(
-    sb(['EditButton', p.toString])) as TEditButton;
-  if EditBtn = nil then Exit;
-  b := (EditBtn.Text <> '');
-  EditBtn.Button.Enabled := b;
-  NextBtn := pcSourceCode.Page[p].FindComponent(
-    sb(['BitBtnNext', p.toString])) as TBitBtn;
-  if Assigned(NextBtn) then NextBtn.Enabled := b;
-  PrevBtn := pcSourceCode.Page[p].FindComponent(
-    sb(['BitBtnPrev', p.toString])) as TBitBtn;
-  if Assigned(PrevBtn) then PrevBtn.Enabled := b;
-end;
-
-procedure TForm1.SetTabSheetSourceCodeButtons(Sender: TObject);
-begin
-  BitBtnCopyEps.Enabled := (Memo1.Lines.Count > 0);
-end;
-
 // Called once, from SetupUI.
 procedure TForm1.SetupBrowser;
 begin
@@ -8243,6 +7498,22 @@ begin
   FReadme.OnLoadDoc := @LoadBundledDoc;
   FReadme.OnOpenExternally := @OpenBundledDocExternally;
   FReadme.OnQueryShuttingDown := @QueryShuttingDown;
+end;
+
+// Called once, from SetupUI.
+procedure TForm1.SetupSourceCode;
+begin
+  // The editors start with the status bar's font (a saved one replaces it:
+  // TSourceCodeTab.Build); the find boxes are half the About tab's width.
+  FSourceTab := TSourceCodeTab.Create(Self, pcSourceCode, ComboBoxSourceFiles,
+    ImageListFiley, SynFreePascalSyn1, MenuSourceCode, StatusBar.Canvas.Font,
+    tsAbout, INI_MAIN);
+  FSourceTab.OnStatusChange := @SourceTabStatusChange;
+end;
+
+procedure TForm1.SourceTabStatusChange(Sender: TObject);
+begin
+  ShowStatusSourceCode;
 end;
 
 procedure TForm1.BrowserStatusChange(Sender: TObject);
@@ -8989,6 +8260,7 @@ begin
   TabSheetAlignButtons;
   SetupBrowser;
   SetupReadme;
+  SetupSourceCode;
   SetupNameStyleMenu;
   SetupLanguageMenu;
   TranslateFormTexts;
@@ -9228,14 +8500,14 @@ var
   se: TSynEdit;
 begin
   if (pcMain.ActivePage <> tsAbout) or (pcAbout.ActivePage <>
-    tsSourceCode) then Exit;
-  se := ActiveSourceSynEdit;
+    tsSourceCode) or not Assigned(FSourceTab) then Exit;
+  se := FSourceTab.ActiveEditor;
   if not Assigned(se) then Exit;
   // sheets not built yet; UpdateStatusBar retries
   StatusBar.Visible := not FStatusBarHiddenByUser;
   StatusBar.Panels[0].Text :=
     IfThen(se.ReadOnly, STATUS_READONLY_TAG + ' ', '') +
-    Format(rsSourcePosition, [pcSourceCode.ActivePage.Caption,
+    Format(rsSourcePosition, [FSourceTab.ActiveFileName,
     ns(se.CaretY), ns(se.Lines.Count), ns(se.CaretX)]);
   StatusBar.Hint := StatusBar.Panels[0].Text;
 end;
@@ -9641,46 +8913,6 @@ begin
   FinalizeShowsImport(db, ProcessedCount, StartTime);
 end;
 
-procedure TForm1.SynEditKeyDown(Sender: TObject; var Key: word;
-  Shift: TShiftState);
-begin
-  case Key of
-    VK_F3: begin
-      // F3 = Search Next, Shift+F3 = Search Previous
-      if ssShift in Shift then BitBtnPrevClick(Sender)
-      else
-        BitBtnNextClick(Sender);
-      // Consume the key so SynEdit doesn't try to process it
-      Key := 0;
-    end;
-    // Optional: Add Ctrl+F to jump focus back to the search box
-    VK_F: begin
-      if not (ssCtrl in Shift) then Exit;
-      // Find the EditButton on this page and focus it
-      // Uses the same 'UniqueSuffix' logic from your AddtsSourceCode
-      MyComponent := pcSourceCode.ActivePage.FindComponent(
-        'EditButton' + pcSourceCode.ActivePageIndex.toString);
-      if Assigned(MyComponent) and (MyComponent is TWinControl) then
-        SafeSetFocus(TWinControl(MyComponent));
-      Key := 0;
-    end;
-  end;
-end;
-
-procedure TForm1.SynEditOnEnter(Sender: TObject);
-begin
-  SafeSetFocus(Sender as TControl);
-end;
-
-procedure TForm1.SynEditStatusChange(Sender: TObject;
-  Changes: TSynStatusChanges);
-begin
-  // Every editor fires this while loading; only the visible one matters.
-  if Sender <> ActiveSourceSynEdit then Exit;
-  if Changes * [scCaretX, scCaretY, scReadOnly] <> [] then
-    ShowStatusSourceCode;
-end;
-
 procedure TForm1.TabSheetAlignButtons;
 begin
   // One-time layout for the AllShows tab, called once from SetupUI.
@@ -9920,11 +9152,6 @@ begin
   DBGridLog.AutoAdjustColumns;
 end;
 
-procedure TForm1.tsMemoResize(Sender: TObject);
-begin
-  SetTabSheetMemoButtons;
-end;
-
 // After a change of language: the Privacy tab's policy again, in its
 // translation if there is one. When the tab isn't showing, emptying the
 // viewer is enough - tsPrivacyShow reloads it.
@@ -10002,15 +9229,8 @@ end;
 
 procedure TForm1.tsSourceCodeExit(Sender: TObject);
 begin
-  FSourceManager.Clear; // returns in nanoseconds if already empty
-  // Its tabs are gone.
-  FSourceComboUpdating := True;
-  try
-    ComboBoxSourceFiles.Items.Clear;
-    ComboBoxSourceFiles.Text := '';
-  finally
-    FSourceComboUpdating := False;
-  end;
+  // Frees the tabs (at once if there are none) and empties the drop-down.
+  if Assigned(FSourceTab) then FSourceTab.Clear;
 end;
 
 procedure TForm1.tsSourceCodeShow(Sender: TObject);
@@ -10087,7 +9307,7 @@ const
   // of characters (TSmartIni.DeleteKeys).
   RETIRED_IN_2: array[0..1] of String = (
     // Source Code tab fonts, keyed by tab position. They are keyed by the
-    // tab's name now (WriteSourceCodeFont), so a font follows its file.
+    // tab's name now (TSourceCodeTab.SaveFont), so a font follows its file.
     'TabSheetSourceCode*',
     // Written on every save, never read.
     'PageControlSourceCode.PageCount');
@@ -10169,17 +9389,6 @@ begin
   if not SRC.StartsWith('http', True) then Exit;
   OpenURL(ansistring(SRC)); // Opens in system default browser
   Handled := True;
-end;
-
-// Keyed by the tab's Name (e.g. tsSrc_uMain_pas - see
-// uManagedUtils.MakeUniqueTabSheetName), so a font follows its file rather
-// than the tab's position. LazyLoadSourceCode reads these back.
-procedure TForm1.WriteSourceCodeFont(ini: TIniFile; APage: TTabSheet;
-  AEdit: TSynEdit);
-begin
-  if not (Assigned(ini) and Assigned(APage) and Assigned(AEdit)) then Exit;
-  ini.WriteString(INI_MAIN, APage.Name + '.Font.Name', AEdit.Font.Name);
-  ini.WriteInteger(INI_MAIN, APage.Name + '.Font.Size', AEdit.Font.Size);
 end;
 
 // Empties SHOWS.DBF and EPS.DBF and rebuilds SHOWS.DBF from allshows.txt -
