@@ -39,8 +39,8 @@ uses
   uEpGuideScraping, uEpisodeMatching, uManagedUtils, uReadmeTab,
   uResourceExtractor, uShowsImport, uSourceCodeTab, uSourceZip,
   uAboutReport, uMKVBatch, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
-  uUtils, uNewName, uRunEx, uShowsFilter, uTableFields, uVideoProbe,
-  uZipExtract, Zipper;
+  uUtils, uNewName, uRunEx, uShowsFilter, uTableFields, uUndoLogGrid,
+  uVideoProbe, uZipExtract, Zipper;
 
 const
   Subtitle_Extensions: array[1..4] of String =
@@ -83,15 +83,6 @@ type
 
   // TDbType, DBFs, and TDBRecord now live in uDBF, alongside the DBF
   // schema/status logic that uses them.
-
-  // Structure to save complete UI state
-  TDBGridState = record
-    BookMark: TBookmark;
-    GridHasFocus: Boolean;
-    IsEditing: Boolean;
-    SelectedColumn: Integer;
-    WasEnabled: Boolean;
-  end;
 
   // TEpisodePattern, TEpPatterns and TEpisodeMatch now live in
   // uEpisodeMatching, alongside the episode-matching logic that uses them.
@@ -267,6 +258,9 @@ type
     FShowsColumnsThrottle: TThrottledUI;
     // Finding a show by filtering SHOWS.DBF (uShowsFilter).
     FShowsFilter: TShowsFilter;
+    // The Undo tab's LOG.DBF grid: UNDO checkboxes, Ctrl+A/Ctrl+Z, in-cell
+    // editing (uUndoLogGrid).
+    FUndoLog: TUndoLogGrid;
     // True once SHOWS.DBF's SEARCHTHIS keys are known to be what the
     // current Key makes (SEARCH_KEY_VERSION). SaveConfiguration records it.
     FSearchKeysCurrent: Boolean;
@@ -319,14 +313,12 @@ type
     // removable media to ~/Applications (see uOSDetector). Queued by
     // DeferredStartup so it comes after the window is up.
     procedure AskToMoveAppImage(Data: PtrInt);
-    procedure AssignDBGridLogEvents;
     procedure AssignFoundEp;
     procedure AssignListFieldIfEmpty(const sFieldName, sValue: String);
     procedure AssignRootNameToAssociatedFiles;
     procedure AttributionLinkClick(Sender: TObject; const SRC: ThtString;
       var Handled: Boolean);
     procedure BuildAboutReport;
-    procedure CheckLogCheckBoxes;
     procedure CheckResourceFiles;
     // Deletes files earlier versions of filey left by mistake in the folder
     // it was started from (see uZipExtract.IsStrayManifestFile and
@@ -383,8 +375,6 @@ type
     // language's script (see StatusBarSampleText).
     procedure FitStatusBarHeight;
     function StatusBarSampleText: String;
-    procedure ForceDBGridLogInCellEditing;
-    function GetGridForDataset(const aDB: TDbf): TDBGrid; overload;
     procedure GetMKVAttributes(const curFile: String);
     // FMKVBatch's events: the tools, and its progress in the status bar.
     function MKVNeedTools(ATools: TMKVTools): Boolean;
@@ -414,8 +404,6 @@ type
       const ADoc: String): Boolean;
     procedure LoadConfiguration(ini: TIniFile);
     function LoadResourceToString(const ResourceName: String): String;
-    function LocateRecordInBackground(aDB: TDbf; const FieldName: String;
-      const Value: variant; Options: TLocateOptions = []): Boolean;
     procedure LogIt(const Op: TRenameOperationState);
     procedure MessageList(const Title: String; const SL: TStringList);
     procedure MessageRenamedCount(const Op: TRenameOperationState);
@@ -462,8 +450,6 @@ type
     procedure RenameThisList(aDB: TDbf);
     // RenameThisList's question for each file (uRenameEngine's AConfirm).
     function ConfirmRename(const AFrom, ATo: String): TModalResult;
-    procedure RestoreDBGridState(aDB: TDbf; Grid: TDBGrid;
-      const SavedState: TDBGridState);
     procedure RightMouseFonts(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
     // Opens a terminal with ACommand typed in, ready for Enter (Linux only;
@@ -472,7 +458,6 @@ type
     procedure RunInstallInTerminal(const ACommand: String);
     procedure SaveAboutRecNo;
     procedure SaveConfiguration(ini: TIniFile);
-    function SaveDBGridState(aDB: TDbf; Grid: TDBGrid): TDBGridState;
     function SelectAShow: String;
     // Empties the shows filter (and the episodes one) and shows the whole
     // list - without ending a Select-a-Show pick, which only Cancel does.
@@ -489,6 +474,8 @@ type
     procedure SetListTextWidth;
     // FFields.OnReadOnly: a field write that read-only media stopped.
     procedure TableReadOnly(const AMessage: String);
+    // FUndoLog.OnUndoable: the Undo button follows whether a row is ticked.
+    procedure UndoLogUndoable(AUndoable: Boolean);
     procedure SetTabSheetListButtons;
     procedure BrowserStatusChange(Sender: TObject);
     procedure SetupBrowser;
@@ -538,7 +525,6 @@ type
     function sYearAndEpNumOnlyNoEpName: String;
     procedure SyncShowsDatabase;
     procedure TabSheetAlignButtons;
-    procedure ToggleLogUndoBoxes(Value: Boolean);
     procedure UpdateStatusBar;
     // Run once per ini whose IniVersion is older than INI_VERSION: deletes
     // the keys that version retired, then records INI_VERSION.
@@ -732,17 +718,6 @@ type
     procedure DBGridListSelectEditor(Sender: TObject; Column: TColumn;
       var Editor: TWinControl);
     procedure DBGridListSetColumnWidths;
-    procedure DBGridLogCellClick(Column: TColumn);
-    procedure DBGridLogColEnter(Sender: TObject);
-    procedure DBGridLogDblClick(Sender: TObject);
-    procedure DBGridLogDrawColumnCell(Sender: TObject;
-      const Rect: TRect; DataCol: Integer; Column: TColumn;
-      State: TGridDrawState);
-    procedure DBGridLogEnter(Sender: TObject);
-    procedure DBGridLogKeyDown(Sender: TObject; var Key: word;
-      Shift: TShiftState);
-    procedure DBGridLogMouseEnter(Sender: TObject);
-    procedure DBGridLogMouseLeave(Sender: TObject);
     procedure DBGridLogSelectEditor(Sender: TObject; Column: TColumn;
       var Editor: TWinControl);
     procedure DBGridMakeHint(const Sender: TObject; const X, Y: Integer);
@@ -755,8 +730,6 @@ type
     procedure DBNavigatorEpsClick(Sender: TObject; Button: TDBNavButtonType);
     procedure DBNavigatorEpsResize(Sender: TObject);
     procedure DBNavigatorLogClick(Sender: TObject; Button: TDBNavButtonType);
-    procedure DrawSimpleCheckBox(const Rect: TRect; Checked: Boolean;
-      Selected: Boolean);
     procedure edUrlEditingDone(Sender: TObject);
     procedure edUrlMouseEnter(Sender: TObject);
     procedure EpsAfterScroll(DataSet: TDataSet);
@@ -2473,20 +2446,6 @@ begin
     SpringColumn.Width := MIN_SPRING_WIDTH;
 end;
 
-procedure TForm1.AssignDBGridLogEvents;
-begin
-  DBGridLog.OnCellClick := @DBGridLogCellClick;
-  DBGridLog.OnColEnter := @DBGridLogColEnter;
-  DBGridLog.OnMouseEnter := @DBGridLogMouseEnter;
-  DBGridLog.OnMouseLeave := @DBGridLogMouseLeave;
-  DBGridLog.OnKeyDown := @DBGridLogKeyDown;
-  DBGridLog.OnEnter := @DBGridLogEnter;
-  DBGridLog.OnDblClick := @DBGridLogDblClick;
-  DBGridLog.OnDrawColumnCell := @DBGridLogDrawColumnCell;
-  DBGridLog.OnMouseMove := @DBGridMouseMove;
-  DBGridLog.OnMouseDown := @RightMouseFonts;
-end;
-
 procedure TForm1.AssignFoundEp;
 var
   db: TDbf;
@@ -2803,16 +2762,6 @@ begin
   finally
     Report.Free;
   end;
-end;
-
-procedure TForm1.CheckLogCheckBoxes;
-begin
-  if not IsDbOpen(dbLog) then Exit; // see SetBitBtnUndoEnabled
-
-  // One-liner for simple background checks}
-  //BitBtnUndo.Enabled := QuickLocateInBackground(FDbf[dbLog].aDB, 'UNDO', True);
-  BitBtnUndo.Enabled :=
-    LocateRecordInBackground(FDbf[dbLog].aDB, 'UNDO', True, []);
 end;
 
 procedure TForm1.CheckResourceFiles;
@@ -3312,223 +3261,6 @@ begin
   UpdateStatusBar;
 end;
 
-procedure TForm1.DBGridLogCellClick(Column: TColumn);
-var
-  Field: TField;
-  db: TDbf;
-  Grid: TDBGrid;
-  Guard: TDataLayoutGuard;
-begin
-  if not (Assigned(Column) and Assigned(Column.Field) and
-    Assigned(Column.Grid)) then Exit;
-  Field := Column.Field;
-  Grid := TDBGrid(Column.Grid);
-  // Manual assignment instead of absolute
-  db := TDbf(Field.DataSet);
-  Guard := TDataLayoutGuard.Create(db, Grid, nil);
-  if (Field.FieldName = 'UNDO') and (Field.DataType = ftBoolean) then
-  begin
-    //if not (DB.State in [dsEdit, dsInsert]) then
-    db.Edit;
-    Field.AsBoolean := not Field.AsBoolean;
-    db.Post;
-    Grid.InvalidateCol(Column.Index);
-    CheckLogCheckBoxes;
-    Exit;
-  end;
-  // This part now runs for everything ELSE (Non-Boolean OR No-Field)
-  // exactly like your original code did.
-  if not (dgEditing in Grid.Options) then
-    Grid.Options := Grid.Options + [dgEditing] - [dgRowSelect];
-  Grid.EditorMode := True;
-  CheckLogCheckBoxes;
-end;
-
-procedure TForm1.DBGridLogColEnter(Sender: TObject);
-begin
-  DBGridLog.Options := DBGridLog.Options +
-    [dgRowSelect, dgEditing, dgAlwaysShowEditor];
-  DBGridLog.EditorMode := True; // Force in-cell editing
-end;
-
-procedure TForm1.DBGridLogDblClick(Sender: TObject);
-begin
-  // Remove row select and enable editing on double-click
-  if dgRowSelect in DBGridLog.Options then
-    DBGridLog.Options := DBGridLog.Options +
-      [dgRowSelect, dgEditing, dgAlwaysShowEditor];
-  DBGridLog.EditorMode := True;
-end;
-
-procedure TForm1.DBGridLogDrawColumnCell(Sender: TObject;
-  const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
-var
-  c: TCanvas;
-  R: TRect;
-  CSize: Integer;
-  Flags: Integer;
-begin
-  // Standard guard: ensure we have data.
-  if not (Assigned(Column) and Assigned(Column.Field)) then Exit;
-  // Let the grid handle everything except the UNDO Boolean column.
-  if (Column.Field.FieldName <> 'UNDO') or
-    (Column.Field.DataType <> ftBoolean) then
-  begin
-    TDBGrid(Sender).DefaultDrawColumnCell(Rect, DataCol, Column, State);
-    Exit;
-  end;
-  // Happy path: draw the UNDO Boolean as a checkbox.
-  c := TDBGrid(Sender).Canvas;
-  CSize := 13;
-  // 1. Handle Colors
-  if gdSelected in State then
-  begin
-    c.Brush.Color := clHighlight;
-    c.Font.Color := clHighlightText;
-  end
-  else
-  begin
-    c.Brush.Color := clWindow;
-    c.Font.Color := clWindowText;
-  end;
-  c.FillRect(Rect);
-  // 2. Calculate Centering
-  R.Left := Rect.Left + (Rect.Width - CSize) div 2;
-  R.Top := Rect.Top + (Rect.Height - CSize) div 2;
-  R.Width := CSize;
-  R.Height := CSize;
-  // 3. Set Flags
-  Flags := DFCS_BUTTONCHECK;
-  if Column.Field.AsBoolean then Flags := Flags or DFCS_CHECKED;
-  if gdFocused in State then Flags := Flags or DFCS_PUSHED;
-  // 4. Render
-  {$IFDEF WINDOWS}
-  DrawFrameControl(c.Handle, R, DFC_BUTTON, Flags);
-  {$ELSE}
-  DrawSimpleCheckBox(R, Column.Field.AsBoolean, gdSelected in State);
-  {$ENDIF}
-  // 5. Focus Rect
-  if gdFocused in State then c.DrawFocusRect(Rect);
-end;
-
-procedure TForm1.DBGridLogEnter(Sender: TObject);
-begin
-  // Ensure proper editing setup when grid gets focus
-  DBGridLog.Options := DBGridLog.Options +
-    [dgRowSelect, dgEditing, dgAlwaysShowEditor];
-  DBGridLog.EditorMode := True;
-end;
-
-procedure TForm1.DBGridLogKeyDown(Sender: TObject; var Key: word;
-  Shift: TShiftState);
-var
-  col: TColumn;
-  DS: TDataSet;
-  Grid: TDBGrid absolute Sender;
-begin
-  // 1. Identify the environment
-  if not (Sender is TDBGrid) then Exit;
-  // Find the dataset through the Grid's DataSource
-  if (Grid.DataSource = nil) or (Grid.DataSource.DataSet = nil) then Exit;
-  DS := Grid.DataSource.DataSet;
-  // 2. Global Shortcuts (Toggle All)
-  if Shift = [ssCtrl] then
-  begin
-    case Key of
-      Ord('A'): begin
-        ToggleLogUndoBoxes(True);
-        Key := 0;
-        Exit;
-      end;
-      Ord('Z'): begin
-        ToggleLogUndoBoxes(False);
-        Key := 0;
-        Exit;
-      end;
-    end;
-  end;
-  // 2. Early Exit if Grid is empty or index is invalid
-  if (Grid.SelectedIndex < 0) or (Grid.Columns.Count = 0) then Exit;
-  col := Grid.Columns[Grid.SelectedIndex];
-  if not (Assigned(col) and Assigned(col.Field)) then Exit;
-  // 3. Handle Boolean Toggle (Space/Enter)
-  if (col.Field.FieldName = 'UNDO') and (col.Field.DataType = ftBoolean) then
-  begin
-    if (Key = VK_SPACE) or (Key = VK_RETURN) then
-    begin
-      if not (FDbf[dbLog].aDB.State in [dsEdit, dsInsert]) then
-        FDbf[dbLog].aDB.Edit;
-      col.Field.AsBoolean := not col.Field.AsBoolean;
-      FDbf[dbLog].aDB.Post;
-      CheckLogCheckBoxes;
-      Key := 0;
-      // Prevent the Grid from opening the text editor
-      Exit;
-    end;
-  end;
-  // 4. Standard Navigation / Editing}
-  case Key of
-    VK_RETURN, VK_TAB, VK_F2: Grid.EditorMode := True;
-    VK_ESCAPE: begin
-      Grid.EditorMode := False;
-      // If you have a specific "Cancel" action for the UI, put it here
-      Key := 0;
-    end;
-  end;
-end;
-
-procedure TForm1.DBGridLogMouseEnter(Sender: TObject);
-var
-  // No memory is allocated for 'Grid'; it just looks at 'Sender'
-  Grid: TDBGrid absolute Sender;
-  DS: TDataSet; // Same as TDbf }
-  // Don't use a TDataLayoutGuard here, to see Ctrl-A in action
-begin
-  if not (Sender is TDBGrid) then Exit;
-  //{The "Chain of Command" check}
-  if (Grid.DataSource = nil) or (Grid.DataSource.DataSet = nil) then Exit;
-  DS := Grid.DataSource.DataSet;
-  if not DS.Active then Exit;
-  if Grid.Focused and Grid.EditorMode then Exit;
-
-  if not (DS.State in [dsEdit, dsInsert]) then
-  begin
-    if (DS is TDbf) and IsPhysicallyReadOnly(TDbf(DS)) then Exit;
-    try
-      DS.Edit;
-    except
-      // Someone else holds this record: the LOCKED badge is already
-      // showing, and a mouse-over shouldn't pop an error dialog.
-      on EDbfRecordLocked do Exit;
-    end;
-  end;
-
-  SafeSetFocus(Grid);
-  // UpdateUndoState(DS, BitBtnUndo);
-  CheckLogCheckBoxes;
-  Grid.Options := Grid.Options + [dgRowSelect, dgEditing,
-    dgAlwaysShowEditor, dgCellHints] - [dgAlwaysShowSelection];
-  // Final step: trigger the editor
-  Grid.EditorMode := True;
-end;
-
-procedure TForm1.DBGridLogMouseLeave(Sender: TObject);
-var
-  Grid: TDBGrid absolute Sender;
-  DS: TDataSet;
-begin
-  // 1. Identify the Grid
-  if not (Sender is TDBGrid) then Exit;
-  // 2. Identify the Data
-  if (Grid.DataSource = nil) or (Grid.DataSource.DataSet = nil) then Exit;
-  DS := Grid.DataSource.DataSet;
-  // 3. Refresh the UI State
-  //UpdateUndoState(DS, BitBtnUndo);
-  CheckLogCheckBoxes;
-  // Note: We are deliberately NOT changing Grid.Options or EditorMode
-  // here to let the user keep typing even if the mouse slips off the grid
-end;
-
 procedure TForm1.DBGridLogSelectEditor(Sender: TObject;
   Column: TColumn; var Editor: TWinControl);
 begin
@@ -3928,26 +3660,6 @@ begin
   Result := True;
 end;
 
-procedure TForm1.DrawSimpleCheckBox(const Rect: TRect;
-  Checked: Boolean; Selected: Boolean);
-var c: TCanvas;
-begin
-  c := DBGridLog.Canvas;
-  // Draw checkbox border
-  c.Pen.Color := IfThen(Selected, clHighlightText, clGray);
-  c.Pen.Style := psSolid;
-  c.Brush.Style := bsClear;
-  c.Rectangle(Rect);
-  if not Checked then Exit;
-  // Draw a simple checkmark if checked
-  c.Pen.Color := IfThen(Selected, clHighlightText, clBlack);
-  c.Pen.Width := 2;
-  c.MoveTo(Rect.Left + 2, Rect.Top + 5);
-  c.LineTo(Rect.Left + 5, Rect.Top + 8);
-  c.LineTo(Rect.Left + 10, Rect.Top + 3);
-  c.Pen.Width := 1;
-end;
-
 procedure TForm1.edUrlEditingDone(Sender: TObject);
 begin
   if Assigned(FBrowser) then FBrowser.UrlEditingDone;
@@ -4177,24 +3889,6 @@ begin
   Result := 'Wg' + rsLanguageMenu + LanguageNativeName(CurrentLanguage);
 end;
 
-procedure TForm1.ForceDBGridLogInCellEditing;
-begin
-  // Ensure dataset is active and not readonly
-  if Assigned(DBGridLog.DataSource) and
-    Assigned(DBGridLog.DataSource.DataSet) and not
-    (DBGridLog.DataSource.DataSet.State in [dsEdit, dsInsert]) then
-    DBGridLog.DataSource.DataSet.Edit;
-  // Set proper options
-  DBGridLog.Options :=
-    DBGridLog.Options + [dgRowSelect, dgEditing, dgAlwaysShowEditor,
-    dgCellHints] - [dgAlwaysShowSelection];
-  // Ensure grid properties
-  DBGridLog.ReadOnly := False;
-  DBGridLog.AutoEdit := True;
-  // Force editor mode
-  DBGridLog.EditorMode := True;
-end;
-
 procedure TForm1.FormActivate(Sender: TObject);
 begin
   //if First Run, then width = all buttons at current font size
@@ -4212,6 +3906,9 @@ begin
   FFields := TTableFields.Create(@FDbf, @FIsShuttingDown);
   FFields.OnReadOnly := @TableReadOnly;
   FShowsFilter := TShowsFilter.Create(@FDbf[dbShows], FFields);
+  FUndoLog := TUndoLogGrid.Create(DBGridLog, @FDbf[dbLog]);
+  FUndoLog.OnUndoable := @UndoLogUndoable;
+  FUndoLog.Attach;
   FEpisodeMatcher := TEpisodeMatcher.Create;
   FMKVBatch := TMKVEditBatch.Create;
   FMKVBatch.OnNeedTools := @MKVNeedTools;
@@ -4348,29 +4045,6 @@ begin
   HintInfo^.HintStr := 'R= ' + IntToStr(R) + #13 + 'C=' + IntToStr(c);
   DBGridLog.Hint := HintInfo^.HintStr;
   Self.EnableAlign;
-end;
-
-function TForm1.GetGridForDataset(const aDB: TDbf): TDBGrid;
-var
-  i: Integer;
-  CurrentGrid: TDBGrid;
-begin
-  Result := nil;
-  if aDB = nil then Exit;
-  // Walk through every component owned by the Form
-  for i := 0 to ComponentCount - 1 do
-  begin
-    // Guard 1: Skip if it's not a TDBGrid
-    if not (Components[i] is TDBGrid) then Continue;
-    CurrentGrid := TDBGrid(Components[i]);
-    // Guard 2: Skip if there's no DataSource assigned
-    if not Assigned(CurrentGrid.DataSource) then Continue;
-    // Guard 3: Skip if it doesn't point to our dataset
-    if CurrentGrid.DataSource.DataSet <> aDB then Continue;
-    // If it survived all guards, we found our match!
-    Result := CurrentGrid;
-    Break;
-  end;
 end;
 
 procedure TForm1.GetMKVAttributes(const curFile: String);
@@ -4685,32 +4359,6 @@ begin
         '</body></html>';
     end;
   end;
-end;
-
-function TForm1.LocateRecordInBackground(aDB: TDbf; const FieldName: String;
-  const Value: variant; Options: TLocateOptions = []): Boolean;
-var
-  SavedState: TDBGridState;
-  Grid: TDBGrid = nil;
-  Guard: TDataLayoutGuard;
-begin
-  Result := False;
-  Grid := GetGridForDataset(aDB);
-  SavedState := SaveDBGridState(aDB, Grid);
-  Guard := TDataLayoutGuard.Create(aDB);
-  // DisableControls, auto-EnableControls
-  if Assigned(Grid) then Grid.Enabled := False;
-  try
-    Result := aDB.Locate(FieldName, Value, Options);
-  except
-    on E: Exception do
-    begin
-      if IsProgrammingError(E) then raise;
-      LogError('Error in LocateRecordInBackground', E);
-      Result := False;
-    end;
-  end;
-  RestoreDBGridState(aDB, Grid, SavedState);
 end;
 
 procedure TForm1.LogAfterPost(DataSet: TDataSet);
@@ -6002,46 +5650,6 @@ begin
   end;
 end;
 
-procedure TForm1.RestoreDBGridState(aDB: TDbf; Grid: TDBGrid;
-  const SavedState: TDBGridState);
-begin
-  try
-    // Restore dataset position first
-    if aDB.Active and (SavedState.BookMark <> Default(TBookmark)) then
-    begin
-      try
-        aDB.GotoBookmark(SavedState.BookMark);
-      except //{ If bookmark is invalid (record deleted, etc.), go to nearest position
-        try
-          aDB.First; // Fallback to first record
-        except // Dataset might be empty now
-        end;
-      end;
-    end;
-    // Re-enable controls
-    aDB.EnableControls;
-    // Restore grid state
-    if Assigned(Grid) then
-    begin
-      Grid.Enabled := SavedState.WasEnabled;
-      // Restore selected column
-      if (SavedState.SelectedColumn >= 0) and
-        (SavedState.SelectedColumn < Grid.Columns.Count) then
-        Grid.SelectedIndex := SavedState.SelectedColumn;
-      // Restore editing mode
-      if SavedState.IsEditing then Grid.EditorMode := True;
-      // Restore focus
-      if SavedState.GridHasFocus and Grid.CanFocus then SafeSetFocus(Grid);
-    end;
-  except
-    on E: Exception do
-    begin
-      if IsProgrammingError(E) then raise;
-      LogError('Error restoring DBGrid state', E);
-    end;
-  end;
-end;
-
 procedure TForm1.RightMouseFonts(Sender: TObject; Button: TMouseButton;
   Shift: TShiftState; X, Y: Integer);
 begin
@@ -6125,31 +5733,6 @@ begin
       LogError('Error saving configuration', E);
     end;
   end;
-end;
-
-function TForm1.SaveDBGridState(aDB: TDbf; Grid: TDBGrid): TDBGridState;
-begin
-  Result.BookMark := Default(TBookmark);
-  Result.SelectedColumn := -1;
-  Result.IsEditing := False;
-  Result.WasEnabled := True;
-  Result.GridHasFocus := False;
-  // Save dataset position
-  if aDB.Active and (aDB.RecordCount > 0) then
-  begin
-    try
-      Result.BookMark := aDB.GetBookmark;
-    except
-      Result.BookMark := Default(TBookmark);
-      // Handle invalid bookmark
-    end;
-  end;
-  // Save grid state
-  if not Assigned(Grid) then Exit;
-  Result.SelectedColumn := Grid.SelectedIndex;
-  Result.IsEditing := Grid.EditorMode;
-  Result.WasEnabled := Grid.Enabled;
-  Result.GridHasFocus := Grid.Focused;
 end;
 
 function TForm1.SelectAShow: String;
@@ -6675,8 +6258,9 @@ begin
   Grid.AutoEdit := True;
   Grid.AutoFillColumns := True;
   db.ReadOnly := IsPhysicallyReadOnly(db);
-  Grid.OnDrawColumnCell := @DBGridLogDrawColumnCell;
-  AssignDBGridLogEvents;
+  FUndoLog.Attach;
+  Grid.OnMouseMove := @DBGridMouseMove;
+  Grid.OnMouseDown := @RightMouseFonts;
   AdjustColumns(Grid);
   FDbf[dbLog].aTabIndex := tsLog.TabIndex;
 end;
@@ -7753,30 +7337,6 @@ begin
   FitStatusBarHeight;
 end;
 
-procedure TForm1.ToggleLogUndoBoxes(Value: Boolean);
-var
-  Guard: TDataLayoutGuard;
-  db: TDbf;
-begin
-  db := FDbf[dbLog].aDB;
-  Guard := TDataLayoutGuard.Create(db, DBGridLog, nil);
-  try
-    db.First;
-    while not db.EOF do
-    begin
-      // Check if Escape is pressed
-      if (GetKeyState(VK_ESCAPE) < 0) then Break; // Exit the loop early
-      db.Edit;
-      db.FieldByName('UNDO').AsBoolean := Value;
-      db.Post;
-      db.Next;
-      UI.Check; // Allow the OS to process the Escape key press
-    end;
-  finally
-    CheckLogCheckBoxes;
-  end;
-end;
-
 procedure TForm1.ToolBarFilesResize(Sender: TObject);
 begin
   PanelTop.Constraints.MinHeight :=
@@ -7934,7 +7494,7 @@ begin
   Guard := TDataLayoutGuard.Create(db, DBGridLog, tsLog);
   if tsLog.Visible and (db.IsEmpty) then SetupDbLog;
   SavedBookmark := db.GetBookmark; // Save position
-  CheckLogCheckBoxes;
+  FUndoLog.CheckUndoable;
   // Apply/remove filters WITHOUT calling FindFirst
   db.OnFilterRecord := @FilterLogOnUndo;
   db.Filtered := True;
@@ -8031,6 +7591,11 @@ end;
 procedure TForm1.tsSourceCodeShow(Sender: TObject);
 begin
   ShowStatusSourceCode;
+end;
+
+procedure TForm1.UndoLogUndoable(AUndoable: Boolean);
+begin
+  BitBtnUndo.Enabled := AUndoable;
 end;
 
 procedure TForm1.UpdateStatusBar;
@@ -8323,6 +7888,7 @@ begin
   // Last: freeing the controls above may still read a field, which
   // FIsShuttingDown makes a no-op.
   FreeAndNil(FShowsFilter);
+  FreeAndNil(FUndoLog);
   FreeAndNil(FFields);
 end;
 
