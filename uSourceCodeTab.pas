@@ -477,9 +477,14 @@ end;
 // Typing in the drop-down filters its list to the file names containing
 // the text. A whole file name - one picked from the list, or typed in
 // full - brings back the whole list instead of a list of one.
+//
+// A whole file name also shows that file's tab here, not only in
+// ComboSelect: GTK2 reports a click in the list as a change first, and
+// only then looks for the item picked - which the list refilled here no
+// longer has, so OnSelect never comes.
 procedure TSourceCodeTab.ComboChange(Sender: TObject);
 var
-  iCaret: Integer;
+  iCaret, iPage: Integer;
   sText: String;
 begin
   if FComboUpdating or (FPages.PageCount = 0) then Exit;
@@ -487,7 +492,8 @@ begin
   iCaret := FCombo.SelStart;
   FComboUpdating := True;
   try
-    if PageOfName(sText) >= 0 then FillCombo('')
+    iPage := PageOfName(sText);
+    if iPage >= 0 then ShowPage(iPage, False) // refills the whole list
     else FillCombo(sText);
     // Some widgetsets empty the box along with its list.
     if FCombo.Text <> sText then FCombo.Text := sText;
@@ -741,14 +747,19 @@ end;
 
 // The full list, with the active tab's file name in the box.
 procedure TSourceCodeTab.ShowActiveFileInCombo;
+var
+  WasUpdating: Boolean;
 begin
+  // Also called from inside ComboChange (through ShowPage), which is not
+  // done with FCombo yet: so the flag is put back, not cleared.
+  WasUpdating := FComboUpdating;
   FComboUpdating := True;
   try
     FillCombo('');
     // Items are in page order here, so the indexes are the same.
     FCombo.ItemIndex := FPages.ActivePageIndex;
   finally
-    FComboUpdating := False;
+    FComboUpdating := WasUpdating;
   end;
 end;
 
