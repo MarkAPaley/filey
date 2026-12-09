@@ -1524,9 +1524,21 @@ msgstr "Skuteczność weryfikacji: b.d. (nie znaleziono numerów odcinków)"
 msgid "Valid episode formats: %s"
 msgstr "Prawidłowe formaty odcinków: %s"
 
+#: ustrings.rsstatuslocked
+msgid "LOCKED"
+msgstr "ZABLOKOWANY"
+
 #: ustrings.rsstatusofdbffiles
 msgid "Status of DBF files:"
 msgstr "Stan plików DBF:"
+
+#: ustrings.rsstatusreadonly
+msgid "READ-ONLY"
+msgstr "TYLKO DO ODCZYTU"
+
+#: ustrings.rsstatusworkcopy
+msgid "COPY"
+msgstr "KOPIA"
 
 #: ustrings.rsstilladdingfiles
 msgid "Still working on the files already added: drop or open these again when it has finished."

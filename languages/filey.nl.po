@@ -1524,9 +1524,21 @@ msgstr "Validatiepercentage: n.v.t. (geen afleveringsnummers gevonden)"
 msgid "Valid episode formats: %s"
 msgstr "Geldige afleveringsformaten: %s"
 
+#: ustrings.rsstatuslocked
+msgid "LOCKED"
+msgstr "VERGRENDELD"
+
 #: ustrings.rsstatusofdbffiles
 msgid "Status of DBF files:"
 msgstr "Status van de DBF-bestanden:"
+
+#: ustrings.rsstatusreadonly
+msgid "READ-ONLY"
+msgstr "ALLEEN-LEZEN"
+
+#: ustrings.rsstatusworkcopy
+msgid "COPY"
+msgstr "KOPIE"
 
 #: ustrings.rsstilladdingfiles
 msgid "Still working on the files already added: drop or open these again when it has finished."

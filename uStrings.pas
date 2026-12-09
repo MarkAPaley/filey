@@ -23,7 +23,7 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 
    Not here, on purpose: debug.log/error.log messages (DebugLog, LogError),
    INI keys, DBF field and table names, file names, URLs, command lines,
-   regular expressions, the STATUS_*_TAG badges (compared in code), dialog
+   regular expressions, dialog
    IDs (they name the "don't show again" INI entries), and the Wine
    launcher notes in uDesktopIntegration (they are log lines too).
 
@@ -422,6 +422,19 @@ resourcestring
     '%s   (%d of its images could not be loaded)';
   rsStatusOfDbfFiles =
     'Status of DBF files:';
+  // Status-bar badges. Exactly one (or none) is placed at the very START
+  // of a status line by uDBF.GetDBStatus (and by TForm1's own non-DBF
+  // status lines), where TForm1.StatusBarDrawPanel recognises it and
+  // paints it as a coloured badge. Leading rather than trailing so it
+  // survives when a long status line is clipped at the right edge. Code
+  // only ever compares them with themselves, so they can be translated;
+  // keep them short, as the badge takes status-bar space.
+  rsStatusLocked =
+    'LOCKED';
+  rsStatusReadOnly =
+    'READ-ONLY';
+  rsStatusWorkCopy =
+    'COPY';
   rsStatsHeader =
     'Episode Parsing Statistics:';
   rsStatsTotalFiles =

@@ -71,7 +71,7 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
    rows edited - but nothing is written back to the original.
 
    DbfStatusBadge/GetDBStatus/GetDBStatusHint turn all of this into a
-   leading status-bar tag (one of the STATUS_*_TAG constants below) and a
+   leading status-bar badge (uStrings' rsStatusLocked/ReadOnly/WorkCopy) and a
    plain-language reason for the status bar's hint.
 ============================================================================== }
 
@@ -106,18 +106,6 @@ const
   SHOWS_ORDER_FIELDS = 'SORTKEY';
 
   LE = LineEnding;
-
-  // Leading status-bar tags. Exactly one (or none) is placed at the very
-  // START of a status line by GetDBStatus (and by TForm1's own
-  // non-DBF status lines), where TForm1.StatusBarDrawPanel recognises it
-  // and paints it as a coloured badge. Leading rather than trailing so it
-  // survives when a long status line is clipped at the right edge. All
-  // pure ASCII, so byte-indexed Copy on them is UTF-8 safe. Shorten them
-  // (e.g. 'RO') if status-bar space gets tighter - nothing else depends
-  // on the literal text.
-  STATUS_LOCKED_TAG = 'LOCKED';
-  STATUS_READONLY_TAG = 'READ-ONLY';
-  STATUS_WORKCOPY_TAG = 'COPY';
 
   // Name prefix for the private temp folders rmWorkingCopy creates. Also
   // used as a safety check: TAccessDbf only ever deletes a working-copy
@@ -322,7 +310,7 @@ function ShowsSortKey(const ATitle: String): String;
 function GetDBFStatus(aDB: TDbf): String;
 
 // One-line status-bar summary: [badge] table name, record position, sort,
-// filter. The optional leading badge is one of the STATUS_*_TAG constants
+// filter. The optional leading badge is rsStatusLocked/ReadOnly/WorkCopy
 // (see DbfStatusBadge). Recomputing ExactRecordCount is a full table walk
 // (there's no query engine to cache it for us), so
 // AEntry.aCachedRecCount/aRecCountDirty let repeated calls between actual
@@ -465,7 +453,7 @@ begin
     AEntry.aCachedRecCount := aDB.ExactRecordCount;
     AEntry.aRecCountDirty := False;
   end;
-  // Badge goes FIRST - see the STATUS_*_TAG constants for why.
+  // Badge goes FIRST - see uStrings' rsStatusLocked for why.
   Badge := DbfStatusBadge(aDB);
   Result := sb([IfThen(Badge <> '', Badge + ' ', ''),
     aDB.TableName, ' ', rsDbStatusRecNo, PadLeft(ns(aDB.PhysicalRecNo), 5),
@@ -933,11 +921,11 @@ begin
   Result := '';
   if not (Assigned(aDB) and aDB.Active) then Exit;
   if (aDB is TAccessDbf) and TAccessDbf(aDB).IsRecordLocked then
-    Result := STATUS_LOCKED_TAG
+    Result := rsStatusLocked
   else if IsPhysicallyReadOnly(aDB) or not aDB.CanModify then
-    Result := STATUS_READONLY_TAG
+    Result := rsStatusReadOnly
   else if IsWorkingCopy(aDB) then
-    Result := STATUS_WORKCOPY_TAG;
+    Result := rsStatusWorkCopy;
 end;
 
 function GetDBStatusHint(aDB: TDbf): String;
@@ -946,9 +934,9 @@ var
 begin
   Result := '';
   Badge := DbfStatusBadge(aDB);
-  if Badge = STATUS_LOCKED_TAG then
+  if Badge = rsStatusLocked then
     Result := TAccessDbf(aDB).LockReason
-  else if Badge = STATUS_READONLY_TAG then
+  else if Badge = rsStatusReadOnly then
   begin
     if IsPhysicallyReadOnly(aDB) then
       Result := Format(rsHintReadOnlyBecause, [aDB.TableName,
@@ -960,7 +948,7 @@ begin
       // available for the table's language driver.
       Result := Format(rsHintReadOnlyCodepage, [aDB.TableName]);
   end
-  else if Badge = STATUS_WORKCOPY_TAG then
+  else if Badge = rsStatusWorkCopy then
     Result := Format(rsHintWorkingCopy, [aDB.TableName,
       TAccessDbf(aDB).SourcePath, TAccessDbf(aDB).ReadOnlyReason,
       TAccessDbf(aDB).WorkingCopyDir]);

@@ -1524,9 +1524,21 @@ msgstr "Tasa de validación correcta: n/d (no se encontraron números de episodi
 msgid "Valid episode formats: %s"
 msgstr "Formatos de episodio válidos: %s"
 
+#: ustrings.rsstatuslocked
+msgid "LOCKED"
+msgstr "BLOQUEADO"
+
 #: ustrings.rsstatusofdbffiles
 msgid "Status of DBF files:"
 msgstr "Estado de los archivos DBF:"
+
+#: ustrings.rsstatusreadonly
+msgid "READ-ONLY"
+msgstr "SOLO LECTURA"
+
+#: ustrings.rsstatusworkcopy
+msgid "COPY"
+msgstr "COPIA"
 
 #: ustrings.rsstilladdingfiles
 msgid "Still working on the files already added: drop or open these again when it has finished."

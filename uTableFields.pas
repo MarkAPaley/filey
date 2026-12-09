@@ -160,7 +160,7 @@ begin
   if IsPhysicallyReadOnly(FTables^[ADbType].aDB) then
   begin
     if Assigned(FOnReadOnly) then
-      FOnReadOnly(Format(rsNotSavedFieldReadOnly, [STATUS_READONLY_TAG,
+      FOnReadOnly(Format(rsNotSavedFieldReadOnly, [rsStatusReadOnly,
         FTables^[ADbType].aDB.TableName, AField,
         DbfReadOnlyReason(FTables^[ADbType].aDB)]));
     Exit;

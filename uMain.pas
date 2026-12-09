@@ -1498,7 +1498,7 @@ begin
   if IsPhysicallyReadOnly(FDbf[dbEps].aDB) then
   begin
     StatusBar.Panels[0].Text :=
-      Format(rsEpisodesNotCopiedReadOnly, [STATUS_READONLY_TAG,
+      Format(rsEpisodesNotCopiedReadOnly, [rsStatusReadOnly,
       FDbf[dbEps].aDB.TableName, DbfReadOnlyReason(FDbf[dbEps].aDB)]);
     Exit;
   end;
@@ -4393,7 +4393,7 @@ begin
   begin
     // The rename itself succeeded; only the undo record can't be kept.
     StatusBar.Panels[0].Text :=
-      Format(rsRenamedNotLoggedReadOnly, [STATUS_READONLY_TAG, db.TableName,
+      Format(rsRenamedNotLoggedReadOnly, [rsStatusReadOnly, db.TableName,
       DbfReadOnlyReason(db)]);
     Exit;
   end;
@@ -4916,7 +4916,7 @@ begin
   begin
     if aDB.State in dsEditModes then aDB.Cancel;
     StatusBar.Panels[0].Text :=
-      Format(rsNotSavedReadOnly, [STATUS_READONLY_TAG, aDB.TableName,
+      Format(rsNotSavedReadOnly, [rsStatusReadOnly, aDB.TableName,
       DbfReadOnlyReason(aDB)]);
     Exit;
   end;
@@ -4942,7 +4942,7 @@ begin
         // logged.
         if aDB.State in dsEditModes then aDB.Cancel;
         StatusBar.Panels[0].Text :=
-          Format(rsNotSavedLocked, [STATUS_LOCKED_TAG, E.Message]);
+          Format(rsNotSavedLocked, [rsStatusLocked, E.Message]);
       end;
       on E: Exception do
       begin
@@ -6988,7 +6988,7 @@ begin
   // sheets not built yet; UpdateStatusBar retries
   StatusBar.Visible := not FStatusBarHiddenByUser;
   StatusBar.Panels[0].Text :=
-    IfThen(se.ReadOnly, STATUS_READONLY_TAG + ' ', '') +
+    IfThen(se.ReadOnly, rsStatusReadOnly + ' ', '') +
     Format(rsSourcePosition, [FSourceTab.ActiveFileName,
     ns(se.CaretY), ns(se.Lines.Count), ns(se.CaretX)]);
   StatusBar.Hint := StatusBar.Panels[0].Text;
@@ -7050,9 +7050,9 @@ begin
   // uses the selection colours, COPY the tooltip colours. LOCKED is a
   // fixed white-on-maroon, which reads on either theme and stands apart
   // from both.
-  if MatchBadge(STATUS_LOCKED_TAG, clMaroon, clWhite) or
-    MatchBadge(STATUS_READONLY_TAG, clHighlight, clHighlightText) or
-    MatchBadge(STATUS_WORKCOPY_TAG, clInfoBk, clInfoText) then
+  if MatchBadge(rsStatusLocked, clMaroon, clWhite) or
+    MatchBadge(rsStatusReadOnly, clHighlight, clHighlightText) or
+    MatchBadge(rsStatusWorkCopy, clInfoBk, clInfoText) then
   begin
     BadgeRect.Left := X;
     BadgeRect.Top := Rect.Top + 1;
@@ -7067,7 +7067,7 @@ begin
     c.Brush.Color := SavedBrush;
     c.Font.Color := SavedFont;
     X := BadgeRect.Right + BADGE_PAD;
-    // Tags are pure ASCII, so byte-indexed Copy is UTF-8 safe here.
+    // Byte-indexed, like MatchBadge: the same UTF-8 bytes as BadgeTag.
     s := TrimLeft(Copy(s, Length(BadgeTag) + 1, MaxInt));
   end;
   c.TextOut(X, TextY, s);
@@ -7198,7 +7198,7 @@ begin
   if IsPhysicallyReadOnly(db) then
   begin
     StatusBar.Panels[0].Text :=
-      Format(rsShowsEmptyReadOnly, [STATUS_READONLY_TAG, db.TableName,
+      Format(rsShowsEmptyReadOnly, [rsStatusReadOnly, db.TableName,
       DbfReadOnlyReason(db)]);
     Exit;
   end;

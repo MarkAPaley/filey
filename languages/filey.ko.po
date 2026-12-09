@@ -1524,9 +1524,21 @@ msgstr "검증 성공률: 해당 없음 (에피소드 번호 없음)"
 msgid "Valid episode formats: %s"
 msgstr "올바른 에피소드 형식: %s"
 
+#: ustrings.rsstatuslocked
+msgid "LOCKED"
+msgstr "잠김"
+
 #: ustrings.rsstatusofdbffiles
 msgid "Status of DBF files:"
 msgstr "DBF 파일 상태:"
+
+#: ustrings.rsstatusreadonly
+msgid "READ-ONLY"
+msgstr "읽기 전용"
+
+#: ustrings.rsstatusworkcopy
+msgid "COPY"
+msgstr "사본"
 
 #: ustrings.rsstilladdingfiles
 msgid "Still working on the files already added: drop or open these again when it has finished."

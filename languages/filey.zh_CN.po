@@ -1524,9 +1524,21 @@ msgstr "验证成功率：不适用（未找到剧集编号）"
 msgid "Valid episode formats: %s"
 msgstr "有效的剧集格式：%s"
 
+#: ustrings.rsstatuslocked
+msgid "LOCKED"
+msgstr "已锁定"
+
 #: ustrings.rsstatusofdbffiles
 msgid "Status of DBF files:"
 msgstr "DBF 文件状态："
+
+#: ustrings.rsstatusreadonly
+msgid "READ-ONLY"
+msgstr "只读"
+
+#: ustrings.rsstatusworkcopy
+msgid "COPY"
+msgstr "副本"
 
 #: ustrings.rsstilladdingfiles
 msgid "Still working on the files already added: drop or open these again when it has finished."

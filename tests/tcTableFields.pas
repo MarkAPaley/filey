@@ -50,7 +50,7 @@ type
 implementation
 
 uses
-  FileUtil;
+  FileUtil, uStrings;
 
 procedure TTableFieldsTests.SetUp;
 var
@@ -178,7 +178,7 @@ begin
   FFields.ListTitle := 'Other';
   AssertEquals('not written', 'Show', FFields.ListTitle);
   AssertEquals('one message', 1, FMessages.Count);
-  AssertTrue('tagged', Pos(STATUS_READONLY_TAG, FMessages[0]) > 0);
+  AssertTrue('tagged', Pos(rsStatusReadOnly, FMessages[0]) > 0);
   AssertTrue('names the field', Pos('TITLE', FMessages[0]) > 0);
   AssertTrue('gives the reason', Pos('the test says so', FMessages[0]) > 0);
 end;

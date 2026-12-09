@@ -1524,9 +1524,21 @@ msgstr "Gültigkeitsquote: k. A. (keine Episodennummern gefunden)"
 msgid "Valid episode formats: %s"
 msgstr "Gültige Episodenformate: %s"
 
+#: ustrings.rsstatuslocked
+msgid "LOCKED"
+msgstr "GESPERRT"
+
 #: ustrings.rsstatusofdbffiles
 msgid "Status of DBF files:"
 msgstr "Status der DBF-Dateien:"
+
+#: ustrings.rsstatusreadonly
+msgid "READ-ONLY"
+msgstr "SCHREIBGESCHÜTZT"
+
+#: ustrings.rsstatusworkcopy
+msgid "COPY"
+msgstr "KOPIE"
 
 #: ustrings.rsstilladdingfiles
 msgid "Still working on the files already added: drop or open these again when it has finished."

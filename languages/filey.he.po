@@ -1462,9 +1462,21 @@ msgstr "שיעור הצלחת האימות: לא רלוונטי (לא נמצאו
 msgid "Valid episode formats: %s"
 msgstr "תבניות פרק תקינות: %s"
 
+#: ustrings.rsstatuslocked
+msgid "LOCKED"
+msgstr "נעול"
+
 #: ustrings.rsstatusofdbffiles
 msgid "Status of DBF files:"
 msgstr "מצב קובצי ה-DBF:"
+
+#: ustrings.rsstatusreadonly
+msgid "READ-ONLY"
+msgstr "לקריאה בלבד"
+
+#: ustrings.rsstatusworkcopy
+msgid "COPY"
+msgstr "עותק"
 
 #: ustrings.rsstilladdingfiles
 msgid "Still working on the files already added: drop or open these again when it has finished."

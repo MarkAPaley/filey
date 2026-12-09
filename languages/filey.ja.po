@@ -1524,9 +1524,21 @@ msgstr "検証成功率: 該当なし (エピソード番号が見つかりま�
 msgid "Valid episode formats: %s"
 msgstr "有効なエピソード形式: %s"
 
+#: ustrings.rsstatuslocked
+msgid "LOCKED"
+msgstr "ロック中"
+
 #: ustrings.rsstatusofdbffiles
 msgid "Status of DBF files:"
 msgstr "DBF ファイルの状態:"
+
+#: ustrings.rsstatusreadonly
+msgid "READ-ONLY"
+msgstr "読み取り専用"
+
+#: ustrings.rsstatusworkcopy
+msgid "COPY"
+msgstr "コピー"
 
 #: ustrings.rsstilladdingfiles
 msgid "Still working on the files already added: drop or open these again when it has finished."

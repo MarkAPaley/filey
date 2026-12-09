@@ -1524,9 +1524,21 @@ msgstr "Доля успешной проверки: н/д (номера эпиз
 msgid "Valid episode formats: %s"
 msgstr "Допустимых форматов эпизодов: %s"
 
+#: ustrings.rsstatuslocked
+msgid "LOCKED"
+msgstr "ЗАБЛОКИРОВАНО"
+
 #: ustrings.rsstatusofdbffiles
 msgid "Status of DBF files:"
 msgstr "Состояние файлов DBF:"
+
+#: ustrings.rsstatusreadonly
+msgid "READ-ONLY"
+msgstr "ТОЛЬКО ЧТЕНИЕ"
+
+#: ustrings.rsstatusworkcopy
+msgid "COPY"
+msgstr "КОПИЯ"
 
 #: ustrings.rsstilladdingfiles
 msgid "Still working on the files already added: drop or open these again when it has finished."

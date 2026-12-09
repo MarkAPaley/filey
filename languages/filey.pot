@@ -1453,8 +1453,20 @@ msgstr ""
 msgid "Valid episode formats: %s"
 msgstr ""
 
+#: ustrings.rsstatuslocked
+msgid "LOCKED"
+msgstr ""
+
 #: ustrings.rsstatusofdbffiles
 msgid "Status of DBF files:"
+msgstr ""
+
+#: ustrings.rsstatusreadonly
+msgid "READ-ONLY"
+msgstr ""
+
+#: ustrings.rsstatusworkcopy
+msgid "COPY"
 msgstr ""
 
 #: ustrings.rsstilladdingfiles
