@@ -66,7 +66,19 @@ type
   // A map where Key = String and Value = Boolean
   TPathCacheMap = specialize TFPGMap<String, Boolean>;
 
-  THackDBNavigator = class(TDBNavigator)
+  // Stands in for DBCtrls.TDBNavigator on this form (the .lfm's
+  // "TDBNavigator" objects are made from the form's field type, this one).
+  // LCL's navigator frees and re-creates its buttons whenever its Enabled
+  // changes, and the new buttons come without hints; TSmartBusyState
+  // disables and re-enables every component on the form, so after the
+  // first long job no navigator button showed a hint. SetEnabled puts the
+  // hints back. A hint for one button goes in Hints (SetButtonHint), not
+  // on the button, so it comes back too.
+  TDBNavigator = class(DBCtrls.TDBNavigator)
+  protected
+    procedure SetEnabled(Value: Boolean); override;
+  public
+    procedure SetButtonHint(AButton: TDBNavButtonType; const AHint: String);
   end;
 
   THackDBDataLink = class(TDBNavDataLink)
@@ -812,6 +824,32 @@ uses
 function CommDlgExtendedError: DWORD; stdcall;
   external 'comdlg32.dll' name 'CommDlgExtendedError';
 {$ENDIF}
+
+{ TDBNavigator }
+
+procedure TDBNavigator.SetEnabled(Value: Boolean);
+begin
+  inherited SetEnabled(Value);
+  // The inherited call re-created the buttons (when not loading; Loaded
+  // gives them their hints itself).
+  if not (csLoading in ComponentState) then UpdateHints;
+end;
+
+procedure TDBNavigator.SetButtonHint(AButton: TDBNavButtonType;
+  const AHint: String);
+begin
+  // Hints left short of AButton would have UpdateHints give the buttons
+  // past them blank hints, not the defaults; fill them with what each
+  // button shows now.
+  Hints.BeginUpdate;
+  try
+    while Hints.Count <= Ord(AButton) do
+      Hints.Add(Buttons[TDBNavButtonType(Hints.Count)].Hint);
+    Hints[Ord(AButton)] := AHint;
+  finally
+    Hints.EndUpdate; // UpdateHints, through Hints' OnChange
+  end;
+end;
 
 const
   // Default fonts, best first. Only real, scalable font families: on
@@ -6124,8 +6162,8 @@ begin
   // (a disabled button doesn't show its hint on most widgetsets), and
   // db.TableName never changes for the life of the app, so this hint only
   // needs to be set once, here - not re-set on every hover/resize/scroll.
-  THackDBNavigator(DBNavigatorEps).Buttons[nbRefresh].Hint :=
-    Format(rsZapTableHint, [db.TableName]);
+  DBNavigatorEps.SetButtonHint(nbRefresh,
+    Format(rsZapTableHint, [db.TableName]));
   FDbf[dbEps].aTabIndex := tsEps.TabIndex;
   if Assigned(FDbf[dbTempEps].aDB) then FDbf[dbTempEps].aTabIndex := -1;
   db.First;
@@ -6196,8 +6234,8 @@ begin
   DBNavigatorLog.DataSource := FDbf[dbLog].ADataSource;
   // See the matching comment in SetupDbEps: this hint is static for the
   // life of the app, so it's set once here rather than repeatedly.
-  THackDBNavigator(DBNavigatorLog).Buttons[nbRefresh].Hint :=
-    Format(rsZapTableHint, [db.TableName]);
+  DBNavigatorLog.SetButtonHint(nbRefresh,
+    Format(rsZapTableHint, [db.TableName]));
   Grid.DataSource := FDbf[dbLog].ADataSource;
   SafeClearGridColumns(Grid);
   // Looked up once each instead of twice (Field, then FieldName below).
