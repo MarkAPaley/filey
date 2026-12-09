@@ -226,9 +226,16 @@ function ImagePageHtml(const AImageURL: String): String;
 function IsWebAddress(const AURL: String): Boolean;
 // What the user typed in edUrl, as an address the Browser tab can load:
 // trimmed, with https:// added to a bare "epguides.com/Reacher/" and "/"
-// to a bare "https://example.com". Returns '' for anything that isn't an
-// http(s) address.
+// to a bare "https://example.com". A name with no dot is taken as a .com
+// site: "epguides/Reacher" is https://www.epguides.com/Reacher (but not
+// localhost, or a name with a port or user). Returns '' for anything that
+// isn't an http(s) address.
 function NormalizeWebAddress(const AText: String): String;
+// Ctrl+Enter in edUrl, as in web browsers: AText's site name given "www."
+// and ".com" where it hasn't got them ("bbc" -> www.bbc.com, "www.imdb/
+// title" -> www.imdb.com/title), then NormalizeWebAddress. Text that has
+// no site name to complete is just normalized.
+function CompleteWebAddress(const AText: String): String;
 // AText as an HTML page showing it as it is, for text/plain and the like.
 function PlainTextAsHtml(const AText: String): String;
 // Where AHRef, a link or image address as written in a page, points when
@@ -533,15 +540,70 @@ begin
   if (k > Length(Result)) or (Result[k] <> '/') then Insert('/', Result, k);
 end;
 
+// AText split at its site name: AScheme ("https://", or '' when none was
+// typed), AHost, and ARest (the path, query and fragment, from the first
+// "/", "?" or "#").
+procedure SplitWebAddress(const AText: String; out AScheme, AHost,
+  ARest: String);
+var
+  k, p: SizeInt;
+begin
+  AScheme := '';
+  p := Pos('://', AText);
+  if p > 0 then AScheme := Copy(AText, 1, p + 2);
+  k := Length(AScheme) + 1;
+  while (k <= Length(AText)) and not (AText[k] in ['/', '?', '#']) do Inc(k);
+  AHost := Copy(AText, Length(AScheme) + 1, k - Length(AScheme) - 1);
+  ARest := Copy(AText, k, MaxInt);
+end;
+
+// A site name that can be given "www." and ".com": letters, digits, dots
+// and hyphens only - not a port ("name:8080"), user ("me@host") or
+// localhost.
+function IsCompletableHost(const AHost: String): Boolean;
+var
+  c: Char;
+begin
+  Result := (AHost <> '') and not SameText(AHost, 'localhost');
+  if not Result then Exit;
+  for c in AHost do
+    if not (c in ['A'..'Z', 'a'..'z', '0'..'9', '-', '.']) then Exit(False);
+end;
+
 function NormalizeWebAddress(const AText: String): String;
+var
+  sHost, sRest, sScheme: String;
 begin
   Result := Trim(AText);
   if Result = '' then Exit;
-  if (Pos('://', Result) = 0) and (Pos('.', Result) > 0) and
-    (Pos(' ', Result) = 0) then Result := 'https://' + Result;
+  if (Pos('://', Result) = 0) and (Pos(' ', Result) = 0) then
+  begin
+    SplitWebAddress(Result, sScheme, sHost, sRest);
+    if Pos('.', sHost) > 0 then Result := 'https://' + Result
+    else if IsCompletableHost(sHost) then
+      Result := 'https://www.' + sHost + '.com' + sRest;
+  end;
   if IsWebAddress(Result) then Result := WithRootPath(Result)
   else
     Result := '';
+end;
+
+function CompleteWebAddress(const AText: String): String;
+var
+  sHost, sRest, sScheme: String;
+begin
+  Result := Trim(AText);
+  if Pos(' ', Result) = 0 then
+  begin
+    SplitWebAddress(Result, sScheme, sHost, sRest);
+    if IsCompletableHost(sHost) then
+    begin
+      if not StartsText('www.', sHost) then sHost := 'www.' + sHost;
+      if not EndsText('.com', sHost) then sHost := sHost + '.com';
+      Result := sScheme + sHost + sRest;
+    end;
+  end;
+  Result := NormalizeWebAddress(Result);
 end;
 
 // URIParser.ResolveRelativeURI, except that an address that is already

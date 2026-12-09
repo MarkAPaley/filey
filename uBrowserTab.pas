@@ -89,6 +89,7 @@ type
     function ShowPage(APage: TBrowserDownload): Boolean;
     function ShuttingDown: Boolean;
     procedure UpdateButtons;
+    procedure UrlKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
   public
     // The controls are TForm1's; they must outlive this (they do: AOwner is
     // the form).
@@ -134,7 +135,7 @@ type
 implementation
 
 uses
-  Controls, Forms, LazUTF8, LCLIntf, openssl, StrUtils, uBaseUtils,
+  Controls, Forms, LazUTF8, LCLIntf, LCLType, openssl, StrUtils, uBaseUtils,
   uStrings, uUtils, uZipExtract;
 
 constructor TBrowserTab.Create(AOwner: TComponent; APanel: TIpHtmlPanel;
@@ -162,6 +163,7 @@ begin
   // The .lfm's 'http://epguides.com/' looked like a page that was showing.
   FUrlEdit.Text := '';
   FUrlEdit.TextHint := rsTypeWebAddressHint;
+  FUrlEdit.OnKeyDown := @UrlKeyDown;
   FHistoryIndex := -1;
   UpdateButtons;
 end;
@@ -593,6 +595,22 @@ begin
   else
     FUrlEdit.Hint := sb([Format(rsShowingUrlHint, [FCurrentURL]), LineEnding,
       rsTypeWebAddressHint]);
+end;
+
+// Ctrl+Enter: the typed name completed with "www." and ".com"
+// (CompleteWebAddress), and loaded. The completed address goes in the box
+// first, which clears Modified: the Enter's EditingDone, which follows on
+// the key's release, then leaves it alone.
+procedure TBrowserTab.UrlKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+var
+  sURL: String;
+begin
+  if (Key <> VK_RETURN) or (Shift <> [ssCtrl]) then Exit;
+  Key := 0;
+  sURL := CompleteWebAddress(FUrlEdit.Text);
+  if sURL.IsNotEmpty then FUrlEdit.Text := sURL;
+  Navigate(FUrlEdit.Text, False);
 end;
 
 procedure TBrowserTab.UrlEditingDone;

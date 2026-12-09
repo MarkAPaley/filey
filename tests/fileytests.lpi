@@ -58,6 +58,10 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="tcWebAddress.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="tcReleaseGroup.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
