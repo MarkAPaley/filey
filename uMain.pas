@@ -36,8 +36,8 @@ uses
   Process, RegExpr, StdCtrls, SynEdit, SynEditMouseCmds, SynEditTypes,
   SynHighlighterPas, {System.UITypes,} SysUtils, {testregistry,} Types,
   TypInfo, uBrowser, uBrowserTab, uDBF, uDBFManager, uDesktopIntegration,
-  uEpGuideScraping, uEpisodeMatching, uManagedUtils, uReadmeTab,
-  uResourceExtractor, uShowsImport, uSourceCodeTab, uSourceZip,
+  uEpGuideScraping, uEpisodeImport, uEpisodeMatching, uManagedUtils,
+  uReadmeTab, uResourceExtractor, uShowsImport, uSourceCodeTab, uSourceZip,
   uAboutReport, uMKVBatch, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
   uUtils, uNewName, uRunEx, uShowsFilter, uTableFields, uUndoLogGrid,
   uVideoProbe, uZipExtract, Zipper;
@@ -195,6 +195,9 @@ type
     FBrowserSourceURL: String;
     FDbf: TDBFArray;
     FEpisodeMatcher: TEpisodeMatcher;
+    // A show's episodes from its epguides page into TEMPEPS.DBF, then the
+    // new ones into EPS.DBF (uEpisodeImport).
+    FEpisodeImport: TEpisodeImport;
     // Field access to the current record of each table in FDbf.
     FFields: TTableFields;
     // Puts filey-src.zip and what it carries on disk (uResourceExtractor).
@@ -744,6 +747,10 @@ type
     procedure DBNavigatorLogClick(Sender: TObject; Button: TDBNavButtonType);
     procedure edUrlEditingDone(Sender: TObject);
     procedure edUrlMouseEnter(Sender: TObject);
+    // FEpisodeImport's OnLine and OnTick: each row into the memo, and
+    // messages handled between rows.
+    procedure EpisodeImportLine(const ALine: String);
+    procedure EpisodeImportTick;
     procedure EpsAfterScroll(DataSet: TDataSet);
     procedure EpsBeforeScroll(DataSet: TDataSet);
     procedure FormActivate(Sender: TObject);
@@ -1477,16 +1484,6 @@ begin
 end;
 
 procedure TForm1.actMemoToEpsExecute(Sender: TObject);
-var
-  EpIsFound: Boolean;
-  EPS, TEps: TDbf;
-  EpsGuard, TempEpsGuard: TDataLayoutGuard;
-  fDestTitle, fDestEpNum, fDestEpName, fDestSort: TField;
-  fSrcTitle, fSrcEpNum, fSrcEpName: TField;
-  MyVarArray: variant;
-  OldIndex: String;
-  RecCounter: Integer;
-  WasReadOnly: Boolean;
 begin
   if Memo1.GetTextLen <= 0 then Exit;
   if IsPhysicallyReadOnly(FDbf[dbEps].aDB) then
@@ -1496,71 +1493,8 @@ begin
       FDbf[dbEps].aDB.TableName, DbfReadOnlyReason(FDbf[dbEps].aDB)]);
     Exit;
   end;
-  TEps := FDbf[dbTempEps].aDB;
-  EPS := FDbf[dbEps].aDB;
-  TEps.Active := True;
-  EPS.Active := True;
-  EpsGuard := TDataLayoutGuard.Create(EPS);
-  TempEpsGuard := TDataLayoutGuard.Create(TEps);
-  fSrcTitle := TEps.FieldByName('TITLE');
-  fSrcEpNum := TEps.FieldByName('EPNUM');
-  fSrcEpName := TEps.FieldByName('EPNAME');
-  fDestTitle := EPS.FieldByName('TITLE');
-  fDestEpNum := EPS.FieldByName('EPNUM');
-  fDestEpName := EPS.FieldByName('EPNAME');
-  fDestSort := EPS.FieldByName('SORTORDER');
-  OldIndex := EPS.IndexName;
-  EPS.IndexName := 'SORTORDER';
-  WasReadOnly := EPS.ReadOnly;
-  EPS.ReadOnly := False;
-  RecCounter := 0;
-  try
-    TEps.First;
-    while not TEps.EOF do
-    begin
-      g.Title := fSrcTitle.AsString;
-      if g.Title = '' then
-      begin
-        FFields.SetValue(dbTempEps, 'TITLE', FFields.GetValue(dbShows, 'TITLE'));
-        g.Title := fSrcTitle.AsString;
-      end;
-      g.EpNum := fSrcEpNum.AsString;
-      MyVarArray := VarArrayOf([g.Title, g.EpNum]);
-      EpIsFound := EPS.Locate('TITLE;EPNUM', MyVarArray,
-        [loCaseInsensitive]);
-      if not EpIsFound then
-      begin
-        try
-          g.Title := DecodeHTMLEntities(g.Title);
-          g.EpNum := RemoveAllSpacesAndDots(DecodeHTMLEntities(g.EpNum));
-          g.EpName := DecodeHTMLEntities(fSrcEpName.AsString);
-          EPS.Append;
-          fDestTitle.AsString := g.Title;
-          fDestEpNum.AsString := g.EpNum;
-          fDestEpName.AsString := g.EpName;
-          fDestSort.AsString :=
-            StripNonAlphaNum(g.Title + g.EpNum + g.EpName);
-          EPS.Post;
-        except
-          on E: Exception do
-          begin
-            if IsProgrammingError(E) then raise;
-            EPS.Cancel;
-            LogError(sb(['actMemoToEpsExecute Error Appending: ',
-              g.Title, Space, g.EpNum, Space, g.EpName, Space,
-              ' to EPS.DBF']), E);
-          end;
-        end;
-      end;
-      TEps.Next;
-      Inc(RecCounter);
-    end;
-  finally
-    // 3. Manual state restoration (Index/ReadOnly aren't in our RAII yet)
-    EPS.IndexName := OldIndex;
-    EPS.ReadOnly := WasReadOnly;
-    // Note: EnableControls is handled automatically by the Guards
-  end;
+  // A row without a title is the selected show's.
+  FEpisodeImport.CopyNew(FFields.GetValue(dbShows, 'TITLE'));
 end;
 
 procedure TForm1.actOpenExecute(Sender: TObject);
@@ -3773,6 +3707,16 @@ begin
       AWindowsExeName, '" still unavailable after re-discovery']));
 end;
 
+procedure TForm1.EpisodeImportLine(const ALine: String);
+begin
+  Memo1.Lines.Add(ALine);
+end;
+
+procedure TForm1.EpisodeImportTick;
+begin
+  UI.Check;
+end;
+
 procedure TForm1.EpsAfterScroll(DataSet: TDataSet);
 begin
   ShowStatusDBF(dbEps);
@@ -3948,6 +3892,10 @@ begin
   FUndoLog.OnUndoable := @UndoLogUndoable;
   FUndoLog.Attach;
   FEpisodeMatcher := TEpisodeMatcher.Create;
+  FEpisodeImport := TEpisodeImport.Create(@FDbf, FFields, FEpisodeMatcher);
+  FEpisodeImport.OnLine := @EpisodeImportLine;
+  FEpisodeImport.OnPost := @PostRecord;
+  FEpisodeImport.OnTick := @EpisodeImportTick;
   FMKVBatch := TMKVEditBatch.Create;
   FMKVBatch.OnNeedTools := @MKVNeedTools;
   FMKVBatch.OnProgress := @MKVProgress;
@@ -4020,6 +3968,7 @@ begin
   if Assigned(FSourceTab) then FSourceTab.Clear;
   // As FBrowser and FReadme above: freed with the form, after this.
   FSourceTab := nil;
+  FreeAndNil(FEpisodeImport);
   FreeAndNil(FEpisodeMatcher);
   FreeAndNil(FMKVBatch);
 end;
@@ -4796,16 +4745,13 @@ procedure TForm1.ParseHTMLToMemo;
 var
   Client: TSmartHTTP;
   HasTitle: Boolean = False;
-  i: Integer;
   Rows: TEpGuideRows;
-  s, sCurTitle, sEpNum, sOut: String;
+  s, sCurTitle: String;
 begin
   if not Assigned(FDbf[dbTempEps].aDB) then Exit;
   g.URL := Trim(g.URL);
   if g.URL.IsEmpty or (g.URL = g.EpGuidesURL) then Exit;
-  ZapPackTable(FDbf[dbTempEps].aDB);
-  FDbf[dbTempEps].aRecCountDirty := True;
-  FDbf[dbTempEps].aDB.Append;
+  FEpisodeImport.Clear;
   Memo1.Clear;
   EnsureOpenSSLDllsPresent;
   try
@@ -4840,24 +4786,7 @@ begin
   Memo1.Lines.BeginUpdate;
   Rows := ParseEpGuidesPage(s, sCurTitle, HasTitle);
   if HasTitle then Memo1.Lines.Add(sCurTitle);
-  for i := 0 to High(Rows) do
-  begin
-    FFields.SetValue(dbTempEps, 'TITLE', sCurTitle);
-    sEpNum := FEpisodeMatcher.FormatEpStr(Rows[i].EpNum);
-    if IsDebugBuild then
-      DebugLog(sb(['sEpNum= ', sEpNum, '  sLeft= ', Rows[i].EpNum]));
-    FFields.SetValue(dbTempEps, 'EPNUM', sEpNum);
-    // Read back from the table, so the memo shows what was actually stored
-    // (field widths can truncate).
-    sOut := sb([sOut, Space, FFields.GetValue(dbTempEps, 'EPNUM')]);
-    FFields.SetValue(dbTempEps, 'EPNAME', Rows[i].EpName);
-    sOut := sb([sOut, Space, FFields.GetValue(dbTempEps, 'EPNAME')]);
-    Memo1.Lines.Add(sOut);
-    sOut := '';
-    PostRecord(FDbf[dbTempEps].aDB);
-    FDbf[dbTempEps].aDB.Append;
-    UI.Check;
-  end;
+  FEpisodeImport.AddRows(sCurTitle, Rows);
   Memo1.Lines.EndUpdate;
 end;
 

@@ -35,7 +35,8 @@ uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
   Interfaces, // the LCL, which uUtils needs, wants a widgetset
   Classes, consoletestrunner, fpcunit,
-  tcEpisodeMatching, tcReleaseGroup, tcUtils, tcHTTPTrust, tcToolDiscovery,
+  tcEpisodeImport, tcEpisodeMatching, tcReleaseGroup, tcUtils, tcHTTPTrust,
+  tcToolDiscovery,
   tcRenameEngine, tcMKVEdit, tcAboutReport, tcTranslations, tcReadmeLinks,
   tcResourceExtractor, tcShowsImport, tcSourceCodeTab, tcSourceZip,
   tcMKVBatch, tcNewName, tcShowsFilter, tcTableFields, tcUndoLogGrid,
