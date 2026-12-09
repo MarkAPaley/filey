@@ -832,6 +832,10 @@ function CommDlgExtendedError: DWORD; stdcall;
   external 'comdlg32.dll' name 'CommDlgExtendedError';
 {$ENDIF}
 
+var
+  // Set in initialization, for whole-program optimisation: see there.
+  LfmOnlyClass: TComponentClass;
+
 { TDBNavigator }
 
 procedure TDBNavigator.SetEnabled(Value: Boolean);
@@ -7877,6 +7881,13 @@ end;
 
 initialization
 
+  // Only the .lfm's reader makes TDBNavigator (the interposer above), so
+  // whole-program optimisation saw no code creating it and, believing it
+  // never made, put FPC_ABSTRACTERROR in most of its VMT: the Linux WPO
+  // build stopped at startup with "Abstract method called". Using the
+  // class as a value tells WPO it may be made. Any other class that only
+  // the .lfm makes needs the same.
+  LfmOnlyClass := TDBNavigator;
   DebugLog('uMain.pas initialization');
   Application.Scaled := True;
   Application.Title := 'filey'; // this name affects GetAppConfigDir
