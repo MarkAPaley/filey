@@ -830,6 +830,10 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
         <UsageCount Value="20"/>
       </Unit>
       <Unit>
+        <Filename Value="uEpsPrefetch.pas"/>
+        <UsageCount Value="20"/>
+      </Unit>
+      <Unit>
         <Filename Value="uNewName.pas"/>
         <UsageCount Value="20"/>
       </Unit>

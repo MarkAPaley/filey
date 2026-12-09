@@ -36,7 +36,8 @@ uses
   Process, RegExpr, StdCtrls, SynEdit, SynEditMouseCmds, SynEditTypes,
   SynHighlighterPas, {System.UITypes,} SysUtils, {testregistry,} Types,
   TypInfo, uBrowser, uBrowserTab, uDBF, uDBFManager, uDesktopIntegration,
-  uEpGuideScraping, uEpisodeImport, uEpisodeMatching, uManagedUtils,
+  uEpGuideScraping, uEpisodeImport, uEpisodeMatching, uEpsPrefetch,
+  uManagedUtils,
   uReadmeTab, uResourceExtractor, uShowsImport, uSourceCodeTab, uSourceZip,
   uAboutReport, uMKVBatch, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
   uUtils, uNewName, uRunEx, uShowsFilter, uTableFields, uUndoLogGrid,
@@ -237,12 +238,10 @@ type
     // while the tools are checked, so a window activation (AppActivate)
     // could otherwise start a second check inside the first.
     FIsValidatingTools: Boolean;
-    // Episode-list pages being downloaded ahead of need during an episode
-    // lookup (StartEpsPrefetch), and their addresses at the same indexes.
-    // nil outside actLookupEpsExecute, and whenever there was nothing
-    // worth fetching ahead.
-    FEpsPrefetch: TBrowserDownloadBatch;
-    FEpsPrefetchURLs: TStringList;
+    // Episode-list pages downloaded ahead of need during an episode lookup
+    // across several shows (uEpsPrefetch): started and stopped by
+    // actLookupEpsExecute, taken by ParseHTMLToMemo.
+    FEpsPrefetch: TEpsPrefetch;
     // The MKV files a rename run has renamed, waiting for their subtitle
     // flags, title and tags, and each probed MKV's subtitle tracks until
     // it is renamed (uMKVBatch). Created in FormCreate.
@@ -439,10 +438,6 @@ type
     procedure PerformTitleLookup;
     procedure PostRecord(const aDB: TDbf);
     procedure PrefetchProbes;
-    procedure StartEpsPrefetch;
-    procedure StopEpsPrefetch;
-    function TakePrefetchedEpsPage(const AURL: String;
-      out AContent: String): Boolean;
     procedure ProbeProgress(ADone, ATotal: Integer);
     function ProbeCommand(const sFind: String): TRunExCommand;
     function ProbeFile(const sFind: String): String;
@@ -1404,7 +1399,7 @@ begin
   // With several shows in this batch, their episode pages start
   // downloading now, together, instead of one by one as each show's first
   // file comes up.
-  StartEpsPrefetch;
+  if g.IsInternetConnected then FEpsPrefetch.Start(g.Today, g.EpGuidesURL);
   try
     db.First;
     while (not db.EOF) and not (FIsShuttingDown or FStopScan) do
@@ -1440,7 +1435,7 @@ begin
       end;
     end;
   finally
-    StopEpsPrefetch;
+    FEpsPrefetch.Stop;
     FIsLookingUp := False;
   end;
   SetTabSheetListButtons;
@@ -3902,6 +3897,9 @@ begin
   FUndoLog.Attach;
   FEpisodeMatcher := TEpisodeMatcher.Create;
   FEpisodeImport := TEpisodeImport.Create(@FDbf, FFields, FEpisodeMatcher);
+  FEpsPrefetch := TEpsPrefetch.Create(@FDbf, FFields);
+  FEpsPrefetch.OnPrepare := @InitializeShowsDownloadSSL;
+  FEpsPrefetch.OnStopping := @QueryShuttingDown;
   FEpisodeImport.OnLine := @EpisodeImportLine;
   FEpisodeImport.OnPost := @PostRecord;
   FEpisodeImport.OnTick := @EpisodeImportTick;
@@ -3977,6 +3975,7 @@ begin
   if Assigned(FSourceTab) then FSourceTab.Clear;
   // As FBrowser and FReadme above: freed with the form, after this.
   FSourceTab := nil;
+  FreeAndNil(FEpsPrefetch);
   FreeAndNil(FEpisodeImport);
   FreeAndNil(FEpisodeMatcher);
   FreeAndNil(FMKVBatch);
@@ -4789,8 +4788,8 @@ begin
     end;
   end;
   // Fetched ahead, along with the other shows' pages, if this lookup spans
-  // several shows (StartEpsPrefetch); otherwise fetched now.
-  if not TakePrefetchedEpsPage(g.URL, s) then Client.Get(g.URL, s);
+  // several shows (uEpsPrefetch); otherwise fetched now.
+  if not FEpsPrefetch.Take(g.URL, s) then Client.Get(g.URL, s);
   if s.IsEmpty then Exit;
   Memo1.Lines.BeginUpdate;
   Rows := ParseEpGuidesPage(s, sCurTitle, HasTitle);
@@ -5021,176 +5020,6 @@ begin
   // by FIsShuttingDown: it is only a few seconds, and AddFiles'
   // FIsScanning gate keeps a second drop out meanwhile.
   FProbes.Run(@ProbeCommand, @ProbeProgress);
-end;
-
-// ---------------------------------------------------------------------------
-// Episode-list pages fetched ahead, for a lookup across several shows.
-//
-// actLookupEpsExecute looks episodes up one file at a time, and the first
-// file of each show (not already looked up today) waits while DownLoadEps
-// fetches that show's epguides page. With several shows in one batch,
-// StartEpsPrefetch starts all their pages downloading at once, in the
-// background (uBrowser's download threads), before the lookup begins;
-// ParseHTMLToMemo then takes each page from here (TakePrefetchedEpsPage)
-// instead of fetching it itself. With just one show there's nothing to
-// overlap, so nothing is fetched ahead and nothing changes.
-//
-// The shows are only guessed here - an exact match of the title parsed
-// from each file name, the first step PerformTitleLookup tries. A file
-// whose show takes more than that (episode name, year, folder name, or
-// asking) still gets its page the usual way when it comes to it; a page
-// fetched for a wrong guess is simply never used. No table is touched
-// from a background thread: the downloads only fill memory.
-// ---------------------------------------------------------------------------
-
-procedure TForm1.StartEpsPrefetch;
-var
-  Keys, URLs: TStringList;
-  Plan: TEpsPagePlan;
-
-  // The distinct title keys still to be looked up: LIST's video files
-  // without a new name yet.
-  procedure CollectTitleKeys;
-  var
-    db: TDbf;
-    Guard: TDataLayoutGuard;
-    sKey: String;
-  begin
-    db := FDbf[dbList].aDB;
-    if not (Assigned(db) and db.Active) then Exit;
-    Guard := TDataLayoutGuard.Create(db);
-    db.First;
-    while not db.EOF do
-    begin
-      if (FFields.ListTreeLevel = '0') and FFields.ListTo.IsEmpty then
-      begin
-        sKey := FFields.ListTitle.Key;
-        if sKey.IsNotEmpty then Keys.Add(sKey);
-      end;
-      db.Next;
-    end;
-  end;
-
-  // One pass over SHOWS.DBF, every show handed to Plan. SHOWS' filter and
-  // position are put back afterwards.
-  procedure ScanShows;
-  var
-    bWasFiltered: Boolean;
-    db: TDbf;
-    FldDate, FldDir, FldSearch: TField;
-    Guard: TDataLayoutGuard;
-    OldOnFilter: TFilterRecordEvent;
-  begin
-    db := FDbf[dbShows].aDB;
-    if not (Assigned(db) and db.Active) then Exit;
-    Guard := TDataLayoutGuard.Create(db);
-    bWasFiltered := db.Filtered;
-    OldOnFilter := db.OnFilterRecord;
-    try
-      db.Filtered := False;
-      FldSearch := db.FieldByName('SEARCHTHIS');
-      FldDir := db.FieldByName('DIRECTORY');
-      FldDate := db.FieldByName('LOOKUPDATE');
-      db.First;
-      while not db.EOF do
-      begin
-        if FIsShuttingDown then Exit;
-        Plan.AddShow(FldSearch.AsString, FldDir.AsString, FldDate.AsString);
-        db.Next;
-      end;
-    finally
-      db.OnFilterRecord := OldOnFilter;
-      db.Filtered := bWasFiltered;
-      DBFRecordCountChanged(db);
-    end;
-  end;
-
-begin
-  StopEpsPrefetch;
-  if FIsShuttingDown or not g.IsInternetConnected or
-    not BrowserThreadsAvailable then Exit;
-  Keys := TStringList.Create;
-  Plan := nil;
-  URLs := nil;
-  try
-    Keys.Sorted := True;
-    Keys.Duplicates := dupIgnore;
-    Keys.CaseSensitive := True;
-    CollectTitleKeys;
-    // One show (the usual case): nothing to overlap.
-    if Keys.Count < 2 then Exit;
-    Plan := TEpsPagePlan.Create(Keys);
-    ScanShows;
-    if FIsShuttingDown then Exit;
-    URLs := Plan.PagesToFetch(g.Today, g.EpGuidesURL);
-    if URLs.Count = 0 then Exit;
-    if not InitializeShowsDownloadSSL then Exit;
-    DebugLog(sb(['StartEpsPrefetch: fetching ', URLs.Count,
-      ' episode pages ahead: ', URLs.CommaText]));
-    FEpsPrefetch := TBrowserDownloadBatch.Create(URLs, True);
-    FEpsPrefetchURLs := URLs;
-    URLs := nil; // FEpsPrefetchURLs owns it now
-    StartBrowserDownloads(FEpsPrefetch, Min(4, FEpsPrefetchURLs.Count));
-  finally
-    Keys.Free;
-    Plan.Free;
-    URLs.Free;
-  end;
-end;
-
-// Stops any downloads still under way and lets the batch go. A download
-// thread still finishing a request holds its own reference, so the batch
-// outlives this until that thread is done.
-procedure TForm1.StopEpsPrefetch;
-begin
-  if Assigned(FEpsPrefetch) then
-  begin
-    FEpsPrefetch.Cancel;
-    FEpsPrefetch.Release;
-    FEpsPrefetch := nil;
-  end;
-  FreeAndNil(FEpsPrefetchURLs);
-end;
-
-// AURL's page if StartEpsPrefetch fetched it, waiting (window responsive)
-// for it if it's still on its way. False if it wasn't fetched ahead, or
-// failed - ParseHTMLToMemo then fetches it itself, as before. AContent
-// gets the page's bytes exactly as TFPHTTPClient.Get would return them.
-function TForm1.TakePrefetchedEpsPage(const AURL: String;
-  out AContent: String): Boolean;
-const
-  WAIT_MAX_MS = 30000;
-var
-  i: Integer;
-  Item: TBrowserDownload;
-  Start: QWord;
-begin
-  Result := False;
-  AContent := '';
-  if not (Assigned(FEpsPrefetch) and Assigned(FEpsPrefetchURLs)) then Exit;
-  i := FEpsPrefetchURLs.IndexOf(AURL);
-  if i < 0 then Exit;
-  Start := GetTickCount64;
-  while (FEpsPrefetch.Finished(i) = nil) and not FEpsPrefetch.AllDone do
-  begin
-    if FIsShuttingDown or (GetTickCount64 - Start >= WAIT_MAX_MS) then Exit;
-    Application.ProcessMessages;
-    Sleep(10);
-  end;
-  Item := FEpsPrefetch.Finished(i);
-  if not (Assigned(Item) and Item.OK) then
-  begin
-    if Assigned(Item) then
-      DebugLog(sb(['TakePrefetchedEpsPage: ', AURL, ' failed (',
-        Item.ErrorText, '); fetching it again']));
-    Exit;
-  end;
-  SetLength(AContent, Length(Item.Data));
-  if Length(Item.Data) > 0 then
-    Move(Item.Data[1], AContent[1], Length(Item.Data));
-  DebugLog(sb(['TakePrefetchedEpsPage: ', AURL, ' (', Length(AContent),
-    ' bytes, fetched ahead)']));
-  Result := True;
 end;
 
 // PrefetchProbes' progress, as each file's ffprobe finishes.

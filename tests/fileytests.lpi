@@ -54,6 +54,10 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="tcEpsPrefetch.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="tcReleaseGroup.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
