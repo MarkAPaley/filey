@@ -23,20 +23,23 @@ interface
 
 uses
   Classes, SysUtils, StrUtils, fpcunit, testregistry, Translations,
-  uBaseUtils, uReadmeTab;
+  uBaseUtils, uLanguage, uReadmeTab;
 
 type
   TTranslationTests = class(TTestCase)
   published
     procedure EveryLanguageIsComplete;
     procedure EveryLanguageHasAPrivacyPolicy;
+    procedure EveryMenuLanguageIsChecked;
+    procedure OnlyHebrewIsRightToLeft;
   end;
 
 implementation
 
 const
-  CODES: array[0..10] of String =
-    ('de', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pl', 'pt_BR', 'ru', 'zh_CN');
+  CODES: array[0..11] of String =
+    ('de', 'es', 'fr', 'he', 'it', 'ja', 'ko', 'nl', 'pl', 'pt_BR', 'ru',
+    'zh_CN');
 
 procedure TTranslationTests.EveryLanguageIsComplete;
 var
@@ -140,6 +143,41 @@ begin
     Lines.Free;
   end;
   if sProblems <> '' then Fail(sProblems);
+end;
+
+// Each language on the Language menu (FILEY_LANGUAGES) other than English
+// is in CODES, so the two tests above check it too.
+procedure TTranslationTests.EveryMenuLanguageIsChecked;
+var
+  Code: String;
+  i: Integer;
+  bFound: Boolean;
+begin
+  for i := Low(FILEY_LANGUAGES) to High(FILEY_LANGUAGES) do
+  begin
+    if FILEY_LANGUAGES[i].Code = 'en' then Continue;
+    bFound := False;
+    for Code in CODES do
+      if Code = FILEY_LANGUAGES[i].Code then bFound := True;
+    AssertTrue(FILEY_LANGUAGES[i].Code + ' is not in CODES', bFound);
+  end;
+  AssertEquals('CODES and FILEY_LANGUAGES (less English)',
+    Length(FILEY_LANGUAGES) - 1, Length(CODES));
+end;
+
+// Hebrew (and a regional he_IL) lays the window out right to left
+// (TForm1.ApplyTextDirection); every other language left to right.
+procedure TTranslationTests.OnlyHebrewIsRightToLeft;
+var
+  i: Integer;
+begin
+  AssertTrue('he', IsRightToLeftLanguage('he'));
+  AssertTrue('he_IL', IsRightToLeftLanguage('he_IL'));
+  for i := Low(FILEY_LANGUAGES) to High(FILEY_LANGUAGES) do
+    if FILEY_LANGUAGES[i].Code <> 'he' then
+      AssertFalse(FILEY_LANGUAGES[i].Code,
+        IsRightToLeftLanguage(FILEY_LANGUAGES[i].Code));
+  AssertFalse('empty', IsRightToLeftLanguage(''));
 end;
 
 initialization

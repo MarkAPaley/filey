@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="he" xml:lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>README – Filey</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    span.underline{text-decoration: underline;}
+    div.column{display: inline-block; vertical-align: top; width: 50%;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    ul.task-list{list-style: none;}
+  </style>
+</head>
+<body style="direction: rtl; text-align: right">
+<h1 id="filey---tv-episode-file-manager">Filey - מנהל קובצי פרקים של סדרות טלוויזיה</h1>
+<figure>
+<img src="./filey64.png" alt="" /><figcaption>הלוגו של Filey</figcaption>
+</figure>
+<p><strong>הפכו את קובצי הפרקים המבולגנים שלכם לאוספים מסודרים להפליא, עם שמות אחידים.</strong></p>
+<h2 id="what-is-filey">מה זה Filey?</h2>
+<p>Filey משנה את השמות של קובצי הווידאו של פרקי הטלוויזיה שלכם ומסדר אותם אוטומטית, לפי כללי שמות אחידים ומקצועיים. לא עוד הקלדה ידנית של שמות פרקים או ניחוש של מספרי עונות ופרקים!</p>
+<p><a href="https://github.com/MarkAPaley/filey/blob/master/README2.md">מידע נוסף (באנגלית)</a></p>
+<h3 id="before-filey">לפני Filey:</h3>
+<pre><code>random.file.name.mkv
+Some.Show.S01E01.terrible.naming.avi
+episode_1_season_2_bad_quality.mp4</code></pre>
+<h3 id="after-filey">אחרי Filey:</h3>
+<pre><code>Game of Thrones S01E01 Winter Is Coming.mkv
+Breaking Bad S02E01 Seven Thirty-Seven.mkv
+The Office S03E01 Gay Witch Hunt.mp4</code></pre>
+<h2 id="key-features">תכונות עיקריות</h2>
+<p>✅ <strong>זיהוי פרקים חכם</strong> - מזהה אוטומטית מספרי עונות ופרקים מתבניות שמות שונות<br />
+✅ <strong>חיפוש פרקים ברשת</strong> - מוריד שמות פרקים ומידע עליהם ממסדי נתונים ברשת<br />
+✅ <strong>עיבוד באצווה</strong> - טיפול בקבצים רבים בבת אחת<br />
+✅ <strong>ניתוח וידאו</strong> - מטמיע את פרטי הפרק (שם ומספר, קודק, רזולוציה, ערוצי שמע, כתוביות וקבוצת השחרור) ישירות בכותרת של קובץ ה-mkv, כדי שיוצגו בראש המסך של VLC<br />
+✅ <strong>תמיכה בתבניות</strong> - עובד עם כל תבניות הווידאו הנפוצות (MKV,‏ MP4,‏ AVI ועוד)<br />
+✅ <strong>חוצה פלטפורמות</strong> - פועל ב-Windows, ב-Wine ובלינוקס<br />
+✅ <strong>פעולה בטוחה</strong> - תצוגה מקדימה של השינויים לפני ביצועם</p>
+<h2 id="quick-start">התחלה מהירה</h2>
+<h3 id="system-requirements">דרישות מערכת</h3>
+<ul>
+<li><strong>Windows:</strong> Windows 7 ואילך</li>
+<li><strong>לינוקס:</strong> רוב ההפצות המודרניות</li>
+<li><strong>תלויות:</strong> הכלים ffprobe ו-mkvpropedit מטופלים אוטומטית</li>
+</ul>
+<h3 id="installation">התקנה</h3>
+<ol type="1">
+<li>הורידו את הגרסה העדכנית מ<a href="https://github.com/MarkAPaley/filey/releases">דף הגרסאות</a></li>
+<li>חלצו את הקבצים למיקום הרצוי</li>
+<li>הפעילו את <code>filey.exe</code> (ב-Windows) או את <code>filey</code> (בלינוקס)</li>
+</ol>
+<h3 id="basic-usage">שימוש בסיסי</h3>
+<ol type="1">
+<li><strong>הוספת קבצים</strong>: גררו ושחררו את קובצי הפרקים אל Filey</li>
+<li><strong>בחירת סדרה</strong>: בחרו את סדרת הטלוויזיה ממסד הנתונים, או הוסיפו סדרה חדשה</li>
+<li><strong>בדיקה</strong>: עיינו בשמות הקבצים החדשים ברשימה</li>
+<li><strong>שינוי שם</strong>: לחצו על ״שינוי שם לקבצים שהותאמו״ כדי לבצע את השינויים</li>
+</ol>
+<h2 id="advanced-features">תכונות מתקדמות</h2>
+<h3 id="episode-information-lookup">חיפוש מידע על פרקים</h3>
+<ul>
+<li>מוריד אוטומטית שמות פרקים ממסדי נתונים ברשת</li>
+<li>תומך במסדי נתונים ובמדריכי פרקים מובילים של סדרות טלוויזיה</li>
+<li>שומר את המידע לשימוש ללא חיבור לרשת</li>
+</ul>
+<h3 id="video-file-analysis">ניתוח קובצי וידאו</h3>
+<ul>
+<li>מזהה את קודק הווידאו (x264,‏ x265 ועוד)</li>
+<li>מזהה את הרזולוציה (720p,‏ 1080p,‏ 4K)</li>
+<li>מנתח את ערוצי השמע (סטריאו, היקפי 5.1)</li>
+<li>מוצא כתוביות מוטמעות</li>
+</ul>
+<h3 id="batch-operations">פעולות באצווה</h3>
+<ul>
+<li>עיבוד עונות שלמות בבת אחת</li>
+<li>טיפול בתבניות ובמוסכמות שמות מעורבות</li>
+<li>שמירה על מבנה התיקיות בזמן שינוי השמות</li>
+</ul>
+<h3 id="database-management">ניהול מסד הנתונים</h3>
+<ul>
+<li>מסד נתוני סדרות מובנה לגישה מהירה</li>
+<li>הוספת סדרות ומידע על פרקים משלכם</li>
+</ul>
+<h2 id="file-format-support">תבניות קבצים נתמכות</h2>
+<h3 id="video-formats">תבניות וידאו</h3>
+<p>MKV,‏ MP4,‏ AVI,‏ WMV,‏ MOV,‏ MPEG,‏ M2TS,‏ FLV,‏ WEBM ועוד</p>
+<h3 id="subtitle-formats">תבניות כתוביות</h3>
+<p>SRT,‏ SUB,‏ IDX,‏ NFO</p>
+<h2 id="troubleshooting">פתרון בעיות</h2>
+<h3 id="common-issues">בעיות נפוצות</h3>
+<p><strong>שמות הקבצים אינם משתנים:</strong></p>
+<ul>
+<li>ודאו שהקבצים אינם בשימוש כרגע בתוכנות אחרות</li>
+<li>ודאו שיש לכם הרשאות כתיבה לתיקייה</li>
+</ul>
+<p><strong>מידע על הפרק לא נמצא:</strong></p>
+<ul>
+<li>ודאו שהחיבור לאינטרנט פועל</li>
+<li>נסו לחפש את שם הסדרה ידנית</li>
+<li>בדקו את איות שם הסדרה</li>
+</ul>
+<p><strong>דרישות Wine בלינוקס:</strong></p>
+<ul>
+<li>חלק מהתכונות עשויות לדרוש את Wine לצורך תאימות לכלי Windows</li>
+<li>רוב כלי הלינוקס המקוריים נתמכים כשהם זמינים</li>
+</ul>
+<p><strong>טקסט ביפנית, בקוריאנית או בסינית מוצג כריבועים ריקים תחת Wine:</strong></p>
+<ul>
+<li>Filey מגדיר זאת בעצמו כאשר גופן CJK כמו Noto Sans CJK,‏ WenQuanYi או Droid Sans Fallback מותקן בלינוקס; הפעילו מחדש את Filey פעם אחת והטקסט יופיע</li>
+<li>אחרת, התקינו גופן כזה (לדוגמה <code>sudo apt install fonts-noto-cjk</code> ב-Debian/Ubuntu), או תנו ל-Wine את גופני ה-CJK של Windows באמצעות <code>winetricks cjkfonts</code>, ואז הפעילו מחדש את Filey</li>
+</ul>
+<h2 id="privacy-legal">פרטיות ומשפט</h2>
+<ul>
+<li><strong>מדיניות פרטיות</strong>: ראו <a href="https://github.com/MarkAPaley/filey/blob/master/Privacy_Policy.html">Privacy_Policy.html</a></li>
+<li><strong>רישיון</strong>: GNU General Public License v2+</li>
+<li><strong>זכויות יוצרים</strong>: (C) 2026 Mark A Paley</li>
+</ul>
+<h2 id="technical-details">פרטים טכניים</h2>
+<h3 id="built-with">נבנה באמצעות</h3>
+<ul>
+<li><strong>שפה</strong>: FreePascal/Lazarus</li>
+<li><strong>מסד נתונים</strong>: קבצים בתבנית dBASE</li>
+<li><strong>כלים חיצוניים</strong>: ffprobe,‏ mkvpropedit</li>
+<li><strong>ארכיטקטורה</strong>: יישום גרפי חוצה פלטפורמות</li>
+</ul>
+<h3 id="building-from-source">בנייה מקוד המקור</h3>
+<ol type="1">
+<li>התקינו את <a href="https://www.lazarus-ide.org/">Lazarus</a> (הוא כולל את Free Pascal), עם החבילות ש-<code>filey.lpi</code> משתמש בהן: HtmlViewer‏ (FrameViewer09),‏ TurboPower Internet Pro,‏ dbflaz ו-SynEdit.</li>
+<li>שכפלו (clone) את המאגר הזה.</li>
+<li>הורידו את <a href="https://github.com/MarkAPaley/filey/releases/latest/download/filey-src.zip"><code>filey-src.zip</code></a> מהגרסה האחרונה ושמרו אותו לצד <code>filey.lpi</code>. Filey מטמיע את הקובץ הזה, שמכיל גם את גרסאות ה-Windows של ffprobe ו-mkvtoolnix ש-Filey מצרף; הוא גדול מכדי לשמור אותו במאגר עצמו.</li>
+<li>פתחו את <code>filey.lpi</code> ב-Lazarus ובנו אותו, או הריצו <code>lazbuild --build-mode="Linux Release" filey.lpi</code>.</li>
+</ol>
+<h3 id="system-integration">שילוב במערכת</h3>
+<ul>
+<li>תומך בפעולות קבצים בגרירה ושחרור</li>
+<li>משתלב עם שיוכי הקבצים של המערכת</li>
+<li>מכבד את הגדרות הגופן וערכת הנושא של המערכת</li>
+</ul>
+<hr />
+<p><strong>מוכנים לסדר את אוסף הסדרות שלכם?</strong> <a href="https://github.com/MarkAPaley/filey/releases">הורידו את Filey</a> והתחילו לנהל את קובצי הפרקים שלכם כמו מקצוענים!</p>
+</body>
+</html>

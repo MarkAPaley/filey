@@ -54,7 +54,7 @@ type
 
 const
   // In the order the Settings > Language menu lists them.
-  FILEY_LANGUAGES: array[0..11] of TFileyLanguage = (
+  FILEY_LANGUAGES: array[0..12] of TFileyLanguage = (
     (Code: 'de'; NativeName: 'Deutsch'),
     (Code: 'en'; NativeName: 'English'),
     (Code: 'es'; NativeName: 'Español'),
@@ -64,6 +64,7 @@ const
     (Code: 'pl'; NativeName: 'Polski'),
     (Code: 'pt_BR'; NativeName: 'Português (Brasil)'),
     (Code: 'ru'; NativeName: 'Русский'),
+    (Code: 'he'; NativeName: 'עברית'),
     (Code: 'ja'; NativeName: '日本語'),
     (Code: 'ko'; NativeName: '한국어'),
     (Code: 'zh_CN'; NativeName: '简体中文'));
@@ -87,6 +88,9 @@ function LanguageNativeName(const ACode: String): String;
 // True for Japanese, Korean and Chinese: the languages whose text needs a
 // CJK font (see uWineFonts).
 function IsCjkLanguage(const ACode: String): Boolean;
+// True for Hebrew: written right to left, so the window is laid out that
+// way while it is the language (TForm1.ApplyTextDirection).
+function IsRightToLeftLanguage(const ACode: String): Boolean;
 
 implementation
 
@@ -148,6 +152,9 @@ begin
   // English.)
   if (i < 0) and SameText(Id.LanguageCode, 'pt') then
     i := IndexOfLanguage('pt_BR');
+  // Hebrew's old code, which some systems and Java still give.
+  if (i < 0) and SameText(Id.LanguageCode, 'iw') then
+    i := IndexOfLanguage('he');
   if (i >= 0) and HasTranslation(FILEY_LANGUAGES[i].Code) then
     Result := FILEY_LANGUAGES[i].Code;
 end;
@@ -243,6 +250,11 @@ var
 begin
   s := LowerCase(Copy(ACode, 1, 2));
   Result := (s = 'ja') or (s = 'ko') or (s = 'zh');
+end;
+
+function IsRightToLeftLanguage(const ACode: String): Boolean;
+begin
+  Result := SameText(Copy(ACode, 1, 2), 'he');
 end;
 
 end.

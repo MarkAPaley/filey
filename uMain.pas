@@ -516,6 +516,10 @@ type
     // menus, hints and grid column titles; and the texts SetupUI made in
     // code, so a change of language reaches them too.
     procedure TranslateFormTexts;
+    // Right to left while the language is written that way (Hebrew), left
+    // to right otherwise: the form, and through ParentBiDiMode every
+    // control on it, and the dialogs made later (Application.BiDiMode).
+    procedure ApplyTextDirection;
     // The Privacy tab's policy in the current language (LoadBundledDoc).
     procedure ReloadPrivacyPolicy;
     // Settings menu > New file names, from and to the ini ([Main]
@@ -1123,6 +1127,7 @@ begin
       INI_KEY_LANGUAGE, LANGUAGE_AUTO));
     if ResolveLanguage(FLanguageSetting) <> CurrentLanguage then
       ApplyLanguage(ResolveLanguage(FLanguageSetting));
+    ApplyTextDirection;
     LoadConfiguration(AppIni.Value);
     actDeleteIniFile.Caption :=
       Format(rsDeleteIniFileCaption, [g.IniFileName]);
@@ -6485,6 +6490,18 @@ begin
         FLanguageItems[i].Checked := True;
 end;
 
+procedure TForm1.ApplyTextDirection;
+var
+  Mode: TBiDiMode;
+begin
+  if IsRightToLeftLanguage(CurrentLanguage) then
+    Mode := bdRightToLeft
+  else
+    Mode := bdLeftToRight;
+  Application.BiDiMode := Mode;
+  BiDiMode := Mode;
+end;
+
 procedure TForm1.TranslateFormTexts;
 
   procedure TitleColumns(AGrid: TDBGrid);
@@ -6634,6 +6651,7 @@ begin
   // (hints, captions, this status bar's older messages) keep theirs until
   // filey is restarted.
   ApplyLanguage(ResolveLanguage(FLanguageSetting));
+  ApplyTextDirection;
   SyncLanguageMenu;
   TranslateFormTexts;
   ReloadPrivacyPolicy;

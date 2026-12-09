@@ -25,7 +25,7 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
    Keep each name in single quotes, and each list ending with ");".
 ============================================================================== }
 
-  cSourceFiles: array[0..69] of String = (
+  cSourceFiles: array[0..71] of String = (
     'uMain.pas', 'uMain.lfm', 'uBaseUtils.pas', 'uManagedUtils.pas',
     'uUtils.pas',
     'uDBF.pas', 'uDBFManager.pas', 'uDesktopIntegration.pas',
@@ -44,16 +44,17 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
     'filey.lpr', 'filey64.png', 'license.txt', 'Privacy_Policy.html',
     // Its translations (LoadBundledDoc shows the one for the language).
     'Privacy_Policy.de.html', 'Privacy_Policy.es.html',
-    'Privacy_Policy.fr.html', 'Privacy_Policy.it.html',
-    'Privacy_Policy.ja.html', 'Privacy_Policy.ko.html',
-    'Privacy_Policy.nl.html', 'Privacy_Policy.pl.html',
-    'Privacy_Policy.pt_BR.html', 'Privacy_Policy.ru.html',
-    'Privacy_Policy.zh_CN.html',
+    'Privacy_Policy.fr.html', 'Privacy_Policy.he.html',
+    'Privacy_Policy.it.html', 'Privacy_Policy.ja.html',
+    'Privacy_Policy.ko.html', 'Privacy_Policy.nl.html',
+    'Privacy_Policy.pl.html', 'Privacy_Policy.pt_BR.html',
+    'Privacy_Policy.ru.html', 'Privacy_Policy.zh_CN.html',
     'README.html', 'README.md', 'README2.html', 'README2.md',
     // README.html's translations, shown the same way.
-    'README.de.html', 'README.es.html', 'README.fr.html', 'README.it.html',
-    'README.ja.html', 'README.ko.html', 'README.nl.html', 'README.pl.html',
-    'README.pt_BR.html', 'README.ru.html', 'README.zh_CN.html');
+    'README.de.html', 'README.es.html', 'README.fr.html', 'README.he.html',
+    'README.it.html', 'README.ja.html', 'README.ko.html', 'README.nl.html',
+    'README.pl.html', 'README.pt_BR.html', 'README.ru.html',
+    'README.zh_CN.html');
   // OpenSSL 3.5.10 for Windows: the *-x64 DLLs for win64 builds, the others
   // for win32 (see uUtils.CRYPTO_DLL_NAME). cacert.pem: Mozilla's trusted
   // root certificates, for checking HTTPS certificates (uHTTPTrust).

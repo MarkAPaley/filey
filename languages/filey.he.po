@@ -1,0 +1,1734 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: filey\n"
+"PO-Revision-Date: 2026-12-08 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: he\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: ustrings.rsaboutbundledtoolmissing
+msgid "The bundled copy could not be extracted or would not run"
+msgstr "לא ניתן היה לחלץ את העותק המצורף, או שהוא לא פעל"
+
+#: ustrings.rsaboutcompanyname
+msgid "CompanyName:"
+msgstr "שם החברה:"
+
+#: ustrings.rsaboutconfigfolder
+msgid "Configuration Folder"
+msgstr "תיקיית הגדרות"
+
+#: ustrings.rsaboutcountinmemory
+#, object-pascal-format
+msgid "%s (in memory)"
+msgstr "%s (בזיכרון)"
+
+#: ustrings.rsaboutdatafolder
+msgid "Data Folder"
+msgstr "תיקיית נתונים"
+
+#: ustrings.rsaboutdebugbuild
+msgid " [DEBUG build]"
+msgstr " [גרסת DEBUG]"
+
+#: ustrings.rsaboutexists
+msgid " [exists]"
+msgstr " [קיים]"
+
+#: ustrings.rsaboutfiledescription
+msgid "File description:"
+msgstr "תיאור הקובץ:"
+
+#: ustrings.rsaboutfilename
+msgid "FileName:"
+msgstr "שם הקובץ:"
+
+#: ustrings.rsaboutinifile
+msgid "INI File"
+msgstr "קובץ INI"
+
+#: ustrings.rsaboutinmemory
+msgid "(in memory)"
+msgstr "(בזיכרון)"
+
+#: ustrings.rsaboutinstalltip
+msgid "double-click to copy, right-click for more"
+msgstr "לחיצה כפולה להעתקה, לחיצה ימנית לאפשרויות נוספות"
+
+#: ustrings.rsaboutinternetconnected
+msgid "Internet Connected"
+msgstr "מחובר לאינטרנט"
+
+#: ustrings.rsaboutnopath
+msgid "[no path]"
+msgstr "[אין נתיב]"
+
+#: ustrings.rsaboutnotfound
+msgid " [NOT FOUND]"
+msgstr " [לא נמצא]"
+
+#: ustrings.rsaboutnotneeded
+msgid " [not needed]"
+msgstr " [לא נדרש]"
+
+#: ustrings.rsaboutplatform
+msgid "Platform"
+msgstr "פלטפורמה"
+
+#: ustrings.rsaboutprogramfolder
+msgid "Program Folder"
+msgstr "תיקיית התוכנה"
+
+#: ustrings.rsaboutreadonly
+msgid " [READ-ONLY]"
+msgstr " [לקריאה בלבד]"
+
+#: ustrings.rsabouttablenotopen
+#, object-pascal-format
+msgid "%s [NOT OPEN]"
+msgstr "%s [לא פתוח]"
+
+#: ustrings.rsaboutthemesenabled
+msgid "Themes Enabled"
+msgstr "ערכות נושא מופעלות"
+
+#: ustrings.rsabouttotalmemory
+msgid "Total Allocated Memory"
+msgstr "סך הזיכרון המוקצה"
+
+#: ustrings.rsaboutversion
+#, object-pascal-format
+msgid "%s (version: %s%s)"
+msgstr "%s (גרסה: %s%s)"
+
+#: ustrings.rsaboutviawine
+#, object-pascal-format
+msgid "%s (via Wine)"
+msgstr "%s (דרך Wine)"
+
+#: ustrings.rsaboutwinelaunchers
+msgid "Wine launchers"
+msgstr "מפעילי Wine"
+
+#: ustrings.rsaboutwinenottried
+msgid "not tried yet this run"
+msgstr "עדיין לא נוסה בהרצה זו"
+
+#: ustrings.rsaboutworkingcopy
+msgid " [WORKING COPY]"
+msgstr " [עותק עבודה]"
+
+#: ustrings.rsaboutwpobuild
+msgid " [WPO build]"
+msgstr " [גרסת WPO]"
+
+#: ustrings.rsaboutzapaction
+msgid "\"Zap Shows and Episodes, rebuild from new allshows.txt\""
+msgstr "\"Zap לסדרות ולפרקים, בנייה מחדש מקובץ allshows.txt חדש\""
+
+#: ustrings.rsactclear
+msgid "Clear"
+msgstr "ניקוי"
+
+#: ustrings.rsactclearhint
+msgid "Clear the file list"
+msgstr "ניקוי רשימת הקבצים"
+
+#: ustrings.rsactexit
+msgid "E&xit"
+msgstr "&יציאה"
+
+#: ustrings.rsactexithint
+msgid "Exit Program"
+msgstr "יציאה מהתוכנה"
+
+#: ustrings.rsactfiltereditcancelhint
+msgid "Clear Filter Edit Text"
+msgstr "ניקוי טקסט המסנן"
+
+#: ustrings.rsactfind
+msgid "&Find"
+msgstr "&חיפוש"
+
+#: ustrings.rsactformfonts
+msgid "Change Main &Font"
+msgstr "שינוי ה&גופן הראשי"
+
+#: ustrings.rsactformfontshint
+msgid "Change Main Font"
+msgstr "שינוי הגופן הראשי"
+
+#: ustrings.rsactlookupeps
+msgid "Lookup Episode Names"
+msgstr "חיפוש שמות פרקים"
+
+#: ustrings.rsactmeasure
+msgid "Count Widest Chars in Fields"
+msgstr "ספירת התווים הרחבים ביותר בשדות"
+
+#: ustrings.rsactmemotoepshint
+msgid "Copy Eps to DBF"
+msgstr "העתקת הפרקים ל-DBF"
+
+#: ustrings.rsactopen
+msgid "&Open"
+msgstr "&פתיחה"
+
+#: ustrings.rsactopenhint
+msgid "Add Files to List"
+msgstr "הוספת קבצים לרשימה"
+
+#: ustrings.rsactreadonly
+msgid "Toggle ALLSHOWS.DBF ReadOnly"
+msgstr "החלפת מצב קריאה בלבד של ALLSHOWS.DBF"
+
+#: ustrings.rsactrenamematches
+msgid "Rename Matched Files"
+msgstr "שינוי שם לקבצים שהותאמו"
+
+#: ustrings.rsactselect
+msgid "&Select This Show"
+msgstr "&בחירת סדרה זו"
+
+#: ustrings.rsactselecthint
+msgid "Select This Show"
+msgstr "בחירת סדרה זו"
+
+#: ustrings.rsactshowallepisodes
+msgid "&Show All Episodes"
+msgstr "&הצגת כל הפרקים"
+
+#: ustrings.rsactsourcecodefont
+msgid "Source Code Font"
+msgstr "גופן קוד המקור"
+
+#: ustrings.rsacttogglestatusbar
+msgid "Toggle StatusBar"
+msgstr "הצגה/הסתרה של שורת המצב"
+
+#: ustrings.rsactzap
+msgid "Zap Shows and Episodes, rebuild from new \"allshows.txt\""
+msgstr "Zap לסדרות ולפרקים, בנייה מחדש מקובץ \"allshows.txt\" חדש"
+
+#: ustrings.rsaddfilestorename
+msgid "Add files to rename"
+msgstr "הוספת קבצים לשינוי שם"
+
+#: ustrings.rsallshowsemptyoffline
+msgid "SHOWS.DBF is empty and filey is offline. Connect to the internet, then restart filey to download it from epguides.com"
+msgstr "SHOWS.DBF ריק ו-filey אינו מחובר. התחברו לאינטרנט, ואז הפעילו מחדש את filey כדי להוריד אותו מ-epguides.com"
+
+#: ustrings.rsallshowsemptyonline
+#, object-pascal-format
+msgid "SHOWS.DBF is empty. Restart filey, or use %s, to download it from epguides.com"
+msgstr "SHOWS.DBF ריק. הפעילו מחדש את filey, או השתמשו ב-%s, כדי להוריד אותו מ-epguides.com"
+
+#: ustrings.rsallshowsnotneeded
+#, object-pascal-format
+msgid "SHOWS.DBF already has the shows list. It is downloaded again only by %s"
+msgstr "SHOWS.DBF כבר מכיל את רשימת הסדרות. היא מורדת שוב רק דרך %s"
+
+#: ustrings.rsalreadythere
+msgid "It is already there."
+msgstr "הוא כבר נמצא שם."
+
+#: ustrings.rsappimagemoved
+#, object-pascal-format
+msgctxt "ustrings.rsappimagemoved"
+msgid ""
+"filey is now in\n"
+"  %s\n"
+"\n"
+"Start it from there, from the application menu or from its desktop launcher from now on. This copy keeps running until you close it."
+msgstr "filey נמצא עכשיו ב-\n  %s\n\nמעכשיו הפעילו אותו משם, מתפריט היישומים או מקיצור הדרך שלו בשולחן העבודה. עותק זה ממשיך לפעול עד שתסגרו אותו."
+
+#: ustrings.rsappimagemovefailed
+#, object-pascal-format
+msgctxt "ustrings.rsappimagemovefailed"
+msgid ""
+"filey could not be moved to %s.\n"
+"\n"
+"%s"
+msgstr "לא ניתן היה להעביר את filey אל %s.\n\n%s"
+
+#: ustrings.rsattemptrenameto
+#, object-pascal-format
+msgid "Attempt rename to: %s"
+msgstr "ניסיון לשנות את השם ל: %s"
+
+#: ustrings.rsattributionhtml
+#, object-pascal-format
+msgid "<div>Attribution:</div><div>TV Icon made by %s from %s</div>"
+msgstr "<div>ייחוס:</div><div>סמל הטלוויזיה נוצר על ידי %s מתוך %s</div>"
+
+#: ustrings.rsbackhint
+msgctxt "ustrings.rsbackhint"
+msgid "Back"
+msgstr "אחורה"
+
+#: ustrings.rsbatchprogress
+#, object-pascal-format
+msgid "%s (%d of %d) ..."
+msgstr "%s (%d מתוך %d) ..."
+
+#: ustrings.rsbtncopyeps
+msgid "Copy Eps Listed Here to the Episodes Tab"
+msgstr "העתקת הפרקים המוצגים כאן ללשונית הפרקים"
+
+#: ustrings.rsbtngo
+msgid "Go!"
+msgstr "מעבר!"
+
+#: ustrings.rsbtnopenreadme
+msgid "Open README2.HTML in Default Browser"
+msgstr "פתיחת README2.HTML בדפדפן ברירת המחדל"
+
+#: ustrings.rsbtnundo
+msgid "Undo Renaming of Selected Files"
+msgstr "ביטול שינוי השם של הקבצים שנבחרו"
+
+#: ustrings.rscancel
+msgid "Cancel"
+msgstr "ביטול"
+
+#: ustrings.rscanceled
+msgid "Canceled."
+msgstr "בוטל."
+
+#: ustrings.rscannotbackupfile
+#, object-pascal-format
+msgid "Unable to backup file \"%s\" to \"%s\"!"
+msgstr "לא ניתן לגבות את הקובץ \"%s\" אל \"%s\"!"
+
+#: ustrings.rscannotopreadonly
+#, object-pascal-format
+msgid "Cannot %s: %s is read-only because %s."
+msgstr "לא ניתן לבצע %s: %s לקריאה בלבד כי %s."
+
+#: ustrings.rscannotremoveoldbackup
+#, object-pascal-format
+msgid "Unable to remove old backup file \"%s\"!"
+msgstr "לא ניתן להסיר את קובץ הגיבוי הישן \"%s\"!"
+
+#: ustrings.rscannotrenamefile
+#, object-pascal-format
+msgid "Unable to rename file \"%s\" to \"%s\"!"
+msgstr "לא ניתן לשנות את שם הקובץ \"%s\" ל-\"%s\"!"
+
+#: ustrings.rscannotzapreadonly
+#, object-pascal-format
+msgid "Cannot Zap %s: it is read-only because %s."
+msgstr "לא ניתן לבצע Zap ל-%s: הוא לקריאה בלבד כי %s."
+
+#: ustrings.rscaptionappimage
+msgid " (AppImage)"
+msgstr " (AppImage)"
+
+#: ustrings.rschangeeditorfont
+msgid "Change Editor Font"
+msgstr "שינוי גופן העורך"
+
+#: ustrings.rschangefonts
+msgid "Change Fonts"
+msgstr "שינוי גופנים"
+
+#: ustrings.rschangemainfonts
+msgid "Change Main Fonts"
+msgstr "שינוי הגופנים הראשיים"
+
+#: ustrings.rschangestatusbarfont
+msgid "Change StatusBar Font"
+msgstr "שינוי גופן שורת המצב"
+
+#: ustrings.rscheckinginternet
+msgid "Checking internet connection..."
+msgstr "בודק את החיבור לאינטרנט..."
+
+#: ustrings.rscheckingtools
+msgid "Checking ffprobe, mkvmerge and mkvpropedit..."
+msgstr "בודק את ffprobe,‏ mkvmerge ו-mkvpropedit..."
+
+#: ustrings.rsclearfindhint
+msgid "Clear Find"
+msgstr "ניקוי החיפוש"
+
+#: ustrings.rsclicktoopenurlhint
+msgid "Click to Open URL"
+msgstr "לחצו לפתיחת הכתובת"
+
+#: ustrings.rscmdhelp
+#, object-pascal-format
+msgctxt "ustrings.rscmdhelp"
+msgid ""
+"Usage: %0:s [option]\n"
+"\n"
+"With no option, the %0:s window opens.\n"
+"\n"
+"Options:\n"
+"  --version   show the version and licence summary, then exit\n"
+"  --license   show the full licence text, then exit\n"
+"  --help      show this help, then exit\n"
+msgstr "שימוש: %0:s [אפשרות]\n\nללא אפשרות, נפתח החלון של %0:s.\n\nאפשרויות:\n  --version   הצגת הגרסה ותקציר הרישיון, ואז יציאה\n  --license   הצגת טקסט הרישיון המלא, ואז יציאה\n  --help      הצגת עזרה זו, ואז יציאה\n"
+
+#: ustrings.rscmdlicensesummary
+msgctxt "ustrings.rscmdlicensesummary"
+msgid ""
+"License GPLv2+: GNU GPL version 2 or later <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,\n"
+"with an exception for OpenSSL (see filey --license)."
+msgstr "רישיון GPLv2+‎: GNU GPL גרסה 2 ואילך <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,\nעם חריגה עבור OpenSSL (ראו filey --license)."
+
+#: ustrings.rscmdlicenseunreadable
+#, object-pascal-format
+msgid "%s: the licence text could not be read from this executable."
+msgstr "%s: לא ניתן היה לקרוא את טקסט הרישיון מקובץ הפעלה זה."
+
+#: ustrings.rscmdnowarranty
+msgctxt "ustrings.rscmdnowarranty"
+msgid ""
+"This is free software: you are free to change and redistribute it.\n"
+"There is NO WARRANTY, to the extent permitted by law."
+msgstr "זוהי תוכנה חופשית: מותר לשנות ולהפיץ אותה מחדש.\nאין שום אחריות, במידה המותרת בחוק."
+
+#: ustrings.rscmdversionunknown
+msgid "(version unknown)"
+msgstr "(גרסה לא ידועה)"
+
+#: ustrings.rscolaudiochannels
+msgid "Audio Channels"
+msgstr "ערוצי שמע"
+
+#: ustrings.rscolcodec
+msgid "Codec"
+msgstr "קודק"
+
+#: ustrings.rscoldatetime
+msgid "Date/Time"
+msgstr "תאריך/שעה"
+
+#: ustrings.rscoldirectory
+msgid "Directory"
+msgstr "תיקייה"
+
+#: ustrings.rscolepname
+msgid "Ep Name"
+msgstr "שם הפרק"
+
+#: ustrings.rscolepnum
+msgid "Ep Num"
+msgstr "מס׳ פרק"
+
+#: ustrings.rscolextension
+msgid "Extension"
+msgstr "סיומת"
+
+#: ustrings.rscolfrom
+msgid "From"
+msgstr "מקור"
+
+#: ustrings.rscolfromname
+msgid "From Name"
+msgstr "שם המקור"
+
+#: ustrings.rscolfrompath
+msgid "From Path"
+msgstr "נתיב המקור"
+
+#: ustrings.rscolgroup
+msgid "Group"
+msgstr "קבוצה"
+
+#: ustrings.rscolheight
+msgid "Height"
+msgstr "גובה"
+
+#: ustrings.rscolhidden
+msgid "Hidden"
+msgstr "מוסתר"
+
+#: ustrings.rscolinfo
+msgctxt "ustrings.rscolinfo"
+msgid "Info"
+msgstr "מידע"
+
+#: ustrings.rscollookupdate
+msgid "Lookup Date"
+msgstr "תאריך חיפוש"
+
+#: ustrings.rscolnameandpath
+msgid "Name and Path"
+msgstr "שם ונתיב"
+
+#: ustrings.rscolsearchthis
+msgid "Search This"
+msgstr "חיפוש לפי"
+
+#: ustrings.rscolsortkey
+msgid "Sort Key"
+msgstr "מפתח מיון"
+
+#: ustrings.rscolsortorder
+msgid "Sort Order"
+msgstr "סדר מיון"
+
+#: ustrings.rscolsubtitles
+msgid "Subtitles"
+msgstr "כתוביות"
+
+#: ustrings.rscoltitle
+msgid "Title"
+msgstr "כותרת"
+
+#: ustrings.rscolto
+msgid "To"
+msgstr "יעד"
+
+#: ustrings.rscoltopath
+msgid "To Path"
+msgstr "נתיב היעד"
+
+#: ustrings.rscoltreelevel
+msgid "Tree Level"
+msgstr "רמה בעץ"
+
+#: ustrings.rscolundo
+msgctxt "ustrings.rscolundo"
+msgid "Undo"
+msgstr "ביטול"
+
+#: ustrings.rscolvalue
+msgid "Value"
+msgstr "ערך"
+
+#: ustrings.rscommandonclipboard
+#, object-pascal-format
+msgid "%s The command is on the clipboard: paste it into a terminal (Ctrl+Shift+V) and press Enter."
+msgstr "%s הפקודה נמצאת בלוח: הדביקו אותה במסוף (Ctrl+Shift+V) והקישו Enter."
+
+#: ustrings.rscompressinglabel
+#, object-pascal-format
+msgid "Compressing: %s"
+msgstr "דוחס: %s"
+
+#: ustrings.rscompressingstatus
+#, object-pascal-format
+msgid "Compressing %s"
+msgstr "דוחס את %s"
+
+#: ustrings.rsconfirminsert
+msgid "Confirm Insert"
+msgstr "אישור הוספה"
+
+#: ustrings.rscopiedcommand
+#, object-pascal-format
+msgid "Copied: %s  - paste it into a terminal (Ctrl+Shift+V) and press Enter"
+msgstr "הועתק: %s  - הדביקו במסוף (Ctrl+Shift+V) והקישו Enter"
+
+#: ustrings.rscouldnotcopyitto
+#, object-pascal-format
+msgid "Could not copy it to \"%s\"."
+msgstr "לא ניתן היה להעתיק אותו אל \"%s\"."
+
+#: ustrings.rscouldnotcreatedir
+#, object-pascal-format
+msgid "Could not create \"%s\"."
+msgstr "לא ניתן היה ליצור את \"%s\"."
+
+#: ustrings.rscouldnotdelete
+#, object-pascal-format
+msgid "Could not delete %s"
+msgstr "לא ניתן היה למחוק את %s"
+
+#: ustrings.rscouldnotmoveintoplace
+#, object-pascal-format
+msgid "Could not move it into place: %s."
+msgstr "לא ניתן היה להעביר אותו למקומו: %s."
+
+#: ustrings.rscouldnotmoveit
+#, object-pascal-format
+msgid "Could not move it: %s."
+msgstr "לא ניתן היה להעביר אותו: %s."
+
+#: ustrings.rscouldnotopenurl
+#, object-pascal-format
+msgid "Could not open %s: %s"
+msgstr "לא ניתן היה לפתוח את %s: %s"
+
+#: ustrings.rscouldnotpost
+#, object-pascal-format
+msgid "Error: could not post to %s - %s"
+msgstr "שגיאה: לא ניתן היה לשמור ב-%s - %s"
+
+#: ustrings.rscouldnotrenamefolder
+#, object-pascal-format
+msgid "Could not rename folder: %s"
+msgstr "לא ניתן היה לשנות את שם התיקייה: %s"
+
+#: ustrings.rsdbstatusfilter
+msgid "Filter:"
+msgstr "מסנן:"
+
+#: ustrings.rsdbstatusrecno
+msgid "RecNo:"
+msgstr "רשומה:"
+
+#: ustrings.rsdbstatusrecs
+msgid "Recs:"
+msgstr "רשומות:"
+
+#: ustrings.rsdbstatusselecthelp
+msgid "Select All (Ctrl+A), Select None (Ctrl+Z)"
+msgstr "בחירת הכול (Ctrl+A), ביטול הבחירה (Ctrl+Z)"
+
+#: ustrings.rsdbstatussort
+msgid "Sort:"
+msgstr "מיון:"
+
+#: ustrings.rsdbstatusunique
+msgid "Unique"
+msgstr "ייחודי"
+
+#: ustrings.rsdeleteinifilecaption
+#, object-pascal-format
+msgid "Delete %s configuration file"
+msgstr "מחיקת קובץ ההגדרות %s"
+
+#: ustrings.rsdestinationinvalid
+#, object-pascal-format
+msgid "Error: Destination path invalid - %s"
+msgstr "שגיאה: נתיב היעד אינו תקין - %s"
+
+#: ustrings.rsdontaskagainbutton
+msgid "Don't ask again"
+msgstr "לא לשאול שוב"
+
+#: ustrings.rsdontshowagain
+msgid "Don't show this message again"
+msgstr "לא להציג הודעה זו שוב"
+
+#: ustrings.rsdotsmenu
+#, object-pascal-format
+msgid "Words separated by dots:  %s"
+msgstr "מילים מופרדות בנקודות:  %s"
+
+#: ustrings.rsdownloadingepisodenames
+msgid "Downloading Episode Names..."
+msgstr "מוריד שמות פרקים..."
+
+#: ustrings.rsdownloadingshowslist
+msgid "Downloading shows list..."
+msgstr "מוריד את רשימת הסדרות..."
+
+#: ustrings.rsdownloadstopped
+msgid "Stopped"
+msgstr "הופסק"
+
+#: ustrings.rsdropfileshint
+msgid "Drop here files to be renamed"
+msgstr "גררו לכאן קבצים לשינוי שם"
+
+#: ustrings.rsenvironmentvariables
+msgid "Environment Variables:"
+msgstr "משתני סביבה:"
+
+#: ustrings.rsepisodesnotcopiedreadonly
+#, object-pascal-format
+msgid "%s Episodes not copied: %s is read-only because %s"
+msgstr "%s הפרקים לא הועתקו: %s לקריאה בלבד כי %s"
+
+#: ustrings.rsepisodesnotupdatedoffline
+msgid "EPISODES NOT UPDATED! -- NO INTERNET CONNECTION!"
+msgstr "הפרקים לא עודכנו! -- אין חיבור לאינטרנט!"
+
+#: ustrings.rserrorloadingresource
+#, object-pascal-format
+msgid "Error loading resource: %s"
+msgstr "שגיאה בטעינת המשאב: %s"
+
+#: ustrings.rserrorprefix
+#, object-pascal-format
+msgid "Error: %s"
+msgstr "שגיאה: %s"
+
+#: ustrings.rserrorupdatingfield
+#, object-pascal-format
+msgid "Error updating %s.%s to \"%s\": %s"
+msgstr "שגיאה בעדכון %s.%s ל-\"%s\": %s"
+
+#: ustrings.rsextractingfile
+#, object-pascal-format
+msgid "Extracting: %s"
+msgstr "מחלץ: %s"
+
+#: ustrings.rsextractingfileto
+#, object-pascal-format
+msgid "Extracting %s to %s"
+msgstr "מחלץ את %s אל %s"
+
+#: ustrings.rsextractingresourcefiles
+msgid "Extracting resource files"
+msgstr "מחלץ קובצי משאבים"
+
+#: ustrings.rsextractionerror
+msgid "Extraction Error"
+msgstr "שגיאת חילוץ"
+
+#: ustrings.rsfailedtoextract
+#, object-pascal-format
+msgid "Failed to extract %s"
+msgstr "חילוץ %s נכשל"
+
+#: ustrings.rsfieldwidthchars
+#, object-pascal-format
+msgid "%4d chars"
+msgstr "%4d תווים"
+
+#: ustrings.rsfilemissing
+#, object-pascal-format
+msgid "Missing: %s"
+msgstr "חסר: %s"
+
+#: ustrings.rsfilenolongerat
+#, object-pascal-format
+msgid "The file is no longer at \"%s\"."
+msgstr "הקובץ כבר אינו נמצא ב-\"%s\"."
+
+#: ustrings.rsfilesnotrenamed
+msgid "Files NOT renamed."
+msgstr "שמות הקבצים לא שונו."
+
+#: ustrings.rsfileszippedto
+#, object-pascal-format
+msgid "%s files zipped to: %s"
+msgstr "%s קבצים נדחסו אל: %s"
+
+#: ustrings.rsfileyclosing
+msgid "Filey is closing."
+msgstr "Filey נסגר."
+
+#: ustrings.rsfinalizingindexes
+msgid "Finalizing indexes..."
+msgstr "משלים את האינדקסים..."
+
+#: ustrings.rsfindnexthint
+msgid "Find Next"
+msgstr "חיפוש הבא"
+
+#: ustrings.rsfindprevioushint
+msgid "Find Previous"
+msgstr "חיפוש הקודם"
+
+#: ustrings.rsfindtexthint
+msgid "Find Text"
+msgstr "חיפוש טקסט"
+
+#: ustrings.rsforwardhint
+msgid "Forward"
+msgstr "קדימה"
+
+#: ustrings.rsgohint
+msgid "Open the address in the box (reloads the page showing)"
+msgstr "פתיחת הכתובת שבתיבה (טוען מחדש את הדף המוצג)"
+
+#: ustrings.rshintreadonlybecause
+#, object-pascal-format
+msgid "Read-only: %s cannot be changed because %s."
+msgstr "לקריאה בלבד: לא ניתן לשנות את %s כי %s."
+
+#: ustrings.rshintreadonlybyprogram
+#, object-pascal-format
+msgid "Read-only: %s has been set read-only by the program."
+msgstr "לקריאה בלבד: %s הוגדר לקריאה בלבד על ידי התוכנה."
+
+#: ustrings.rshintreadonlycodepage
+#, object-pascal-format
+msgid "Read-only: %s uses a language driver (codepage) that is not available, so it can only be read."
+msgstr "לקריאה בלבד: %s משתמש במנהל שפה (דף קוד) שאינו זמין, ולכן ניתן רק לקרוא אותו."
+
+#: ustrings.rshintworkingcopy
+#, object-pascal-format
+msgid "Working copy: the original %s in \"%s\" is read-only (%s), so it was copied to \"%s\". Changes are NOT saved back to the original."
+msgstr "עותק עבודה: הקובץ המקורי %s ב-\"%s\" לקריאה בלבד (%s), ולכן הוא הועתק אל \"%s\". השינויים אינם נשמרים בחזרה בקובץ המקורי."
+
+#: ustrings.rsimagesnotloaded
+#, object-pascal-format
+msgid "%s   (%d of its images could not be loaded)"
+msgstr "%s   (לא ניתן היה לטעון %d מהתמונות שלו)"
+
+#: ustrings.rsimportprogress
+#, object-pascal-format
+msgid "%d/%d (%d sec)"
+msgstr "%d/%d (%d שנ׳)"
+
+#: ustrings.rsinformation
+msgid "Information"
+msgstr "מידע"
+
+#: ustrings.rsinstallcancelled
+msgid "Install cancelled."
+msgstr "ההתקנה בוטלה."
+
+#: ustrings.rsinstallexitcode
+#, object-pascal-format
+msgid "The install command ended with exit code %d"
+msgstr "פקודת ההתקנה הסתיימה עם קוד יציאה %d"
+
+#: ustrings.rsinstallfinished
+msgid "Install finished"
+msgstr "ההתקנה הסתיימה"
+
+#: ustrings.rsinstallhintprefix
+msgid "Install with: "
+msgstr "התקנה באמצעות: "
+
+#: ustrings.rsinstallmenucheck
+msgid "Check again for missing programs"
+msgstr "בדיקה חוזרת של תוכנות חסרות"
+
+#: ustrings.rsinstallmenucopy
+msgid "Copy"
+msgstr "העתקה"
+
+#: ustrings.rsinstallmenucopycommand
+#, object-pascal-format
+msgid "Copy:  %s"
+msgstr "העתקה:  %s"
+
+#: ustrings.rsinstallmenuterminal
+msgid "Open in Terminal (press Enter there to run it)"
+msgstr "פתיחה במסוף (הקישו שם Enter כדי להריץ)"
+
+#: ustrings.rsinstallpackagehint
+#, object-pascal-format
+msgid "Install the \"%s\" package with your package manager"
+msgstr "התקינו את החבילה \"%s\" באמצעות מנהל החבילות שלכם"
+
+#: ustrings.rskilobytes
+#, object-pascal-format
+msgid "%d KB"
+msgstr "%d KB"
+
+#: ustrings.rslanguageautomatic
+#, object-pascal-format
+msgid "Automatic (system language: %s)"
+msgstr "אוטומטי (שפת המערכת: %s)"
+
+#: ustrings.rslanguagechanged
+#, object-pascal-format
+msgid "Language: %s. Texts already on screen change the next time filey starts."
+msgstr "שפה: %s. טקסטים שכבר מוצגים על המסך ישתנו בהפעלה הבאה של filey."
+
+#: ustrings.rslanguagemenu
+msgid "Language"
+msgstr "שפה"
+
+#: ustrings.rsloadingimagesfor
+#, object-pascal-format
+msgid "Loading images for %s"
+msgstr "טוען תמונות עבור %s"
+
+#: ustrings.rsloadingurl
+#, object-pascal-format
+msgid "Loading %s ..."
+msgstr "טוען את %s ..."
+
+#: ustrings.rslongestfieldwidths
+msgid "Longest widths of fields:"
+msgstr "הרוחב הגדול ביותר של השדות:"
+
+#: ustrings.rslookalikesmenu
+#, object-pascal-format
+msgid "Look-alikes for  : ? * / \" and the rest:   %s"
+msgstr "תווים דומים במקום  : ? * / \" והשאר:   %s"
+
+#: ustrings.rsmeasurefieldwidths
+msgid "Measure field widths"
+msgstr "מדידת רוחב השדות"
+
+#: ustrings.rsmenuchangemainfonts
+msgid "Change Main &Fonts"
+msgstr "שינוי ה&גופנים הראשיים"
+
+#: ustrings.rsmenuchangestatusbarfont
+msgid "Change &StatusBar Font"
+msgstr "שינוי גופן &שורת המצב"
+
+#: ustrings.rsmenudeleteshow
+msgid "Delete This Show"
+msgstr "מחיקת סדרה זו"
+
+#: ustrings.rsmenueditepisode
+msgid "&Edit Episode"
+msgstr "&עריכת הפרק"
+
+#: ustrings.rsmenueditshow
+msgid "&Edit This Show"
+msgstr "&עריכת סדרה זו"
+
+#: ustrings.rsmenufile
+msgid "&File"
+msgstr "&קובץ"
+
+#: ustrings.rsmenuinsertshow
+msgid "Insert A Show"
+msgstr "הוספת סדרה"
+
+#: ustrings.rsmenumeasure
+msgid "Count &Widest Chars in Fields"
+msgstr "ספירת התווים ה&רחבים ביותר בשדות"
+
+#: ustrings.rsmenunewshowsdatabase
+msgid "&New Shows Database"
+msgstr "&מסד נתוני סדרות חדש"
+
+#: ustrings.rsmenusettings
+msgid "&Settings"
+msgstr "&הגדרות"
+
+#: ustrings.rsmenushowdbfsstatus
+msgid "Show Status of DBF files"
+msgstr "הצגת מצב קובצי ה-DBF"
+
+#: ustrings.rsmenushowenv
+msgid "Show &Environment Variables"
+msgstr "הצגת &משתני הסביבה"
+
+#: ustrings.rsmenutogglehidden
+msgid "Toggle Hidden Fields"
+msgstr "הצגה/הסתרה של שדות מוסתרים"
+
+#: ustrings.rsmenutogglereadonly
+msgid "&Toggle ALLSHOWS.DBF ReadOnly"
+msgstr "&החלפת מצב קריאה בלבד של ALLSHOWS.DBF"
+
+#: ustrings.rsmenutoggleunique
+msgid "Toggle &UNIQUE shows, and re-index"
+msgstr "החלפת מצב סדרות &ייחודיות, ובניית אינדקס מחדש"
+
+#: ustrings.rsmenutools
+msgid "&Tools"
+msgstr "&כלים"
+
+#: ustrings.rsmenuzipsources
+msgid "&ZIP Source Code"
+msgstr "דחיסת קוד המקור ל-&ZIP"
+
+#: ustrings.rsmenuzipsourceshint
+msgid "Compress source files into ZIP file, to add as internal resource"
+msgstr "דחיסת קובצי המקור לקובץ ZIP, להוספה כמשאב פנימי"
+
+#: ustrings.rsminfieldwidths
+msgid "Minimum required field widths:"
+msgstr "רוחב השדות המינימלי הנדרש:"
+
+#: ustrings.rsmkvmergenotfound
+#, object-pascal-format
+msgid "Warning: mkvmerge not found or would not run at %s"
+msgstr "אזהרה: mkvmerge לא נמצא או לא פעל ב-%s"
+
+#: ustrings.rsmkvprogress
+#, object-pascal-format
+msgid "%s: %d of %d..."
+msgstr "%s: %d מתוך %d..."
+
+#: ustrings.rsmoveappimagequestion
+#, object-pascal-format
+msgctxt "ustrings.rsmoveappimagequestion"
+msgid ""
+"filey is running from\n"
+"  %s\n"
+"\n"
+"Files there are often cleaned out. Move filey to\n"
+"  %s\n"
+"\n"
+"filey keeps running, and its desktop launcher and menu entry will start it from the new place."
+msgstr "filey פועל מתוך\n  %s\n\nקבצים שם נמחקים לעתים קרובות. להעביר את filey אל\n  %s\n\nfiley ימשיך לפעול, וקיצור הדרך בשולחן העבודה ופריט התפריט שלו יפעילו אותו מהמקום החדש."
+
+#: ustrings.rsmoveappimagetitle
+msgid "Keep filey somewhere it will stay?"
+msgstr "לשמור את filey במקום שבו יישאר?"
+
+#: ustrings.rsmoveitbutton
+msgid "Move it"
+msgstr "להעביר"
+
+#: ustrings.rsnewfilenamesmenu
+msgid "New file names"
+msgstr "שמות קבצים חדשים"
+
+#: ustrings.rsnewfilenamesstatus
+#, object-pascal-format
+msgid "New file names: %s, words separated by %s. Names already in the list keep their style; Clear and add the files again to restyle them."
+msgstr "שמות קבצים חדשים: %s, מילים מופרדות ב%s. שמות שכבר ברשימה שומרים על הסגנון שלהם; נקו והוסיפו את הקבצים שוב כדי לשנות את סגנונם."
+
+#: ustrings.rsno
+msgid "No"
+msgstr "לא"
+
+#: ustrings.rsnoexclusiveaccess
+#, object-pascal-format
+msgid "Could not get exclusive access to \"%s\" to %s. Close any other running program that has this table open, then try again."
+msgstr "לא ניתן היה לקבל גישה בלעדית ל-\"%s\" כדי לבצע %s. סגרו כל תוכנה אחרת שפועלת וטבלה זו פתוחה בה, ונסו שוב."
+
+#: ustrings.rsnointernetcannotshow
+#, object-pascal-format
+msgid "No internet connection, so %s cannot be shown."
+msgstr "אין חיבור לאינטרנט, ולכן לא ניתן להציג את %s."
+
+#: ustrings.rsnoprogramtoopen
+#, object-pascal-format
+msgid "No program is set up to open %s"
+msgstr "לא הוגדרה תוכנה לפתיחת %s"
+
+#: ustrings.rsnotnowbutton
+msgid "Not now"
+msgstr "לא עכשיו"
+
+#: ustrings.rsnotsavedfieldreadonly
+#, object-pascal-format
+msgid "%s Not saved: %s.%s - %s"
+msgstr "%s לא נשמר: %s.%s - %s"
+
+#: ustrings.rsnotsavedlocked
+#, object-pascal-format
+msgid "%s Not saved: %s"
+msgstr "%s לא נשמר: %s"
+
+#: ustrings.rsnotsavedreadonly
+#, object-pascal-format
+msgid "%s Not saved: %s is read-only because %s"
+msgstr "%s לא נשמר: %s לקריאה בלבד כי %s"
+
+#: ustrings.rsnotwebaddress
+#, object-pascal-format
+msgid "Not a web address: \"%s\". Only http:// and https:// pages can be shown here."
+msgstr "זו אינה כתובת אינטרנט: \"%s\". ניתן להציג כאן רק דפי http://‎ ו-https://‎."
+
+#: ustrings.rsnotwebpagenoprogram
+#, object-pascal-format
+msgid "Not a web page, and no program is set up to open it: %s"
+msgstr "זה אינו דף אינטרנט, ולא הוגדרה תוכנה לפתיחתו: %s"
+
+#: ustrings.rsnotwebpageopenedoutside
+#, object-pascal-format
+msgid "Not a web page, so it was opened outside %s: %s"
+msgstr "זה אינו דף אינטרנט, ולכן הוא נפתח מחוץ ל-%s: %s"
+
+#: ustrings.rsnoversionfound
+msgid " [No Version Found]"
+msgstr " [לא נמצאה גרסה]"
+
+#: ustrings.rsokbutton
+msgid "&OK"
+msgstr "&אישור"
+
+#: ustrings.rsonlylinuxappimagesmoved
+msgid "Only AppImages on Linux are moved."
+msgstr "רק קובצי AppImage בלינוקס מועברים."
+
+#: ustrings.rsopaddrecord
+msgid "add a record"
+msgstr "להוסיף רשומה"
+
+#: ustrings.rsopcreateindex
+#, object-pascal-format
+msgid "create index %s"
+msgstr "ליצור את האינדקס %s"
+
+#: ustrings.rsopdeleterecord
+msgid "delete this record"
+msgstr "למחוק רשומה זו"
+
+#: ustrings.rsopdropindex
+#, object-pascal-format
+msgid "drop index %s"
+msgstr "להסיר את האינדקס %s"
+
+#: ustrings.rsopeditrecord
+msgid "edit this record"
+msgstr "לערוך רשומה זו"
+
+#: ustrings.rsopendialogfailed
+#, object-pascal-format
+msgid "The Open dialog could not be shown (error $%.4x). Drag and drop files onto the list instead."
+msgstr "לא ניתן היה להציג את חלון הפתיחה (שגיאה $%.4x). גררו ושחררו קבצים על הרשימה במקום זאת."
+
+#: ustrings.rsopendialognotshown
+msgid "The Open dialog could not be shown. Drag and drop files onto the list instead."
+msgstr "לא ניתן היה להציג את חלון הפתיחה. גררו ושחררו קבצים על הרשימה במקום זאת."
+
+#: ustrings.rsopendialograised
+#, object-pascal-format
+msgid "Could not show the Open dialog: %s"
+msgstr "לא ניתן היה להציג את חלון הפתיחה: %s"
+
+#: ustrings.rsopenedoutside
+#, object-pascal-format
+msgid "Opened outside %s: %s"
+msgstr "נפתח מחוץ ל-%s: %s"
+
+#: ustrings.rsopeningdatabases
+msgid "Opening databases..."
+msgstr "פותח את מסדי הנתונים..."
+
+#: ustrings.rsopenitem
+#, object-pascal-format
+msgid "Open %s"
+msgstr "פתיחת %s"
+
+#: ustrings.rsopensslloadednoversion
+msgid "Loaded (version not reported)"
+msgstr "נטען (הגרסה לא דווחה)"
+
+#: ustrings.rsopensslnotloaded
+msgid "NOT LOADED - downloads will fail"
+msgstr "לא נטען - הורדות ייכשלו"
+
+#: ustrings.rsopensslnotloadedhint
+#, object-pascal-format
+msgid "NOT LOADED - downloads will fail. %s"
+msgstr "לא נטען - הורדות ייכשלו. %s"
+
+#: ustrings.rsopensslnotloadedyet
+msgid "Not loaded yet (it loads on the first download)"
+msgstr "עדיין לא נטען (הוא נטען בהורדה הראשונה)"
+
+#: ustrings.rsoppacktable
+msgid "pack the table"
+msgstr "לדחוס את הטבלה"
+
+#: ustrings.rsopzaptable
+msgid "empty (zap) the table"
+msgstr "לרוקן (Zap) את הטבלה"
+
+#: ustrings.rsprocessedepisodes
+#, object-pascal-format
+msgid "Processed %d episodes successfully"
+msgstr "%d פרקים עובדו בהצלחה"
+
+#: ustrings.rsprocessedfiles
+#, object-pascal-format
+msgid "Processed %s files successfully"
+msgstr "%s קבצים עובדו בהצלחה"
+
+#: ustrings.rsprocessingepisodes
+#, object-pascal-format
+msgid "Processing %d of %d episodes..."
+msgstr "מעבד %d מתוך %d פרקים..."
+
+#: ustrings.rsprocessingfileof
+#, object-pascal-format
+msgid "Processing file %s of %s..."
+msgstr "מעבד קובץ %s מתוך %s..."
+
+#: ustrings.rsprocessingfiles
+#, object-pascal-format
+msgid "Processing %s files..."
+msgstr "מעבד %s קבצים..."
+
+#: ustrings.rsreadingfiledetails
+#, object-pascal-format
+msgid "Reading file details: %d of %d..."
+msgstr "קורא את פרטי הקבצים: %d מתוך %d..."
+
+#: ustrings.rsreadingmkvtracks
+msgid "Reading MKV subtitle tracks"
+msgstr "קורא את רצועות הכתוביות של MKV"
+
+#: ustrings.rsreadingshowslist
+#, object-pascal-format
+msgid "Reading shows list: %d%%"
+msgstr "קורא את רשימת הסדרות: %d%%"
+
+#: ustrings.rsreadmeback
+msgctxt "ustrings.rsreadmeback"
+msgid "Back"
+msgstr "אחורה"
+
+#: ustrings.rsreadmebackhint
+msgid "Back to the previous document"
+msgstr "חזרה למסמך הקודם"
+
+#: ustrings.rsready
+msgid "Ready"
+msgstr "מוכן"
+
+#: ustrings.rsreasoncannotopenforwriting
+#, object-pascal-format
+msgid "it cannot be opened for writing (%s)"
+msgstr "לא ניתן לפתוח אותו לכתיבה (%s)"
+
+#: ustrings.rsreasoncannotread
+#, object-pascal-format
+msgid "it cannot be read (%s)"
+msgstr "לא ניתן לקרוא אותו (%s)"
+
+#: ustrings.rsreasondrivenotready
+msgid "the drive is not ready (no disc, or the media was removed)"
+msgstr "הכונן אינו מוכן (אין תקליטור, או שהמדיה הוסרה)"
+
+#: ustrings.rsreasonfilebusy
+msgid "the file is busy"
+msgstr "הקובץ תפוס"
+
+#: ustrings.rsreasonfoldernotwritable
+msgid "its folder cannot be written to (read-only share or folder permissions)"
+msgstr "לא ניתן לכתוב לתיקייה שלו (שיתוף לקריאה בלבד או הרשאות תיקייה)"
+
+#: ustrings.rsreasonfoldernotwritablewin
+msgid "its folder cannot be written to (optical disc, read-only share, or folder permissions)"
+msgstr "לא ניתן לכתוב לתיקייה שלו (תקליטור, שיתוף לקריאה בלבד או הרשאות תיקייה)"
+
+#: ustrings.rsreasonmarkedreadonly
+msgid "the file is marked read-only (Properties > Read-only)"
+msgstr "הקובץ מסומן לקריאה בלבד (מאפיינים > קריאה בלבד)"
+
+#: ustrings.rsreasonmountedreadonly
+msgid "the disc or drive is mounted read-only"
+msgstr "התקליטור או הכונן מחוברים לקריאה בלבד"
+
+#: ustrings.rsreasonnopermission
+msgid "you do not have permission to change it"
+msgstr "אין לכם הרשאה לשנות אותו"
+
+#: ustrings.rsreasonopenexclusively
+msgid "another program has it open exclusively"
+msgstr "תוכנה אחרת פתחה אותו בגישה בלעדית"
+
+#: ustrings.rsreasonpreventingchanges
+msgid "another program has it open and is preventing changes"
+msgstr "תוכנה אחרת פתחה אותו ומונעת שינויים"
+
+#: ustrings.rsreasonwriteprotected
+msgid "the disc or drive is write-protected"
+msgstr "התקליטור או הכונן מוגנים מפני כתיבה"
+
+#: ustrings.rsrecordcountmany
+#, object-pascal-format
+msgid "%d records"
+msgstr "%d רשומות"
+
+#: ustrings.rsrecordcountone
+#, object-pascal-format
+msgid "%d record"
+msgstr "רשומה %d"
+
+#: ustrings.rsrecordcountunavailable
+msgid "record count unavailable"
+msgstr "מספר הרשומות אינו זמין"
+
+#: ustrings.rsrecordlocked
+#, object-pascal-format
+msgid "Record %d of %s is locked by another user or program. Try again in a moment."
+msgstr "רשומה %d של %s נעולה על ידי משתמש או תוכנה אחרים. נסו שוב בעוד רגע."
+
+#: ustrings.rsrecordsfiltered
+#, object-pascal-format
+msgid "%d / %d filtered/records"
+msgstr "%d / %d מסוננות/רשומות"
+
+#: ustrings.rsrenameconfirm
+#, object-pascal-format
+msgctxt "ustrings.rsrenameconfirm"
+msgid ""
+"Rename?\n"
+"\n"
+"From:\n"
+"%s\n"
+"To:\n"
+"%s"
+msgstr "לשנות את השם?\n\nמ:\n%s\nל:\n%s"
+
+#: ustrings.rsrenamedfiles
+#, object-pascal-format
+msgid "Renamed %s files."
+msgstr "שמות %s קבצים שונו."
+
+#: ustrings.rsrenamedfolder
+#, object-pascal-format
+msgid "Renamed folder to \"%s\" (%d pending item(s) updated)."
+msgstr "שם התיקייה שונה ל-\"%s\" (%d פריטים ממתינים עודכנו)."
+
+#: ustrings.rsrenamednotloggedreadonly
+#, object-pascal-format
+msgid "%s Renamed, but not logged for Undo: %s is read-only because %s"
+msgstr "%s השם שונה, אך לא נרשם לביטול: %s לקריאה בלבד כי %s"
+
+#: ustrings.rsrenamedonefile
+#, object-pascal-format
+msgid "Renamed %s file."
+msgstr "שם של %s קובץ שונה."
+
+#: ustrings.rsrenameepisodeconfirm
+#, object-pascal-format
+msgctxt "ustrings.rsrenameepisodeconfirm"
+msgid ""
+"Rename this episode?\n"
+"\n"
+"From:\n"
+"%s\n"
+"To:\n"
+"%s"
+msgstr "לשנות את שם הפרק הזה?\n\nמ:\n%s\nל:\n%s"
+
+#: ustrings.rsrenamefailed
+#, object-pascal-format
+msgctxt "ustrings.rsrenamefailed"
+msgid ""
+"Failed to rename.\n"
+"Reason: %s (Code %d)\n"
+"\n"
+"From: %s\n"
+"To: %s"
+msgstr "שינוי השם נכשל.\nסיבה: %s (קוד %d)\n\nמ: %s\nל: %s"
+
+#: ustrings.rsrenamefolderconfirm
+#, object-pascal-format
+msgctxt "ustrings.rsrenamefolderconfirm"
+msgid ""
+"Rename this folder to match \"%s\"?\n"
+"\n"
+"From:\n"
+"%s\n"
+"To:\n"
+"%s\n"
+"\n"
+"This renames the folder on disk so future episodes inside it are found automatically, without asking again.\n"
+"\n"
+"Only agree if every file in this folder belongs to \"%s\". Choose No if the folder mixes episodes from more than one show."
+msgstr "לשנות את שם התיקייה הזו כך שיתאים ל-\"%s\"?\n\nמ:\n%s\nל:\n%s\n\nפעולה זו משנה את שם התיקייה בדיסק, כך שפרקים עתידיים בתוכה יימצאו אוטומטית, בלי לשאול שוב.\n\nהסכימו רק אם כל קובץ בתיקייה הזו שייך ל-\"%s\". בחרו 'לא' אם התיקייה מערבבת פרקים של יותר מסדרה אחת."
+
+#: ustrings.rsrenametargetexists
+#, object-pascal-format
+msgctxt "ustrings.rsrenametargetexists"
+msgid ""
+"Not renamed:\n"
+"%s\n"
+"\n"
+"This file is already there, and would have been replaced:\n"
+"%s"
+msgstr "השם לא שונה:\n%s\n\nהקובץ הזה כבר קיים, והיה מוחלף:\n%s"
+
+#: ustrings.rsreservedlookalikes
+msgid "look-alikes for : ? * / \\ | < > \""
+msgstr "תווים דומים במקום : ? * / \\ | < > \""
+
+#: ustrings.rsreservedunderscores
+msgid "underscores for : ? * / \\ | < > \""
+msgstr "קווים תחתונים במקום : ? * / \\ | < > \""
+
+#: ustrings.rssearchingtitlebyepisode
+msgid "Searching for Title by Episode Name..."
+msgstr "מחפש כותרת לפי שם הפרק..."
+
+#: ustrings.rssearchkeysupdatedmany
+#, object-pascal-format
+msgid "Search keys updated for %d shows"
+msgstr "מפתחות החיפוש עודכנו עבור %d סדרות"
+
+#: ustrings.rssearchkeysupdatedone
+#, object-pascal-format
+msgid "Search keys updated for %d show"
+msgstr "מפתחות החיפוש עודכנו עבור סדרה %d"
+
+#: ustrings.rsselectashow
+msgctxt "ustrings.rsselectashow"
+msgid ""
+"Did not match Series Name\n"
+"based upon Title or Episode Names.\n"
+"\n"
+"Select series, or Cancel."
+msgstr "לא נמצאה התאמה לשם הסדרה\nלפי הכותרת או שמות הפרקים.\n\nבחרו סדרה, או ביטול."
+
+#: ustrings.rsselectashowstatus
+msgid "SELECT A SHOW"
+msgstr "בחרו סדרה"
+
+#: ustrings.rsseparatordots
+msgid "dots"
+msgstr "נקודות"
+
+#: ustrings.rsseparatorspaces
+msgid "spaces"
+msgstr "רווחים"
+
+#: ustrings.rsserveranswered
+#, object-pascal-format
+msgid "The server answered %d %s"
+msgstr "השרת השיב %d %s"
+
+#: ustrings.rsshowingurlhint
+#, object-pascal-format
+msgid "Showing: %s"
+msgstr "מוצג: %s"
+
+#: ustrings.rsshowsemptyreadonly
+#, object-pascal-format
+msgid "%s %s is empty and read-only because %s, so the shows list cannot be imported."
+msgstr "%s %s ריק ולקריאה בלבד כי %s, ולכן לא ניתן לייבא את רשימת הסדרות."
+
+#: ustrings.rsshowsfilterhint
+msgid "Type TV show Title, then click Select This Show"
+msgstr "הקלידו את שם סדרת הטלוויזיה, ואז לחצו על בחירת סדרה זו"
+
+#: ustrings.rsshowsimportcancelled
+msgid "Show list import cancelled. It will be imported again the next time filey starts."
+msgstr "ייבוא רשימת הסדרות בוטל. היא תיובא שוב בהפעלה הבאה של filey."
+
+#: ustrings.rsshowsstillempty
+#, object-pascal-format
+msgid "SHOWS.DBF is still empty: \"%s\" could not be downloaded or read."
+msgstr "SHOWS.DBF עדיין ריק: לא ניתן היה להוריד או לקרוא את \"%s\"."
+
+#: ustrings.rsskippedfiles
+#, object-pascal-format
+msgid "Skipped %s files."
+msgstr "דילג על %s קבצים."
+
+#: ustrings.rsskippedonefile
+#, object-pascal-format
+msgid "Skipped %s file."
+msgstr "דילג על %s קובץ."
+
+#: ustrings.rsskippedtargetexists
+#, object-pascal-format
+msgid "Skipped: %s already exists"
+msgstr "דילג: %s כבר קיים"
+
+#: ustrings.rssourcecodehint
+msgid "Source Code"
+msgstr "קוד מקור"
+
+#: ustrings.rssourcefilemissing
+#, object-pascal-format
+msgid "Error: Source file missing - %s"
+msgstr "שגיאה: קובץ המקור חסר - %s"
+
+#: ustrings.rssourcefilescombohint
+msgid "Choose a source file to show, or type part of its name to filter the list"
+msgstr "בחרו קובץ מקור להצגה, או הקלידו חלק משמו כדי לסנן את הרשימה"
+
+#: ustrings.rssourceposition
+#, object-pascal-format
+msgid "%s Ln %s/%s Col %s"
+msgstr "%s שורה %s/%s עמודה %s"
+
+#: ustrings.rsspacesmenu
+#, object-pascal-format
+msgid "Words separated by spaces:  %s"
+msgstr "מילים מופרדות ברווחים:  %s"
+
+#: ustrings.rsstatsheader
+msgid "Episode Parsing Statistics:"
+msgstr "סטטיסטיקת ניתוח פרקים:"
+
+#: ustrings.rsstatsparsedfiles
+#, object-pascal-format
+msgid "Files with episode numbers: %s"
+msgstr "קבצים עם מספרי פרקים: %s"
+
+#: ustrings.rsstatsparserate
+#, object-pascal-format
+msgid "Parse success rate: %.1f%%"
+msgstr "שיעור הצלחת הניתוח: %.1f%%"
+
+#: ustrings.rsstatsparseratena
+msgid "Parse success rate: n/a (no files loaded)"
+msgstr "שיעור הצלחת הניתוח: לא רלוונטי (לא נטענו קבצים)"
+
+#: ustrings.rsstatstitle
+msgid "Episode Statistics"
+msgstr "סטטיסטיקת פרקים"
+
+#: ustrings.rsstatstotalfiles
+#, object-pascal-format
+msgid "Total files: %s"
+msgstr "סך הכול קבצים: %s"
+
+#: ustrings.rsstatsvalidationrate
+#, object-pascal-format
+msgid "Validation success rate: %.1f%%"
+msgstr "שיעור הצלחת האימות: %.1f%%"
+
+#: ustrings.rsstatsvalidationratena
+msgid "Validation success rate: n/a (no episode numbers found)"
+msgstr "שיעור הצלחת האימות: לא רלוונטי (לא נמצאו מספרי פרקים)"
+
+#: ustrings.rsstatsvalidepisodes
+#, object-pascal-format
+msgid "Valid episode formats: %s"
+msgstr "תבניות פרק תקינות: %s"
+
+#: ustrings.rsstatusofdbffiles
+msgid "Status of DBF files:"
+msgstr "מצב קובצי ה-DBF:"
+
+#: ustrings.rsstilladdingfiles
+msgid "Still working on the files already added: drop or open these again when it has finished."
+msgstr "עדיין מטפל בקבצים שכבר נוספו: גררו או פתחו את אלה שוב כשהעבודה תסתיים."
+
+#: ustrings.rsstoppedwaitingterminal
+msgid "Stopped waiting for the terminal"
+msgstr "הפסיק להמתין למסוף"
+
+#: ustrings.rssyncedrecords
+#, object-pascal-format
+msgid "Synced %d records in %d seconds"
+msgstr "סונכרנו %d רשומות ב-%d שניות"
+
+#: ustrings.rssystemerrorcouldnotrename
+#, object-pascal-format
+msgid "System Error: Could not rename %s"
+msgstr "שגיאת מערכת: לא ניתן היה לשנות את השם של %s"
+
+#: ustrings.rstababout
+msgid "About"
+msgstr "אודות"
+
+#: ustrings.rstaballshows
+msgid "AllShows"
+msgstr "כל הסדרות"
+
+#: ustrings.rstabbrowser
+msgid "Browser"
+msgstr "דפדפן"
+
+#: ustrings.rstabepisodes
+msgid "Episodes"
+msgstr "פרקים"
+
+#: ustrings.rstabfiles
+msgid "Files"
+msgstr "קבצים"
+
+#: ustrings.rstabinfo
+msgctxt "ustrings.rstabinfo"
+msgid "Info"
+msgstr "מידע"
+
+#: ustrings.rstablicense
+msgid "License"
+msgstr "רישיון"
+
+#: ustrings.rstabmemo
+msgid "Memo"
+msgstr "הערות"
+
+#: ustrings.rstabprivacy
+msgid "Privacy"
+msgstr "פרטיות"
+
+#: ustrings.rstabprogress
+msgid "Progress"
+msgstr "התקדמות"
+
+#: ustrings.rstabreadme
+msgid "Readme"
+msgstr "קרא אותי"
+
+#: ustrings.rstabsourcecode
+msgid "SourceCode"
+msgstr "קוד מקור"
+
+#: ustrings.rstabundo
+msgctxt "ustrings.rstabundo"
+msgid "Undo"
+msgstr "ביטול"
+
+#: ustrings.rstermcouldnotstart
+#, object-pascal-format
+msgid "Could not start %s: %s"
+msgstr "לא ניתן היה להפעיל את %s: %s"
+
+#: ustrings.rstermdone
+msgid "Done. filey will check for the program again."
+msgstr "הסתיים. filey יבדוק שוב אם התוכנה קיימת."
+
+#: ustrings.rstermeditfirst
+msgid "You can edit it first, or press Ctrl+C to cancel."
+msgstr "אפשר לערוך אותה קודם, או להקיש Ctrl+C כדי לבטל."
+
+#: ustrings.rstermexitcode
+msgid "The command ended with exit code"
+msgstr "הפקודה הסתיימה עם קוד יציאה"
+
+#: ustrings.rsterminalclosed
+msgid "Terminal closed"
+msgstr "המסוף נסגר"
+
+#: ustrings.rsterminalopened
+#, object-pascal-format
+msgid "Opened %s: press Enter there to run \"%s\". filey looks for the programs again when it has finished."
+msgstr "%s נפתח: הקישו שם Enter כדי להריץ את \"%s\". filey יחפש שוב את התוכנות כשהפעולה תסתיים."
+
+#: ustrings.rsterminalopenfailed
+#, object-pascal-format
+msgid "%s could not open the command (exit code %d). It is on the clipboard: paste it into a terminal and press Enter."
+msgstr "%s לא הצליח לפתוח את הפקודה (קוד יציאה %d). היא נמצאת בלוח: הדביקו אותה במסוף והקישו Enter."
+
+#: ustrings.rstermlinuxonly
+msgid "Opening a terminal is only done on Linux."
+msgstr "פתיחת מסוף נעשית רק בלינוקס."
+
+#: ustrings.rstermnobash
+msgid "bash was not found, so the command cannot be typed in for you."
+msgstr "bash לא נמצא, ולכן לא ניתן להקליד את הפקודה עבורכם."
+
+#: ustrings.rstermnocommand
+msgid "There is no command to run."
+msgstr "אין פקודה להרצה."
+
+#: ustrings.rstermnoterminal
+msgid "No terminal program was found."
+msgstr "לא נמצאה תוכנת מסוף."
+
+#: ustrings.rstermpressenter
+msgid "filey: press Enter to run this command."
+msgstr "filey: הקישו Enter כדי להריץ פקודה זו."
+
+#: ustrings.rstermpressentertoclose
+msgid "Press Enter to close this window."
+msgstr "הקישו Enter כדי לסגור חלון זה."
+
+#: ustrings.rstoolarge
+#, object-pascal-format
+msgid "Too large (over %d MB)"
+msgstr "גדול מדי (מעל %d MB)"
+
+#: ustrings.rstoolsallfound
+#, object-pascal-format
+msgid "%s. All external programs were found."
+msgstr "%s. כל התוכנות החיצוניות נמצאו."
+
+#: ustrings.rstoolscheckedagain
+msgid "Checked again"
+msgstr "נבדק שוב"
+
+#: ustrings.rstoolssomefound
+#, object-pascal-format
+msgid "%s. Some were found; still missing: %s."
+msgstr "%s. חלק נמצאו; עדיין חסרות: %s."
+
+#: ustrings.rstoolsstillmissing
+#, object-pascal-format
+msgid "%s. Still not found: %s."
+msgstr "%s. עדיין לא נמצאו: %s."
+
+#: ustrings.rstypewebaddresshint
+msgid "Type a web address, then press Enter or click Go!"
+msgstr "הקלידו כתובת אינטרנט, ואז הקישו Enter או לחצו על מעבר!"
+
+#: ustrings.rsunderscoresmenu
+#, object-pascal-format
+msgid "Underscores for  : ? * / \" and the rest:   %s"
+msgstr "קווים תחתונים במקום  : ? * / \" והשאר:   %s"
+
+#: ustrings.rsunexpectedhttpstatus
+#, object-pascal-format
+msgid "Unexpected Status: %d"
+msgstr "מצב לא צפוי: %d"
+
+#: ustrings.rsunexpectedsafesetdbfield
+#, object-pascal-format
+msgid "Unexpected error in SafeSetDbField: %s"
+msgstr "שגיאה לא צפויה ב-SafeSetDbField: %s"
+
+#: ustrings.rsupdatingmkvtitles
+msgid "Updating MKV titles and subtitles"
+msgstr "מעדכן כותרות וכתוביות של MKV"
+
+#: ustrings.rsupdatingsearchkeys
+#, object-pascal-format
+msgid "Updating search keys in %s..."
+msgstr "מעדכן את מפתחות החיפוש ב-%s..."
+
+#: ustrings.rsyes
+msgid "Yes"
+msgstr "כן"
+
+#: ustrings.rszapcancelled
+msgid "Zap cancelled."
+msgstr "ה-Zap בוטל."
+
+#: ustrings.rszapconfirm
+msgctxt "ustrings.rszapconfirm"
+msgid ""
+"Zap?\n"
+"Delete, Re-Download, and then re-create the Shows and Episodes databases?"
+msgstr "לבצע Zap?\nלמחוק, להוריד מחדש, ואז ליצור מחדש את מסדי הנתונים של הסדרות והפרקים?"
+
+#: ustrings.rszapcouldnotproceed
+#, object-pascal-format
+msgctxt "ustrings.rszapcouldnotproceed"
+msgid ""
+"Zap could not proceed:\n"
+"\n"
+"%s"
+msgstr "לא ניתן היה לבצע את ה-Zap:\n\n%s"
+
+#: ustrings.rszapping
+msgid "ZAPPING..."
+msgstr "מבצע ZAP..."
+
+#: ustrings.rszaptableconfirm
+#, object-pascal-format
+msgid "Are you CERTAIN that you want to Zap (completely delete) and refresh the %s database?"
+msgstr "האם אתם בטוחים לחלוטין שברצונכם לבצע Zap (מחיקה מלאה) ולרענן את מסד הנתונים %s?"
+
+#: ustrings.rszaptablehint
+#, object-pascal-format
+msgid "Zap %s"
+msgstr "Zap ל-%s"
+
+#: ustrings.rszipcancelled
+msgid "Zip Sources cancelled: no zip was made, the previous one is unchanged."
+msgstr "דחיסת המקורות בוטלה: לא נוצר קובץ zip, הקודם לא השתנה."
+
+#: ustrings.rszipdone
+msgid "Sources zipped. Rebuild filey to embed the new filey-src.zip."
+msgstr "המקורות נדחסו. בנו מחדש את filey כדי להטמיע את filey-src.zip החדש."
+
+#: ustrings.rszipfailed
+msgid "Zip Sources failed; filey-src.zip is unchanged (see the list for the error)."
+msgstr "דחיסת המקורות נכשלה; filey-src.zip לא השתנה (ראו את השגיאה ברשימה)."
+
+#: ustrings.rszipmissingfiles
+#, object-pascal-format
+msgctxt "ustrings.rszipmissingfiles"
+msgid ""
+"Nothing was zipped. These files are listed in actZipSourcesExecute, but are not in \"%s\":\n"
+"\n"
+"%s"
+msgstr "שום דבר לא נדחס. הקבצים האלה רשומים ב-actZipSourcesExecute, אך אינם ב-\"%s\":\n\n%s"
+
+#: ustrings.rszippingsourcefiles
+msgid "Zipping Source Files..."
+msgstr "דוחס את קובצי המקור..."
+
+#: ustrings.rszipshowsnotrebuilt
+#, object-pascal-format
+msgctxt "ustrings.rszipshowsnotrebuilt"
+msgid ""
+"Nothing was zipped: SHOWS.DBF could not be rebuilt.\n"
+"\n"
+"%s"
+msgstr "שום דבר לא נדחס: לא ניתן היה לבנות מחדש את SHOWS.DBF.\n\n%s"
+
+#: ustrings.rszipsnapshotfailed
+#, object-pascal-format
+msgid "Could not snapshot \"%sSHOWS.DBF\" to \"%s\" for zipping."
+msgstr "לא ניתן היה ליצור עותק של \"%sSHOWS.DBF\" אל \"%s\" לצורך הדחיסה."
+
+#: ustrings.rszipunlistedfiles
+#, object-pascal-format
+msgctxt "ustrings.rszipunlistedfiles"
+msgid ""
+"These files in \"%s\" are not in actZipSourcesExecute's cSourceFiles, so the zip would leave them out:\n"
+"\n"
+"%s\n"
+"\n"
+"Zip anyway?"
+msgstr "הקבצים האלה ב-\"%s\" אינם ב-cSourceFiles של actZipSourcesExecute, ולכן הם לא ייכללו בקובץ ה-zip:\n\n%s\n\nלדחוס בכל זאת?"
