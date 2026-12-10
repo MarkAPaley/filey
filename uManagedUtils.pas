@@ -2591,7 +2591,7 @@ begin
     // thread (RunEx's async/batch modes now create/free these concurrently
     // on background threads), so it must be updated atomically rather than
     // with a plain Dec.
-    InterlockedDecrement(FActiveCount);
+    System.InterlockedDecrement(FActiveCount);
   end;
 end;
 
@@ -2624,7 +2624,7 @@ begin
   if FStream = nil then
   begin
     FStream := TMemoryStream.Create;
-    InterlockedIncrement(FActiveCount);
+    System.InterlockedIncrement(FActiveCount);
   end;
   Result := FStream;
 end;
@@ -2647,10 +2647,10 @@ begin
   if (FStream <> nil) and (FStream <> AValue) then
   begin
     FStream.Free;
-    InterlockedDecrement(FActiveCount);
+    System.InterlockedDecrement(FActiveCount);
   end;
   if (FStream = nil) and (AValue <> nil) then
-    InterlockedIncrement(FActiveCount);
+    System.InterlockedIncrement(FActiveCount);
   FStream := AValue;
 end;
 

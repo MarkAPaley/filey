@@ -1018,7 +1018,7 @@ end;
 
 procedure TBrowserDownloadBatch.AddRef;
 begin
-  InterLockedIncrement(FRefCount);
+  System.InterLockedIncrement(FRefCount);
 end;
 
 function TBrowserDownloadBatch.AllDone: Boolean;
@@ -1116,7 +1116,7 @@ end;
 
 procedure TBrowserDownloadBatch.Release;
 begin
-  if InterLockedDecrement(FRefCount) = 0 then Free;
+  if System.InterLockedDecrement(FRefCount) = 0 then Free;
 end;
 
 function TBrowserDownloadBatch.TakeFinished(AIndex: Integer): TBrowserDownload;
@@ -1414,7 +1414,7 @@ begin
   FBatch := ABatch;
   FBatch.AddRef;
   FBatch.WorkerStarted;
-  InterLockedIncrement(GBrowserThreads);
+  System.InterLockedIncrement(GBrowserThreads);
   inherited Create(True);
   FreeOnTerminate := True;
   Start;
@@ -1437,7 +1437,7 @@ begin
   end;
   FBatch.WorkerStopped;
   FBatch.Release;
-  InterLockedDecrement(GBrowserThreads);
+  System.InterLockedDecrement(GBrowserThreads);
 end;
 
 function BrowserThreadsAvailable: Boolean;
@@ -1520,7 +1520,7 @@ var
   Start: QWord;
 begin
   Start := GetTickCount64;
-  while (InterLockedExchangeAdd(GBrowserThreads, 0) > 0) and
+  while (System.InterLockedExchangeAdd(GBrowserThreads, 0) > 0) and
     (GetTickCount64 - Start < ATimeoutMs) do
     Sleep(10);
 end;

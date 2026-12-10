@@ -46,6 +46,15 @@ unit uUtils;
 interface
 
 uses
+  // JwaWindows declares InterlockedIncrement, InterlockedDecrement,
+  // InterlockedExchange(Add) and InterlockedCompareExchange as imports
+  // from kernel32.dll, which 64-bit Windows does not export (they are
+  // compiler intrinsics there). In any unit that uses JwaWindows, a bare
+  // InterlockedIncrement(...) resolves to that import, and filey.exe then
+  // fails to start on Win64 with "The procedure entry point
+  // InterlockedIncrement could not be located" (3.5.1 and 3.5.3 did).
+  // Always call these as System.InterLockedIncrement etc.; bundleme.sh
+  // refuses to package a win64 filey.exe that imports any of them.
   {$IFDEF UNIX}baseunix,{$ENDIF}
   {$IFDEF WINDOWS}winsock2, Windows, JwaWindows,{$ENDIF}
   Classes, ComCtrls, Controls, DBGrids, Dialogs, Forms, LazLogger,

@@ -706,6 +706,7 @@ type
     Errors: TStringArray; // one per job; '' unless it raised
     Job: TParallelJob;
     Next: LongInt;    // InterLockedIncrement'ed by the workers
+    // (System.InterLockedIncrement, qualified on purpose: see uUtils' uses)
     // The job at the index handed out next, or -1 once there are none (or
     // the run was cancelled). Called on the worker threads.
     function TakeNext: Integer;
@@ -725,7 +726,7 @@ type
 function TParallelRun.TakeNext: Integer;
 begin
   if Aborted then Exit(-1);
-  Result := InterLockedIncrement(Next) - 1;
+  Result := System.InterLockedIncrement(Next) - 1;
   if Result >= Count then Result := -1;
 end;
 
@@ -736,7 +737,7 @@ begin
   except
     on E: Exception do Errors[AIndex] := E.ClassName + ': ' + E.Message;
   end;
-  InterLockedIncrement(Done);
+  System.InterLockedIncrement(Done);
 end;
 
 constructor TParallelWorker.Create(ARun: TParallelRun);
