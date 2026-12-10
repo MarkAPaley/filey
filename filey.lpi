@@ -685,22 +685,18 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
         <Loaded Value="True"/>
         <LoadedDesigner Value="True"/>
         <UsageCount Value="82"/>
-        <ComponentState Value="1"/>
         <IsVisibleTab Value="True"/>
         <EditorIndex Value="1"/>
-        <TopLine Value="3454"/>
+        <TopLine Value="3457"/>
         <CursorPos X="53" Y="3457"/>
-        <Bookmarks Count="1">
-          <Item0 Y="7896" Left="1" Top="7866" ID="1"/>
-        </Bookmarks>
       </Unit>
       <Unit>
         <Filename Value="uUtils.pas"/>
         <Loaded Value="True"/>
         <UsageCount Value="82"/>
         <EditorIndex Value="4"/>
-        <TopLine Value="3183"/>
-        <CursorPos X="9" Y="3182"/>
+        <TopLine Value="1400"/>
+        <CursorPos X="9" Y="1399"/>
       </Unit>
       <Unit>
         <Filename Value="uDBF.pas"/>
