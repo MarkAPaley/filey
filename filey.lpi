@@ -49,7 +49,7 @@
       <UseVersionInfo Value="True"/>
       <MajorVersionNr Value="3"/>
       <MinorVersionNr Value="5"/>
-      <RevisionNr Value="3"/>
+      <RevisionNr Value="4"/>
       <StringTable CompanyName="Mark A Paley Software" FileDescription="Rename TV episode files consistently" LegalCopyright="Copyright (C) 2026 Mark A. Paley. GNU GPL version 2 or later." ProductName="filey"/>
     </VersionInfo>
     <BuildModes Active="Linux Release">
