@@ -221,6 +221,9 @@
         </CompilerOptions>
       </Item>
       <Item Name="Linux WPO Pass1">
+        <MacroValues Count="1">
+          <Macro2 Name="LCLWidgetType" Value="qt6"/>
+        </MacroValues>
         <CompilerOptions>
           <Version Value="11"/>
           <PathDelim Value="\"/>
@@ -276,6 +279,9 @@ CustomOptions += &apos; -FW&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
         </CompilerOptions>
       </Item>
       <Item Name="Linux WPO Pass2">
+        <MacroValues Count="1">
+          <Macro2 Name="LCLWidgetType" Value="qt6"/>
+        </MacroValues>
         <CompilerOptions>
           <Version Value="11"/>
           <PathDelim Value="\"/>
@@ -642,7 +648,7 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
         <Item2 ID="795328371085" Modes="Linux WPO Pass1,Linux WPO Pass2" Type="IDEMacro" MacroName="LCLWidgetType" Value="qt6"/>
       </SharedMatrixOptions>
     </BuildModes>
-    <ManyBuildModesSelection Value="&quot;Linux WPO Pass1&quot;,&quot;Linux WPO Pass2&quot;,&quot;Win64 WPO Pass1&quot;,&quot;Win64 WPO Pass2&quot;,&quot;Win32 WPO Pass1&quot;,&quot;Win32 WPO Pass2&quot;"/>
+    <ManyBuildModesSelection Value="&quot;Linux WPO Pass1&quot;,&quot;Linux WPO Pass2&quot;"/>
     <PublishOptions>
       <Version Value="2"/>
     </PublishOptions>
@@ -679,7 +685,7 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
         <UsageCount Value="82"/>
         <IsVisibleTab Value="True"/>
         <TopLine Value="10"/>
-        <CursorPos X="28" Y="37"/>
+        <CursorPos X="32" Y="20"/>
       </Unit>
       <Unit>
         <Filename Value="uMain.pas"/>
