@@ -941,7 +941,7 @@ implementation
 
 uses
   {Character,} DateUtils, fpHTML,
-  Generics.Collections, LazFileUtils, LazUTF8, LCLIntf, Math,
+  Generics.Collections, HtmlMisc, LazFileUtils, LazUTF8, LCLIntf, Math,
   Menus, openssl, sockets,
   Variants, uBaseUtils, uHTTPTrust, uStrings;
 
@@ -3500,5 +3500,16 @@ initialization
   // two call sites will have already initialized it - and it means a
   // user who never touches a network feature this session never pays the
   // RandScreen cost, or risks it, at all.
+
+  // THtmlViewer (the Readme and Privacy tabs) reads a page that has no
+  // byte-order mark, and hands its text to the widgetset, as UTF-8 only
+  // when HtmlMisc's htExpectsUTF8 is set, which HtmlMisc's own
+  // initialization does for [lpCarbon, lpQt, lpGTK2, lpWin32] alone. lpQt
+  // is Qt 4: under Qt 6 (the Linux WPO build) it stayed False, so a page
+  // declaring charset=UTF-8 was not parsed at all and the tab stayed
+  // blank, and text had its accents garbled (é as Ã©). The LCL is UTF-8
+  // on every widgetset. HtmlMisc is in this unit's uses, so its
+  // initialization has already run.
+  htExpectsUTF8 := True;
 
 end.
