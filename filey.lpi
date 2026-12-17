@@ -648,7 +648,7 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
         <Item2 ID="795328371085" Modes="Linux WPO Pass1,Linux WPO Pass2" Type="IDEMacro" MacroName="LCLWidgetType" Value="qt6"/>
       </SharedMatrixOptions>
     </BuildModes>
-    <ManyBuildModesSelection Value="&quot;Linux WPO Pass1&quot;,&quot;Linux WPO Pass2&quot;"/>
+    <ManyBuildModesSelection Value="&quot;Linux WPO Pass1&quot;,&quot;Linux WPO Pass2&quot;,&quot;Win64 WPO Pass1&quot;,&quot;Win64 WPO Pass2&quot;,&quot;Win32 WPO Pass1&quot;,&quot;Win32 WPO Pass2&quot;"/>
     <PublishOptions>
       <Version Value="2"/>
     </PublishOptions>
