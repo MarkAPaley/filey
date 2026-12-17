@@ -111,6 +111,12 @@ begin
   FUI := TThrottledUI.Create(150);
 end;
 
+function TUndoLogGrid.AnyTicked: Boolean;
+begin
+  Result := Assigned(FLog^.aDB) and FLog^.aDB.Active and
+    LocateInBackground(FLog^.aDB, 'UNDO', True, []);
+end;
+
 procedure TUndoLogGrid.Attach;
 begin
   FGrid.OnCellClick := @CellClick;
@@ -121,141 +127,6 @@ begin
   FGrid.OnEnter := @EditInCell;
   FGrid.OnDblClick := @DblClick;
   FGrid.OnDrawColumnCell := @DrawColumnCell;
-end;
-
-function TUndoLogGrid.AnyTicked: Boolean;
-begin
-  Result := Assigned(FLog^.aDB) and FLog^.aDB.Active and
-    LocateInBackground(FLog^.aDB, 'UNDO', True, []);
-end;
-
-procedure TUndoLogGrid.CheckUndoable;
-begin
-  if not (Assigned(FLog^.aDB) and FLog^.aDB.Active) then Exit;
-  if Assigned(FOnUndoable) then FOnUndoable(AnyTicked);
-end;
-
-procedure TUndoLogGrid.TickAll(Value: Boolean);
-var
-  Guard: TDataLayoutGuard;
-  db: TDbf;
-begin
-  db := FLog^.aDB;
-  Guard := TDataLayoutGuard.Create(db, FGrid, nil);
-  try
-    db.First;
-    while not db.EOF do
-    begin
-      // Check if Escape is pressed
-      if (GetKeyState(VK_ESCAPE) < 0) then Break; // Exit the loop early
-      db.Edit;
-      db.FieldByName('UNDO').AsBoolean := Value;
-      db.Post;
-      db.Next;
-      FUI.Check; // Allow the OS to process the Escape key press
-    end;
-  finally
-    CheckUndoable;
-  end;
-end;
-
-function TUndoLogGrid.GridOnLog: TDBGrid;
-begin
-  Result := nil;
-  if Assigned(FLog^.aDB) and Assigned(FGrid.DataSource) and
-    (FGrid.DataSource.DataSet = FLog^.aDB) then
-    Result := FGrid;
-end;
-
-function TUndoLogGrid.LocateInBackground(aDB: TDbf; const FieldName: String;
-  const Value: Variant; Options: TLocateOptions): Boolean;
-var
-  SavedState: TGridState;
-  Grid: TDBGrid;
-  Guard: TDataLayoutGuard;
-begin
-  Result := False;
-  Grid := GridOnLog;
-  SavedState := SaveGridState(aDB, Grid);
-  Guard := TDataLayoutGuard.Create(aDB);
-  // DisableControls, auto-EnableControls
-  if Assigned(Grid) then Grid.Enabled := False;
-  try
-    Result := aDB.Locate(FieldName, Value, Options);
-  except
-    on E: Exception do
-    begin
-      if IsProgrammingError(E) then raise;
-      LogError('Error in LocateRecordInBackground', E);
-      Result := False;
-    end;
-  end;
-  RestoreGridState(aDB, Grid, SavedState);
-end;
-
-function TUndoLogGrid.SaveGridState(aDB: TDbf; Grid: TDBGrid): TGridState;
-begin
-  Result.BookMark := Default(TBookmark);
-  Result.SelectedColumn := -1;
-  Result.IsEditing := False;
-  Result.WasEnabled := True;
-  Result.GridHasFocus := False;
-  // Save dataset position
-  if aDB.Active and (aDB.RecordCount > 0) then
-  begin
-    try
-      Result.BookMark := aDB.GetBookmark;
-    except
-      Result.BookMark := Default(TBookmark);
-      // Handle invalid bookmark
-    end;
-  end;
-  // Save grid state
-  if not Assigned(Grid) then Exit;
-  Result.SelectedColumn := Grid.SelectedIndex;
-  Result.IsEditing := Grid.EditorMode;
-  Result.WasEnabled := Grid.Enabled;
-  Result.GridHasFocus := Grid.Focused;
-end;
-
-procedure TUndoLogGrid.RestoreGridState(aDB: TDbf; Grid: TDBGrid;
-  const SavedState: TGridState);
-begin
-  try
-    // Restore dataset position first
-    if aDB.Active and (SavedState.BookMark <> Default(TBookmark)) then
-    begin
-      try
-        aDB.GotoBookmark(SavedState.BookMark);
-      except //{ If bookmark is invalid (record deleted, etc.), go to nearest position
-        try
-          aDB.First; // Fallback to first record
-        except // Dataset might be empty now
-        end;
-      end;
-    end;
-    // Re-enable controls
-    aDB.EnableControls;
-    // Restore grid state
-    if Assigned(Grid) then
-    begin
-      Grid.Enabled := SavedState.WasEnabled;
-      // Restore selected column
-      if (SavedState.SelectedColumn >= 0) and
-        (SavedState.SelectedColumn < Grid.Columns.Count) then
-        Grid.SelectedIndex := SavedState.SelectedColumn;
-      // Restore editing mode
-      if SavedState.IsEditing then Grid.EditorMode := True;
-      // Restore focus
-      if SavedState.GridHasFocus and Grid.CanFocus then SafeSetFocus(Grid);
-    end;
-  except
-    on E: Exception do
-    begin
-      if IsProgrammingError(E) then raise;
-      LogError('Error restoring DBGrid state', E);
-    end;
-  end;
 end;
 
 procedure TUndoLogGrid.CellClick(Column: TColumn);
@@ -288,12 +159,10 @@ begin
   CheckUndoable;
 end;
 
-// OnColEnter and OnEnter.
-procedure TUndoLogGrid.EditInCell(Sender: TObject);
+procedure TUndoLogGrid.CheckUndoable;
 begin
-  FGrid.Options := FGrid.Options +
-    [dgRowSelect, dgEditing, dgAlwaysShowEditor];
-  FGrid.EditorMode := True; // Force in-cell editing
+  if not (Assigned(FLog^.aDB) and FLog^.aDB.Active) then Exit;
+  if Assigned(FOnUndoable) then FOnUndoable(AnyTicked);
 end;
 
 procedure TUndoLogGrid.DblClick(Sender: TObject);
@@ -303,6 +172,27 @@ begin
     FGrid.Options := FGrid.Options +
       [dgRowSelect, dgEditing, dgAlwaysShowEditor];
   FGrid.EditorMode := True;
+end;
+
+procedure TUndoLogGrid.DrawCheckBox(const Rect: TRect; Checked: Boolean;
+  Selected: Boolean);
+var
+  c: TCanvas;
+begin
+  c := FGrid.Canvas;
+  // Draw checkbox border
+  c.Pen.Color := IfThen(Selected, clHighlightText, clGray);
+  c.Pen.Style := psSolid;
+  c.Brush.Style := bsClear;
+  c.Rectangle(Rect);
+  if not Checked then Exit;
+  // Draw a simple checkmark if checked
+  c.Pen.Color := IfThen(Selected, clHighlightText, clBlack);
+  c.Pen.Width := 2;
+  c.MoveTo(Rect.Left + 2, Rect.Top + 5);
+  c.LineTo(Rect.Left + 5, Rect.Top + 8);
+  c.LineTo(Rect.Left + 10, Rect.Top + 3);
+  c.Pen.Width := 1;
 end;
 
 procedure TUndoLogGrid.DrawColumnCell(Sender: TObject; const Rect: TRect;
@@ -356,25 +246,20 @@ begin
   if gdFocused in State then c.DrawFocusRect(Rect);
 end;
 
-procedure TUndoLogGrid.DrawCheckBox(const Rect: TRect; Checked: Boolean;
-  Selected: Boolean);
-var
-  c: TCanvas;
+// OnColEnter and OnEnter.
+procedure TUndoLogGrid.EditInCell(Sender: TObject);
 begin
-  c := FGrid.Canvas;
-  // Draw checkbox border
-  c.Pen.Color := IfThen(Selected, clHighlightText, clGray);
-  c.Pen.Style := psSolid;
-  c.Brush.Style := bsClear;
-  c.Rectangle(Rect);
-  if not Checked then Exit;
-  // Draw a simple checkmark if checked
-  c.Pen.Color := IfThen(Selected, clHighlightText, clBlack);
-  c.Pen.Width := 2;
-  c.MoveTo(Rect.Left + 2, Rect.Top + 5);
-  c.LineTo(Rect.Left + 5, Rect.Top + 8);
-  c.LineTo(Rect.Left + 10, Rect.Top + 3);
-  c.Pen.Width := 1;
+  FGrid.Options := FGrid.Options +
+    [dgRowSelect, dgEditing, dgAlwaysShowEditor];
+  FGrid.EditorMode := True; // Force in-cell editing
+end;
+
+function TUndoLogGrid.GridOnLog: TDBGrid;
+begin
+  Result := nil;
+  if Assigned(FLog^.aDB) and Assigned(FGrid.DataSource) and
+    (FGrid.DataSource.DataSet = FLog^.aDB) then
+    Result := FGrid;
 end;
 
 procedure TUndoLogGrid.KeyDown(Sender: TObject; var Key: Word;
@@ -432,6 +317,32 @@ begin
   end;
 end;
 
+function TUndoLogGrid.LocateInBackground(aDB: TDbf; const FieldName: String;
+  const Value: Variant; Options: TLocateOptions): Boolean;
+var
+  SavedState: TGridState;
+  Grid: TDBGrid;
+  Guard: TDataLayoutGuard;
+begin
+  Result := False;
+  Grid := GridOnLog;
+  SavedState := SaveGridState(aDB, Grid);
+  Guard := TDataLayoutGuard.Create(aDB);
+  // DisableControls, auto-EnableControls
+  if Assigned(Grid) then Grid.Enabled := False;
+  try
+    Result := aDB.Locate(FieldName, Value, Options);
+  except
+    on E: Exception do
+    begin
+      if IsProgrammingError(E) then raise;
+      LogError('Error in LocateRecordInBackground', E);
+      Result := False;
+    end;
+  end;
+  RestoreGridState(aDB, Grid, SavedState);
+end;
+
 procedure TUndoLogGrid.MouseEnter(Sender: TObject);
 var
   // No memory is allocated for 'Grid'; it just looks at 'Sender'
@@ -478,6 +389,95 @@ begin
   CheckUndoable;
   // Note: We are deliberately NOT changing Grid.Options or EditorMode
   // here to let the user keep typing even if the mouse slips off the grid
+end;
+
+procedure TUndoLogGrid.RestoreGridState(aDB: TDbf; Grid: TDBGrid;
+  const SavedState: TGridState);
+begin
+  try
+    // Restore dataset position first
+    if aDB.Active and (SavedState.BookMark <> Default(TBookmark)) then
+    begin
+      try
+        aDB.GotoBookmark(SavedState.BookMark);
+      except //{ If bookmark is invalid (record deleted, etc.), go to nearest position
+        try
+          aDB.First; // Fallback to first record
+        except // Dataset might be empty now
+        end;
+      end;
+    end;
+    // Re-enable controls
+    aDB.EnableControls;
+    // Restore grid state
+    if Assigned(Grid) then
+    begin
+      Grid.Enabled := SavedState.WasEnabled;
+      // Restore selected column
+      if (SavedState.SelectedColumn >= 0) and
+        (SavedState.SelectedColumn < Grid.Columns.Count) then
+        Grid.SelectedIndex := SavedState.SelectedColumn;
+      // Restore editing mode
+      if SavedState.IsEditing then Grid.EditorMode := True;
+      // Restore focus
+      if SavedState.GridHasFocus and Grid.CanFocus then SafeSetFocus(Grid);
+    end;
+  except
+    on E: Exception do
+    begin
+      if IsProgrammingError(E) then raise;
+      LogError('Error restoring DBGrid state', E);
+    end;
+  end;
+end;
+
+function TUndoLogGrid.SaveGridState(aDB: TDbf; Grid: TDBGrid): TGridState;
+begin
+  Result.BookMark := Default(TBookmark);
+  Result.SelectedColumn := -1;
+  Result.IsEditing := False;
+  Result.WasEnabled := True;
+  Result.GridHasFocus := False;
+  // Save dataset position
+  if aDB.Active and (aDB.RecordCount > 0) then
+  begin
+    try
+      Result.BookMark := aDB.GetBookmark;
+    except
+      Result.BookMark := Default(TBookmark);
+      // Handle invalid bookmark
+    end;
+  end;
+  // Save grid state
+  if not Assigned(Grid) then Exit;
+  Result.SelectedColumn := Grid.SelectedIndex;
+  Result.IsEditing := Grid.EditorMode;
+  Result.WasEnabled := Grid.Enabled;
+  Result.GridHasFocus := Grid.Focused;
+end;
+
+procedure TUndoLogGrid.TickAll(Value: Boolean);
+var
+  Guard: TDataLayoutGuard;
+  db: TDbf;
+begin
+  db := FLog^.aDB;
+  Guard := TDataLayoutGuard.Create(db, FGrid, nil);
+  try
+    db.First;
+    while not db.EOF do
+    begin
+      // Check if Escape is pressed
+      if (GetKeyState(VK_ESCAPE) < 0) then Break; // Exit the loop early
+      db.Edit;
+      db.FieldByName('UNDO').AsBoolean := Value;
+      db.Post;
+      db.Next;
+      FUI.Check; // Allow the OS to process the Escape key press
+    end;
+  finally
+    CheckUndoable;
+  end;
 end;
 
 end.

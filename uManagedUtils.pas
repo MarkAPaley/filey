@@ -330,12 +330,12 @@ type
     class operator Finalize(var aRecord: TSmartBusyState);
     class function Start(AForm: TForm; ACleanup: TRunnerNotify;
       AStatusControl: TControl; ADisableUI: Boolean): TSmartBusyState; static;
-    procedure Heartbeat(const AStatusMsg: String = '');
     // Ends the busy state now rather than at the end of the scope: the
     // cursor, the status text and every disabled control are put back. For
     // a caller that then sets a status of its own, which the restore at the
     // end of the scope would otherwise overwrite. Safe to call twice.
     procedure Finish;
+    procedure Heartbeat(const AStatusMsg: String = '');
   end;
 
   { TSmartDialogForm }

@@ -53,18 +53,19 @@ type
     FOnPost: TEpisodePostEvent;
     FOnTick: TEpisodeTickEvent;
     FTables: PDBFArray;
+
   public
     // ATables: the form's tables, read on every call; AFields writes their
     // fields. AMatcher formats the episode numbers.
     constructor Create(ATables: PDBFArray; AFields: TTableFields;
       AMatcher: TEpisodeMatcher);
-    // Empties TEMPEPS.DBF and appends the record the first row goes in.
-    procedure Clear;
     // A record in TEMPEPS.DBF for each row, under ATitle, each followed by
     // a new appended one (Clear's, then each row's, is left unposted: the
     // next First cancels it). OnLine gets " EPNUM EPNAME" as stored, which
     // the field widths may have cut.
     procedure AddRows(const ATitle: String; const ARows: TEpGuideRows);
+    // Empties TEMPEPS.DBF and appends the record the first row goes in.
+    procedure Clear;
     // Appends to EPS.DBF each TEMPEPS.DBF row it hasn't got: HTML entities
     // decoded, spaces and dots taken out of EPNUM, SORTORDER made from all
     // three. A row with no TITLE is given AFallbackTitle (in TEMPEPS.DBF
@@ -91,13 +92,6 @@ begin
   FTables := ATables;
   FFields := AFields;
   FMatcher := AMatcher;
-end;
-
-procedure TEpisodeImport.Clear;
-begin
-  ZapPackTable(FTables^[dbTempEps].aDB);
-  FTables^[dbTempEps].aRecCountDirty := True;
-  FTables^[dbTempEps].aDB.Append;
 end;
 
 procedure TEpisodeImport.AddRows(const ATitle: String;
@@ -130,6 +124,13 @@ begin
     TempEps.Append;
     if Assigned(FOnTick) then FOnTick;
   end;
+end;
+
+procedure TEpisodeImport.Clear;
+begin
+  ZapPackTable(FTables^[dbTempEps].aDB);
+  FTables^[dbTempEps].aRecCountDirty := True;
+  FTables^[dbTempEps].aDB.Append;
 end;
 
 function TEpisodeImport.CopyNew(const AFallbackTitle: String): Integer;

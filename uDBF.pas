@@ -216,12 +216,12 @@ type
     FOnAccessChange: TNotifyEvent;
     FPhysicalReadOnly: Boolean;
     FReadOnlyReason: String;
-    FSourcePath: String;
-    FWorkingCopyDir: String;
     // SHOWS: TITLE and SORTKEY, found when the table opens (nil for every
     // other table), so DoBeforePost costs nothing elsewhere.
     FSortKeyField: TField;
     FSortTitleField: TField;
+    FSourcePath: String;
+    FWorkingCopyDir: String;
     procedure DoAccessChange;
     procedure ForgetRecordLock;
 
@@ -229,13 +229,13 @@ type
     procedure DoAfterClose; override;
     procedure DoAfterEdit; override;
     procedure DoAfterOpen; override;
-    // Keeps SORTKEY in step with TITLE for every row written, whichever
-    // code path writes it (imports, edits, RefreshShowsSearchKeys).
-    procedure DoBeforePost; override;
     procedure DoAfterScroll; override;
     procedure DoBeforeDelete; override;
     procedure DoBeforeEdit; override;
     procedure DoBeforeInsert; override;
+    // Keeps SORTKEY in step with TITLE for every row written, whichever
+    // code path writes it (imports, edits, RefreshShowsSearchKeys).
+    procedure DoBeforePost; override;
     // TDbf.InternalEdit is where the record lock is taken (TDbf's own
     // InternalDelete calls it too), so this is the one place a lock
     // failure can be recognised for both Edit and Delete.
@@ -406,6 +406,40 @@ uses
   dbf_common, dbf_str, FileUtil, LazFileUtils, LazUTF8, StrUtils,
   uManagedUtils, uStrings, uUtils;
 
+function FieldCaption(const AFieldName: String): String;
+begin
+  case UpperCase(AFieldName) of
+    'INFO': Result := rsColInfo;
+    'VALUE': Result := rsColValue;
+    'TITLE': Result := rsColTitle;
+    'EPNUM': Result := rsColEpNum;
+    'EPNAME': Result := rsColEpName;
+    'DIRECTORY': Result := rsColDirectory;
+    'FROM': Result := rsColFrom;
+    'FROMNAME': Result := rsColFromName;
+    'FROMPATH': Result := rsColFromPath;
+    'NAMENPATH': Result := rsColNameAndPath;
+    'HEIGHT': Result := rsColHeight;
+    'AUDIOCHAN': Result := rsColAudioChannels;
+    'CODEC': Result := rsColCodec;
+    'GROUP': Result := rsColGroup;
+    'EXTENSION': Result := rsColExtension;
+    'SUBTITLES': Result := rsColSubtitles;
+    'TO': Result := rsColTo;
+    'TOPATH': Result := rsColToPath;
+    'TREELEVEL': Result := rsColTreeLevel;
+    'DATETIME': Result := rsColDateTime;
+    'UNDO': Result := rsColUndo;
+    'SEARCHTHIS': Result := rsColSearchThis;
+    'LOOKUPDATE': Result := rsColLookupDate;
+    'HIDDEN': Result := rsColHidden;
+    'SORTKEY': Result := rsColSortKey;
+    'SORTORDER': Result := rsColSortOrder;
+    else
+      Result := UTF8ProperCase(AFieldName, [' ', '_']);
+  end;
+end;
+
 function GetDBFStatus(aDB: TDbf): String;
 var
   i: Integer = 0;
@@ -474,40 +508,6 @@ begin
   LText := LField.DisplayText;
   if LText.IsNotBlank then
     Result := FieldCaption(LField.FieldName) + '= ' + LText + LE;
-end;
-
-function FieldCaption(const AFieldName: String): String;
-begin
-  case UpperCase(AFieldName) of
-    'INFO': Result := rsColInfo;
-    'VALUE': Result := rsColValue;
-    'TITLE': Result := rsColTitle;
-    'EPNUM': Result := rsColEpNum;
-    'EPNAME': Result := rsColEpName;
-    'DIRECTORY': Result := rsColDirectory;
-    'FROM': Result := rsColFrom;
-    'FROMNAME': Result := rsColFromName;
-    'FROMPATH': Result := rsColFromPath;
-    'NAMENPATH': Result := rsColNameAndPath;
-    'HEIGHT': Result := rsColHeight;
-    'AUDIOCHAN': Result := rsColAudioChannels;
-    'CODEC': Result := rsColCodec;
-    'GROUP': Result := rsColGroup;
-    'EXTENSION': Result := rsColExtension;
-    'SUBTITLES': Result := rsColSubtitles;
-    'TO': Result := rsColTo;
-    'TOPATH': Result := rsColToPath;
-    'TREELEVEL': Result := rsColTreeLevel;
-    'DATETIME': Result := rsColDateTime;
-    'UNDO': Result := rsColUndo;
-    'SEARCHTHIS': Result := rsColSearchThis;
-    'LOOKUPDATE': Result := rsColLookupDate;
-    'HIDDEN': Result := rsColHidden;
-    'SORTKEY': Result := rsColSortKey;
-    'SORTORDER': Result := rsColSortOrder;
-    else
-      Result := UTF8ProperCase(AFieldName, [' ', '_']);
-  end;
 end;
 
 function SafeGo(const aDB: TDbf; n: LongInt): Boolean;
@@ -626,32 +626,6 @@ end;
 
 { TAccessDbf }
 
-procedure TAccessDbf.DoAfterOpen;
-begin
-  FSortTitleField := nil;
-  FSortKeyField := FindField(SHOWS_ORDER_FIELDS);
-  if Assigned(FSortKeyField) then
-  begin
-    FSortTitleField := FindField('TITLE');
-    if not Assigned(FSortTitleField) then FSortKeyField := nil;
-  end;
-  inherited DoAfterOpen;
-end;
-
-procedure TAccessDbf.DoAfterClose;
-begin
-  FSortKeyField := nil;
-  FSortTitleField := nil;
-  inherited DoAfterClose;
-end;
-
-procedure TAccessDbf.DoBeforePost;
-begin
-  if Assigned(FSortKeyField) then
-    FSortKeyField.AsString := ShowsSortKey(FSortTitleField.AsString);
-  inherited DoBeforePost;
-end;
-
 constructor TAccessDbf.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
@@ -671,11 +645,30 @@ begin
   if Assigned(FOnAccessChange) then FOnAccessChange(Self);
 end;
 
+procedure TAccessDbf.DoAfterClose;
+begin
+  FSortKeyField := nil;
+  FSortTitleField := nil;
+  inherited DoAfterClose;
+end;
+
 procedure TAccessDbf.DoAfterEdit;
 begin
   // The lock was obtained this time (e.g. a retry succeeded).
   if FLockedRecNo <> 0 then ClearRecordLock;
   inherited DoAfterEdit;
+end;
+
+procedure TAccessDbf.DoAfterOpen;
+begin
+  FSortTitleField := nil;
+  FSortKeyField := FindField(SHOWS_ORDER_FIELDS);
+  if Assigned(FSortKeyField) then
+  begin
+    FSortTitleField := FindField('TITLE');
+    if not Assigned(FSortTitleField) then FSortKeyField := nil;
+  end;
+  inherited DoAfterOpen;
 end;
 
 procedure TAccessDbf.DoAfterScroll;
@@ -709,6 +702,13 @@ procedure TAccessDbf.DoBeforeInsert;
 begin
   RequireWritable(rsOpAddRecord);
   inherited DoBeforeInsert;
+end;
+
+procedure TAccessDbf.DoBeforePost;
+begin
+  if Assigned(FSortKeyField) then
+    FSortKeyField.AsString := ShowsSortKey(FSortTitleField.AsString);
+  inherited DoBeforePost;
 end;
 
 procedure TAccessDbf.ForgetRecordLock;
@@ -1250,12 +1250,6 @@ begin
   Result := DbfHeaderMatches(AFileName, ADbType, False);
 end;
 
-function IsShowsWithoutSortKey(const AFileName: String): Boolean;
-begin
-  Result := DbfHeaderMatches(AFileName, dbShows, False,
-    SHOWS_FIELDS_WITHOUT_SORTKEY);
-end;
-
 function IsFileyTableLeftover(const AFileName: String): Boolean;
 const
   // TEMPEPS has EPS's layout (SetupSchemaTempEps), so dbEps covers both.
@@ -1272,6 +1266,12 @@ begin
     if not (sName[i] in ['0'..'9']) then Exit;
   for i := Low(MEMORY_TABLES) to High(MEMORY_TABLES) do
     if DbfHeaderMatches(AFileName, MEMORY_TABLES[i], True) then Exit(True);
+end;
+
+function IsShowsWithoutSortKey(const AFileName: String): Boolean;
+begin
+  Result := DbfHeaderMatches(AFileName, dbShows, False,
+    SHOWS_FIELDS_WITHOUT_SORTKEY);
 end;
 
 initialization

@@ -84,6 +84,19 @@ implementation
 uses
   StrUtils, uManagedUtils, uReleaseGroup, uUtils;
 
+function AppendReleaseGroup(const ABaseName, AOriginalName: String): String;
+var
+  sExt, sGroup, sStem: String;
+begin
+  Result := ABaseName;
+  if ABaseName.IsEmpty then Exit;
+  sGroup := GuessReleaseGroup(AOriginalName);
+  if sGroup.IsEmpty then Exit;
+  sExt := ExtractFileExt(ABaseName);
+  sStem := Copy(ABaseName, 1, Length(ABaseName) - Length(sExt));
+  Result := sb([sStem, '-', sGroup, sExt]);
+end;
+
 function ApplyReservedCharStyle(const AText: String;
   AStyle: TReservedCharStyle): String;
 var
@@ -218,19 +231,6 @@ begin
   end;
   // EXTENSION already starts with its dot (".mkv").
   Result := FixWinFileName(sJoined + Trim(AParts.Extension));
-end;
-
-function AppendReleaseGroup(const ABaseName, AOriginalName: String): String;
-var
-  sExt, sGroup, sStem: String;
-begin
-  Result := ABaseName;
-  if ABaseName.IsEmpty then Exit;
-  sGroup := GuessReleaseGroup(AOriginalName);
-  if sGroup.IsEmpty then Exit;
-  sExt := ExtractFileExt(ABaseName);
-  sStem := Copy(ABaseName, 1, Length(ABaseName) - Length(sExt));
-  Result := sb([sStem, '-', sGroup, sExt]);
 end;
 
 end.

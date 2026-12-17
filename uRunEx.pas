@@ -157,6 +157,58 @@ implementation
 uses
   Forms, Math, Process, uBaseUtils, uManagedUtils, uStrings;
 
+// A one-string command as a TRunExCommand, for the code paths that take
+// both.
+function CommandFromLine(const sCommandLine: String): TRunExCommand;
+begin
+  Result := Default(TRunExCommand);
+  Result.CommandLine := sCommandLine;
+end;
+
+// Main thread only: what RunExCore leaves unlogged on a TRunExThread.
+procedure LogRunExStart(const sCommandLine: String);
+begin
+  if IsDebugBuild then DebugLog(sb(['RunEx (thread): ', sCommandLine]));
+end;
+
+procedure LogRunExStartError(const sCommandLine, AStartError: String);
+begin
+  if AStartError <> '' then
+    LogError(sb(['RunEx could not start: ', sCommandLine, ' - ',
+      AStartError]));
+end;
+
+function RunExCommand(const AWinePrefix, AExecutable: String;
+  const AParams: array of String): TRunExCommand;
+var
+  i, iFirst: Integer;
+begin
+  Result := Default(TRunExCommand);
+  iFirst := 0;
+  if Trim(AWinePrefix) <> '' then
+  begin
+    Result.Executable := Trim(AWinePrefix);
+    SetLength(Result.Params, Length(AParams) + 1);
+    Result.Params[0] := AExecutable;
+    iFirst := 1;
+  end
+  else
+  begin
+    Result.Executable := AExecutable;
+    SetLength(Result.Params, Length(AParams));
+  end;
+  for i := 0 to High(AParams) do Result.Params[iFirst + i] := AParams[i];
+end;
+
+function RunExCommandText(const ACommand: TRunExCommand): String;
+var
+  s: String;
+begin
+  if ACommand.Executable = '' then Exit(ACommand.CommandLine);
+  Result := ACommand.Executable.Quote;
+  for s in ACommand.Params do Result := sb([Result, ' ', s.Quote]);
+end;
+
 // Configures, launches and drains an already-populated process. Both RunEx
 // forms funnel through here so options, error handling and pipe draining
 // exist in exactly one place. ADescription is for the error log only.
@@ -259,58 +311,6 @@ begin
     AExitCode, AStartError);
 end;
 
-function RunExCommand(const AWinePrefix, AExecutable: String;
-  const AParams: array of String): TRunExCommand;
-var
-  i, iFirst: Integer;
-begin
-  Result := Default(TRunExCommand);
-  iFirst := 0;
-  if Trim(AWinePrefix) <> '' then
-  begin
-    Result.Executable := Trim(AWinePrefix);
-    SetLength(Result.Params, Length(AParams) + 1);
-    Result.Params[0] := AExecutable;
-    iFirst := 1;
-  end
-  else
-  begin
-    Result.Executable := AExecutable;
-    SetLength(Result.Params, Length(AParams));
-  end;
-  for i := 0 to High(AParams) do Result.Params[iFirst + i] := AParams[i];
-end;
-
-function RunExCommandText(const ACommand: TRunExCommand): String;
-var
-  s: String;
-begin
-  if ACommand.Executable = '' then Exit(ACommand.CommandLine);
-  Result := ACommand.Executable.Quote;
-  for s in ACommand.Params do Result := sb([Result, ' ', s.Quote]);
-end;
-
-// A one-string command as a TRunExCommand, for the code paths that take
-// both.
-function CommandFromLine(const sCommandLine: String): TRunExCommand;
-begin
-  Result := Default(TRunExCommand);
-  Result.CommandLine := sCommandLine;
-end;
-
-// Main thread only: what RunExCore leaves unlogged on a TRunExThread.
-procedure LogRunExStart(const sCommandLine: String);
-begin
-  if IsDebugBuild then DebugLog(sb(['RunEx (thread): ', sCommandLine]));
-end;
-
-procedure LogRunExStartError(const sCommandLine, AStartError: String);
-begin
-  if AStartError <> '' then
-    LogError(sb(['RunEx could not start: ', sCommandLine, ' - ',
-      AStartError]));
-end;
-
 type
   // Runs one RunExCore call on a background thread. Used standalone by
   // RunExAsync (FCallback assigned, OnTerminate wired to its own
@@ -352,9 +352,9 @@ type
   TRunExBatchCoordinator = class
   private
     FCommands: TRunExCommandArray;
-    FCurrentDirs: array of String;
     FCompleteCallback: TRunExBatchCompleteCallback;
     FCompletedCount: Integer;
+    FCurrentDirs: array of String;
     FFailedCount: Integer;
     FItemCallback: TRunExBatchItemCallback;
     FMaxConcurrency: Integer;
@@ -421,10 +421,9 @@ begin
   if Assigned(FCallback) then OnTerminate := @DoSingleCallback;
 end;
 
-procedure TRunExThread.Execute;
+function TRunExThread.CommandLine: String;
 begin
-  FOutput := RunExCoreCommand(FCommand, FRedirectErr, FExitCode, @FStartError,
-    FCurrentDir);
+  Result := RunExCommandText(FCommand);
 end;
 
 // TThread.OnTerminate is always dispatched via Synchronize, so this (like
@@ -436,9 +435,10 @@ begin
   if Assigned(FCallback) then FCallback(FOutput, FExitCode);
 end;
 
-function TRunExThread.CommandLine: String;
+procedure TRunExThread.Execute;
 begin
-  Result := RunExCommandText(FCommand);
+  FOutput := RunExCoreCommand(FCommand, FRedirectErr, FExitCode, @FStartError,
+    FCurrentDir);
 end;
 
 // Fire-and-forget async version of RunEx: launches the command on a
@@ -501,6 +501,17 @@ begin
   end;
 end;
 
+procedure TRunExBatchCoordinator.Start;
+begin
+  if System.Length(FCommands) = 0 then
+  begin
+    if Assigned(FCompleteCallback) then FCompleteCallback(0, 0);
+    Free;
+    Exit;
+  end;
+  LaunchNext;
+end;
+
 procedure TRunExBatchCoordinator.ThreadTerminated(Sender: TObject);
 var
   LThread: TRunExThread;
@@ -521,17 +532,6 @@ begin
   end
   else
     LaunchNext;
-end;
-
-procedure TRunExBatchCoordinator.Start;
-begin
-  if System.Length(FCommands) = 0 then
-  begin
-    if Assigned(FCompleteCallback) then FCompleteCallback(0, 0);
-    Free;
-    Exit;
-  end;
-  LaunchNext;
 end;
 
 function CommandsFromLines(
@@ -586,10 +586,16 @@ type
     DoneCount: Integer;
     ExitCodes: TIntegerArray;
     Outputs: TStringArray;
+    procedure BatchDone({%H-}ASucceededCount, {%H-}AFailedCount: Integer);
     procedure ItemDone(AIndex: Integer; const {%H-}ACommandLine: String;
       const AOutput: String; AExitCode: Integer);
-    procedure BatchDone({%H-}ASucceededCount, {%H-}AFailedCount: Integer);
   end;
+
+procedure TRunExWaiter.BatchDone(ASucceededCount, AFailedCount: Integer);
+begin
+  AllDone := True;
+  if Abandoned then Free;
+end;
 
 procedure TRunExWaiter.ItemDone(AIndex: Integer; const ACommandLine: String;
   const AOutput: String; AExitCode: Integer);
@@ -600,10 +606,9 @@ begin
   ExitCodes[AIndex] := AExitCode;
 end;
 
-procedure TRunExWaiter.BatchDone(ASucceededCount, AFailedCount: Integer);
+function ParallelThreadCount(AMax: Integer): Integer;
 begin
-  AllDone := True;
-  if Abandoned then Free;
+  Result := Max(2, Min(AMax, Integer(TThread.ProcessorCount)));
 end;
 
 function RunExBatchAndWait(const ACommandLines, ACurrentDirs: array of String;
@@ -690,11 +695,6 @@ begin
   end;
 end;
 
-function ParallelThreadCount(AMax: Integer): Integer;
-begin
-  Result := Max(2, Min(AMax, Integer(TThread.ProcessorCount)));
-end;
-
 type
   // What a RunParallel call's worker threads share. Only the main thread
   // creates and frees it, after every worker has finished.
@@ -706,12 +706,12 @@ type
     Errors: TStringArray; // one per job; '' unless it raised
     Job: TParallelJob;
     Next: LongInt;    // InterLockedIncrement'ed by the workers
+    // Runs one job, catching anything it raises.
+    procedure RunJob(AIndex: Integer);
     // (System.InterLockedIncrement, qualified on purpose: see uUtils' uses)
     // The job at the index handed out next, or -1 once there are none (or
     // the run was cancelled). Called on the worker threads.
     function TakeNext: Integer;
-    // Runs one job, catching anything it raises.
-    procedure RunJob(AIndex: Integer);
   end;
 
   TParallelWorker = class(TThread)
@@ -723,13 +723,6 @@ type
     constructor Create(ARun: TParallelRun);
   end;
 
-function TParallelRun.TakeNext: Integer;
-begin
-  if Aborted then Exit(-1);
-  Result := System.InterLockedIncrement(Next) - 1;
-  if Result >= Count then Result := -1;
-end;
-
 procedure TParallelRun.RunJob(AIndex: Integer);
 begin
   try
@@ -738,6 +731,13 @@ begin
     on E: Exception do Errors[AIndex] := E.ClassName + ': ' + E.Message;
   end;
   System.InterLockedIncrement(Done);
+end;
+
+function TParallelRun.TakeNext: Integer;
+begin
+  if Aborted then Exit(-1);
+  Result := System.InterLockedIncrement(Next) - 1;
+  if Result >= Count then Result := -1;
 end;
 
 constructor TParallelWorker.Create(ARun: TParallelRun);
@@ -756,6 +756,22 @@ begin
   begin
     FRun.RunJob(i);
     i := FRun.TakeNext;
+  end;
+end;
+
+function GetToolVer(const AExecutable: String;
+  const AVersionArg: String = '--version'): String;
+var
+  sOut: String;
+  iExitCode: Integer;
+  SL: TSmartStrings; // Managed record - no .Free required!
+begin
+  Result := rsNoVersionFound;
+  sOut := RunEx(AExecutable, [AVersionArg], iExitCode);
+  if iExitCode <> -1 then // -1 means RunEx couldn't even start the process
+  begin
+    SL.Value.Text := Trim(sOut);
+    if SL.Value.Count > 0 then Result := SL.Value[0];
   end;
 end;
 
@@ -858,22 +874,6 @@ begin
         Workers[i].Free;
       end;
     Run.Free;
-  end;
-end;
-
-function GetToolVer(const AExecutable: String;
-  const AVersionArg: String = '--version'): String;
-var
-  sOut: String;
-  iExitCode: Integer;
-  SL: TSmartStrings; // Managed record - no .Free required!
-begin
-  Result := rsNoVersionFound;
-  sOut := RunEx(AExecutable, [AVersionArg], iExitCode);
-  if iExitCode <> -1 then // -1 means RunEx couldn't even start the process
-  begin
-    SL.Value.Text := Trim(sOut);
-    if SL.Value.Count > 0 then Result := SL.Value[0];
   end;
 end;
 

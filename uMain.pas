@@ -161,6 +161,10 @@ type
     ToolBarMemo1: TToolBar;
     tsProgress: TTabSheet;
     procedure actToggleStatusBarExecute(Sender: TObject);
+    // Shows the Progress tab's Cancel button, for a job that stops when it
+    // is pressed (g.IsProgressCanceled). Call after switching to the tab:
+    // tsProgressShow hides it for every other job.
+    procedure AllowProgressCancel;
     procedure DBGridEpsEditingDone(Sender: TObject);
     procedure DBGridEpsMouseWheel(Sender: TObject; Shift: TShiftState;
       WheelDelta: Integer; MousePos: TPoint; var Handled: Boolean);
@@ -179,10 +183,6 @@ type
     procedure MenuItemShowsEditClick(Sender: TObject);
     procedure PanelShowsTopResize(Sender: TObject);
     procedure ProgressBitBtnClick(Sender: TObject);
-    // Shows the Progress tab's Cancel button, for a job that stops when it
-    // is pressed (g.IsProgressCanceled). Call after switching to the tab:
-    // tsProgressShow hides it for every other job.
-    procedure AllowProgressCancel;
     procedure ShowsFilterEditMouseEnter(Sender: TObject);
     procedure tsPrivacyHide(Sender: TObject);
     procedure tsProgressHide(Sender: TObject);
@@ -194,15 +194,20 @@ type
     FBrowser: TBrowserTab;
     // The g.URL tsBrowserShow last loaded - see there.
     FBrowserSourceURL: String;
+    FClearAfterScan: Boolean;
     FDbf: TDBFArray;
-    FEpisodeMatcher: TEpisodeMatcher;
     // A show's episodes from its epguides page into TEMPEPS.DBF, then the
     // new ones into EPS.DBF (uEpisodeImport).
     FEpisodeImport: TEpisodeImport;
-    // Field access to the current record of each table in FDbf.
-    FFields: TTableFields;
+    FEpisodeMatcher: TEpisodeMatcher;
+    // Episode-list pages downloaded ahead of need during an episode lookup
+    // across several shows (uEpsPrefetch): started and stopped by
+    // actLookupEpsExecute, taken by ParseHTMLToMemo.
+    FEpsPrefetch: TEpsPrefetch;
     // Puts filey-src.zip and what it carries on disk (uResourceExtractor).
     FExtractor: TResourceExtractor;
+    // Field access to the current record of each table in FDbf.
+    FFields: TTableFields;
     // About > Info "Install with: ..." rows (see CopyInstallCommand and
     // RunInstallInTerminal). FInstallMenu is the right-click menu for
     // those rows, made on first use; FInstallMenuCommand is the command of
@@ -222,38 +227,38 @@ type
     // unrelated file drop, and vice versa.
     // (The Browser tab's own guard is TBrowserTab.Busy, in uBrowserTab.)
     FIsDestroyed: Boolean;
-    FIsRenaming: Boolean;
-    FIsScanning: Boolean;
-    // Clear (actClearExecute) was pressed while files were still being
-    // added and looked up: FStopScan stops the lookup loop after the file
-    // it is on, and FClearAfterScan has the list cleared once AddFiles and
-    // actLookupEpsExecute have returned - clearing it under them, while
-    // they still walk LIST.DBF, would leave them on an empty table.
-    FStopScan: Boolean;
-    FClearAfterScan: Boolean;
     // actLookupEpsExecute is running (from AddFiles or its own button).
     FIsLookingUp: Boolean;
+    FIsRenaming: Boolean;
+    FIsScanning: Boolean;
     FIsShuttingDown: Boolean;
+    // True from the constructor until DeferredStartup has finished; tables
+    // aren't open before then.
+    FIsStartingUp: Boolean;
     // ValidateAndDiscoverTools is running. It keeps the window responsive
     // while the tools are checked, so a window activation (AppActivate)
     // could otherwise start a second check inside the first.
     FIsValidatingTools: Boolean;
-    // Episode-list pages downloaded ahead of need during an episode lookup
-    // across several shows (uEpsPrefetch): started and stopped by
-    // actLookupEpsExecute, taken by ParseHTMLToMemo.
-    FEpsPrefetch: TEpsPrefetch;
-    // The MKV files a rename run has renamed, waiting for their subtitle
-    // flags, title and tags, and each probed MKV's subtitle tracks until
-    // it is renamed (uMKVBatch). Created in FormCreate.
-    FMKVBatch: TMKVEditBatch;
-    // True from the constructor until DeferredStartup has finished; tables
-    // aren't open before then.
-    FIsStartingUp: Boolean;
+    FLanguageAutoItem: TMenuItem;
+    FLanguageItems: array of TMenuItem;
+    // Settings menu > Language: the submenu, its Automatic item, and one item
+    // per uLanguage.FILEY_LANGUAGES row (nil for a language whose
+    // translation isn't embedded). See SetupLanguageMenu.
+    FLanguageMenu: TMenuItem;
+    // [Main] Language as the ini holds it: LANGUAGE_AUTO or a language code.
+    FLanguageSetting: String;
     // Set when the user copied or ran an install command: until
     // FToolRecheckUntil (GetTickCount64), coming back to filey's window
     // looks for missing tools again (AppActivate), at most once every
     // TOOL_RECHECK_MIN_GAP_MS.
     FLastToolRecheck: QWord;
+    // The MKV files a rename run has renamed, waiting for their subtitle
+    // flags, title and tags, and each probed MKV's subtitle tracks until
+    // it is renamed (uMKVBatch). Created in FormCreate.
+    FMKVBatch: TMKVEditBatch;
+    // Settings menu > New file names: look-alikes, underscores, spaces, dots -
+    // indexed by NAME_STYLE_* (see SetupNameStyleMenu).
+    FNameStyleItems: array[0..3] of TMenuItem;
     FPieces: TSmartStrings;
     // ffprobe results gathered in parallel by PrefetchProbes, for
     // ParseFilesList's parse pass only (nil outside it).
@@ -261,8 +266,9 @@ type
     // Readme tab: README.html, links between the bundled documents, Back
     // (uReadmeTab).
     FReadme: TReadmeTab;
-    // About > Source Code's tabs, find boxes and file drop-down.
-    FSourceTab: TSourceCodeTab;
+    // True once SHOWS.DBF's SEARCHTHIS keys are known to be what the
+    // current Key makes (SEARCH_KEY_VERSION). SaveConfiguration records it.
+    FSearchKeysCurrent: Boolean;
     // Debounces AutoAdjustColumns calls on DBGridShows: several event
     // handlers (tab Show, filter Change/KeyPress/KeyUp/EditingDone) can
     // each fire it in quick succession for a single user action, and on
@@ -272,40 +278,34 @@ type
     FShowsColumnsThrottle: TThrottledUI;
     // Finding a show by filtering SHOWS.DBF (uShowsFilter).
     FShowsFilter: TShowsFilter;
-    // The Undo tab's LOG.DBF grid: UNDO checkboxes, Ctrl+A/Ctrl+Z, in-cell
-    // editing (uUndoLogGrid).
-    FUndoLog: TUndoLogGrid;
-    // True once SHOWS.DBF's SEARCHTHIS keys are known to be what the
-    // current Key makes (SEARCH_KEY_VERSION). SaveConfiguration records it.
-    FSearchKeysCurrent: Boolean;
+    // About > Source Code's tabs, find boxes and file drop-down.
+    FSourceTab: TSourceCodeTab;
     FStartupQueued: Boolean;
-    // Set by StatusBarDrawPanel; DeferredStartup waits for it.
-    FStatusBarPainted: Boolean;
     // Set by Toggle StatusBar. The status updates (ShowStatusDBF and the
     // rest) show the bar, so they check this to leave it hidden.
     FStatusBarHiddenByUser: Boolean;
+    // Set by StatusBarDrawPanel; DeferredStartup waits for it.
+    FStatusBarPainted: Boolean;
+    // Clear (actClearExecute) was pressed while files were still being
+    // added and looked up: FStopScan stops the lookup loop after the file
+    // it is on, and FClearAfterScan has the list cleared once AddFiles and
+    // actLookupEpsExecute have returned - clearing it under them, while
+    // they still walk LIST.DBF, would leave them on an empty table.
+    FStopScan: Boolean;
     FTitleField: TField;
     FToolRecheckUntil: QWord;
-    // Settings menu > New file names: look-alikes, underscores, spaces, dots -
-    // indexed by NAME_STYLE_* (see SetupNameStyleMenu).
-    FNameStyleItems: array[0..3] of TMenuItem;
-    // Settings menu > Language: the submenu, its Automatic item, and one item
-    // per uLanguage.FILEY_LANGUAGES row (nil for a language whose
-    // translation isn't embedded). See SetupLanguageMenu.
-    FLanguageMenu: TMenuItem;
-    FLanguageAutoItem: TMenuItem;
-    FLanguageItems: array of TMenuItem;
-    // [Main] Language as the ini holds it: LANGUAGE_AUTO or a language code.
-    FLanguageSetting: String;
-    // What uDesktopIntegration's Wine launchers did this run, as
-    // "what=outcome" lines (written, up to date, or why not), one About >
-    // Info row each. Empty when they haven't run (always, except under Wine).
-    FWineLauncherStatus: TSmartStrings;
+    // The Undo tab's LOG.DBF grid: UNDO checkboxes, Ctrl+A/Ctrl+Z, in-cell
+    // editing (uUndoLogGrid).
+    FUndoLog: TUndoLogGrid;
     // Under Wine: EnsureWineCjkFonts gave a font a CJK fallback this run,
     // which Wine only uses from filey's next start; and whether
     // TellWineCjkRestart has said so.
     FWineCjkRestartNeeded: Boolean;
     FWineCjkRestartShown: Boolean;
+    // What uDesktopIntegration's Wine launchers did this run, as
+    // "what=outcome" lines (written, up to date, or why not), one About >
+    // Info row each. Empty when they haven't run (always, except under Wine).
+    FWineLauncherStatus: TSmartStrings;
     g: TGlobals;   // OS and Environment flags
     // (The settings file is uManagedUtils.AppIni, shared with the rest of
     // the program - see its declaration.)
@@ -323,6 +323,10 @@ type
     procedure AppActivate(Sender: TObject);
     procedure ApplySpringColumn(const Grid: TDBGrid;
       const AIndex: Integer = -1);
+    // Right to left while the language is written that way (Hebrew), left
+    // to right otherwise: the form, and through ParentBiDiMode every
+    // control on it, and the dialogs made later (Application.BiDiMode).
+    procedure ApplyTextDirection;
     // Offers, once, to move an AppImage run from Downloads, /tmp or
     // removable media to ~/Applications (see uOSDetector). Queued by
     // DeferredStartup so it comes after the window is up.
@@ -332,6 +336,7 @@ type
     procedure AssignRootNameToAssociatedFiles;
     procedure AttributionLinkClick(Sender: TObject; const SRC: ThtString;
       var Handled: Boolean);
+    procedure BrowserStatusChange(Sender: TObject);
     procedure BuildAboutReport;
     procedure CheckResourceFiles;
     // Deletes files earlier versions of filey left by mistake in the folder
@@ -339,21 +344,20 @@ type
     // uDBF.IsFileyTableLeftover). Each file is only removed after its
     // contents prove it is one of those.
     procedure CleanUpStrayFiles;
+    // Empties the shows filter (and the episodes one) and shows the whole
+    // list - without ending a Select-a-Show pick, which only Cancel does.
+    procedure ClearShowsFilter;
     procedure CloseGrid(var aGrid: TDBGrid);
     procedure ConfigureDBFDataSource(aDbType: TDbType;
       ADataSource: TDataSource);
     procedure ConfigureOpenSSLLibPaths;
+    // RenameThisList's question for each file (uRenameEngine's AConfirm).
+    function ConfirmRename(const AFrom, ATo: String): TModalResult;
     procedure ConfirmThenZapPackTable(const aDB: TDbf);
     // Puts ACommand on the clipboard and says so in the status bar.
     procedure CopyInstallCommand(const ACommand: String);
     // Desktop launcher / menu entry / shortcut: see uDesktopIntegration.
     procedure CreateDesktopShortcut;
-    // Under Wine: CJK fallbacks for Wine's UI fonts and the form's and
-    // status bar's fonts (see uWineFonts).
-    procedure EnsureWineCjkFonts;
-    // Once a run, if EnsureWineCjkFonts changed something and the language
-    // is Japanese, Korean or Chinese: says to restart filey to see it.
-    procedure TellWineCjkRestart(Data: PtrInt);
     // The command in the current About > Info row's "Install with: ..."
     // value, or ''.
     function CurrentAboutInstallCommand: String;
@@ -376,6 +380,9 @@ type
     function EnsureToolAvailable(var AFilePath: TFilePath;
       var AWinePrefix: String;
       const ALinuxExeName, AWindowsExeName, AVersionArg: String): Boolean;
+    // Under Wine: CJK fallbacks for Wine's UI fonts and the form's and
+    // status bar's fonts (see uWineFonts).
+    procedure EnsureWineCjkFonts;
     procedure ExtractProgress(ADone, ATotal: Integer);
     procedure FilterEpsOnTitle(DataSet: TDataSet; var Accept: Boolean);
     procedure FilterLogOnUndo(DataSet: TDataSet; var Accept: Boolean);
@@ -388,13 +395,7 @@ type
     // The status bar's height from its font, taking in the current
     // language's script (see StatusBarSampleText).
     procedure FitStatusBarHeight;
-    function StatusBarSampleText: String;
     procedure GetMKVAttributes(const curFile: String);
-    // FMKVBatch's events: the tools, and its progress in the status bar.
-    function MKVNeedTools(ATools: TMKVTools): Boolean;
-    procedure MKVProgress(const APhase: String; ADone, ATotal: Integer);
-    function MKVToolCommand(ATool: TMKVTool;
-      const AParams: array of String): TRunExCommand;
     function GetUndo: Boolean;
     procedure IHtmlViewer1LinkClick(Sender: TObject;
       const SRC: ThtString; var Handled: Boolean);
@@ -402,6 +403,9 @@ type
     function ImportCancelCheck: Boolean;
     procedure ImportParseProgress(ADone, ATotal: Integer);
     procedure ImportRowProgress(Sender: TShowsImport; ALine, AAdded: Integer);
+    // False on a first run: no ini yet, or (portable mode) the filey.ini
+    // that came with filey and has no [Main] settings in it yet.
+    function IniHasSettings: Boolean;
     procedure InitializeDBFs;
     function InitializeShowsDownloadSSL: Boolean;
     procedure InitializeVariables;
@@ -423,6 +427,11 @@ type
     procedure MessageRenamedCount(const Op: TRenameOperationState);
     // Names of the external tools not found, comma-separated; '' if none.
     function MissingToolNames: String;
+    // FMKVBatch's events: the tools, and its progress in the status bar.
+    function MKVNeedTools(ATools: TMKVTools): Boolean;
+    procedure MKVProgress(const APhase: String; ADone, ATotal: Integer);
+    function MKVToolCommand(ATool: TMKVTool;
+      const AParams: array of String): TRunExCommand;
     procedure MouseWheelScaleToFont(Sender: TObject;
       Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint;
       var Handled: Boolean);
@@ -438,91 +447,69 @@ type
     procedure PerformTitleLookup;
     procedure PostRecord(const aDB: TDbf);
     procedure PrefetchProbes;
-    procedure ProbeProgress(ADone, ATotal: Integer);
     function ProbeCommand(const sFind: String): TRunExCommand;
     function ProbeFile(const sFind: String): String;
+    procedure ProbeProgress(ADone, ATotal: Integer);
     procedure ProcessEpisodeLookup;
+    // For TBrowserTab and TReadmeTab: True once the program is closing.
+    function QueryShuttingDown: Boolean;
     function QueryThenRename(const ATargetPiece: String;
       var Op: TRenameOperationState): Boolean;
     function QuickLocateInBackground(const aDB: TDbf;
       const FieldName: String; const Value: variant): Boolean;
-    // Once per SEARCH_KEY_VERSION: recomputes the SEARCHTHIS keys an older
-    // Key made for SHOWS.DBF, writing only the rows that change.
-    procedure RefreshShowsSearchKeys;
+    // Settings menu > New file names, from and to the ini ([Main]
+    // ReservedCharacters and WordSeparator), and the submenu's check marks
+    // from g.ReservedCharStyle / g.WordSeparator.
+    procedure ReadNameStyle(ini: TIniFile);
     // Runs ValidateAndDiscoverTools again, rebuilds About > Info if it is
     // showing, and says in the status bar what changed. AWhy starts the
     // message ('Checked again', 'Terminal closed', ...).
     procedure RecheckExternalTools(const AWhy: String);
+    // Once per SEARCH_KEY_VERSION: recomputes the SEARCHTHIS keys an older
+    // Key made for SHOWS.DBF, writing only the rows that change.
+    procedure RefreshShowsSearchKeys;
+    // The Privacy tab's policy in the current language (LoadBundledDoc).
+    procedure ReloadPrivacyPolicy;
     // Op is var: the CopiedCount/SkipCount this adds to are what
     // RenameThisList's MessageRenamedCount reports.
     function RenameListItem(const aDB: TDbf;
       var Op: TRenameOperationState): Boolean;
     procedure RenameThisList(aDB: TDbf);
-    // RenameThisList's question for each file (uRenameEngine's AConfirm).
-    function ConfirmRename(const AFrom, ATo: String): TModalResult;
     procedure RightMouseFonts(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
     // Opens a terminal with ACommand typed in, ready for Enter (Linux only;
     // see uTerminal). The command also goes on the clipboard first, so it
     // is at hand even when no terminal can be opened.
     procedure RunInstallInTerminal(const ACommand: String);
-    procedure SaveAboutRecNo;
-    procedure SaveConfiguration(ini: TIniFile);
-    function SelectAShow: String;
-    // Empties the shows filter (and the episodes one) and shows the whole
-    // list - without ending a Select-a-Show pick, which only Cancel does.
-    procedure ClearShowsFilter;
     // Runs a Clear that was pressed mid-scan, once nothing walks LIST.
     procedure RunPendingClear;
+    procedure SaveAboutRecNo;
+    procedure SaveConfiguration(ini: TIniFile);
     // SHOWS.DBF's SEARCHTHIS keys are current: records SEARCH_KEY_VERSION
     // in filey.ini now, or on exit if there is no ini yet.
     procedure SearchKeysAreCurrent;
+    function SelectAShow: String;
     procedure SetBitBtnUndoEnabled;
     procedure SetBounds(aCtrl: TControl;
       ALeft, ATop, AWidth, AHeight: Integer); overload;
     procedure SetFilterEpsOnTitle;
     procedure SetListTextWidth;
-    // FFields.OnReadOnly: a field write that read-only media stopped.
-    procedure TableReadOnly(const AMessage: String);
-    // FUndoLog.OnUndoable: the Undo button follows whether a row is ticked.
-    procedure UndoLogUndoable(AUndoable: Boolean);
     procedure SetTabSheetListButtons;
-    procedure BrowserStatusChange(Sender: TObject);
     procedure SetupBrowser;
-    procedure SetupReadme;
-    procedure SetupSourceCode;
-    procedure SourceTabStatusChange(Sender: TObject);
-    // For TBrowserTab and TReadmeTab: True once the program is closing.
-    function QueryShuttingDown: Boolean;
     procedure SetupDbAbout;
     procedure SetupDbEps;
     procedure SetupDbList;
     procedure SetupDbLog;
     procedure SetupDbShows;
-    procedure SetupUI;
-    // The Settings menu's "New file names" submenu (FNameStyleItems), made once
-    // by SetupUI.
-    procedure SetupNameStyleMenu;
     // The Settings menu's "Language" submenu, made once by SetupUI, and its
     // captions and check marks from FLanguageSetting.
     procedure SetupLanguageMenu;
-    procedure SyncLanguageMenu;
-    // uMain.lfm's texts in the current language: tabs, actions, buttons,
-    // menus, hints and grid column titles; and the texts SetupUI made in
-    // code, so a change of language reaches them too.
-    procedure TranslateFormTexts;
-    // Right to left while the language is written that way (Hebrew), left
-    // to right otherwise: the form, and through ParentBiDiMode every
-    // control on it, and the dialogs made later (Application.BiDiMode).
-    procedure ApplyTextDirection;
-    // The Privacy tab's policy in the current language (LoadBundledDoc).
-    procedure ReloadPrivacyPolicy;
-    // Settings menu > New file names, from and to the ini ([Main]
-    // ReservedCharacters and WordSeparator), and the submenu's check marks
-    // from g.ReservedCharStyle / g.WordSeparator.
-    procedure ReadNameStyle(ini: TIniFile);
-    procedure SyncNameStyleChecks;
-    procedure WriteNameStyle(ini: TIniFile);
+    // The Settings menu's "New file names" submenu (FNameStyleItems), made once
+    // by SetupUI.
+    procedure SetupNameStyleMenu;
+    procedure SetupReadme;
+    procedure SetupSourceCode;
+    procedure SetupUI;
     function ShowDataSetStates(const DataSet: TDataSet): String;
     procedure ShowDBFStatus(aDB: TDbf);
     procedure ShowEpisodeParsingStats;
@@ -530,26 +517,39 @@ type
     procedure ShowStatusBrowser;
     procedure ShowStatusDBF(aDbType: TDbType);
     procedure ShowStatusSourceCode;
+    procedure SmartAutoAdjustColumns(aGrid: TDBGrid;
+      var AThrottle: TThrottledUI);
+    procedure SourceTabStatusChange(Sender: TObject);
     // The table whose status the bar shows for the page on view, from
     // pcMain/pcAbout.ActivePage; False when that page shows something else.
     function StatusBarDbType(out ADbType: TDbType): Boolean;
-    procedure SmartAutoAdjustColumns(aGrid: TDBGrid;
-      var AThrottle: TThrottledUI);
+    function StatusBarSampleText: String;
     procedure SwapFromTo(var Op: TRenameOperationState);
     function sYearAndEpNumOnlyNoEpName: String;
+    procedure SyncLanguageMenu;
+    procedure SyncNameStyleChecks;
     procedure SyncShowsDatabase;
+    // FFields.OnReadOnly: a field write that read-only media stopped.
+    procedure TableReadOnly(const AMessage: String);
     procedure TabSheetAlignButtons;
+    // Once a run, if EnsureWineCjkFonts changed something and the language
+    // is Japanese, Korean or Chinese: says to restart filey to see it.
+    procedure TellWineCjkRestart(Data: PtrInt);
+    // uMain.lfm's texts in the current language: tabs, actions, buttons,
+    // menus, hints and grid column titles; and the texts SetupUI made in
+    // code, so a change of language reaches them too.
+    procedure TranslateFormTexts;
+    // FUndoLog.OnUndoable: the Undo button follows whether a row is ticked.
+    procedure UndoLogUndoable(AUndoable: Boolean);
     procedure UpdateStatusBar;
     // Run once per ini whose IniVersion is older than INI_VERSION: deletes
     // the keys that version retired, then records INI_VERSION.
     procedure UpgradeIniFile;
-    // False on a first run: no ini yet, or (portable mode) the filey.ini
-    // that came with filey and has no [Main] settings in it yet.
-    function IniHasSettings: Boolean;
     procedure ValidateAndDiscoverTools;
     procedure ValidateAndDiscoverToolsNow;
     procedure ViewerHotClick(Sender: TObject; const SRC: ThtString;
       var Handled: Boolean);
+    procedure WriteNameStyle(ini: TIniFile);
     function ZapAndRebuildShows(out AFailure: String): Boolean;
     // For TSourceZipBuilder: True once Cancel was pressed.
     function ZipCanceled: Boolean;
@@ -837,14 +837,6 @@ var
 
 { TDBNavigator }
 
-procedure TDBNavigator.SetEnabled(Value: Boolean);
-begin
-  inherited SetEnabled(Value);
-  // The inherited call re-created the buttons (when not loading; Loaded
-  // gives them their hints itself).
-  if not (csLoading in ComponentState) then UpdateHints;
-end;
-
 procedure TDBNavigator.SetButtonHint(AButton: TDBNavButtonType;
   const AHint: String);
 begin
@@ -859,6 +851,14 @@ begin
   finally
     Hints.EndUpdate; // UpdateHints, through Hints' OnChange
   end;
+end;
+
+procedure TDBNavigator.SetEnabled(Value: Boolean);
+begin
+  inherited SetEnabled(Value);
+  // The inherited call re-created the buttons (when not loading; Loaded
+  // gives them their hints itself).
+  if not (csLoading in ComponentState) then UpdateHints;
 end;
 
 const
@@ -1291,35 +1291,6 @@ begin
   ClearShowsFilter;
   PanelSelect.Visible := False;
   g.IsModalWait := False;
-end;
-
-procedure TForm1.ClearShowsFilter;
-begin
-  if not Assigned(FDbf[dbEps].aDB) then Exit;
-  // First: emptying the box runs FShowsFilter.Find(''), which filters on
-  // nothing; the lines below then lift the filter.
-  ShowsFilterEdit.Text := '';
-  FDbf[dbEps].aFilterDescription := '';
-  FDbf[dbEps].aFilterText := '';
-  FDbf[dbEps].aDB.Filtered := False;
-  FDbf[dbEps].aRecCountDirty := True;
-  FDbf[dbShows].aFilterDescription := '';
-  FDbf[dbShows].aFilterText := '';
-  FDbf[dbShows].aDB.Filtered := False;
-  FDbf[dbShows].aRecCountDirty := True;
-  if DbfHasIndex(FDbf[dbShows].aDB, 'TITLE') then
-    FDbf[dbShows].aDB.IndexName := 'TITLE';
-  AdjustColumns(DBGridShows);
-end;
-
-procedure TForm1.RunPendingClear;
-begin
-  if FClearAfterScan and not (FIsScanning or FIsLookingUp) then
-  begin
-    FClearAfterScan := False;
-    FStopScan := False;
-    actClearExecute(Self);
-  end;
 end;
 
 procedure TForm1.actFindExecute(Sender: TObject);
@@ -1968,358 +1939,6 @@ begin
   PostRecord(db);
 end;
 
-{ ---------------------------------------------------------------------------
-  Leftovers in the folder filey was started from, and where the AppImage
-  lives
-  --------------------------------------------------------------------------- }
-
-procedure TForm1.AskToMoveAppImage(Data: PtrInt);
-var
-  sDest, sDestDir, sError, sManager, sOld: String;
-begin
-  if FIsShuttingDown or not (g.IsLinux and g.IsAppImage and
-    g.IsAskMoveAppImage) then Exit;
-  if not IsTransientAppImageLocation(g.AppImagePath) then Exit;
-  // A manager already decides where AppImages go; filey stays out of it.
-  sManager := AppImageManagerName;
-  if sManager <> '' then
-  begin
-    DebugLog('AskToMoveAppImage: ' + sManager + ' is installed - not asking');
-    Exit;
-  end;
-  sDestDir := AppImageHomeDir;
-  case QuestionDlg(rsMoveAppImageTitle,
-      Format(rsMoveAppImageQuestion, [g.AppImagePath, sDestDir]),
-      mtConfirmation, [mrYes, rsMoveItButton, mrNo, rsNotNowButton,
-      mrIgnore, rsDontAskAgainButton], 0) of
-    mrYes: ;
-    mrIgnore:
-      begin
-        g.IsAskMoveAppImage := False;
-        // Now, not only at exit, so a crash doesn't bring the question back.
-        if not g.IsIniFileDeleted then
-          AppIni.Value.WriteBool(INI_MAIN, INI_KEY_ASK_MOVE_APPIMAGE, False);
-        Exit;
-      end;
-    else
-      Exit;
-  end;
-  sOld := g.AppImagePath;
-  if not MoveAppImage(sOld, sDestDir, sDest, sError) then
-  begin
-    LogError('AskToMoveAppImage: ' + sError);
-    MessageDlgEx(Format(rsAppImageMoveFailed, [sDestDir, sError]), mtError,
-      [mbOK]);
-    Exit;
-  end;
-  g.AppImagePath := sDest;
-  // The desktop launcher and menu entry still name the old place, which no
-  // longer exists, so uDesktopIntegration rewrites both
-  // (DesktopLauncherWorks).
-  CreateDesktopShortcut;
-  if (pcMain.ActivePage = tsAbout) and (pcAbout.ActivePage = tsInfo) then
-  begin
-    SaveAboutRecNo;
-    SetupDbAbout;
-    AdjustColumns(DBGridAbout);
-  end;
-  MessageDlgEx(Format(rsAppImageMoved, [sDest]), mtInformation, [mbOK]);
-end;
-
-procedure TForm1.CleanUpStrayFiles;
-var
-  Dirs, Found: TStringList;
-  sDir, sFile: String;
-
-  procedure AddDir(const ADir: String);
-  var
-    sD: String;
-  begin
-    sD := ExcludeTrailingPathDelimiter(Trim(ADir));
-    // OpPath is filey's own folder: nothing there is a stray.
-    if (sD = '') or (sD = ExcludeTrailingPathDelimiter(g.OpPath.Value)) or
-      not DirectoryExists(sD) then Exit;
-    if Dirs.IndexOf(sD) < 0 then Dirs.Add(sD);
-  end;
-
-  // Collected first and deleted afterwards, so the directory listing is
-  // never changing underneath FindNext.
-  procedure ScanDir(const ADir: String);
-  var
-    SR: TSearchRec;
-    sPath: String;
-  begin
-    if FindFirst(CombinePath(ADir, '*'), faAnyFile, SR) = 0 then
-    try
-      repeat
-        if (SR.Attr and faDirectory) <> 0 then Continue;
-        sPath := CombinePath(ADir, SR.Name);
-        // Cheap name tests come first inside both checks, so a big folder
-        // costs one string compare per file.
-        if IsFileyTableLeftover(sPath) or IsStrayManifestFile(sPath) then
-          Found.Add(sPath);
-      until FindNext(SR) <> 0;
-    finally
-      FindClose(SR);
-    end;
-  end;
-
-begin
-  Dirs := TStringList.Create;
-  Found := TStringList.Create;
-  try
-    // Where filey was started (a file manager's current folder, for an
-    // AppImage opened from Downloads), what the AppImage runtime recorded
-    // as that, and $HOME, where a desktop launcher usually starts it.
-    AddDir(uUtils.LaunchDir);
-    {$IFDEF UNIX}
-    AddDir(GetEnvironmentVariable('OWD'));
-    {$ENDIF}
-    AddDir(GetUserDir);
-    for sDir in Dirs do ScanDir(sDir);
-    for sFile in Found do
-      if DeleteFile(sFile) then
-        DebugLog('CleanUpStrayFiles: removed ' + sFile)
-      else
-        DebugLog('CleanUpStrayFiles: could not remove ' + sFile);
-  finally
-    Found.Free;
-    Dirs.Free;
-  end;
-end;
-
-{ ---------------------------------------------------------------------------
-  About > Info: "Install with: ..." rows
-
-  On Linux, a tool filey could not find (ffprobe, mkvmerge, mkvpropedit) or
-  a missing OpenSSL gets a row whose value is the exact command for this
-  distro (uOSDetector.InstallHint). Double-clicking the row copies the
-  command; right-clicking it offers Copy, Open in Terminal (uTerminal: the
-  command typed in at a bash prompt, run only when the user presses Enter)
-  and Check again. Either way, filey then looks for the programs again by
-  itself: when the terminal reports that the command has finished
-  (InstallTimerTimer), and when the user comes back to filey's window after
-  installing from a terminal of their own (AppActivate).
-  --------------------------------------------------------------------------- }
-
-procedure TForm1.AppActivate(Sender: TObject);
-var
-  Now64: QWord;
-begin
-  if FIsShuttingDown or FIsStartingUp or (FToolRecheckUntil = 0) then Exit;
-  Now64 := GetTickCount64;
-  if Now64 > FToolRecheckUntil then
-  begin
-    FToolRecheckUntil := 0;
-    Exit;
-  end;
-  // A terminal filey opened is watched by InstallTimerTimer instead, which
-  // knows when the command has actually finished.
-  if Assigned(FInstallTerminal) then Exit;
-  if Now64 - FLastToolRecheck < TOOL_RECHECK_MIN_GAP_MS then Exit;
-  // Set now, not when the queued call runs, so a burst of activations
-  // queues only one.
-  FLastToolRecheck := Now64;
-  Application.QueueAsyncCall(@DeferredToolRecheck, 0);
-end;
-
-procedure TForm1.CopyInstallCommand(const ACommand: String);
-begin
-  if ACommand = '' then Exit;
-  Clipboard.AsText := ACommand;
-  FToolRecheckUntil := GetTickCount64 + TOOL_RECHECK_WINDOW_MS;
-  StatusBar.Panels[0].Text := Format(rsCopiedCommand, [ACommand]);
-end;
-
-function TForm1.CurrentAboutInstallCommand: String;
-var
-  db: TDbf;
-begin
-  Result := '';
-  db := FDbf[dbAbout].aDB;
-  if not (Assigned(db) and db.Active) or db.IsEmpty then Exit;
-  Result := ExtractInstallCommand(db.FieldByName('VALUE').AsString);
-end;
-
-procedure TForm1.DBGridAboutDblClick(Sender: TObject);
-var
-  sCommand: String;
-begin
-  DBGridDblClick(Sender);
-  // The first click of the double-click has already made the row under
-  // the mouse the current one.
-  sCommand := CurrentAboutInstallCommand;
-  if sCommand <> '' then CopyInstallCommand(sCommand);
-end;
-
-procedure TForm1.DeferredToolRecheck(Data: PtrInt);
-begin
-  if FIsShuttingDown or (MissingToolNames = '') then
-  begin
-    FToolRecheckUntil := 0;
-    Exit;
-  end;
-  RecheckExternalTools(rsToolsCheckedAgain);
-end;
-
-procedure TForm1.EnsureInstallMenu;
-
-  function AddItem(const ACaption: String; AOnClick: TNotifyEvent): TMenuItem;
-  begin
-    Result := TMenuItem.Create(FInstallMenu);
-    Result.Caption := ACaption;
-    Result.OnClick := AOnClick;
-    FInstallMenu.Items.Add(Result);
-  end;
-
-begin
-  if Assigned(FInstallMenu) then Exit;
-  FInstallMenu := TPopupMenu.Create(Self);
-  // Order must match INSTALL_MENU_COPY / INSTALL_MENU_TERMINAL.
-  AddItem(rsInstallMenuCopy, @InstallMenuCopyClick);
-  AddItem(rsInstallMenuTerminal, @InstallMenuTerminalClick);
-  AddItem('-', nil);
-  AddItem(rsInstallMenuCheck, @InstallMenuCheckClick);
-end;
-
-procedure TForm1.InstallMenuCheckClick(Sender: TObject);
-begin
-  RecheckExternalTools(rsToolsCheckedAgain);
-end;
-
-procedure TForm1.InstallMenuCopyClick(Sender: TObject);
-begin
-  CopyInstallCommand(FInstallMenuCommand);
-end;
-
-procedure TForm1.InstallMenuTerminalClick(Sender: TObject);
-begin
-  RunInstallInTerminal(FInstallMenuCommand);
-end;
-
-procedure TForm1.InstallTimerTimer(Sender: TObject);
-var
-  iExit: Integer;
-  sName: String;
-  State: TTerminalLaunchState;
-begin
-  if FIsShuttingDown or not Assigned(FInstallTerminal) then
-  begin
-    FInstallTimer.Enabled := False;
-    Exit;
-  end;
-  State := FInstallTerminal.Poll(iExit);
-  if (State = tlsWaiting) and
-    (FInstallTerminal.ElapsedMs < INSTALL_WAIT_MAX_MS) then Exit;
-  FInstallTimer.Enabled := False;
-  sName := FInstallTerminal.Terminal.Name;
-  FreeAndNil(FInstallTerminal);
-  case State of
-    tlsDone:
-      case iExit of
-        0: RecheckExternalTools(rsInstallFinished);
-        129: RecheckExternalTools(rsTerminalClosed);
-        130: StatusBar.Panels[0].Text := rsInstallCancelled;
-        else
-          RecheckExternalTools(Format(rsInstallExitCode, [iExit]));
-      end;
-    tlsFailed:
-      StatusBar.Panels[0].Text := Format(rsTerminalOpenFailed,
-        [sName, iExit]);
-    else
-      // Still open after INSTALL_WAIT_MAX_MS: stop waiting, look once.
-      RecheckExternalTools(rsStoppedWaitingTerminal);
-  end;
-end;
-
-function TForm1.MissingToolNames: String;
-var
-  SB: TStringBuilder;
-
-  procedure Check(const AName: String; const APath: TFilePath);
-  begin
-    if (APath.Value <> '') and APath.Exists then Exit;
-    if SB.Length > 0 then SB.Append(', ');
-    SB.Append(AName);
-  end;
-
-begin
-  SB := TStringBuilder.Create;
-  try
-    Check('ffprobe', g.FilePathFFProbe);
-    Check('mkvmerge', g.FilePathMKVMerge);
-    Check('mkvpropedit', g.FilePathMKVPropEdit);
-    Result := SB.ToString;
-  finally
-    SB.Free;
-  end;
-end;
-
-procedure TForm1.RecheckExternalTools(const AWhy: String);
-var
-  sAfter, sBefore, sMessage: String;
-begin
-  if FIsShuttingDown or FIsStartingUp then Exit;
-  FLastToolRecheck := GetTickCount64;
-  sBefore := MissingToolNames;
-  SetAllCursors(crHourGlass);
-  try
-    ValidateAndDiscoverTools;
-  finally
-    SetAllCursors(crDefault);
-  end;
-  sAfter := MissingToolNames;
-  if sAfter = '' then FToolRecheckUntil := 0;
-  // Rebuild About > Info if it is what's on screen, so the rows change
-  // from "[NOT FOUND]" to the version found, keeping the user's place.
-  if (pcMain.ActivePage = tsAbout) and (pcAbout.ActivePage = tsInfo) then
-  begin
-    SaveAboutRecNo;
-    SetupDbAbout;
-    AdjustColumns(DBGridAbout);
-  end;
-  if sAfter = '' then
-    sMessage := Format(rsToolsAllFound, [AWhy])
-  else if sAfter <> sBefore then
-    sMessage := Format(rsToolsSomeFound, [AWhy, sAfter])
-  else
-    sMessage := Format(rsToolsStillMissing, [AWhy, sAfter]);
-  DebugLog('RecheckExternalTools: ' + sMessage);
-  StatusBar.Panels[0].Text := sMessage;
-end;
-
-procedure TForm1.RunInstallInTerminal(const ACommand: String);
-var
-  sAppDir, sError: String;
-begin
-  if ACommand = '' then Exit;
-  // First, so the command is at hand even if no terminal opens.
-  CopyInstallCommand(ACommand);
-  // The terminal must not inherit what the AppImage runtime set up for
-  // filey itself (see uTerminal.BuildCleanEnvironment).
-  sAppDir := '';
-  if g.IsAppImage then sAppDir := GetEnvironmentVariable('APPDIR');
-  // A terminal opened earlier stays open; filey just stops waiting on it.
-  FreeAndNil(FInstallTerminal);
-  FInstallTerminal := TTerminalLaunch.Create;
-  if not FInstallTerminal.Start(ACommand, sAppDir, sError) then
-  begin
-    FreeAndNil(FInstallTerminal);
-    StatusBar.Panels[0].Text := Format(rsCommandOnClipboard, [sError]);
-    Exit;
-  end;
-  if not Assigned(FInstallTimer) then
-  begin
-    FInstallTimer := TTimer.Create(Self);
-    FInstallTimer.Enabled := False;
-    FInstallTimer.Interval := INSTALL_POLL_MS;
-    FInstallTimer.OnTimer := @InstallTimerTimer;
-  end;
-  FInstallTimer.Enabled := True;
-  StatusBar.Panels[0].Text := Format(rsTerminalOpened,
-    [FInstallTerminal.Terminal.Name, ACommand]);
-end;
-
 // NOTE: Deliberately kept in TForm1, not uUtils.pas. Despite the generic
 // Sender: TObject parameter, this method's logic is hardwired to this
 // form's specific grid (DBGridShows) and throttle field
@@ -2382,6 +2001,48 @@ begin
   if ShowsFilterEdit.CanFocus then SafeSetFocus(ShowsFilterEdit);
 end;
 
+procedure TForm1.AllowProgressCancel;
+begin
+  ProgressBitBtn.Kind := bkCancel;
+  ProgressBitBtn.Visible := True;
+  ProgressBitBtn.Enabled := True;
+end;
+
+{ ---------------------------------------------------------------------------
+  About > Info: "Install with: ..." rows
+
+  On Linux, a tool filey could not find (ffprobe, mkvmerge, mkvpropedit) or
+  a missing OpenSSL gets a row whose value is the exact command for this
+  distro (uOSDetector.InstallHint). Double-clicking the row copies the
+  command; right-clicking it offers Copy, Open in Terminal (uTerminal: the
+  command typed in at a bash prompt, run only when the user presses Enter)
+  and Check again. Either way, filey then looks for the programs again by
+  itself: when the terminal reports that the command has finished
+  (InstallTimerTimer), and when the user comes back to filey's window after
+  installing from a terminal of their own (AppActivate).
+  --------------------------------------------------------------------------- }
+
+procedure TForm1.AppActivate(Sender: TObject);
+var
+  Now64: QWord;
+begin
+  if FIsShuttingDown or FIsStartingUp or (FToolRecheckUntil = 0) then Exit;
+  Now64 := GetTickCount64;
+  if Now64 > FToolRecheckUntil then
+  begin
+    FToolRecheckUntil := 0;
+    Exit;
+  end;
+  // A terminal filey opened is watched by InstallTimerTimer instead, which
+  // knows when the command has actually finished.
+  if Assigned(FInstallTerminal) then Exit;
+  if Now64 - FLastToolRecheck < TOOL_RECHECK_MIN_GAP_MS then Exit;
+  // Set now, not when the queued call runs, so a burst of activations
+  // queues only one.
+  FLastToolRecheck := Now64;
+  Application.QueueAsyncCall(@DeferredToolRecheck, 0);
+end;
+
 procedure TForm1.ApplySpringColumn(const Grid: TDBGrid;
   const AIndex: Integer = -1);
 var
@@ -2420,6 +2081,76 @@ begin
     SpringColumn.Width := Grid.ClientWidth - TotalWidth - 5
   else
     SpringColumn.Width := MIN_SPRING_WIDTH;
+end;
+
+procedure TForm1.ApplyTextDirection;
+var
+  Mode: TBiDiMode;
+begin
+  if IsRightToLeftLanguage(CurrentLanguage) then
+    Mode := bdRightToLeft
+  else
+    Mode := bdLeftToRight;
+  Application.BiDiMode := Mode;
+  BiDiMode := Mode;
+end;
+
+{ ---------------------------------------------------------------------------
+  Leftovers in the folder filey was started from, and where the AppImage
+  lives
+  --------------------------------------------------------------------------- }
+
+procedure TForm1.AskToMoveAppImage(Data: PtrInt);
+var
+  sDest, sDestDir, sError, sManager, sOld: String;
+begin
+  if FIsShuttingDown or not (g.IsLinux and g.IsAppImage and
+    g.IsAskMoveAppImage) then Exit;
+  if not IsTransientAppImageLocation(g.AppImagePath) then Exit;
+  // A manager already decides where AppImages go; filey stays out of it.
+  sManager := AppImageManagerName;
+  if sManager <> '' then
+  begin
+    DebugLog('AskToMoveAppImage: ' + sManager + ' is installed - not asking');
+    Exit;
+  end;
+  sDestDir := AppImageHomeDir;
+  case QuestionDlg(rsMoveAppImageTitle,
+      Format(rsMoveAppImageQuestion, [g.AppImagePath, sDestDir]),
+      mtConfirmation, [mrYes, rsMoveItButton, mrNo, rsNotNowButton,
+      mrIgnore, rsDontAskAgainButton], 0) of
+    mrYes: ;
+    mrIgnore:
+      begin
+        g.IsAskMoveAppImage := False;
+        // Now, not only at exit, so a crash doesn't bring the question back.
+        if not g.IsIniFileDeleted then
+          AppIni.Value.WriteBool(INI_MAIN, INI_KEY_ASK_MOVE_APPIMAGE, False);
+        Exit;
+      end;
+    else
+      Exit;
+  end;
+  sOld := g.AppImagePath;
+  if not MoveAppImage(sOld, sDestDir, sDest, sError) then
+  begin
+    LogError('AskToMoveAppImage: ' + sError);
+    MessageDlgEx(Format(rsAppImageMoveFailed, [sDestDir, sError]), mtError,
+      [mbOK]);
+    Exit;
+  end;
+  g.AppImagePath := sDest;
+  // The desktop launcher and menu entry still name the old place, which no
+  // longer exists, so uDesktopIntegration rewrites both
+  // (DesktopLauncherWorks).
+  CreateDesktopShortcut;
+  if (pcMain.ActivePage = tsAbout) and (pcAbout.ActivePage = tsInfo) then
+  begin
+    SaveAboutRecNo;
+    SetupDbAbout;
+    AdjustColumns(DBGridAbout);
+  end;
+  MessageDlgEx(Format(rsAppImageMoved, [sDest]), mtInformation, [mbOK]);
 end;
 
 procedure TForm1.AssignFoundEp;
@@ -2573,6 +2304,11 @@ begin
   db.Filtered := False;
   DBFRecordCountChanged(db);
   db.First;
+end;
+
+procedure TForm1.BrowserStatusChange(Sender: TObject);
+begin
+  ShowStatusBrowser;
 end;
 
 procedure TForm1.btGoClick(Sender: TObject);
@@ -2849,6 +2585,87 @@ begin
   DebugLog('Exit CheckResourceFiles');
 end;
 
+procedure TForm1.CleanUpStrayFiles;
+var
+  Dirs, Found: TStringList;
+  sDir, sFile: String;
+
+  procedure AddDir(const ADir: String);
+  var
+    sD: String;
+  begin
+    sD := ExcludeTrailingPathDelimiter(Trim(ADir));
+    // OpPath is filey's own folder: nothing there is a stray.
+    if (sD = '') or (sD = ExcludeTrailingPathDelimiter(g.OpPath.Value)) or
+      not DirectoryExists(sD) then Exit;
+    if Dirs.IndexOf(sD) < 0 then Dirs.Add(sD);
+  end;
+
+  // Collected first and deleted afterwards, so the directory listing is
+  // never changing underneath FindNext.
+  procedure ScanDir(const ADir: String);
+  var
+    SR: TSearchRec;
+    sPath: String;
+  begin
+    if FindFirst(CombinePath(ADir, '*'), faAnyFile, SR) = 0 then
+    try
+      repeat
+        if (SR.Attr and faDirectory) <> 0 then Continue;
+        sPath := CombinePath(ADir, SR.Name);
+        // Cheap name tests come first inside both checks, so a big folder
+        // costs one string compare per file.
+        if IsFileyTableLeftover(sPath) or IsStrayManifestFile(sPath) then
+          Found.Add(sPath);
+      until FindNext(SR) <> 0;
+    finally
+      FindClose(SR);
+    end;
+  end;
+
+begin
+  Dirs := TStringList.Create;
+  Found := TStringList.Create;
+  try
+    // Where filey was started (a file manager's current folder, for an
+    // AppImage opened from Downloads), what the AppImage runtime recorded
+    // as that, and $HOME, where a desktop launcher usually starts it.
+    AddDir(uUtils.LaunchDir);
+    {$IFDEF UNIX}
+    AddDir(GetEnvironmentVariable('OWD'));
+    {$ENDIF}
+    AddDir(GetUserDir);
+    for sDir in Dirs do ScanDir(sDir);
+    for sFile in Found do
+      if DeleteFile(sFile) then
+        DebugLog('CleanUpStrayFiles: removed ' + sFile)
+      else
+        DebugLog('CleanUpStrayFiles: could not remove ' + sFile);
+  finally
+    Found.Free;
+    Dirs.Free;
+  end;
+end;
+
+procedure TForm1.ClearShowsFilter;
+begin
+  if not Assigned(FDbf[dbEps].aDB) then Exit;
+  // First: emptying the box runs FShowsFilter.Find(''), which filters on
+  // nothing; the lines below then lift the filter.
+  ShowsFilterEdit.Text := '';
+  FDbf[dbEps].aFilterDescription := '';
+  FDbf[dbEps].aFilterText := '';
+  FDbf[dbEps].aDB.Filtered := False;
+  FDbf[dbEps].aRecCountDirty := True;
+  FDbf[dbShows].aFilterDescription := '';
+  FDbf[dbShows].aFilterText := '';
+  FDbf[dbShows].aDB.Filtered := False;
+  FDbf[dbShows].aRecCountDirty := True;
+  if DbfHasIndex(FDbf[dbShows].aDB, 'TITLE') then
+    FDbf[dbShows].aDB.IndexName := 'TITLE';
+  AdjustColumns(DBGridShows);
+end;
+
 procedure TForm1.CloseGrid(var aGrid: TDBGrid);
 begin
   aGrid.DataSource := nil;
@@ -3014,6 +2831,14 @@ begin
   SetAllCursors(crDefault);
 end;
 
+procedure TForm1.CopyInstallCommand(const ACommand: String);
+begin
+  if ACommand = '' then Exit;
+  Clipboard.AsText := ACommand;
+  FToolRecheckUntil := GetTickCount64 + TOOL_RECHECK_WINDOW_MS;
+  StatusBar.Panels[0].Text := Format(rsCopiedCommand, [ACommand]);
+end;
+
 // The launchers themselves are made in uDesktopIntegration; this hands it
 // the settings it needs from g.
 procedure TForm1.CreateDesktopShortcut;
@@ -3033,33 +2858,14 @@ begin
   uDesktopIntegration.CreateDesktopShortcut(Opt, FWineLauncherStatus.Value);
 end;
 
-procedure TForm1.EnsureWineCjkFonts;
+function TForm1.CurrentAboutInstallCommand: String;
+var
+  db: TDbf;
 begin
-  if EnsureWineCjkFallback([Self.Canvas.Font.Name,
-    StatusBar.Canvas.Font.Name]) then
-    FWineCjkRestartNeeded := True;
-end;
-
-// The status bar says why a field wasn't saved.
-procedure TForm1.TableReadOnly(const AMessage: String);
-begin
-  StatusBar.Panels[0].Text := AMessage;
-end;
-
-procedure TForm1.TellWineCjkRestart(Data: PtrInt);
-const
-  // Not a resourcestring: until the restart, Japanese, Korean or Chinese
-  // text in this message would be the very boxes it is about.
-  WINE_CJK_RESTART =
-    'Filey has set up Wine to show Japanese, Korean and Chinese text.' +
-    LineEnding + LineEnding +
-    'Wine only uses this from the next start: restart Filey to see that ' +
-    'text instead of empty boxes.';
-begin
-  if not FWineCjkRestartNeeded or FWineCjkRestartShown or FIsShuttingDown or
-    not IsCjkLanguage(CurrentLanguage) then Exit;
-  FWineCjkRestartShown := True;
-  Dialogs.ShowMessage(WINE_CJK_RESTART);
+  Result := '';
+  db := FDbf[dbAbout].aDB;
+  if not (Assigned(db) and db.Active) or db.IsEmpty then Exit;
+  Result := ExtractInstallCommand(db.FieldByName('VALUE').AsString);
 end;
 
 procedure TForm1.DBEpsStateChange(Sender: TObject);
@@ -3113,6 +2919,17 @@ begin
       FDbf[dbIdx].aRecCountDirty := True;
       Exit;
     end;
+end;
+
+procedure TForm1.DBGridAboutDblClick(Sender: TObject);
+var
+  sCommand: String;
+begin
+  DBGridDblClick(Sender);
+  // The first click of the double-click has already made the row under
+  // the mouse the current one.
+  sCommand := CurrentAboutInstallCommand;
+  if sCommand <> '' then CopyInstallCommand(sCommand);
 end;
 
 procedure TForm1.DBGridAboutMouseDown(Sender: TObject;
@@ -3604,6 +3421,16 @@ begin
   DebugLog('Exit DeferredStartup');
 end;
 
+procedure TForm1.DeferredToolRecheck(Data: PtrInt);
+begin
+  if FIsShuttingDown or (MissingToolNames = '') then
+  begin
+    FToolRecheckUntil := 0;
+    Exit;
+  end;
+  RecheckExternalTools(rsToolsCheckedAgain);
+end;
+
 procedure TForm1.DownLoadEps;
 var
   Busy: TSmartBusyState;
@@ -3644,6 +3471,26 @@ end;
 procedure TForm1.edUrlMouseEnter(Sender: TObject);
 begin
   if Assigned(FBrowser) then FBrowser.UpdateUrlHint;
+end;
+
+procedure TForm1.EnsureInstallMenu;
+
+  function AddItem(const ACaption: String; AOnClick: TNotifyEvent): TMenuItem;
+  begin
+    Result := TMenuItem.Create(FInstallMenu);
+    Result.Caption := ACaption;
+    Result.OnClick := AOnClick;
+    FInstallMenu.Items.Add(Result);
+  end;
+
+begin
+  if Assigned(FInstallMenu) then Exit;
+  FInstallMenu := TPopupMenu.Create(Self);
+  // Order must match INSTALL_MENU_COPY / INSTALL_MENU_TERMINAL.
+  AddItem(rsInstallMenuCopy, @InstallMenuCopyClick);
+  AddItem(rsInstallMenuTerminal, @InstallMenuTerminalClick);
+  AddItem('-', nil);
+  AddItem(rsInstallMenuCheck, @InstallMenuCheckClick);
 end;
 
 function TForm1.EnsureMKVToolsAvailable(ANeedMKVMerge,
@@ -3709,6 +3556,13 @@ begin
   if not Result then LogError(
       sb(['EnsureToolAvailable: "', ALinuxExeName, '"/"',
       AWindowsExeName, '" still unavailable after re-discovery']));
+end;
+
+procedure TForm1.EnsureWineCjkFonts;
+begin
+  if EnsureWineCjkFallback([Self.Canvas.Font.Name,
+    StatusBar.Canvas.Font.Name]) then
+    FWineCjkRestartNeeded := True;
 end;
 
 procedure TForm1.EpisodeImportLine(const ALine: String);
@@ -3867,12 +3721,6 @@ begin
   bmp.Value.Canvas.Font.Assign(StatusBar.Canvas.Font);
   StatusBar.AutoSize := False;
   StatusBar.Height := bmp.Value.Canvas.TextHeight(StatusBarSampleText) + 6;
-end;
-
-// 'Wg' (ascender + descender) and a text in the current language.
-function TForm1.StatusBarSampleText: String;
-begin
-  Result := 'Wg' + rsLanguageMenu + LanguageNativeName(CurrentLanguage);
 end;
 
 procedure TForm1.FormActivate(Sender: TObject);
@@ -4105,6 +3953,11 @@ begin
   UI.Check;
 end;
 
+function TForm1.IniHasSettings: Boolean;
+begin
+  Result := AppIni.Exists and AppIni.Value.SectionExists(INI_MAIN);
+end;
+
 procedure TForm1.InitializeDBFs;
 begin
   // Table creation/opening itself now lives in uDBFManager.CreateAndOpenDBFs.
@@ -4182,9 +4035,95 @@ begin
   Video_File_Extensions.Value.Sorted := True;
 end;
 
+procedure TForm1.InstallMenuCheckClick(Sender: TObject);
+begin
+  RecheckExternalTools(rsToolsCheckedAgain);
+end;
+
+procedure TForm1.InstallMenuCopyClick(Sender: TObject);
+begin
+  CopyInstallCommand(FInstallMenuCommand);
+end;
+
+procedure TForm1.InstallMenuTerminalClick(Sender: TObject);
+begin
+  RunInstallInTerminal(FInstallMenuCommand);
+end;
+
+procedure TForm1.InstallTimerTimer(Sender: TObject);
+var
+  iExit: Integer;
+  sName: String;
+  State: TTerminalLaunchState;
+begin
+  if FIsShuttingDown or not Assigned(FInstallTerminal) then
+  begin
+    FInstallTimer.Enabled := False;
+    Exit;
+  end;
+  State := FInstallTerminal.Poll(iExit);
+  if (State = tlsWaiting) and
+    (FInstallTerminal.ElapsedMs < INSTALL_WAIT_MAX_MS) then Exit;
+  FInstallTimer.Enabled := False;
+  sName := FInstallTerminal.Terminal.Name;
+  FreeAndNil(FInstallTerminal);
+  case State of
+    tlsDone:
+      case iExit of
+        0: RecheckExternalTools(rsInstallFinished);
+        129: RecheckExternalTools(rsTerminalClosed);
+        130: StatusBar.Panels[0].Text := rsInstallCancelled;
+        else
+          RecheckExternalTools(Format(rsInstallExitCode, [iExit]));
+      end;
+    tlsFailed:
+      StatusBar.Panels[0].Text := Format(rsTerminalOpenFailed,
+        [sName, iExit]);
+    else
+      // Still open after INSTALL_WAIT_MAX_MS: stop waiting, look once.
+      RecheckExternalTools(rsStoppedWaitingTerminal);
+  end;
+end;
+
 function TForm1.IsDbOpen(aDbType: TDbType): Boolean;
 begin
   Result := Assigned(FDbf[aDbType].aDB) and FDbf[aDbType].aDB.Active;
+end;
+
+procedure TForm1.LanguageMenuClick(Sender: TObject);
+var
+  sSetting: String;
+begin
+  if not (Sender is TMenuItem) then Exit;
+  if TMenuItem(Sender).Tag < 0 then
+    sSetting := LANGUAGE_AUTO
+  else
+    sSetting := FILEY_LANGUAGES[TMenuItem(Sender).Tag].Code;
+  if SameText(sSetting, FLanguageSetting) then Exit;
+  FLanguageSetting := sSetting;
+  // Saved now, not only on exit, like the New file names choice.
+  if not g.IsIniFileDeleted then
+    try
+      AppIni.Value.WriteString(INI_MAIN, INI_KEY_LANGUAGE, FLanguageSetting);
+    except
+      on E: Exception do
+      begin
+        if IsProgrammingError(E) then raise;
+        LogError('LanguageMenuClick: could not save', E);
+      end;
+    end;
+  // Every message from here on is in the new language; texts already set
+  // (hints, captions, this status bar's older messages) keep theirs until
+  // filey is restarted.
+  ApplyLanguage(ResolveLanguage(FLanguageSetting));
+  ApplyTextDirection;
+  SyncLanguageMenu;
+  TranslateFormTexts;
+  ReloadPrivacyPolicy;
+  FitStatusBarHeight;
+  StatusBar.Panels[0].Text := Format(rsLanguageChanged,
+    [LanguageNativeName(CurrentLanguage)]);
+  TellWineCjkRestart(0);
 end;
 
 // Makes the Source Code tabs the first time they're on view: About's
@@ -4526,6 +4465,57 @@ begin
   end;
 end;
 
+function TForm1.MissingToolNames: String;
+var
+  SB: TStringBuilder;
+
+  procedure Check(const AName: String; const APath: TFilePath);
+  begin
+    if (APath.Value <> '') and APath.Exists then Exit;
+    if SB.Length > 0 then SB.Append(', ');
+    SB.Append(AName);
+  end;
+
+begin
+  SB := TStringBuilder.Create;
+  try
+    Check('ffprobe', g.FilePathFFProbe);
+    Check('mkvmerge', g.FilePathMKVMerge);
+    Check('mkvpropedit', g.FilePathMKVPropEdit);
+    Result := SB.ToString;
+  finally
+    SB.Free;
+  end;
+end;
+
+// FMKVBatch's events (uMKVBatch). mkvmerge and mkvpropedit are looked for
+// again if either has gone (EnsureMKVToolsAvailable), and run through Wine
+// when they are the bundled Windows builds on Linux, like every other tool.
+function TForm1.MKVNeedTools(ATools: TMKVTools): Boolean;
+begin
+  Result := EnsureMKVToolsAvailable(mtMKVMerge in ATools,
+    mtMKVPropEdit in ATools);
+end;
+
+procedure TForm1.MKVProgress(const APhase: String; ADone, ATotal: Integer);
+begin
+  if FIsShuttingDown then Exit;
+  StatusBar.Panels[0].Text := Format(rsMKVProgress, [APhase, ADone, ATotal]);
+end;
+
+function TForm1.MKVToolCommand(ATool: TMKVTool;
+  const AParams: array of String): TRunExCommand;
+begin
+  case ATool of
+    mtMKVMerge:
+      Result := RunExCommand(g.WineMKVMerge, g.FilePathMKVMerge.Value,
+        AParams);
+    mtMKVPropEdit:
+      Result := RunExCommand(g.WineMKVPropEdit, g.FilePathMKVPropEdit.Value,
+        AParams);
+  end;
+end;
+
 procedure TForm1.MouseWheelScaleToFont(Sender: TObject;
   Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint;
   var Handled: Boolean);
@@ -4798,39 +4788,6 @@ begin
   Memo1.Lines.EndUpdate;
 end;
 
-procedure TForm1.pcAboutChange(Sender: TObject);
-begin
-  LazyLoadSourceCode;
-  if pcAbout.Showing and pcAbout.Visible and pcAbout.Enabled then
-    UpdateStatusBar;
-end;
-
-procedure TForm1.pcMainChange(Sender: TObject);
-begin
-  if DBGridList.Showing then DBGridListSetColumnWidths;
-  AdjustColumns(DBGridEps);
-  if pcMain.ActivePage = tsShows then SafeSetFocus(ShowsFilterEdit);
-  LazyLoadSourceCode;
-  UpdateStatusBar;
-end;
-
-procedure TForm1.pcMainChanging(Sender: TObject; var AllowChange: Boolean);
-begin
-  // Fires BEFORE the switch, while pcMain.ActivePage is still the page
-  // being left - unlike pcMainChange (above), which only sees the new
-  // page. That's what lets this catch "leaving tsAbout while pcAbout is
-  // still showing tsInfo" (see SaveAboutRecNo's banner comment); by the
-  // time pcMainChange ran, there'd be no way left to tell which page on
-  // pcMain had just been given up.
-  if (pcMain.ActivePage = tsAbout) and (pcAbout.ActivePage = tsInfo) then
-    SaveAboutRecNo;
-end;
-
-procedure TForm1.pcMainResize(Sender: TObject);
-begin
-  UpdateStatusBar; // show correct DBF for current tab on statusbar
-end;
-
 procedure TForm1.ParseListRow;
 var
   bEpisodeFile: Boolean;
@@ -4879,6 +4836,39 @@ begin
   if Parts.HasEpName then FFields.ListEpName := Parts.EpName;
   FFields.ListTitle := Parts.Title;
   DebugLog('ParseListRow, EPNUM= ' + Parts.EpNum + ', TITLE= ' + Parts.Title);
+end;
+
+procedure TForm1.pcAboutChange(Sender: TObject);
+begin
+  LazyLoadSourceCode;
+  if pcAbout.Showing and pcAbout.Visible and pcAbout.Enabled then
+    UpdateStatusBar;
+end;
+
+procedure TForm1.pcMainChange(Sender: TObject);
+begin
+  if DBGridList.Showing then DBGridListSetColumnWidths;
+  AdjustColumns(DBGridEps);
+  if pcMain.ActivePage = tsShows then SafeSetFocus(ShowsFilterEdit);
+  LazyLoadSourceCode;
+  UpdateStatusBar;
+end;
+
+procedure TForm1.pcMainChanging(Sender: TObject; var AllowChange: Boolean);
+begin
+  // Fires BEFORE the switch, while pcMain.ActivePage is still the page
+  // being left - unlike pcMainChange (above), which only sees the new
+  // page. That's what lets this catch "leaving tsAbout while pcAbout is
+  // still showing tsInfo" (see SaveAboutRecNo's banner comment); by the
+  // time pcMainChange ran, there'd be no way left to tell which page on
+  // pcMain had just been given up.
+  if (pcMain.ActivePage = tsAbout) and (pcAbout.ActivePage = tsInfo) then
+    SaveAboutRecNo;
+end;
+
+procedure TForm1.pcMainResize(Sender: TObject);
+begin
+  UpdateStatusBar; // show correct DBF for current tab on statusbar
 end;
 
 procedure TForm1.PerformTitleLookup;
@@ -5022,14 +5012,6 @@ begin
   FProbes.Run(@ProbeCommand, @ProbeProgress);
 end;
 
-// PrefetchProbes' progress, as each file's ffprobe finishes.
-procedure TForm1.ProbeProgress(ADone, ATotal: Integer);
-begin
-  if FIsShuttingDown then Exit;
-  StatusBar.Panels[0].Text :=
-    Format(rsReadingFileDetails, [ADone, ATotal]);
-end;
-
 // The ffprobe command for one file. The caller has already checked
 // (EnsureToolAvailable) that ffprobe is there. Program and arguments are
 // kept apart: as one command line, an ffprobe path with a space in it
@@ -5062,6 +5044,14 @@ begin
   DebugLog('Probefile ' + sFind + ' = ' + Result);
 end;
 
+// PrefetchProbes' progress, as each file's ffprobe finishes.
+procedure TForm1.ProbeProgress(ADone, ATotal: Integer);
+begin
+  if FIsShuttingDown then Exit;
+  StatusBar.Panels[0].Text :=
+    Format(rsReadingFileDetails, [ADone, ATotal]);
+end;
+
 procedure TForm1.ProcessEpisodeLookup;
 begin
   if FIsShuttingDown then Exit;
@@ -5089,11 +5079,9 @@ begin
   ProgressBitBtn.Enabled := False; // once is enough
 end;
 
-procedure TForm1.AllowProgressCancel;
+function TForm1.QueryShuttingDown: Boolean;
 begin
-  ProgressBitBtn.Kind := bkCancel;
-  ProgressBitBtn.Visible := True;
-  ProgressBitBtn.Enabled := True;
+  Result := FIsShuttingDown;
 end;
 
 function TForm1.QueryThenRename(const ATargetPiece: String;
@@ -5158,6 +5146,67 @@ begin
       Grid.SelectedIndex := SelectedCol;
     end;
   end;
+end;
+
+// [Main] ReservedCharacters / WordSeparator into g. Anything unrecognised
+// - missing, misspelt, or written by a newer build - means the default,
+// the first value of each type.
+procedure TForm1.ReadNameStyle(ini: TIniFile);
+var
+  rcs: TReservedCharStyle;
+  ws: TWordSeparator;
+  sValue: String;
+begin
+  g.ReservedCharStyle := Low(TReservedCharStyle);
+  g.WordSeparator := Low(TWordSeparator);
+  if not Assigned(ini) then Exit;
+  sValue := Trim(ini.ReadString(INI_MAIN, INI_KEY_RESERVED_CHARACTERS, ''));
+  for rcs := Low(TReservedCharStyle) to High(TReservedCharStyle) do
+    if UTF8CompareText(sValue, RESERVED_CHAR_INI_VALUES[rcs]) = 0 then
+    begin
+      g.ReservedCharStyle := rcs;
+      Break;
+    end;
+  sValue := Trim(ini.ReadString(INI_MAIN, INI_KEY_WORD_SEPARATOR, ''));
+  for ws := Low(TWordSeparator) to High(TWordSeparator) do
+    if UTF8CompareText(sValue, WORD_SEPARATOR_INI_VALUES[ws]) = 0 then
+    begin
+      g.WordSeparator := ws;
+      Break;
+    end;
+end;
+
+procedure TForm1.RecheckExternalTools(const AWhy: String);
+var
+  sAfter, sBefore, sMessage: String;
+begin
+  if FIsShuttingDown or FIsStartingUp then Exit;
+  FLastToolRecheck := GetTickCount64;
+  sBefore := MissingToolNames;
+  SetAllCursors(crHourGlass);
+  try
+    ValidateAndDiscoverTools;
+  finally
+    SetAllCursors(crDefault);
+  end;
+  sAfter := MissingToolNames;
+  if sAfter = '' then FToolRecheckUntil := 0;
+  // Rebuild About > Info if it is what's on screen, so the rows change
+  // from "[NOT FOUND]" to the version found, keeping the user's place.
+  if (pcMain.ActivePage = tsAbout) and (pcAbout.ActivePage = tsInfo) then
+  begin
+    SaveAboutRecNo;
+    SetupDbAbout;
+    AdjustColumns(DBGridAbout);
+  end;
+  if sAfter = '' then
+    sMessage := Format(rsToolsAllFound, [AWhy])
+  else if sAfter <> sBefore then
+    sMessage := Format(rsToolsSomeFound, [AWhy, sAfter])
+  else
+    sMessage := Format(rsToolsStillMissing, [AWhy, sAfter]);
+  DebugLog('RecheckExternalTools: ' + sMessage);
+  StatusBar.Panels[0].Text := sMessage;
 end;
 
 // SEARCHTHIS holds the Key of each show's title and directory, so it goes
@@ -5282,6 +5331,17 @@ begin
   else
     StatusBar.Panels[0].Text := Format(IfThen(iChanged = 1,
       rsSearchKeysUpdatedOne, rsSearchKeysUpdatedMany), [iChanged]);
+end;
+
+// After a change of language: the Privacy tab's policy again, in its
+// translation if there is one. When the tab isn't showing, emptying the
+// viewer is enough - tsPrivacyShow reloads it.
+procedure TForm1.ReloadPrivacyPolicy;
+begin
+  if not Assigned(vwPrivacy.Value) then Exit;
+  vwPrivacy.Value.Clear;
+  if (pcMain.ActivePage = tsAbout) and (pcAbout.ActivePage = tsPrivacy) then
+    LoadBundledDoc(vwPrivacy, 'Privacy_Policy.html');
 end;
 
 function TForm1.RenameListItem(const aDB: TDbf;
@@ -5461,6 +5521,48 @@ begin
   if Button = mbRight then actFormFontsExecute(Sender);
 end;
 
+procedure TForm1.RunInstallInTerminal(const ACommand: String);
+var
+  sAppDir, sError: String;
+begin
+  if ACommand = '' then Exit;
+  // First, so the command is at hand even if no terminal opens.
+  CopyInstallCommand(ACommand);
+  // The terminal must not inherit what the AppImage runtime set up for
+  // filey itself (see uTerminal.BuildCleanEnvironment).
+  sAppDir := '';
+  if g.IsAppImage then sAppDir := GetEnvironmentVariable('APPDIR');
+  // A terminal opened earlier stays open; filey just stops waiting on it.
+  FreeAndNil(FInstallTerminal);
+  FInstallTerminal := TTerminalLaunch.Create;
+  if not FInstallTerminal.Start(ACommand, sAppDir, sError) then
+  begin
+    FreeAndNil(FInstallTerminal);
+    StatusBar.Panels[0].Text := Format(rsCommandOnClipboard, [sError]);
+    Exit;
+  end;
+  if not Assigned(FInstallTimer) then
+  begin
+    FInstallTimer := TTimer.Create(Self);
+    FInstallTimer.Enabled := False;
+    FInstallTimer.Interval := INSTALL_POLL_MS;
+    FInstallTimer.OnTimer := @InstallTimerTimer;
+  end;
+  FInstallTimer.Enabled := True;
+  StatusBar.Panels[0].Text := Format(rsTerminalOpened,
+    [FInstallTerminal.Terminal.Name, ACommand]);
+end;
+
+procedure TForm1.RunPendingClear;
+begin
+  if FClearAfterScan and not (FIsScanning or FIsLookingUp) then
+  begin
+    FClearAfterScan := False;
+    FStopScan := False;
+    actClearExecute(Self);
+  end;
+end;
+
 // Saves where the user was in ABOUT.DBF, for SetupDbAbout to restore after
 // its next Zap-and-rebuild. Two call sites need this, not one: tsInfo's own
 // OnHide (below) catches leaving tsInfo via pcAbout, and pcMainChanging
@@ -5536,6 +5638,26 @@ begin
     begin
       if IsProgrammingError(E) then raise;
       LogError('Error saving configuration', E);
+    end;
+  end;
+end;
+
+procedure TForm1.SearchKeysAreCurrent;
+begin
+  FSearchKeysCurrent := True;
+  // No ini yet is a first run, which FormActivate recognises by
+  // IniHasSettings, so nothing may write [Main] now; SaveConfiguration
+  // records the version on exit instead.
+  if g.IsIniFileDeleted or not IniHasSettings then Exit;
+  try
+    AppIni.Value.WriteInteger(INI_MAIN, INI_KEY_SEARCH_KEY_VERSION,
+      SEARCH_KEY_VERSION);
+  except
+    // A read-only or locked ini: the refresh just runs again next time.
+    on E: Exception do
+    begin
+      if IsProgrammingError(E) then raise;
+      LogError('SearchKeysAreCurrent: could not update ' + g.IniFileName, E);
     end;
   end;
 end;
@@ -5616,26 +5738,6 @@ begin
   // shutdown mid-wait leaves it False, so Result correctly comes back
   // empty in both of those cases.
   if g.WasSelected then Result := g.SelectedTitle;
-end;
-
-procedure TForm1.SearchKeysAreCurrent;
-begin
-  FSearchKeysCurrent := True;
-  // No ini yet is a first run, which FormActivate recognises by
-  // IniHasSettings, so nothing may write [Main] now; SaveConfiguration
-  // records the version on exit instead.
-  if g.IsIniFileDeleted or not IniHasSettings then Exit;
-  try
-    AppIni.Value.WriteInteger(INI_MAIN, INI_KEY_SEARCH_KEY_VERSION,
-      SEARCH_KEY_VERSION);
-  except
-    // A read-only or locked ini: the refresh just runs again next time.
-    on E: Exception do
-    begin
-      if IsProgrammingError(E) then raise;
-      LogError('SearchKeysAreCurrent: could not update ' + g.IniFileName, E);
-    end;
-  end;
 end;
 
 procedure TForm1.SetBitBtnUndoEnabled;
@@ -5783,43 +5885,6 @@ begin
     btForward, btGo);
   FBrowser.OnStatusChange := @BrowserStatusChange;
   FBrowser.OnQueryShuttingDown := @QueryShuttingDown;
-end;
-
-// Called once, from SetupUI, after SetupBrowser (the Readme tab's Back
-// button borrows btBack's arrow).
-procedure TForm1.SetupReadme;
-begin
-  FReadme := TReadmeTab.Create(Self, PanelReadmeContainer, ToolBarMemo1,
-    BitBtnOpenReadme, btBack.Glyph);
-  FReadme.OnLoadDoc := @LoadBundledDoc;
-  FReadme.OnOpenExternally := @OpenBundledDocExternally;
-  FReadme.OnQueryShuttingDown := @QueryShuttingDown;
-end;
-
-// Called once, from SetupUI.
-procedure TForm1.SetupSourceCode;
-begin
-  // The editors start with the status bar's font (a saved one replaces it:
-  // TSourceCodeTab.Build); the find boxes are half the About tab's width.
-  FSourceTab := TSourceCodeTab.Create(Self, pcSourceCode, ComboBoxSourceFiles,
-    ImageListFiley, SynFreePascalSyn1, MenuSourceCode, StatusBar.Canvas.Font,
-    tsAbout, INI_MAIN);
-  FSourceTab.OnStatusChange := @SourceTabStatusChange;
-end;
-
-procedure TForm1.SourceTabStatusChange(Sender: TObject);
-begin
-  ShowStatusSourceCode;
-end;
-
-procedure TForm1.BrowserStatusChange(Sender: TObject);
-begin
-  ShowStatusBrowser;
-end;
-
-function TForm1.QueryShuttingDown: Boolean;
-begin
-  Result := FIsShuttingDown;
 end;
 
 procedure TForm1.SetupDbAbout;
@@ -6169,6 +6234,46 @@ begin
   RefreshShowsSearchKeys;
 end;
 
+// Settings menu > Language, below New file names: Automatic (the system's
+// language), then each language whose translation is embedded, in its own
+// words. Made here rather than in uMain.lfm, like New file names.
+procedure TForm1.SetupLanguageMenu;
+
+  function AddItem(const ACaption: String; ATag: Integer): TMenuItem;
+  begin
+    Result := TMenuItem.Create(Self);
+    Result.Caption := ACaption;
+    Result.Tag := ATag;
+    Result.RadioItem := True;
+    Result.GroupIndex := 1;
+    Result.OnClick := @LanguageMenuClick;
+    FLanguageMenu.Add(Result);
+  end;
+
+var
+  Divider: TMenuItem;
+  i: Integer;
+begin
+  if Assigned(FLanguageMenu) then Exit;
+  FLanguageMenu := TMenuItem.Create(Self);
+  // Tag -1 is Automatic; the others are FILEY_LANGUAGES indices.
+  FLanguageAutoItem := AddItem('', -1);
+  Divider := TMenuItem.Create(Self);
+  Divider.Caption := '-';
+  FLanguageMenu.Add(Divider);
+  SetLength(FLanguageItems, Length(FILEY_LANGUAGES));
+  for i := Low(FILEY_LANGUAGES) to High(FILEY_LANGUAGES) do
+    if HasTranslation(FILEY_LANGUAGES[i].Code) then
+      FLanguageItems[i] := AddItem(FILEY_LANGUAGES[i].NativeName, i)
+    else
+      FLanguageItems[i] := nil;
+  SyncLanguageMenu;
+  // ImageListFiley's globe, the usual sign for language - recognisable
+  // even in a language the reader can't read (see SyncLanguageMenu).
+  FLanguageMenu.ImageIndex := 24;
+  MenuSettings.Add(FLanguageMenu);
+end;
+
 // Settings menu > New file names: the reserved-character and word-separator
 // choices, as two groups of radio items, above the separator before Exit.
 // Made here rather than in uMain.lfm, like the Readme tab's Back button.
@@ -6222,307 +6327,26 @@ begin
   MenuSettings.Add(Sub);
 end;
 
-// [Main] ReservedCharacters / WordSeparator into g. Anything unrecognised
-// - missing, misspelt, or written by a newer build - means the default,
-// the first value of each type.
-procedure TForm1.ReadNameStyle(ini: TIniFile);
-var
-  rcs: TReservedCharStyle;
-  ws: TWordSeparator;
-  sValue: String;
+// Called once, from SetupUI, after SetupBrowser (the Readme tab's Back
+// button borrows btBack's arrow).
+procedure TForm1.SetupReadme;
 begin
-  g.ReservedCharStyle := Low(TReservedCharStyle);
-  g.WordSeparator := Low(TWordSeparator);
-  if not Assigned(ini) then Exit;
-  sValue := Trim(ini.ReadString(INI_MAIN, INI_KEY_RESERVED_CHARACTERS, ''));
-  for rcs := Low(TReservedCharStyle) to High(TReservedCharStyle) do
-    if UTF8CompareText(sValue, RESERVED_CHAR_INI_VALUES[rcs]) = 0 then
-    begin
-      g.ReservedCharStyle := rcs;
-      Break;
-    end;
-  sValue := Trim(ini.ReadString(INI_MAIN, INI_KEY_WORD_SEPARATOR, ''));
-  for ws := Low(TWordSeparator) to High(TWordSeparator) do
-    if UTF8CompareText(sValue, WORD_SEPARATOR_INI_VALUES[ws]) = 0 then
-    begin
-      g.WordSeparator := ws;
-      Break;
-    end;
+  FReadme := TReadmeTab.Create(Self, PanelReadmeContainer, ToolBarMemo1,
+    BitBtnOpenReadme, btBack.Glyph);
+  FReadme.OnLoadDoc := @LoadBundledDoc;
+  FReadme.OnOpenExternally := @OpenBundledDocExternally;
+  FReadme.OnQueryShuttingDown := @QueryShuttingDown;
 end;
 
-// Settings menu > Language, below New file names: Automatic (the system's
-// language), then each language whose translation is embedded, in its own
-// words. Made here rather than in uMain.lfm, like New file names.
-procedure TForm1.SetupLanguageMenu;
-
-  function AddItem(const ACaption: String; ATag: Integer): TMenuItem;
-  begin
-    Result := TMenuItem.Create(Self);
-    Result.Caption := ACaption;
-    Result.Tag := ATag;
-    Result.RadioItem := True;
-    Result.GroupIndex := 1;
-    Result.OnClick := @LanguageMenuClick;
-    FLanguageMenu.Add(Result);
-  end;
-
-var
-  Divider: TMenuItem;
-  i: Integer;
+// Called once, from SetupUI.
+procedure TForm1.SetupSourceCode;
 begin
-  if Assigned(FLanguageMenu) then Exit;
-  FLanguageMenu := TMenuItem.Create(Self);
-  // Tag -1 is Automatic; the others are FILEY_LANGUAGES indices.
-  FLanguageAutoItem := AddItem('', -1);
-  Divider := TMenuItem.Create(Self);
-  Divider.Caption := '-';
-  FLanguageMenu.Add(Divider);
-  SetLength(FLanguageItems, Length(FILEY_LANGUAGES));
-  for i := Low(FILEY_LANGUAGES) to High(FILEY_LANGUAGES) do
-    if HasTranslation(FILEY_LANGUAGES[i].Code) then
-      FLanguageItems[i] := AddItem(FILEY_LANGUAGES[i].NativeName, i)
-    else
-      FLanguageItems[i] := nil;
-  SyncLanguageMenu;
-  // ImageListFiley's globe, the usual sign for language - recognisable
-  // even in a language the reader can't read (see SyncLanguageMenu).
-  FLanguageMenu.ImageIndex := 24;
-  MenuSettings.Add(FLanguageMenu);
-end;
-
-// The captions that are translated, and the check mark on
-// FLanguageSetting's item. A no-op until SetupLanguageMenu has run.
-procedure TForm1.SyncLanguageMenu;
-var
-  i: Integer;
-begin
-  if not Assigned(FLanguageMenu) then Exit;
-  // "Sprache (Language)": findable by someone who picked a language they
-  // can't read.
-  FLanguageMenu.Caption := rsLanguageMenu;
-  if rsLanguageMenu <> 'Language' then
-    FLanguageMenu.Caption := rsLanguageMenu + ' (Language)';
-  FLanguageAutoItem.Caption := Format(rsLanguageAutomatic,
-    [LanguageNativeName(SystemLanguage)]);
-  FLanguageAutoItem.Checked := SameText(FLanguageSetting, LANGUAGE_AUTO);
-  for i := Low(FLanguageItems) to High(FLanguageItems) do
-    if Assigned(FLanguageItems[i]) then
-      FLanguageItems[i].Checked :=
-        SameText(FLanguageSetting, FILEY_LANGUAGES[i].Code);
-  // A setting no item matches (misspelt, or a translation since removed)
-  // means what ResolveLanguage makes of it: English, unless it's Automatic.
-  if not SameText(FLanguageSetting, LANGUAGE_AUTO) and
-    (ResolveLanguage(FLanguageSetting) = LANGUAGE_ENGLISH) then
-    for i := Low(FLanguageItems) to High(FLanguageItems) do
-      if Assigned(FLanguageItems[i]) and
-        (FILEY_LANGUAGES[i].Code = LANGUAGE_ENGLISH) then
-        FLanguageItems[i].Checked := True;
-end;
-
-procedure TForm1.ApplyTextDirection;
-var
-  Mode: TBiDiMode;
-begin
-  if IsRightToLeftLanguage(CurrentLanguage) then
-    Mode := bdRightToLeft
-  else
-    Mode := bdLeftToRight;
-  Application.BiDiMode := Mode;
-  BiDiMode := Mode;
-end;
-
-procedure TForm1.TranslateFormTexts;
-
-  procedure TitleColumns(AGrid: TDBGrid);
-  var
-    i: Integer;
-  begin
-    for i := 0 to AGrid.Columns.Count - 1 do
-      if Assigned(AGrid.Columns[i].Field) then
-        AGrid.Columns[i].Title.Caption :=
-          FieldCaption(AGrid.Columns[i].Field.FieldName)
-      else if AGrid.Columns[i].FieldName <> '' then
-        AGrid.Columns[i].Title.Caption :=
-          FieldCaption(AGrid.Columns[i].FieldName);
-  end;
-
-  procedure SetAction(AAction: TAction; const ACaption, AHint: String);
-  begin
-    AAction.Caption := ACaption;
-    AAction.Hint := AHint;
-  end;
-
-begin
-  // Tabs.
-  tsList.Caption := rsTabFiles;
-  tsShows.Caption := rsTabAllShows;
-  tsEps.Caption := rsTabEpisodes;
-  tsBrowser.Caption := rsTabBrowser;
-  tsMemo.Caption := rsTabMemo;
-  tsProgress.Caption := rsTabProgress;
-  tsLog.Caption := rsTabUndo;
-  tsAbout.Caption := rsTabAbout;
-  tsLicense.Caption := rsTabLicense;
-  tsPrivacy.Caption := rsTabPrivacy;
-  tsSourceCode.Caption := rsTabSourceCode;
-  ComboBoxSourceFiles.Hint := rsSourceFilesComboHint;
-  tsReadme.Caption := rsTabReadme;
-  tsInfo.Caption := rsTabInfo;
-
-  // Actions first: a button or menu item showing its action's caption
-  // follows it. Those with a caption of their own are set below.
-  SetAction(actOpen, rsActOpen, rsActOpenHint);
-  SetAction(actExit, rsActExit, rsActExitHint);
-  SetAction(actClear, rsActClear, rsActClearHint);
-  SetAction(actRenameMatches, rsActRenameMatches, rsActRenameMatches);
-  SetAction(actZap, rsActZap, '');
-  SetAction(actMeasure, rsActMeasure, '');
-  actMemoToEps.Hint := rsActMemoToEpsHint;
-  SetAction(actLookupEps, rsActLookupEps, '');
-  SetAction(actReadOnly, rsActReadOnly, '');
-  SetAction(actFormFonts, rsActFormFonts, rsActFormFontsHint);
-  SetAction(actStatusBarFont, rsChangeStatusBarFont, rsChangeStatusBarFont);
-  SetAction(actFilterEditCancel, rsCancel, rsActFilterEditCancelHint);
-  SetAction(actSelect, rsActSelect, rsActSelectHint);
-  SetAction(actShowAllEpisodes, rsActShowAllEpisodes, '');
-  SetAction(actSouceCodeFont, rsActSourceCodeFont, '');
-  SetAction(actFind, rsActFind, '');
-  SetAction(actToggleStatusBar, rsActToggleStatusBar, '');
-  actDeleteIniFile.Caption := Format(rsDeleteIniFileCaption, [g.IniFileName]);
-
-  // Buttons.
-  btGo.Caption := rsBtnGo;
-  btBack.Hint := rsBackHint;
-  btForward.Hint := rsForwardHint;
-  btGo.Hint := rsGoHint;
-  BitBtnCopyEps.Caption := rsBtnCopyEps;
-  BitBtnCopyEps.Hint := rsActMemoToEpsHint;
-  ProgressBitBtn.Hint := rsCancel;
-  BitBtnUndo.Caption := rsBtnUndo;
-  BitBtnUndo.Hint := rsBtnUndo;
-  BitBtnIcon.Hint := rsClickToOpenUrlHint;
-  BitBtn1.Hint := rsClickToOpenUrlHint;
-  BitBtnOpenReadme.Caption := rsBtnOpenReadme;
-  BitBtnOpenReadme.Hint := rsBtnOpenReadme;
-  if Assigned(FReadme) then FReadme.TranslateTexts;
-  ShowsFilterEdit.Hint := rsShowsFilterHint;
-  PanelFilesGrid.Hint := rsDropFilesHint;
-  DBGridList.Hint := rsDropFilesHint;
-
-  // Menus.
-  MenuItem1.Caption := rsMenuFile;
-  MenuItem9.Caption := rsMenuNewShowsDatabase;
-  MenuSettings.Caption := rsMenuSettings;
-  MenuTools.Caption := rsMenuTools;
-  MenuItem3.Caption := rsMenuChangeMainFonts;
-  MenuItem4.Caption := rsMenuChangeStatusBarFont;
-  ShowDBFsStatus.Caption := rsMenuShowDBFsStatus;
-  ShowDBFsStatus.Hint := rsMenuShowDBFsStatus;
-  MenuShowEnv.Caption := rsMenuShowEnv;
-  MenuItemToggle.Caption := rsMenuToggleReadOnly;
-  MenuItemUnique.Caption := rsMenuToggleUnique;
-  MenuItemMeasure.Caption := rsMenuMeasure;
-  MenuItem2.Caption := actDeleteIniFile.Caption;
-  MenuZipSources.Caption := rsMenuZipSources;
-  MenuZipSources.Hint := rsMenuZipSourcesHint;
-  MenuItemShowsEdit.Caption := rsMenuEditShow;
-  MenuItemDeleteShow.Caption := rsMenuDeleteShow;
-  MenuItemInsert.Caption := rsMenuInsertShow;
-  MenuShowsToggleHidden.Caption := rsMenuToggleHidden;
-  MenuItemEpsEdit.Caption := rsMenuEditEpisode;
-  if Assigned(FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE]) then
-  begin
-    FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE].Parent.Caption :=
-      rsNewFileNamesMenu;
-    FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE].Caption :=
-      Format(rsLookalikesMenu, ['Star Trek' + RESERVED_LOOKALIKES[0].Lookalike +
-      ' Strange New Worlds']);
-    FNameStyleItems[NAME_STYLE_RESERVED_UNDERSCORE].Caption :=
-      Format(rsUnderscoresMenu, ['Star Trek_ Strange New Worlds']);
-    FNameStyleItems[NAME_STYLE_SPACES].Caption :=
-      Format(rsSpacesMenu, ['Show S01E01 Episode Name 1080p.mkv']);
-    FNameStyleItems[NAME_STYLE_DOTS].Caption :=
-      Format(rsDotsMenu, ['Show.S01E01.Episode.Name.1080p.mkv']);
-  end;
-
-  // Grid column titles. The grids built in code have theirs from
-  // FieldCaption already; this redoes them after a change of language.
-  TitleColumns(DBGridList);
-  TitleColumns(DBGridShows);
-  TitleColumns(DBGridEps);
-  TitleColumns(DBGridLog);
-  TitleColumns(DBGridAbout);
-end;
-
-procedure TForm1.LanguageMenuClick(Sender: TObject);
-var
-  sSetting: String;
-begin
-  if not (Sender is TMenuItem) then Exit;
-  if TMenuItem(Sender).Tag < 0 then
-    sSetting := LANGUAGE_AUTO
-  else
-    sSetting := FILEY_LANGUAGES[TMenuItem(Sender).Tag].Code;
-  if SameText(sSetting, FLanguageSetting) then Exit;
-  FLanguageSetting := sSetting;
-  // Saved now, not only on exit, like the New file names choice.
-  if not g.IsIniFileDeleted then
-    try
-      AppIni.Value.WriteString(INI_MAIN, INI_KEY_LANGUAGE, FLanguageSetting);
-    except
-      on E: Exception do
-      begin
-        if IsProgrammingError(E) then raise;
-        LogError('LanguageMenuClick: could not save', E);
-      end;
-    end;
-  // Every message from here on is in the new language; texts already set
-  // (hints, captions, this status bar's older messages) keep theirs until
-  // filey is restarted.
-  ApplyLanguage(ResolveLanguage(FLanguageSetting));
-  ApplyTextDirection;
-  SyncLanguageMenu;
-  TranslateFormTexts;
-  ReloadPrivacyPolicy;
-  FitStatusBarHeight;
-  StatusBar.Panels[0].Text := Format(rsLanguageChanged,
-    [LanguageNativeName(CurrentLanguage)]);
-  TellWineCjkRestart(0);
-end;
-
-// The submenu's radio items from g. A no-op until SetupNameStyleMenu has
-// made them.
-procedure TForm1.SyncNameStyleChecks;
-begin
-  if not Assigned(FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE]) then Exit;
-  FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE].Checked :=
-    g.ReservedCharStyle = rcsLookalike;
-  FNameStyleItems[NAME_STYLE_RESERVED_UNDERSCORE].Checked :=
-    g.ReservedCharStyle = rcsUnderscore;
-  FNameStyleItems[NAME_STYLE_SPACES].Checked := g.WordSeparator = wsSpace;
-  FNameStyleItems[NAME_STYLE_DOTS].Checked := g.WordSeparator = wsDot;
-end;
-
-// g's name style into the ini. Both keys go out in one write of the file:
-// with CacheUpdates off, TIniFile rewrites the whole file per key, and
-// turning caching back off is what flushes it. Inside SaveConfiguration
-// caching is already on, so this leaves the flush to its UpdateFile.
-// Does nothing once the ini has been deleted from the menu.
-procedure TForm1.WriteNameStyle(ini: TIniFile);
-var
-  bWasCaching: Boolean;
-begin
-  if g.IsIniFileDeleted or not Assigned(ini) then Exit;
-  bWasCaching := ini.CacheUpdates;
-  ini.CacheUpdates := True;
-  try
-    ini.WriteString(INI_MAIN, INI_KEY_RESERVED_CHARACTERS,
-      RESERVED_CHAR_INI_VALUES[g.ReservedCharStyle]);
-    ini.WriteString(INI_MAIN, INI_KEY_WORD_SEPARATOR,
-      WORD_SEPARATOR_INI_VALUES[g.WordSeparator]);
-  finally
-    ini.CacheUpdates := bWasCaching;
-  end;
+  // The editors start with the status bar's font (a saved one replaces it:
+  // TSourceCodeTab.Build); the find boxes are half the About tab's width.
+  FSourceTab := TSourceCodeTab.Create(Self, pcSourceCode, ComboBoxSourceFiles,
+    ImageListFiley, SynFreePascalSyn1, MenuSourceCode, StatusBar.Canvas.Font,
+    tsAbout, INI_MAIN);
+  FSourceTab.OnStatusChange := @SourceTabStatusChange;
 end;
 
 procedure TForm1.SetupUI;
@@ -6837,6 +6661,28 @@ begin
   aGrid.AutoAdjustColumns;
 end;
 
+procedure TForm1.SourceTabStatusChange(Sender: TObject);
+begin
+  ShowStatusSourceCode;
+end;
+
+function TForm1.StatusBarDbType(out ADbType: TDbType): Boolean;
+var
+  Page: TTabSheet;
+begin
+  Result := True;
+  ADbType := dbList;
+  Page := pcMain.ActivePage;
+  if Page = tsList then ADbType := dbList
+  else if Page = tsShows then ADbType := dbShows
+  else if Page = tsEps then ADbType := dbEps
+  else if Page = tsLog then ADbType := dbLog
+  else if (Page = tsAbout) and (pcAbout.ActivePage = tsInfo) then
+    ADbType := dbAbout
+  else
+    Result := False;
+end;
+
 procedure TForm1.StatusBarDrawPanel(statBar: TStatusBar;
   Panel: TStatusPanel; const Rect: TRect);
 const
@@ -6902,55 +6748,16 @@ begin
   c.TextOut(X, TextY, s);
 end;
 
-function TForm1.StatusBarDbType(out ADbType: TDbType): Boolean;
-var
-  Page: TTabSheet;
-begin
-  Result := True;
-  ADbType := dbList;
-  Page := pcMain.ActivePage;
-  if Page = tsList then ADbType := dbList
-  else if Page = tsShows then ADbType := dbShows
-  else if Page = tsEps then ADbType := dbEps
-  else if Page = tsLog then ADbType := dbLog
-  else if (Page = tsAbout) and (pcAbout.ActivePage = tsInfo) then
-    ADbType := dbAbout
-  else
-    Result := False;
-end;
-
 procedure TForm1.StatusBarMouseDown(Sender: TObject;
   Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 begin
   if Button = mbRight then actStatusBarFontExecute(Sender);
 end;
 
-// FMKVBatch's events (uMKVBatch). mkvmerge and mkvpropedit are looked for
-// again if either has gone (EnsureMKVToolsAvailable), and run through Wine
-// when they are the bundled Windows builds on Linux, like every other tool.
-function TForm1.MKVNeedTools(ATools: TMKVTools): Boolean;
+// 'Wg' (ascender + descender) and a text in the current language.
+function TForm1.StatusBarSampleText: String;
 begin
-  Result := EnsureMKVToolsAvailable(mtMKVMerge in ATools,
-    mtMKVPropEdit in ATools);
-end;
-
-procedure TForm1.MKVProgress(const APhase: String; ADone, ATotal: Integer);
-begin
-  if FIsShuttingDown then Exit;
-  StatusBar.Panels[0].Text := Format(rsMKVProgress, [APhase, ADone, ATotal]);
-end;
-
-function TForm1.MKVToolCommand(ATool: TMKVTool;
-  const AParams: array of String): TRunExCommand;
-begin
-  case ATool of
-    mtMKVMerge:
-      Result := RunExCommand(g.WineMKVMerge, g.FilePathMKVMerge.Value,
-        AParams);
-    mtMKVPropEdit:
-      Result := RunExCommand(g.WineMKVPropEdit, g.FilePathMKVPropEdit.Value,
-        AParams);
-  end;
+  Result := 'Wg' + rsLanguageMenu + LanguageNativeName(CurrentLanguage);
 end;
 
 procedure TForm1.SwapFromTo(var Op: TRenameOperationState);
@@ -7001,6 +6808,48 @@ begin
   FFields.ListTitle := NormalizeTitleAndYear(g.Title + g.Year);
   FFields.ListEpNum := g.EpNum;
   Result := FFields.ListTitle;
+end;
+
+// The captions that are translated, and the check mark on
+// FLanguageSetting's item. A no-op until SetupLanguageMenu has run.
+procedure TForm1.SyncLanguageMenu;
+var
+  i: Integer;
+begin
+  if not Assigned(FLanguageMenu) then Exit;
+  // "Sprache (Language)": findable by someone who picked a language they
+  // can't read.
+  FLanguageMenu.Caption := rsLanguageMenu;
+  if rsLanguageMenu <> 'Language' then
+    FLanguageMenu.Caption := rsLanguageMenu + ' (Language)';
+  FLanguageAutoItem.Caption := Format(rsLanguageAutomatic,
+    [LanguageNativeName(SystemLanguage)]);
+  FLanguageAutoItem.Checked := SameText(FLanguageSetting, LANGUAGE_AUTO);
+  for i := Low(FLanguageItems) to High(FLanguageItems) do
+    if Assigned(FLanguageItems[i]) then
+      FLanguageItems[i].Checked :=
+        SameText(FLanguageSetting, FILEY_LANGUAGES[i].Code);
+  // A setting no item matches (misspelt, or a translation since removed)
+  // means what ResolveLanguage makes of it: English, unless it's Automatic.
+  if not SameText(FLanguageSetting, LANGUAGE_AUTO) and
+    (ResolveLanguage(FLanguageSetting) = LANGUAGE_ENGLISH) then
+    for i := Low(FLanguageItems) to High(FLanguageItems) do
+      if Assigned(FLanguageItems[i]) and
+        (FILEY_LANGUAGES[i].Code = LANGUAGE_ENGLISH) then
+        FLanguageItems[i].Checked := True;
+end;
+
+// The submenu's radio items from g. A no-op until SetupNameStyleMenu has
+// made them.
+procedure TForm1.SyncNameStyleChecks;
+begin
+  if not Assigned(FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE]) then Exit;
+  FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE].Checked :=
+    g.ReservedCharStyle = rcsLookalike;
+  FNameStyleItems[NAME_STYLE_RESERVED_UNDERSCORE].Checked :=
+    g.ReservedCharStyle = rcsUnderscore;
+  FNameStyleItems[NAME_STYLE_SPACES].Checked := g.WordSeparator = wsSpace;
+  FNameStyleItems[NAME_STYLE_DOTS].Checked := g.WordSeparator = wsDot;
 end;
 
 // Orchestrator - same 7 steps as before, each step now a call instead of
@@ -7110,6 +6959,12 @@ begin
   FinalizeShowsImport(db, ProcessedCount, StartTime);
 end;
 
+// The status bar says why a field wasn't saved.
+procedure TForm1.TableReadOnly(const AMessage: String);
+begin
+  StatusBar.Panels[0].Text := AMessage;
+end;
+
 procedure TForm1.TabSheetAlignButtons;
 begin
   // One-time layout for the AllShows tab, called once from SetupUI.
@@ -7142,6 +6997,22 @@ begin
   DBNavigatorShows.Align := alClient;
 end;
 
+procedure TForm1.TellWineCjkRestart(Data: PtrInt);
+const
+  // Not a resourcestring: until the restart, Japanese, Korean or Chinese
+  // text in this message would be the very boxes it is about.
+  WINE_CJK_RESTART =
+    'Filey has set up Wine to show Japanese, Korean and Chinese text.' +
+    LineEnding + LineEnding +
+    'Wine only uses this from the next start: restart Filey to see that ' +
+    'text instead of empty boxes.';
+begin
+  if not FWineCjkRestartNeeded or FWineCjkRestartShown or FIsShuttingDown or
+    not IsCjkLanguage(CurrentLanguage) then Exit;
+  FWineCjkRestartShown := True;
+  Dialogs.ShowMessage(WINE_CJK_RESTART);
+end;
+
 procedure TForm1.TestKeyDown(Sender: TObject; var Key: word;
   Shift: TShiftState);
 begin
@@ -7160,6 +7031,129 @@ begin
   PanelTop.Constraints.MinHeight :=
     BitBtnExit.Top + BitBtnExit.Height + PanelTop.Top +
     ToolBarFiles.BorderWidth + 1;
+end;
+
+procedure TForm1.TranslateFormTexts;
+
+  procedure TitleColumns(AGrid: TDBGrid);
+  var
+    i: Integer;
+  begin
+    for i := 0 to AGrid.Columns.Count - 1 do
+      if Assigned(AGrid.Columns[i].Field) then
+        AGrid.Columns[i].Title.Caption :=
+          FieldCaption(AGrid.Columns[i].Field.FieldName)
+      else if AGrid.Columns[i].FieldName <> '' then
+        AGrid.Columns[i].Title.Caption :=
+          FieldCaption(AGrid.Columns[i].FieldName);
+  end;
+
+  procedure SetAction(AAction: TAction; const ACaption, AHint: String);
+  begin
+    AAction.Caption := ACaption;
+    AAction.Hint := AHint;
+  end;
+
+begin
+  // Tabs.
+  tsList.Caption := rsTabFiles;
+  tsShows.Caption := rsTabAllShows;
+  tsEps.Caption := rsTabEpisodes;
+  tsBrowser.Caption := rsTabBrowser;
+  tsMemo.Caption := rsTabMemo;
+  tsProgress.Caption := rsTabProgress;
+  tsLog.Caption := rsTabUndo;
+  tsAbout.Caption := rsTabAbout;
+  tsLicense.Caption := rsTabLicense;
+  tsPrivacy.Caption := rsTabPrivacy;
+  tsSourceCode.Caption := rsTabSourceCode;
+  ComboBoxSourceFiles.Hint := rsSourceFilesComboHint;
+  tsReadme.Caption := rsTabReadme;
+  tsInfo.Caption := rsTabInfo;
+
+  // Actions first: a button or menu item showing its action's caption
+  // follows it. Those with a caption of their own are set below.
+  SetAction(actOpen, rsActOpen, rsActOpenHint);
+  SetAction(actExit, rsActExit, rsActExitHint);
+  SetAction(actClear, rsActClear, rsActClearHint);
+  SetAction(actRenameMatches, rsActRenameMatches, rsActRenameMatches);
+  SetAction(actZap, rsActZap, '');
+  SetAction(actMeasure, rsActMeasure, '');
+  actMemoToEps.Hint := rsActMemoToEpsHint;
+  SetAction(actLookupEps, rsActLookupEps, '');
+  SetAction(actReadOnly, rsActReadOnly, '');
+  SetAction(actFormFonts, rsActFormFonts, rsActFormFontsHint);
+  SetAction(actStatusBarFont, rsChangeStatusBarFont, rsChangeStatusBarFont);
+  SetAction(actFilterEditCancel, rsCancel, rsActFilterEditCancelHint);
+  SetAction(actSelect, rsActSelect, rsActSelectHint);
+  SetAction(actShowAllEpisodes, rsActShowAllEpisodes, '');
+  SetAction(actSouceCodeFont, rsActSourceCodeFont, '');
+  SetAction(actFind, rsActFind, '');
+  SetAction(actToggleStatusBar, rsActToggleStatusBar, '');
+  actDeleteIniFile.Caption := Format(rsDeleteIniFileCaption, [g.IniFileName]);
+
+  // Buttons.
+  btGo.Caption := rsBtnGo;
+  btBack.Hint := rsBackHint;
+  btForward.Hint := rsForwardHint;
+  btGo.Hint := rsGoHint;
+  BitBtnCopyEps.Caption := rsBtnCopyEps;
+  BitBtnCopyEps.Hint := rsActMemoToEpsHint;
+  ProgressBitBtn.Hint := rsCancel;
+  BitBtnUndo.Caption := rsBtnUndo;
+  BitBtnUndo.Hint := rsBtnUndo;
+  BitBtnIcon.Hint := rsClickToOpenUrlHint;
+  BitBtn1.Hint := rsClickToOpenUrlHint;
+  BitBtnOpenReadme.Caption := rsBtnOpenReadme;
+  BitBtnOpenReadme.Hint := rsBtnOpenReadme;
+  if Assigned(FReadme) then FReadme.TranslateTexts;
+  ShowsFilterEdit.Hint := rsShowsFilterHint;
+  PanelFilesGrid.Hint := rsDropFilesHint;
+  DBGridList.Hint := rsDropFilesHint;
+
+  // Menus.
+  MenuItem1.Caption := rsMenuFile;
+  MenuItem9.Caption := rsMenuNewShowsDatabase;
+  MenuSettings.Caption := rsMenuSettings;
+  MenuTools.Caption := rsMenuTools;
+  MenuItem3.Caption := rsMenuChangeMainFonts;
+  MenuItem4.Caption := rsMenuChangeStatusBarFont;
+  ShowDBFsStatus.Caption := rsMenuShowDBFsStatus;
+  ShowDBFsStatus.Hint := rsMenuShowDBFsStatus;
+  MenuShowEnv.Caption := rsMenuShowEnv;
+  MenuItemToggle.Caption := rsMenuToggleReadOnly;
+  MenuItemUnique.Caption := rsMenuToggleUnique;
+  MenuItemMeasure.Caption := rsMenuMeasure;
+  MenuItem2.Caption := actDeleteIniFile.Caption;
+  MenuZipSources.Caption := rsMenuZipSources;
+  MenuZipSources.Hint := rsMenuZipSourcesHint;
+  MenuItemShowsEdit.Caption := rsMenuEditShow;
+  MenuItemDeleteShow.Caption := rsMenuDeleteShow;
+  MenuItemInsert.Caption := rsMenuInsertShow;
+  MenuShowsToggleHidden.Caption := rsMenuToggleHidden;
+  MenuItemEpsEdit.Caption := rsMenuEditEpisode;
+  if Assigned(FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE]) then
+  begin
+    FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE].Parent.Caption :=
+      rsNewFileNamesMenu;
+    FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE].Caption :=
+      Format(rsLookalikesMenu, ['Star Trek' + RESERVED_LOOKALIKES[0].Lookalike +
+      ' Strange New Worlds']);
+    FNameStyleItems[NAME_STYLE_RESERVED_UNDERSCORE].Caption :=
+      Format(rsUnderscoresMenu, ['Star Trek_ Strange New Worlds']);
+    FNameStyleItems[NAME_STYLE_SPACES].Caption :=
+      Format(rsSpacesMenu, ['Show S01E01 Episode Name 1080p.mkv']);
+    FNameStyleItems[NAME_STYLE_DOTS].Caption :=
+      Format(rsDotsMenu, ['Show.S01E01.Episode.Name.1080p.mkv']);
+  end;
+
+  // Grid column titles. The grids built in code have theirs from
+  // FieldCaption already; this redoes them after a change of language.
+  TitleColumns(DBGridList);
+  TitleColumns(DBGridShows);
+  TitleColumns(DBGridEps);
+  TitleColumns(DBGridLog);
+  TitleColumns(DBGridAbout);
 end;
 
 procedure TForm1.tsAboutShow(Sender: TObject);
@@ -7325,17 +7319,6 @@ begin
   DBGridLog.AutoAdjustColumns;
 end;
 
-// After a change of language: the Privacy tab's policy again, in its
-// translation if there is one. When the tab isn't showing, emptying the
-// viewer is enough - tsPrivacyShow reloads it.
-procedure TForm1.ReloadPrivacyPolicy;
-begin
-  if not Assigned(vwPrivacy.Value) then Exit;
-  vwPrivacy.Value.Clear;
-  if (pcMain.ActivePage = tsAbout) and (pcAbout.ActivePage = tsPrivacy) then
-    LoadBundledDoc(vwPrivacy, 'Privacy_Policy.html');
-end;
-
 procedure TForm1.tsPrivacyHide(Sender: TObject);
 begin
   vwPrivacy.Value.Clear;
@@ -7474,11 +7457,6 @@ begin
   end;
 end;
 
-function TForm1.IniHasSettings: Boolean;
-begin
-  Result := AppIni.Exists and AppIni.Value.SectionExists(INI_MAIN);
-end;
-
 procedure TForm1.UpgradeIniFile;
 const
   // Retired by IniVersion 2. Matched ignoring case; '*' stands for any run
@@ -7567,6 +7545,28 @@ begin
   if not SRC.StartsWith('http', True) then Exit;
   OpenURL(ansistring(SRC)); // Opens in system default browser
   Handled := True;
+end;
+
+// g's name style into the ini. Both keys go out in one write of the file:
+// with CacheUpdates off, TIniFile rewrites the whole file per key, and
+// turning caching back off is what flushes it. Inside SaveConfiguration
+// caching is already on, so this leaves the flush to its UpdateFile.
+// Does nothing once the ini has been deleted from the menu.
+procedure TForm1.WriteNameStyle(ini: TIniFile);
+var
+  bWasCaching: Boolean;
+begin
+  if g.IsIniFileDeleted or not Assigned(ini) then Exit;
+  bWasCaching := ini.CacheUpdates;
+  ini.CacheUpdates := True;
+  try
+    ini.WriteString(INI_MAIN, INI_KEY_RESERVED_CHARACTERS,
+      RESERVED_CHAR_INI_VALUES[g.ReservedCharStyle]);
+    ini.WriteString(INI_MAIN, INI_KEY_WORD_SEPARATOR,
+      WORD_SEPARATOR_INI_VALUES[g.WordSeparator]);
+  finally
+    ini.CacheUpdates := bWasCaching;
+  end;
 end;
 
 // Empties SHOWS.DBF and EPS.DBF and rebuilds SHOWS.DBF from allshows.txt -

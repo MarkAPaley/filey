@@ -85,21 +85,18 @@ type
     procedure PanelHotClick(Sender: TObject);
     procedure RunDownloads(ABatch: TBrowserDownloadBatch; AWorkers: Integer;
       ATimeLimitMs: QWord; const AStatus: String);
-    procedure ShowStatus;
     function ShowPage(APage: TBrowserDownload): Boolean;
+    procedure ShowStatus;
     function ShuttingDown: Boolean;
     procedure UpdateButtons;
     procedure UrlKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+
   public
     // The controls are TForm1's; they must outlive this (they do: AOwner is
     // the form).
     constructor Create(AOwner: TComponent; APanel: TIpHtmlPanel;
       AUrlEdit: TEdit; ABackButton, AForwardButton,
       AGoButton: TSpeedButton); reintroduce;
-    // Drops any DeferredBrowse still queued: Application would otherwise
-    // call it on a freed object. (TForm1.FormDestroy's RemoveAsyncCalls
-    // only catches the form's own.)
-    destructor Destroy; override;
     // Lines the toolbar's controls up in the middle of a toolbar
     // AToolbarHeight high.
     procedure AlignToolbar(AToolbarHeight: Integer);
@@ -118,10 +115,14 @@ type
     // Shows AText as the tab's status (and on the status bar, through
     // OnStatusChange).
     procedure SetStatus(const AText: String);
-    // The address box's OnEditingDone.
-    procedure UrlEditingDone;
     // The address box's OnMouseEnter: its hint shows the full address.
     procedure UpdateUrlHint;
+    // The address box's OnEditingDone.
+    procedure UrlEditingDone;
+    // Drops any DeferredBrowse still queued: Application would otherwise
+    // call it on a freed object. (TForm1.FormDestroy's RemoveAsyncCalls
+    // only catches the form's own.)
+    destructor Destroy; override;
     property Busy: Boolean read FBusy;
     property CurrentURL: String read FCurrentURL;
     property OnQueryShuttingDown: TBrowserQueryEvent
@@ -166,12 +167,6 @@ begin
   FUrlEdit.OnKeyDown := @UrlKeyDown;
   FHistoryIndex := -1;
   UpdateButtons;
-end;
-
-destructor TBrowserTab.Destroy;
-begin
-  Application.RemoveAsyncCalls(Self);
-  inherited Destroy;
 end;
 
 procedure TBrowserTab.AlignToolbar(AToolbarHeight: Integer);
@@ -517,11 +512,6 @@ begin
   ShowStatus;
 end;
 
-procedure TBrowserTab.ShowStatus;
-begin
-  if Assigned(FOnStatusChange) then FOnStatusChange(Self);
-end;
-
 // Shows APage, fetched by DownloadPage: an HTML page (simplified, with its
 // images fetched first), an image, or text. Anything else goes to the
 // system's own program. True if it is now showing in the panel.
@@ -574,6 +564,11 @@ begin
     FStatus := Format(rsImagesNotLoaded, [FStatus, iMissing]);
 end;
 
+procedure TBrowserTab.ShowStatus;
+begin
+  if Assigned(FOnStatusChange) then FOnStatusChange(Self);
+end;
+
 function TBrowserTab.ShuttingDown: Boolean;
 begin
   Result := Assigned(FOnQueryShuttingDown) and FOnQueryShuttingDown();
@@ -597,6 +592,16 @@ begin
       rsTypeWebAddressHint]);
 end;
 
+procedure TBrowserTab.UrlEditingDone;
+begin
+  // EditingDone fires on Enter and also whenever focus leaves the box, so
+  // only an address the user has actually typed is loaded. Modified is
+  // cleared whenever the program sets Text (BrowseTo, PanelDocumentOpen).
+  // Go! reloads regardless.
+  if not FUrlEdit.Modified then Exit;
+  Navigate(FUrlEdit.Text, False);
+end;
+
 // Ctrl+Enter: the typed name completed with "www." and ".com"
 // (CompleteWebAddress), and loaded. The completed address goes in the box
 // first, which clears Modified: the Enter's EditingDone, which follows on
@@ -613,14 +618,10 @@ begin
   Navigate(FUrlEdit.Text, False);
 end;
 
-procedure TBrowserTab.UrlEditingDone;
+destructor TBrowserTab.Destroy;
 begin
-  // EditingDone fires on Enter and also whenever focus leaves the box, so
-  // only an address the user has actually typed is loaded. Modified is
-  // cleared whenever the program sets Text (BrowseTo, PanelDocumentOpen).
-  // Go! reloads regardless.
-  if not FUrlEdit.Modified then Exit;
-  Navigate(FUrlEdit.Text, False);
+  Application.RemoveAsyncCalls(Self);
+  inherited Destroy;
 end;
 
 end.

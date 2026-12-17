@@ -100,21 +100,6 @@ function RenameEpisodeFile(var Op: TRenameOperationState;
 
 implementation
 
-procedure LoadRenameRow(var Op: TRenameOperationState;
-  const AFrom, AFromPath, ATo, AToPath: String; AIsUndo: Boolean);
-begin
-  Op.From := Trim(AFrom);
-  Op.FromPath := Trim(AFromPath);
-  Op.sTo := Trim(ATo);
-  Op.ToPath := Trim(AToPath);
-  // reverse TO/FROM fields
-  if AIsUndo then
-  begin
-    SwapString(Op.From, Op.sTo);
-    SwapString(Op.FromPath.Value, Op.ToPath.Value);
-  end;
-end;
-
 function DecideRenameRow(var Op: TRenameOperationState;
   AConfirm: TConfirmRenameFunc): TRenameDecision;
 begin
@@ -146,11 +131,19 @@ begin
   Result := rdSkip;
 end;
 
-procedure RenamePaths(const Op: TRenameOperationState;
-  out AFullFrom, AFullTo: String);
+procedure LoadRenameRow(var Op: TRenameOperationState;
+  const AFrom, AFromPath, ATo, AToPath: String; AIsUndo: Boolean);
 begin
-  AFullFrom := CombinePath(Op.FromPath, Op.From);
-  AFullTo := CombinePath(Op.FromPath, Op.sTo);
+  Op.From := Trim(AFrom);
+  Op.FromPath := Trim(AFromPath);
+  Op.sTo := Trim(ATo);
+  Op.ToPath := Trim(AToPath);
+  // reverse TO/FROM fields
+  if AIsUndo then
+  begin
+    SwapString(Op.From, Op.sTo);
+    SwapString(Op.FromPath.Value, Op.ToPath.Value);
+  end;
 end;
 
 function RenameEpisodeFile(var Op: TRenameOperationState;
@@ -191,6 +184,13 @@ begin
   if Result = roRenamed then Inc(Op.CopiedCount)
   else
     Inc(Op.SkipCount);
+end;
+
+procedure RenamePaths(const Op: TRenameOperationState;
+  out AFullFrom, AFullTo: String);
+begin
+  AFullFrom := CombinePath(Op.FromPath, Op.From);
+  AFullTo := CombinePath(Op.FromPath, Op.sTo);
 end;
 
 end.

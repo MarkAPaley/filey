@@ -55,9 +55,9 @@ type
   private
     FOutputs: TStringArray;
     FPaths: TStringList;
+
   public
     constructor Create;
-    destructor Destroy; override;
     // Adds AFileName unless it is there already.
     procedure Add(const AFileName: String);
     function Count: Integer;
@@ -74,6 +74,7 @@ type
     // An empty output (ffprobe failed, or the wait stopped first) is a
     // miss, so the caller probes that file again on its own.
     function TryGet(const AFileName: String; out AOutput: String): Boolean;
+    destructor Destroy; override;
   end;
 
 // The labels for ffprobe's -show_format -show_streams output AProbe, given
@@ -124,12 +125,6 @@ begin
   FPaths.CaseSensitive := True;
 end;
 
-destructor TVideoProbeCache.Destroy;
-begin
-  FPaths.Free;
-  inherited Destroy;
-end;
-
 procedure TVideoProbeCache.Add(const AFileName: String);
 begin
   if FPaths.IndexOf(AFileName) < 0 then FPaths.Add(AFileName);
@@ -165,6 +160,12 @@ begin
   i := FPaths.IndexOf(AFileName);
   Result := (i >= 0) and (i <= High(FOutputs)) and (FOutputs[i] <> '');
   if Result then AOutput := FOutputs[i];
+end;
+
+destructor TVideoProbeCache.Destroy;
+begin
+  FPaths.Free;
+  inherited Destroy;
 end;
 
 end.

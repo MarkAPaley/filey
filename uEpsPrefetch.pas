@@ -63,11 +63,11 @@ type
     // The batch's addresses, at the same indexes as its downloads.
     FURLs: TStringList;
     function Stopping: Boolean;
+
   public
     // ATables: the form's tables, read on every call; AFields reads their
     // fields.
     constructor Create(ATables: PDBFArray; AFields: TTableFields);
-    destructor Destroy; override;
     // The pages Start would fetch: one for each show guessed for LIST's
     // video files without a new name yet, not looked up on AToday, as
     // DownLoadEps asks for them (ABaseURL + folder + '/'). Empty with
@@ -89,6 +89,7 @@ type
     // AContent gets the page's bytes exactly as TFPHTTPClient.Get would
     // return them.
     function Take(const AURL: String; out AContent: String): Boolean;
+    destructor Destroy; override;
     // Called just before the downloads start: False (the SSL library
     // couldn't be set up) starts none. Unset: they start.
     property OnPrepare: TEpsPrefetchQuery read FOnPrepare write FOnPrepare;
@@ -106,17 +107,6 @@ begin
   inherited Create;
   FTables := ATables;
   FFields := AFields;
-end;
-
-destructor TEpsPrefetch.Destroy;
-begin
-  Stop;
-  inherited Destroy;
-end;
-
-function TEpsPrefetch.Stopping: Boolean;
-begin
-  Result := Assigned(FOnStopping) and FOnStopping();
 end;
 
 function TEpsPrefetch.PagesToFetch(const AToday, ABaseURL: String):
@@ -236,6 +226,11 @@ begin
   FreeAndNil(FURLs);
 end;
 
+function TEpsPrefetch.Stopping: Boolean;
+begin
+  Result := Assigned(FOnStopping) and FOnStopping();
+end;
+
 function TEpsPrefetch.Take(const AURL: String; out AContent: String): Boolean;
 const
   WAIT_MAX_MS = 30000;
@@ -270,6 +265,12 @@ begin
   DebugLog(sb(['TEpsPrefetch.Take: ', AURL, ' (', Length(AContent),
     ' bytes, fetched ahead)']));
   Result := True;
+end;
+
+destructor TEpsPrefetch.Destroy;
+begin
+  Stop;
+  inherited Destroy;
 end;
 
 end.

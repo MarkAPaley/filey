@@ -56,6 +56,7 @@ type
     procedure SetList(AIndex: Integer; const AValue: String);
     procedure SetListIfBlank(AIndex: Integer; const AValue: String);
     procedure Store(ADbType: TDbType; const AField, AValue: String);
+
   public
     // ATables and AShuttingDown are the form's, read on every call. While
     // AShuttingDown^ is True, or a table isn't initialized yet, nothing is
@@ -64,36 +65,32 @@ type
     // AField of ADbType's current record, trimmed; '' if the table is
     // closed or empty. A read error is logged and gives ''.
     function GetValue(ADbType: TDbType; const AField: String): String;
+    // LOG.DBF's UNDO box on its current record.
+    procedure SetLogUndo(AValue: Boolean);
     // Sets AField of ADbType's current record to AValue, with any HTML
     // entities (&amp; ...) in it decoded, and posts it. On read-only
     // media nothing is written and OnReadOnly is told why. A failed write
     // raises EFileyDatabaseException.
     procedure SetValue(ADbType: TDbType; const AField, AValue: String);
-    // LOG.DBF's UNDO box on its current record.
-    procedure SetLogUndo(AValue: Boolean);
-
     property EpsEpName: String index 0 read GetEps;
     property EpsSortOrder: String index 1 read GetEps;
     property EpsTitle: String index 2 read GetEps;
-
     property ListDirectory: String index 0 read GetList write SetList;
     property ListEpName: String index 1 read GetList write SetList;
     property ListEpNum: String index 2 read GetList write SetList;
     property ListExt: String index 3 read GetList write SetList;
     property ListFrom: String index 4 read GetList write SetList;
+    // Written only while blank: the first path a file is given stays.
+    property ListFromPath: String index 9 read GetList write SetListIfBlank;
     property ListNameNPath: String index 5 read GetList write SetList;
     property ListTitle: String index 6 read GetList write SetList;
     property ListTo: String index 7 read GetList write SetList;
-    property ListTreeLevel: String index 8 read GetList write SetList;
-    // Written only while blank: the first path a file is given stays.
-    property ListFromPath: String index 9 read GetList write SetListIfBlank;
     property ListToPath: String index 10 read GetList write SetListIfBlank;
-
+    property ListTreeLevel: String index 8 read GetList write SetList;
+    property OnReadOnly: TTableMessageEvent read FOnReadOnly write FOnReadOnly;
     property ShowsDirectory: String index 0 read GetShows;
     property ShowsLookUpDate: String index 1 read GetShows;
     property ShowsTitle: String index 2 read GetShows;
-
-    property OnReadOnly: TTableMessageEvent read FOnReadOnly write FOnReadOnly;
   end;
 
 implementation
@@ -120,6 +117,21 @@ begin
   Result := not FShuttingDown^ and FTables^[ADbType].aIsInitialized;
 end;
 
+function TTableFields.GetEps(AIndex: Integer): String;
+begin
+  Result := GetValue(dbEps, EPS_FIELDS[AIndex]);
+end;
+
+function TTableFields.GetList(AIndex: Integer): String;
+begin
+  Result := GetValue(dbList, LIST_FIELDS[AIndex]);
+end;
+
+function TTableFields.GetShows(AIndex: Integer): String;
+begin
+  Result := GetValue(dbShows, SHOWS_FIELDS[AIndex]);
+end;
+
 function TTableFields.GetValue(ADbType: TDbType; const AField: String): String;
 var
   db: TDbf;
@@ -140,6 +152,26 @@ begin
       Result := '';
     end;
   end;
+end;
+
+procedure TTableFields.SetList(AIndex: Integer; const AValue: String);
+begin
+  SetValue(dbList, LIST_FIELDS[AIndex], AValue);
+end;
+
+procedure TTableFields.SetListIfBlank(AIndex: Integer; const AValue: String);
+begin
+  if GetList(AIndex) = '' then SetList(AIndex, AValue);
+end;
+
+procedure TTableFields.SetLogUndo(AValue: Boolean);
+var
+  db: TDbf;
+begin
+  db := FTables^[dbLog].aDB;
+  db.Edit;
+  db.FieldByName('UNDO').AsBoolean := AValue;
+  db.Post;
 end;
 
 procedure TTableFields.SetValue(ADbType: TDbType;
@@ -196,41 +228,6 @@ begin
         rsUnexpectedSafeSetDbField, [E.Message]);
     end;
   end;
-end;
-
-procedure TTableFields.SetLogUndo(AValue: Boolean);
-var
-  db: TDbf;
-begin
-  db := FTables^[dbLog].aDB;
-  db.Edit;
-  db.FieldByName('UNDO').AsBoolean := AValue;
-  db.Post;
-end;
-
-function TTableFields.GetEps(AIndex: Integer): String;
-begin
-  Result := GetValue(dbEps, EPS_FIELDS[AIndex]);
-end;
-
-function TTableFields.GetList(AIndex: Integer): String;
-begin
-  Result := GetValue(dbList, LIST_FIELDS[AIndex]);
-end;
-
-function TTableFields.GetShows(AIndex: Integer): String;
-begin
-  Result := GetValue(dbShows, SHOWS_FIELDS[AIndex]);
-end;
-
-procedure TTableFields.SetList(AIndex: Integer; const AValue: String);
-begin
-  SetValue(dbList, LIST_FIELDS[AIndex], AValue);
-end;
-
-procedure TTableFields.SetListIfBlank(AIndex: Integer; const AValue: String);
-begin
-  if GetList(AIndex) = '' then SetList(AIndex, AValue);
 end;
 
 end.

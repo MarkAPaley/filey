@@ -46,16 +46,24 @@ type
     FIsLinux: Boolean;
     FPkgFamily: TLinuxPkgFamily;
     FRows: TAboutRows;
+
   public
     // AIsLinux and APkgFamily decide what a missing tool's row suggests:
     // on Linux the exact install command for this distro, since filey
     // ships only the Windows builds of its tools.
     constructor Create(AIsLinux: Boolean; APkgFamily: TLinuxPkgFamily);
     procedure Add(const AName, AValue: String);
+    // allshows.txt (AFileName, shown as AName) is only needed to fill an
+    // empty SHOWS.DBF, so its absence is usually fine: the row says which
+    // case this is rather than a bare "[NOT FOUND]".
+    procedure AddAllShowsRow(const AFileName, AName: String;
+      AShowsHasRows, AIsInternetConnected: Boolean);
     // A file's row: its name, marked found or not found, and its path. AName
     // names the row when AFileName is '' (nothing was found, so there is no
     // file name to show) - otherwise the row was just " [NOT FOUND]".
     procedure AddFileRow(const AFileName: String; const AName: String = '');
+    // The OpenSSL library filey's HTTPS downloads use, as loaded right now.
+    procedure AddOpenSSLRow;
     // One external tool: its file name and the first line its version
     // argument prints, or - when APath is '' - how to get it. A bundled
     // Windows .exe on Linux runs through Wine (AWinePrefix <> '').
@@ -63,16 +71,9 @@ type
     // for ffprobe, whose line goes on with a copyright notice.
     procedure AddToolRow(const AToolName, APath, AWinePrefix,
       AVersionArg: String; AWhat: TInstallable; AVersionOnly: Boolean);
-    // The OpenSSL library filey's HTTPS downloads use, as loaded right now.
-    procedure AddOpenSSLRow;
     // What uDesktopIntegration's Wine launchers did this run: one row per
     // launcher, AStatus holding name=value lines.
     procedure AddWineLauncherRows(AStatus: TStrings);
-    // allshows.txt (AFileName, shown as AName) is only needed to fill an
-    // empty SHOWS.DBF, so its absence is usually fine: the row says which
-    // case this is rather than a bare "[NOT FOUND]".
-    procedure AddAllShowsRow(const AFileName, AName: String;
-      AShowsHasRows, AIsInternetConnected: Boolean);
     function InstallHintWithTip(AWhat: TInstallable): String;
     property Rows: TAboutRows read FRows;
   end;
@@ -106,14 +107,19 @@ begin
   FRows[High(FRows)].Value := AValue;
 end;
 
-function TAboutReport.InstallHintWithTip(AWhat: TInstallable): String;
+procedure TAboutReport.AddAllShowsRow(const AFileName, AName: String;
+  AShowsHasRows, AIsInternetConnected: Boolean);
 begin
-  Result := InstallHint(FPkgFamily, AWhat);
-  // Follows an "Install with: ..." hint. ExtractInstallCommand stops at
-  // the two spaces and '(' this starts with, so they stay out of the
-  // translatable text.
-  if InstallCommand(FPkgFamily, AWhat) <> '' then
-    Result := Result + '  (' + rsAboutInstallTip + ')';
+  if FileExists(AFileName) then
+    Add(AName + rsAboutExists, AFileName)
+  else if AShowsHasRows then
+    Add(AName + rsAboutNotNeeded,
+      Format(rsAllShowsNotNeeded, [rsAboutZapAction]))
+  else if AIsInternetConnected then
+    Add(AName + rsAboutNotFound,
+      Format(rsAllShowsEmptyOnline, [rsAboutZapAction]))
+  else
+    Add(AName + rsAboutNotFound, rsAllShowsEmptyOffline);
 end;
 
 procedure TAboutReport.AddFileRow(const AFileName: String; const AName: String);
@@ -124,69 +130,6 @@ begin
   if sName = '' then sName := AName;
   Add(sName + IfExists(AFileName, rsAboutExists, rsAboutNotFound),
     StrUtils.IfThen(AFileName <> '', AFileName, rsAboutNoPath));
-end;
-
-function ToolVersionOnly(const ALine: String): String;
-const
-  cVersion = 'version ';
-var
-  iStart, iEnd: Integer;
-begin
-  Result := ALine;
-  iStart := Pos(cVersion, ALine);
-  if iStart = 0 then Exit;
-  iStart := iStart + Length(cVersion);
-  iEnd := iStart;
-  // The number may start with a letter: git builds say "version n7.1.6-...".
-  while (iEnd <= Length(ALine)) and not (ALine[iEnd] in [' ', '-']) do
-    Inc(iEnd);
-  if (iEnd = iStart) or
-    not ((ALine[iStart] in ['0'..'9']) or ((iEnd - iStart > 1) and
-    (ALine[iStart + 1] in ['0'..'9']))) then Exit;
-  Result := Copy(ALine, 1, iEnd - 1);
-end;
-
-// First line the tool prints for AVersionArg, ended at its version number
-// if AVersionOnly. A bundled Windows .exe on Linux runs through Wine, the
-// same way filey runs it everywhere else; launching the .exe directly just
-// fails.
-function ToolVersion(const APath, AWinePrefix, AVersionArg: String;
-  AVersionOnly: Boolean): String;
-var
-  iExit: Integer;
-  SL: TSmartStrings;
-begin
-  if Trim(AWinePrefix) = '' then
-  begin
-    Result := GetToolVer(APath, AVersionArg);
-    if AVersionOnly and (Result <> rsNoVersionFound) then
-      Result := ToolVersionOnly(Result);
-    Exit;
-  end;
-  Result := rsNoVersionFound;
-  SL.Value.Text := Trim(RunEx('wine', [APath, AVersionArg], iExit));
-  if (iExit <> -1) and (SL.Value.Count > 0) then
-    if AVersionOnly then
-      Result := Format(rsAboutViaWine, [ToolVersionOnly(SL.Value[0])])
-    else
-      Result := Format(rsAboutViaWine, [SL.Value[0]]);
-end;
-
-procedure TAboutReport.AddToolRow(const AToolName, APath, AWinePrefix,
-  AVersionArg: String; AWhat: TInstallable; AVersionOnly: Boolean);
-var
-  sVer: String;
-begin
-  if APath = '' then
-  begin
-    if FIsLinux then
-      Add(AToolName + rsAboutNotFound, InstallHintWithTip(AWhat))
-    else
-      Add(AToolName + rsAboutNotFound, rsAboutBundledToolMissing);
-    Exit;
-  end;
-  sVer := ToolVersion(APath, AWinePrefix, AVersionArg, AVersionOnly);
-  Add(efn(APath) + IfExists(APath, rsAboutExists, rsAboutNotFound), sVer);
 end;
 
 procedure TAboutReport.AddOpenSSLRow;
@@ -242,19 +185,77 @@ begin
     Add(AStatus.Names[i], AStatus.ValueFromIndex[i]);
 end;
 
-procedure TAboutReport.AddAllShowsRow(const AFileName, AName: String;
-  AShowsHasRows, AIsInternetConnected: Boolean);
+function TAboutReport.InstallHintWithTip(AWhat: TInstallable): String;
 begin
-  if FileExists(AFileName) then
-    Add(AName + rsAboutExists, AFileName)
-  else if AShowsHasRows then
-    Add(AName + rsAboutNotNeeded,
-      Format(rsAllShowsNotNeeded, [rsAboutZapAction]))
-  else if AIsInternetConnected then
-    Add(AName + rsAboutNotFound,
-      Format(rsAllShowsEmptyOnline, [rsAboutZapAction]))
-  else
-    Add(AName + rsAboutNotFound, rsAllShowsEmptyOffline);
+  Result := InstallHint(FPkgFamily, AWhat);
+  // Follows an "Install with: ..." hint. ExtractInstallCommand stops at
+  // the two spaces and '(' this starts with, so they stay out of the
+  // translatable text.
+  if InstallCommand(FPkgFamily, AWhat) <> '' then
+    Result := Result + '  (' + rsAboutInstallTip + ')';
+end;
+
+// First line the tool prints for AVersionArg, ended at its version number
+// if AVersionOnly. A bundled Windows .exe on Linux runs through Wine, the
+// same way filey runs it everywhere else; launching the .exe directly just
+// fails.
+function ToolVersion(const APath, AWinePrefix, AVersionArg: String;
+  AVersionOnly: Boolean): String;
+var
+  iExit: Integer;
+  SL: TSmartStrings;
+begin
+  if Trim(AWinePrefix) = '' then
+  begin
+    Result := GetToolVer(APath, AVersionArg);
+    if AVersionOnly and (Result <> rsNoVersionFound) then
+      Result := ToolVersionOnly(Result);
+    Exit;
+  end;
+  Result := rsNoVersionFound;
+  SL.Value.Text := Trim(RunEx('wine', [APath, AVersionArg], iExit));
+  if (iExit <> -1) and (SL.Value.Count > 0) then
+    if AVersionOnly then
+      Result := Format(rsAboutViaWine, [ToolVersionOnly(SL.Value[0])])
+    else
+      Result := Format(rsAboutViaWine, [SL.Value[0]]);
+end;
+
+function ToolVersionOnly(const ALine: String): String;
+const
+  cVersion = 'version ';
+var
+  iStart, iEnd: Integer;
+begin
+  Result := ALine;
+  iStart := Pos(cVersion, ALine);
+  if iStart = 0 then Exit;
+  iStart := iStart + Length(cVersion);
+  iEnd := iStart;
+  // The number may start with a letter: git builds say "version n7.1.6-...".
+  while (iEnd <= Length(ALine)) and not (ALine[iEnd] in [' ', '-']) do
+    Inc(iEnd);
+  if (iEnd = iStart) or
+    not ((ALine[iStart] in ['0'..'9']) or ((iEnd - iStart > 1) and
+    (ALine[iStart + 1] in ['0'..'9']))) then Exit;
+  Result := Copy(ALine, 1, iEnd - 1);
+end;
+
+procedure TAboutReport.AddToolRow(const AToolName, APath, AWinePrefix,
+  AVersionArg: String; AWhat: TInstallable; AVersionOnly: Boolean);
+var
+  sVer: String;
+begin
+  if APath = '' then
+  begin
+    if FIsLinux then
+      Add(AToolName + rsAboutNotFound, InstallHintWithTip(AWhat))
+    else
+      Add(AToolName + rsAboutNotFound, rsAboutBundledToolMissing);
+    Exit;
+  end;
+  sVer := ToolVersion(APath, AWinePrefix, AVersionArg, AVersionOnly);
+  Add(efn(APath) + IfExists(APath, rsAboutExists, rsAboutNotFound), sVer);
 end;
 
 end.

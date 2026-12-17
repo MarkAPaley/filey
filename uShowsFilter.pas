@@ -62,6 +62,7 @@ type
       const AName: String): TField;
     function NeedleLower: String;
     function OnlyMatch(out ATitle: String): Integer;
+
   public
     // AShows: the form's SHOWS.DBF entry, read on every call. AFields gives
     // the found show's title.
@@ -71,7 +72,6 @@ type
     // which pass Find is making. TitleOrDir: TITLE or DIRECTORY holds aFilterText,
     // case ignored; an empty aFilterText matches none, as it always has.
     procedure ExactTitle(DataSet: TDataSet; var Accept: Boolean);
-    procedure TitleOrDir(DataSet: TDataSet; var Accept: Boolean);
     // The show AText names. SHOWS is filtered on its Key: first as a whole
     // key (SEARCHTHIS is '|title key|folder key|'), and when no show has
     // it whole, anywhere in SEARCHTHIS. Exactly one show matching gives
@@ -90,6 +90,7 @@ type
     // title, then its folder name, shortened word by word - that some show
     // broadly matches, with SHOWS left filtered on it; '' when none does.
     function FirstMatching(const ATitle, AFolder: String): String;
+    procedure TitleOrDir(DataSet: TDataSet; var Accept: Boolean);
   end;
 
 implementation
@@ -102,40 +103,6 @@ begin
   inherited Create;
   FShows := AShows;
   FFields := AFields;
-end;
-
-// DataSet's field AName, by the position remembered in AIdx (plus one, so
-// 0 means not looked up yet). The positions are fixed by SHOWS.DBF's
-// schema (DbfMatchesSchema enforces it), so they stay right even when the
-// table is closed and reopened (ZapPackTable), which frees and recreates
-// the TField objects themselves - which is why positions are remembered
-// here, not TFields. The name check is a short, case-sensitive compare
-// and falls back to FieldByName if anything ever does move.
-function TShowsFilter.Field(DataSet: TDataSet; var AIdx: Integer;
-  const AName: String): TField;
-begin
-  if (AIdx > 0) and (AIdx <= DataSet.FieldCount) then
-  begin
-    Result := DataSet.Fields[AIdx - 1];
-    if Result.FieldName = AName then Exit;
-  end;
-  Result := DataSet.FieldByName(AName);
-  AIdx := Result.Index + 1;
-end;
-
-// aFilterText, lower-cased - worked out again only when aFilterText
-// changes. aFilterText is set in several places, so this notices the
-// change itself rather than relying on each of them. While it is
-// unchanged, FNeedleSrc shares its string, and comparing two references to
-// the same string returns at once without reading the text.
-function TShowsFilter.NeedleLower: String;
-begin
-  if FNeedleSrc <> FShows^.aFilterText then
-  begin
-    FNeedleSrc := FShows^.aFilterText;
-    FNeedleLo := UTF8LowerCase(FNeedleSrc);
-  end;
-  Result := FNeedleLo;
 end;
 
 procedure TShowsFilter.ExactTitle(DataSet: TDataSet; var Accept: Boolean);
@@ -157,41 +124,23 @@ begin
       'SEARCHTHIS').AsString) > 0;
 end;
 
-procedure TShowsFilter.TitleOrDir(DataSet: TDataSet; var Accept: Boolean);
-var
-  sNeedle: String;
+// DataSet's field AName, by the position remembered in AIdx (plus one, so
+// 0 means not looked up yet). The positions are fixed by SHOWS.DBF's
+// schema (DbfMatchesSchema enforces it), so they stay right even when the
+// table is closed and reopened (ZapPackTable), which frees and recreates
+// the TField objects themselves - which is why positions are remembered
+// here, not TFields. The name check is a short, case-sensitive compare
+// and falls back to FieldByName if anything ever does move.
+function TShowsFilter.Field(DataSet: TDataSet; var AIdx: Integer;
+  const AName: String): TField;
 begin
-  // Broad match: keep the list populated with anything containing the
-  // string, so "Preacher" shows when "Reacher" isn't exactly what was
-  // wanted. An empty filter text matches nothing (Pos('', s) is 0).
-  sNeedle := NeedleLower;
-  Accept := (Pos(sNeedle, UTF8LowerCase(Field(DataSet, FTitleIdx,
-    'TITLE').AsString)) > 0) or
-    (Pos(sNeedle, UTF8LowerCase(Field(DataSet, FDirIdx,
-    'DIRECTORY').AsString)) > 0);
-end;
-
-// How many shows the filter now lets through, counting no further than two;
-// ATitle the one show's title when there is exactly one, else ''.
-// Exactly one match means a first one and no second. This stops at the
-// second match instead of counting them all: ExactRecordCount walks the
-// whole table through the filter, on every keystroke. After Next runs off
-// the end, the one match is still the current record. (The extra scroll
-// is cheap: Find's guard has controls disabled, so SHOWS' scroll handlers
-// return at once.)
-function TShowsFilter.OnlyMatch(out ATitle: String): Integer;
-var
-  db: TDbf;
-begin
-  ATitle := '';
-  db := FShows^.aDB;
-  db.First; // filters again, with the filter's settings as they now are
-  if db.EOF then Exit(0);
-  ATitle := FFields.ShowsTitle;
-  db.Next;
-  if db.EOF then Exit(1);
-  ATitle := '';
-  Result := 2;
+  if (AIdx > 0) and (AIdx <= DataSet.FieldCount) then
+  begin
+    Result := DataSet.Fields[AIdx - 1];
+    if Result.FieldName = AName then Exit;
+  end;
+  Result := DataSet.FieldByName(AName);
+  AIdx := Result.Index + 1;
 end;
 
 function TShowsFilter.Find(const AText: String;
@@ -253,6 +202,58 @@ begin
   finally
     db.EnableControls;
   end;
+end;
+
+// aFilterText, lower-cased - worked out again only when aFilterText
+// changes. aFilterText is set in several places, so this notices the
+// change itself rather than relying on each of them. While it is
+// unchanged, FNeedleSrc shares its string, and comparing two references to
+// the same string returns at once without reading the text.
+function TShowsFilter.NeedleLower: String;
+begin
+  if FNeedleSrc <> FShows^.aFilterText then
+  begin
+    FNeedleSrc := FShows^.aFilterText;
+    FNeedleLo := UTF8LowerCase(FNeedleSrc);
+  end;
+  Result := FNeedleLo;
+end;
+
+// How many shows the filter now lets through, counting no further than two;
+// ATitle the one show's title when there is exactly one, else ''.
+// Exactly one match means a first one and no second. This stops at the
+// second match instead of counting them all: ExactRecordCount walks the
+// whole table through the filter, on every keystroke. After Next runs off
+// the end, the one match is still the current record. (The extra scroll
+// is cheap: Find's guard has controls disabled, so SHOWS' scroll handlers
+// return at once.)
+function TShowsFilter.OnlyMatch(out ATitle: String): Integer;
+var
+  db: TDbf;
+begin
+  ATitle := '';
+  db := FShows^.aDB;
+  db.First; // filters again, with the filter's settings as they now are
+  if db.EOF then Exit(0);
+  ATitle := FFields.ShowsTitle;
+  db.Next;
+  if db.EOF then Exit(1);
+  ATitle := '';
+  Result := 2;
+end;
+
+procedure TShowsFilter.TitleOrDir(DataSet: TDataSet; var Accept: Boolean);
+var
+  sNeedle: String;
+begin
+  // Broad match: keep the list populated with anything containing the
+  // string, so "Preacher" shows when "Reacher" isn't exactly what was
+  // wanted. An empty filter text matches nothing (Pos('', s) is 0).
+  sNeedle := NeedleLower;
+  Accept := (Pos(sNeedle, UTF8LowerCase(Field(DataSet, FTitleIdx,
+    'TITLE').AsString)) > 0) or
+    (Pos(sNeedle, UTF8LowerCase(Field(DataSet, FDirIdx,
+    'DIRECTORY').AsString)) > 0);
 end;
 
 end.

@@ -101,6 +101,7 @@ type
       const AAnchor: String = ''): Boolean;
     function ShuttingDown: Boolean;
     procedure UpdateBackButton;
+
   public
     // AContainer is where the viewer goes. The Back button is made on first
     // Show, in AToolBar beside ABesideButton, with ABackGlyph (the Browser
@@ -109,10 +110,6 @@ type
     constructor Create(AOwner: TComponent; AContainer: TWinControl;
       AToolBar: TToolBar; ABesideButton: TControl;
       ABackGlyph: TBitmap); reintroduce;
-    // Drops any DeferredLink still queued: Application would otherwise call
-    // it on a freed object. (TForm1.FormDestroy's RemoveAsyncCalls only
-    // catches the form's own.)
-    destructor Destroy; override;
     // The tab's OnHide: remembers where the reader was, so Show reopens the
     // same document there (and Back keeps working), and empties the viewer.
     procedure Hide;
@@ -122,6 +119,10 @@ type
     // Puts the Back button's texts in the current language, and shows the
     // document on show again, in its translation if it has one.
     procedure TranslateTexts;
+    // Drops any DeferredLink still queued: Application would otherwise call
+    // it on a freed object. (TForm1.FormDestroy's RemoveAsyncCalls only
+    // catches the form's own.)
+    destructor Destroy; override;
     property OnLoadDoc: TLoadBundledDocEvent read FOnLoadDoc write FOnLoadDoc;
     property OnOpenExternally: TOpenDocExternallyEvent
       read FOnOpenExternally write FOnOpenExternally;
@@ -299,12 +300,6 @@ begin
   FBackGlyph := ABackGlyph;
 end;
 
-destructor TReadmeTab.Destroy;
-begin
-  Application.RemoveAsyncCalls(Self);
-  inherited Destroy;
-end;
-
 // Back: to the document before this one, where the reader left it.
 procedure TReadmeTab.BackClick(Sender: TObject);
 var
@@ -469,6 +464,12 @@ procedure TReadmeTab.UpdateBackButton;
 begin
   if Assigned(FBackButton) then
     FBackButton.Enabled := FHistory.Value.Count > 1;
+end;
+
+destructor TReadmeTab.Destroy;
+begin
+  Application.RemoveAsyncCalls(Self);
+  inherited Destroy;
 end;
 
 end.

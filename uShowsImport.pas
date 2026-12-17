@@ -65,22 +65,20 @@ type
     function Canceled: Boolean;
     function GetLineCount: Integer;
     procedure ParseJob(AIndex: Integer);
+
   public
     // ALines stays the caller's and must outlive the import.
     constructor Create(ALines: TStrings);
+    // Appends the parsed rows to ADataSet's TITLE, DIRECTORY and
+    // SEARCHTHIS. Returns rows added; stops early on Cancel.
+    function AppendTo(ADataSet: TDataSet): Integer;
     // Splits every line into fields, decodes entities and builds the
     // search keys. False if cancelled.
     function Parse: Boolean;
     // Whether line ALine gives a row (after Parse), and the row it gives.
     function RowAt(ALine: Integer; out ATitle, ADir, AKey: String): Boolean;
-    // Appends the parsed rows to ADataSet's TITLE, DIRECTORY and
-    // SEARCHTHIS. Returns rows added; stops early on Cancel.
-    function AppendTo(ADataSet: TDataSet): Integer;
     // Lines, the header included.
     property LineCount: Integer read GetLineCount;
-    // When the import began (set by the caller; Create sets Now), for
-    // OnRowProgress's elapsed time.
-    property StartTime: TDateTime read FStartTime write FStartTime;
     // Parse's progress, as its chunks of lines finish.
     property OnParseProgress: TParallelProgress read FOnParseProgress
       write FOnParseProgress;
@@ -89,6 +87,9 @@ type
       write FOnQueryCancel;
     property OnRowProgress: TShowsRowProgress read FOnRowProgress
       write FOnRowProgress;
+    // When the import began (set by the caller; Create sets Now), for
+    // OnRowProgress's elapsed time.
+    property StartTime: TDateTime read FStartTime write FStartTime;
   end;
 
 // SHOWS.DBF's SEARCHTHIS for one row: the Key of the title and of the
@@ -124,11 +125,6 @@ const
   // Rows appended between OnRowProgress calls.
   ROW_PROGRESS_BATCH = 250;
 
-function ShowsSearchKey(const ATitle, ADir: String): String;
-begin
-  Result := sb(['|', ATitle.Key, '|', ADir.Key, '|']);
-end;
-
 procedure DownloadAllShows(const AFileName: String);
 var
   Client: TFPHTTPClient;
@@ -148,6 +144,14 @@ begin
   end;
 end;
 
+procedure FinishShowsTable(aDB: TDbf);
+begin
+  PackThisTable(aDB);
+  AddIndexExclusive(aDB, SHOWS_ORDER_TAG, SHOWS_ORDER_FIELDS,
+    [ixCaseInsensitive, ixunique]);
+  aDB.IndexName := SHOWS_ORDER_TAG;
+end;
+
 procedure PrepareShowsTableForImport(aDB: TDbf);
 begin
   ZapPackTable(aDB);
@@ -155,12 +159,9 @@ begin
   DeleteIndexIfPresentExclusive(aDB, 'TITLE');
 end;
 
-procedure FinishShowsTable(aDB: TDbf);
+function ShowsSearchKey(const ATitle, ADir: String): String;
 begin
-  PackThisTable(aDB);
-  AddIndexExclusive(aDB, SHOWS_ORDER_TAG, SHOWS_ORDER_FIELDS,
-    [ixCaseInsensitive, ixunique]);
-  aDB.IndexName := SHOWS_ORDER_TAG;
+  Result := sb(['|', ATitle.Key, '|', ADir.Key, '|']);
 end;
 
 { TShowsImport }
@@ -170,92 +171,6 @@ begin
   inherited Create;
   FLines := ALines;
   FStartTime := Now;
-end;
-
-function TShowsImport.Canceled: Boolean;
-begin
-  Result := Assigned(FOnQueryCancel) and FOnQueryCancel();
-end;
-
-function TShowsImport.GetLineCount: Integer;
-begin
-  Result := FLines.Count;
-end;
-
-// One chunk of lines, parsed on a worker thread, with a TStringList of its
-// own and writing only to its own lines' entries. DecodeHTMLEntities, Trim
-// and ShowsSearchKey only work on the strings they're given.
-procedure TShowsImport.ParseJob(AIndex: Integer);
-var
-  Fields: TStringList;
-  iFirst, iLast, iLine: Integer;
-  sLine, sTitle: String;
-begin
-  // Line 0 is the header.
-  iFirst := 1 + AIndex * IMPORT_PARSE_CHUNK;
-  iLast := Min(FLines.Count - 1, iFirst + IMPORT_PARSE_CHUNK - 1);
-  Fields := TStringList.Create;
-  try
-    Fields.StrictDelimiter := True;
-    Fields.Delimiter := ',';
-    for iLine := iFirst to iLast do
-    begin
-      sLine := FLines[iLine];
-      if not sLine.IsNotBlank then Continue;
-      Fields.DelimitedText := sLine;
-      if (Fields.Count < 3) or IsEmptyRecord(Fields) then Continue;
-      sTitle := DecodeHTMLEntities(Fields[0].Trim).Replace(#10, '');
-      FTitles[iLine] := sTitle;
-      FDirs[iLine] := Fields[1].Trim;
-      FKeys[iLine] := ShowsSearchKey(sTitle, FDirs[iLine]);
-      FUse[iLine] := True;
-    end;
-  finally
-    Fields.Free;
-  end;
-end;
-
-function TShowsImport.Parse: Boolean;
-var
-  iCount: Integer;
-  ParseStart: QWord;
-begin
-  iCount := FLines.Count;
-  FTitles := nil;
-  FDirs := nil;
-  FKeys := nil;
-  FUse := nil;
-  SetLength(FTitles, iCount);
-  SetLength(FDirs, iCount);
-  SetLength(FKeys, iCount);
-  SetLength(FUse, iCount);
-  if iCount > 1 then
-  begin
-    ParseStart := GetTickCount64;
-    RunParallel((iCount - 1 + IMPORT_PARSE_CHUNK - 1) div IMPORT_PARSE_CHUNK,
-      @ParseJob, ParallelThreadCount, FOnParseProgress, FOnQueryCancel);
-    DebugLog(sb(['TShowsImport: parsed ', iCount - 1, ' lines in ',
-      GetTickCount64 - ParseStart, ' ms']));
-  end;
-  Result := not Canceled;
-end;
-
-function TShowsImport.RowAt(ALine: Integer; out ATitle, ADir,
-  AKey: String): Boolean;
-begin
-  Result := (ALine >= 0) and (ALine < Length(FUse)) and FUse[ALine];
-  if Result then
-  begin
-    ATitle := FTitles[ALine];
-    ADir := FDirs[ALine];
-    AKey := FKeys[ALine];
-  end
-  else
-  begin
-    ATitle := '';
-    ADir := '';
-    AKey := '';
-  end;
 end;
 
 function TShowsImport.AppendTo(ADataSet: TDataSet): Integer;
@@ -291,6 +206,92 @@ begin
   end;
   DebugLog(sb(['TShowsImport: appended ', Result, ' rows in ',
     GetTickCount64 - WriteStart, ' ms']));
+end;
+
+function TShowsImport.Canceled: Boolean;
+begin
+  Result := Assigned(FOnQueryCancel) and FOnQueryCancel();
+end;
+
+function TShowsImport.GetLineCount: Integer;
+begin
+  Result := FLines.Count;
+end;
+
+function TShowsImport.Parse: Boolean;
+var
+  iCount: Integer;
+  ParseStart: QWord;
+begin
+  iCount := FLines.Count;
+  FTitles := nil;
+  FDirs := nil;
+  FKeys := nil;
+  FUse := nil;
+  SetLength(FTitles, iCount);
+  SetLength(FDirs, iCount);
+  SetLength(FKeys, iCount);
+  SetLength(FUse, iCount);
+  if iCount > 1 then
+  begin
+    ParseStart := GetTickCount64;
+    RunParallel((iCount - 1 + IMPORT_PARSE_CHUNK - 1) div IMPORT_PARSE_CHUNK,
+      @ParseJob, ParallelThreadCount, FOnParseProgress, FOnQueryCancel);
+    DebugLog(sb(['TShowsImport: parsed ', iCount - 1, ' lines in ',
+      GetTickCount64 - ParseStart, ' ms']));
+  end;
+  Result := not Canceled;
+end;
+
+// One chunk of lines, parsed on a worker thread, with a TStringList of its
+// own and writing only to its own lines' entries. DecodeHTMLEntities, Trim
+// and ShowsSearchKey only work on the strings they're given.
+procedure TShowsImport.ParseJob(AIndex: Integer);
+var
+  Fields: TStringList;
+  iFirst, iLast, iLine: Integer;
+  sLine, sTitle: String;
+begin
+  // Line 0 is the header.
+  iFirst := 1 + AIndex * IMPORT_PARSE_CHUNK;
+  iLast := Min(FLines.Count - 1, iFirst + IMPORT_PARSE_CHUNK - 1);
+  Fields := TStringList.Create;
+  try
+    Fields.StrictDelimiter := True;
+    Fields.Delimiter := ',';
+    for iLine := iFirst to iLast do
+    begin
+      sLine := FLines[iLine];
+      if not sLine.IsNotBlank then Continue;
+      Fields.DelimitedText := sLine;
+      if (Fields.Count < 3) or IsEmptyRecord(Fields) then Continue;
+      sTitle := DecodeHTMLEntities(Fields[0].Trim).Replace(#10, '');
+      FTitles[iLine] := sTitle;
+      FDirs[iLine] := Fields[1].Trim;
+      FKeys[iLine] := ShowsSearchKey(sTitle, FDirs[iLine]);
+      FUse[iLine] := True;
+    end;
+  finally
+    Fields.Free;
+  end;
+end;
+
+function TShowsImport.RowAt(ALine: Integer; out ATitle, ADir,
+  AKey: String): Boolean;
+begin
+  Result := (ALine >= 0) and (ALine < Length(FUse)) and FUse[ALine];
+  if Result then
+  begin
+    ATitle := FTitles[ALine];
+    ADir := FDirs[ALine];
+    AKey := FKeys[ALine];
+  end
+  else
+  begin
+    ATitle := '';
+    ADir := '';
+    AKey := '';
+  end;
 end;
 
 end.

@@ -57,23 +57,24 @@ type
     FBatchDepth: Integer;
     FJobs: TMKVEditJobs;
     FProbed: TSubTracksMap;
+
   public
     constructor Create;
-    destructor Destroy; override;
-    procedure BeginBatch;
-    // True when this ended the outermost batch: time to make the edits.
-    function EndBatch: Boolean;
     // True when no batch is open: make the edits now.
     function Add(const AJob: TMKVEditJob): Boolean;
-    // Every queued job, in order, leaving the queue empty: anything queued
-    // while they are being done belongs to the next lot.
-    function TakeAll: TMKVEditJobs;
+    procedure BeginBatch;
     function Count: Integer;
+    // True when this ended the outermost batch: time to make the edits.
+    function EndBatch: Boolean;
     // Keeps AFileName's subtitle tracks, from ffprobe's output AProbe, for
     // when it is renamed: that spares an mkvmerge run per file.
     procedure RememberProbe(const AFileName, AProbe: String);
+    // Every queued job, in order, leaving the queue empty: anything queued
+    // while they are being done belongs to the next lot.
+    function TakeAll: TMKVEditJobs;
     // AFileName's kept subtitle tracks, forgotten once taken; '' if none.
     function TakeProbedSubTracks(const AFileName: String): String;
+    destructor Destroy; override;
   end;
 
 // True for an ffprobe language tag that means English.
@@ -108,15 +109,21 @@ begin
   FProbed.Sorted := True;
 end;
 
-destructor TMKVEditQueue.Destroy;
+function TMKVEditQueue.Add(const AJob: TMKVEditJob): Boolean;
 begin
-  FProbed.Free;
-  inherited Destroy;
+  SetLength(FJobs, Length(FJobs) + 1);
+  FJobs[High(FJobs)] := AJob;
+  Result := FBatchDepth = 0;
 end;
 
 procedure TMKVEditQueue.BeginBatch;
 begin
   Inc(FBatchDepth);
+end;
+
+function TMKVEditQueue.Count: Integer;
+begin
+  Result := Length(FJobs);
 end;
 
 function TMKVEditQueue.EndBatch: Boolean;
@@ -125,27 +132,15 @@ begin
   Result := FBatchDepth = 0;
 end;
 
-function TMKVEditQueue.Add(const AJob: TMKVEditJob): Boolean;
+procedure TMKVEditQueue.RememberProbe(const AFileName, AProbe: String);
 begin
-  SetLength(FJobs, Length(FJobs) + 1);
-  FJobs[High(FJobs)] := AJob;
-  Result := FBatchDepth = 0;
+  FProbed.KeyData[SubTracksKey(AFileName)] := SubTracksFromProbe(AProbe);
 end;
 
 function TMKVEditQueue.TakeAll: TMKVEditJobs;
 begin
   Result := FJobs;
   FJobs := nil;
-end;
-
-function TMKVEditQueue.Count: Integer;
-begin
-  Result := Length(FJobs);
-end;
-
-procedure TMKVEditQueue.RememberProbe(const AFileName, AProbe: String);
-begin
-  FProbed.KeyData[SubTracksKey(AFileName)] := SubTracksFromProbe(AProbe);
 end;
 
 function TMKVEditQueue.TakeProbedSubTracks(const AFileName: String): String;
@@ -160,6 +155,12 @@ begin
   end;
 end;
 
+destructor TMKVEditQueue.Destroy;
+begin
+  FProbed.Free;
+  inherited Destroy;
+end;
+
 // True for an ffprobe language tag that means English: the ISO 639-2 code
 // mkvmerge writes ('eng'), or a BCP 47 one ('en', 'en-US', ...) - the same
 // rule SubtitleFlagArgsFromJSON applies to mkvmerge's listing.
@@ -171,109 +172,29 @@ begin
   Result := (s = 'eng') or (s = 'en') or s.StartsWith('en-');
 end;
 
-// An MKV's subtitle tracks, from ffprobe's -show_streams output, as
-// '<subtitle tracks>:<first English one>': '3:2' is three subtitle tracks,
-// the second of them English; '2:0' two, none English; '0:0' none at all.
-// '' when AProbe holds no stream listing (ffprobe missing or failed).
-// ffprobe lists a Matroska file's streams in the file's track order -
-// attachments come after, as streams of their own type - so the n-th
-// subtitle stream here is the track mkvpropedit calls track:s<n>.
-function SubTracksFromProbe(const AProbe: String): String;
-var
-  Lines: TSmartStrings;
-  bInStream, bIsSubtitle, bSawStream: Boolean;
-  i, iCount, iEnglish: Integer;
-  sLine, sLang: String;
-begin
-  Result := '';
-  if AProbe = '' then Exit;
-  bInStream := False;
-  bIsSubtitle := False;
-  bSawStream := False;
-  iCount := 0;
-  iEnglish := 0;
-  sLang := '';
-  Lines.Value.Text := AProbe;
-  for i := 0 to Lines.Value.Count - 1 do
+function MKVPropEditParams(const AJob: TMKVEditJob;
+  const ASubArgs, ATagFile: String): TStringArray;
+
+  procedure AddParams(const AParams: array of String);
+  var
+    k, m: Integer;
   begin
-    // Trim also drops the CR of a Windows ffprobe's CRLF line ends.
-    sLine := Trim(Lines.Value[i]);
-    if sLine = '[STREAM]' then
-    begin
-      bInStream := True;
-      bSawStream := True;
-      bIsSubtitle := False;
-      sLang := '';
-    end
-    else if sLine = '[/STREAM]' then
-    begin
-      if bInStream and bIsSubtitle then
-      begin
-        Inc(iCount);
-        if (iEnglish = 0) and IsEnglishLanguageTag(sLang) then
-          iEnglish := iCount;
-      end;
-      bInStream := False;
-    end
-    else if bInStream then
-    begin
-      if sLine = 'codec_type=subtitle' then bIsSubtitle := True
-      // Tag names keep the container's spelling; Matroska's is lower case,
-      // but nothing is lost by not relying on it.
-      else if UTF8LowerCase(sLine).StartsWith('tag:language=') then
-        sLang := Copy(sLine, Length('tag:language=') + 1, MaxInt);
-    end;
+    k := Length(Result);
+    SetLength(Result, k + Length(AParams));
+    for m := 0 to High(AParams) do Result[k + m] := AParams[m];
   end;
-  if bSawStream then Result := sb([iCount, ':', iEnglish]);
-end;
 
-// The mkvpropedit arguments for a SubTracksFromProbe value: the same edits
-// SubtitleFlagArgsFromJSON makes from mkvmerge's listing (the first
-// English subtitle track made the default, forced one; both flags cleared
-// on every other subtitle track), but picking each track by type and
-// position (track:s1 is the first subtitle track) rather than by track
-// number. False, with AArgs '', if ASubTracks isn't such a value.
-function TrySubtitleFlagArgsFromSubTracks(const ASubTracks: String;
-  out AArgs: String): Boolean;
-var
-  i, iCount, iEnglish, k: Integer;
-  SB: TStringBuilder;
 begin
-  AArgs := '';
-  k := Pos(':', ASubTracks);
-  Result := (k > 1) and TryStrToInt(Copy(ASubTracks, 1, k - 1), iCount) and
-    TryStrToInt(Copy(ASubTracks, k + 1, MaxInt), iEnglish) and
-    (iCount >= 0) and (iEnglish >= 0) and (iEnglish <= iCount);
-  if not Result then Exit;
-  SB := TStringBuilder.Create;
-  try
-    for i := 1 to iCount do
-    begin
-      SB.Append(' --edit track:s').Append(i);
-      if i = iEnglish then
-        SB.Append(' --set flag-default=1 --set flag-forced=1')
-      else
-        SB.Append(' --set flag-default=0 --set flag-forced=0');
-    end;
-    AArgs := SB.ToString;
-  finally
-    SB.Free;
-  end;
-end;
-
-// The key TMKVEditQueue's probed tracks file a path under: expanded, then rejoined
-// with CombinePath, so the parse pass (curFile) and RenameListItem
-// (FROMPATH and FROM, rejoined) arrive at the same string for one file.
-// Windows file names ignore case, so there the key does too.
-function SubTracksKey(const AFileName: String): String;
-var
-  sFull: String;
-begin
-  sFull := ExpandFileName(AFileName);
-  Result := CombinePath(ExtractFilePath(sFull), ExtractFileName(sFull));
-  {$IFDEF WINDOWS}
-  Result := UTF8LowerCase(Result);
-  {$ENDIF}
+  // Kept as separate arguments: as one command line, a file name with a
+  // quote in it reached mkvpropedit with that quote doubled - another file,
+  // or a title that wasn't the file's name. ASubArgs is made only of fixed
+  // words and numbers (--edit track:s1 --set flag-default=1 ...), so
+  // splitting it at spaces is safe.
+  Result := nil;
+  AddParams([AJob.FileName]);
+  AddParams(ASubArgs.Split([' '], TStringSplitOptions.ExcludeEmpty));
+  AddParams(['-e', 'info', '-s', 'title=' + AJob.FileName]);
+  if ATagFile <> '' then AddParams(['--tags', 'global:' + ATagFile]);
 end;
 
 // The mkvpropedit arguments, from mkvmerge's JSON track listing, that make
@@ -354,29 +275,109 @@ begin
   end;
 end;
 
-function MKVPropEditParams(const AJob: TMKVEditJob;
-  const ASubArgs, ATagFile: String): TStringArray;
-
-  procedure AddParams(const AParams: array of String);
-  var
-    k, m: Integer;
-  begin
-    k := Length(Result);
-    SetLength(Result, k + Length(AParams));
-    for m := 0 to High(AParams) do Result[k + m] := AParams[m];
-  end;
-
+// An MKV's subtitle tracks, from ffprobe's -show_streams output, as
+// '<subtitle tracks>:<first English one>': '3:2' is three subtitle tracks,
+// the second of them English; '2:0' two, none English; '0:0' none at all.
+// '' when AProbe holds no stream listing (ffprobe missing or failed).
+// ffprobe lists a Matroska file's streams in the file's track order -
+// attachments come after, as streams of their own type - so the n-th
+// subtitle stream here is the track mkvpropedit calls track:s<n>.
+function SubTracksFromProbe(const AProbe: String): String;
+var
+  Lines: TSmartStrings;
+  bInStream, bIsSubtitle, bSawStream: Boolean;
+  i, iCount, iEnglish: Integer;
+  sLine, sLang: String;
 begin
-  // Kept as separate arguments: as one command line, a file name with a
-  // quote in it reached mkvpropedit with that quote doubled - another file,
-  // or a title that wasn't the file's name. ASubArgs is made only of fixed
-  // words and numbers (--edit track:s1 --set flag-default=1 ...), so
-  // splitting it at spaces is safe.
-  Result := nil;
-  AddParams([AJob.FileName]);
-  AddParams(ASubArgs.Split([' '], TStringSplitOptions.ExcludeEmpty));
-  AddParams(['-e', 'info', '-s', 'title=' + AJob.FileName]);
-  if ATagFile <> '' then AddParams(['--tags', 'global:' + ATagFile]);
+  Result := '';
+  if AProbe = '' then Exit;
+  bInStream := False;
+  bIsSubtitle := False;
+  bSawStream := False;
+  iCount := 0;
+  iEnglish := 0;
+  sLang := '';
+  Lines.Value.Text := AProbe;
+  for i := 0 to Lines.Value.Count - 1 do
+  begin
+    // Trim also drops the CR of a Windows ffprobe's CRLF line ends.
+    sLine := Trim(Lines.Value[i]);
+    if sLine = '[STREAM]' then
+    begin
+      bInStream := True;
+      bSawStream := True;
+      bIsSubtitle := False;
+      sLang := '';
+    end
+    else if sLine = '[/STREAM]' then
+    begin
+      if bInStream and bIsSubtitle then
+      begin
+        Inc(iCount);
+        if (iEnglish = 0) and IsEnglishLanguageTag(sLang) then
+          iEnglish := iCount;
+      end;
+      bInStream := False;
+    end
+    else if bInStream then
+    begin
+      if sLine = 'codec_type=subtitle' then bIsSubtitle := True
+      // Tag names keep the container's spelling; Matroska's is lower case,
+      // but nothing is lost by not relying on it.
+      else if UTF8LowerCase(sLine).StartsWith('tag:language=') then
+        sLang := Copy(sLine, Length('tag:language=') + 1, MaxInt);
+    end;
+  end;
+  if bSawStream then Result := sb([iCount, ':', iEnglish]);
+end;
+
+// The key TMKVEditQueue's probed tracks file a path under: expanded, then rejoined
+// with CombinePath, so the parse pass (curFile) and RenameListItem
+// (FROMPATH and FROM, rejoined) arrive at the same string for one file.
+// Windows file names ignore case, so there the key does too.
+function SubTracksKey(const AFileName: String): String;
+var
+  sFull: String;
+begin
+  sFull := ExpandFileName(AFileName);
+  Result := CombinePath(ExtractFilePath(sFull), ExtractFileName(sFull));
+  {$IFDEF WINDOWS}
+  Result := UTF8LowerCase(Result);
+  {$ENDIF}
+end;
+
+// The mkvpropedit arguments for a SubTracksFromProbe value: the same edits
+// SubtitleFlagArgsFromJSON makes from mkvmerge's listing (the first
+// English subtitle track made the default, forced one; both flags cleared
+// on every other subtitle track), but picking each track by type and
+// position (track:s1 is the first subtitle track) rather than by track
+// number. False, with AArgs '', if ASubTracks isn't such a value.
+function TrySubtitleFlagArgsFromSubTracks(const ASubTracks: String;
+  out AArgs: String): Boolean;
+var
+  i, iCount, iEnglish, k: Integer;
+  SB: TStringBuilder;
+begin
+  AArgs := '';
+  k := Pos(':', ASubTracks);
+  Result := (k > 1) and TryStrToInt(Copy(ASubTracks, 1, k - 1), iCount) and
+    TryStrToInt(Copy(ASubTracks, k + 1, MaxInt), iEnglish) and
+    (iCount >= 0) and (iEnglish >= 0) and (iEnglish <= iCount);
+  if not Result then Exit;
+  SB := TStringBuilder.Create;
+  try
+    for i := 1 to iCount do
+    begin
+      SB.Append(' --edit track:s').Append(i);
+      if i = iEnglish then
+        SB.Append(' --set flag-default=1 --set flag-forced=1')
+      else
+        SB.Append(' --set flag-default=0 --set flag-forced=0');
+    end;
+    AArgs := SB.ToString;
+  finally
+    SB.Free;
+  end;
 end;
 
 end.

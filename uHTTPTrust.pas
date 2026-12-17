@@ -128,6 +128,17 @@ begin
   Result := '';
 end;
 
+procedure SetTrustedCAFolder(const AFolder: String);
+begin
+  EnterCriticalSection(CALock);
+  try
+    FCAFolder := AFolder;
+    FCALookedUp := False;
+  finally
+    LeaveCriticalSection(CALock);
+  end;
+end;
+
 function TrustedCAFile: String;
 begin
   EnterCriticalSection(CALock);
@@ -149,30 +160,12 @@ begin
   end;
 end;
 
-procedure SetTrustedCAFolder(const AFolder: String);
-begin
-  EnterCriticalSection(CALock);
-  try
-    FCAFolder := AFolder;
-    FCALookedUp := False;
-  finally
-    LeaveCriticalSection(CALock);
-  end;
-end;
-
 procedure TTrustSetter.HandlerCreated(Sender: TObject;
   AHandler: TSocketHandler);
 begin
   if AHandler is TSSLSocketHandler then
     TSSLSocketHandler(AHandler).CertificateData.CertCA.FileName :=
       TrustedCAFile;
-end;
-
-procedure SecureHTTPClient(AClient: TFPHTTPClient);
-begin
-  if not Assigned(AClient) or (TrustedCAFile = '') then Exit;
-  AClient.VerifySSLCertificate := True;
-  AClient.AfterSocketHandlerCreate := @TrustSetter.HandlerCreated;
 end;
 
 function BuildUserAgent(const AVersion, ASystem: String): String;
@@ -208,6 +201,13 @@ begin
   finally
     Info.Free;
   end;
+end;
+
+procedure SecureHTTPClient(AClient: TFPHTTPClient);
+begin
+  if not Assigned(AClient) or (TrustedCAFile = '') then Exit;
+  AClient.VerifySSLCertificate := True;
+  AClient.AfterSocketHandlerCreate := @TrustSetter.HandlerCreated;
 end;
 
 initialization

@@ -67,21 +67,13 @@ type
     FTagDir: String;
     function NeedTools(ATools: TMKVTools): Boolean;
     procedure Progress(ADone, ATotal: Integer);
+
   public
     constructor Create;
-    destructor Destroy; override;
     // Batches nest: the edits are made once the outermost one ends.
     procedure BeginBatch;
-    procedure EndBatch;
-    // AFileName (its new name) in ADir has just been renamed from
-    // AOriginalName. ASubTracks is its SubTracksFromProbe value, or '' if
-    // the parse pass didn't probe it. Outside a batch it is processed
-    // straight away. Main thread only (GuessReleaseGroup).
-    procedure Queue(const ADir, AFileName, AOriginalName, ASubTracks: String);
-    // See TMKVEditQueue.
-    procedure RememberProbe(const AFileName, AProbe: String);
-    function TakeProbedSubTracks(const AFileName: String): String;
     function Count: Integer;
+    procedure EndBatch;
     // Gives every queued MKV its subtitle flags, title and release-group
     // tags. A file's subtitle tracks come from its probe where there was
     // one; only the others get an mkvmerge listing, all of those side by
@@ -92,9 +84,15 @@ type
     // callers hold their own re-entrancy gates. Without mkvpropedit the
     // queued files are dropped.
     procedure Flush;
-    // Where each file's release-group tags file is written while its
-    // mkvpropedit runs.
-    property TagDir: String read FTagDir write FTagDir;
+    // AFileName (its new name) in ADir has just been renamed from
+    // AOriginalName. ASubTracks is its SubTracksFromProbe value, or '' if
+    // the parse pass didn't probe it. Outside a batch it is processed
+    // straight away. Main thread only (GuessReleaseGroup).
+    procedure Queue(const ADir, AFileName, AOriginalName, ASubTracks: String);
+    // See TMKVEditQueue.
+    procedure RememberProbe(const AFileName, AProbe: String);
+    function TakeProbedSubTracks(const AFileName: String): String;
+    destructor Destroy; override;
     // Unassigned: the tools are taken to be there.
     property OnNeedTools: TMKVNeedToolsFunc read FOnNeedTools
       write FOnNeedTools;
@@ -102,6 +100,9 @@ type
     // Must be assigned before anything is flushed.
     property OnToolCommand: TMKVToolCommandFunc read FOnToolCommand
       write FOnToolCommand;
+    // Where each file's release-group tags file is written while its
+    // mkvpropedit runs.
+    property TagDir: String read FTagDir write FTagDir;
   end;
 
 // Each job's subtitle-flag arguments from its probed tracks (AArgs, one per
@@ -139,44 +140,9 @@ begin
   FQueue := TMKVEditQueue.Create;
 end;
 
-destructor TMKVEditBatch.Destroy;
-begin
-  FQueue.Free;
-  inherited Destroy;
-end;
-
 procedure TMKVEditBatch.BeginBatch;
 begin
   FQueue.BeginBatch;
-end;
-
-procedure TMKVEditBatch.EndBatch;
-begin
-  if FQueue.EndBatch then Flush;
-end;
-
-procedure TMKVEditBatch.Queue(const ADir, AFileName, AOriginalName,
-  ASubTracks: String);
-var
-  Job: TMKVEditJob;
-begin
-  Job.Dir := ADir;
-  Job.FileName := AFileName;
-  Job.SubTracks := ASubTracks;
-  Job.Group := GuessReleaseGroup(AOriginalName);
-  DebugLog('TMKVEditBatch.Queue: release group for ' + AOriginalName +
-    ' = "' + Job.Group + '"');
-  if FQueue.Add(Job) then Flush;
-end;
-
-procedure TMKVEditBatch.RememberProbe(const AFileName, AProbe: String);
-begin
-  FQueue.RememberProbe(AFileName, AProbe);
-end;
-
-function TMKVEditBatch.TakeProbedSubTracks(const AFileName: String): String;
-begin
-  Result := FQueue.TakeProbedSubTracks(AFileName);
 end;
 
 function TMKVEditBatch.Count: Integer;
@@ -184,14 +150,9 @@ begin
   Result := FQueue.Count;
 end;
 
-function TMKVEditBatch.NeedTools(ATools: TMKVTools): Boolean;
+procedure TMKVEditBatch.EndBatch;
 begin
-  Result := (not Assigned(FOnNeedTools)) or FOnNeedTools(ATools);
-end;
-
-procedure TMKVEditBatch.Progress(ADone, ATotal: Integer);
-begin
-  if Assigned(FOnProgress) then FOnProgress(FPhase, ADone, ATotal);
+  if FQueue.EndBatch then Flush;
 end;
 
 procedure TMKVEditBatch.Flush;
@@ -266,6 +227,46 @@ begin
   for i := 0 to n - 1 do
     if (TagFiles[i] <> '') and (bFinished or (ExitCodes[i] <> -1)) then
       DeleteIfExists(TagFiles[i]);
+end;
+
+function TMKVEditBatch.NeedTools(ATools: TMKVTools): Boolean;
+begin
+  Result := (not Assigned(FOnNeedTools)) or FOnNeedTools(ATools);
+end;
+
+procedure TMKVEditBatch.Progress(ADone, ATotal: Integer);
+begin
+  if Assigned(FOnProgress) then FOnProgress(FPhase, ADone, ATotal);
+end;
+
+procedure TMKVEditBatch.Queue(const ADir, AFileName, AOriginalName,
+  ASubTracks: String);
+var
+  Job: TMKVEditJob;
+begin
+  Job.Dir := ADir;
+  Job.FileName := AFileName;
+  Job.SubTracks := ASubTracks;
+  Job.Group := GuessReleaseGroup(AOriginalName);
+  DebugLog('TMKVEditBatch.Queue: release group for ' + AOriginalName +
+    ' = "' + Job.Group + '"');
+  if FQueue.Add(Job) then Flush;
+end;
+
+procedure TMKVEditBatch.RememberProbe(const AFileName, AProbe: String);
+begin
+  FQueue.RememberProbe(AFileName, AProbe);
+end;
+
+function TMKVEditBatch.TakeProbedSubTracks(const AFileName: String): String;
+begin
+  Result := FQueue.TakeProbedSubTracks(AFileName);
+end;
+
+destructor TMKVEditBatch.Destroy;
+begin
+  FQueue.Free;
+  inherited Destroy;
 end;
 
 end.

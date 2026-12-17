@@ -540,6 +540,19 @@ begin
   end;
 end;
 
+destructor TTerminalLaunch.Destroy;
+begin
+  if Assigned(FProcess) then
+  begin
+    // One last chance to reap it. Freeing a TProcess never kills the
+    // program it started, so a terminal still open stays open.
+    FProcess.Running;
+    FreeAndNil(FProcess);
+  end;
+  if FMarkerFile <> '' then DeleteFile(FMarkerFile);
+  inherited Destroy;
+end;
+
 // A folder for files only this user should be able to touch:
 // $XDG_RUNTIME_DIR (per user, mode 0700) where the session has one,
 // otherwise Filey's own config folder.
@@ -609,19 +622,6 @@ begin
       FreeAndNil(FProcess);
     end;
   end;
-end;
-
-destructor TTerminalLaunch.Destroy;
-begin
-  if Assigned(FProcess) then
-  begin
-    // One last chance to reap it. Freeing a TProcess never kills the
-    // program it started, so a terminal still open stays open.
-    FProcess.Running;
-    FreeAndNil(FProcess);
-  end;
-  if FMarkerFile <> '' then DeleteFile(FMarkerFile);
-  inherited Destroy;
 end;
 
 end.

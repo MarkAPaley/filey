@@ -139,84 +139,6 @@ var
   // What the portable-mode check found, for debug.log once it is open.
   PortableNote: String = '';
 
-// The folder a portable filey.ini would be in: the AppImage file's folder
-// when this is an AppImage (the program itself is inside the read-only
-// mounted image), otherwise the program's own folder.
-function ProgramHomeFolder: String;
-var
-  sAppImage, sAppDir, sExe: String;
-begin
-  sExe := ExpandFileName(ParamStr(0));
-  Result := ExtractFilePath(sExe);
-  {$IFDEF UNIX}
-  sAppImage := GetEnvironmentVariable('APPIMAGE');
-  sAppDir := GetEnvironmentVariable('APPDIR');
-  if (sAppImage <> '') and (sAppDir <> '') then
-  begin
-    sAppDir := IncludeTrailingPathDelimiter(ExpandFileName(sAppDir));
-    if Copy(sExe, 1, Length(sAppDir)) = sAppDir then
-      Result := ExtractFilePath(ExpandFileName(sAppImage));
-  end;
-  {$ELSE}
-  sAppImage := '';
-  sAppDir := '';
-  {$ENDIF}
-end;
-
-// True if a file can be made in ADir (it exists and is writable). Tried
-// for real: read-only media, Program Files and permissions all show up the
-// same way.
-function CanWriteIn(const ADir: String): Boolean;
-var
-  sTest: String;
-  H: THandle;
-begin
-  sTest := IncludeTrailingPathDelimiter(ADir) + '.filey-write-test';
-  H := FileCreate(sTest);
-  Result := H <> feInvalidHandle;
-  if Result then
-  begin
-    FileClose(H);
-    SysUtils.DeleteFile(sTest);
-  end;
-end;
-
-// Sets IsPortable, PortableFolder and the data folder (returned, with a
-// trailing delimiter). Falls back to the per-user config folder.
-function ResolveDataFolder: String;
-var
-  sHome, sData: String;
-begin
-  Result := AppendPathDelim(GetAppConfigDir(False));
-  IsPortable := False;
-  PortableFolder := '';
-  PortableNote := '';
-  sHome := ProgramHomeFolder;
-  if (sHome = '') or not FileExists(sHome + PORTABLE_INI_NAME) then Exit;
-  sData := sHome + PORTABLE_DATA_DIR_NAME;
-  // CreateDir, not ForceDirectories: sHome exists, so only the last level
-  // can be missing, and ForceDirectories walks up through every parent
-  // (which fails under Wine for some paths that are perfectly writable).
-  if CanWriteIn(sHome) and (DirectoryExists(sData) or CreateDir(sData)) and
-    CanWriteIn(sData) then
-  begin
-    IsPortable := True;
-    PortableFolder := UTF8Decode(sHome);
-    Result := AppendPathDelim(sData);
-    PortableNote := sb(['Portable mode: ', PORTABLE_INI_NAME, ' found in "',
-      sHome, '"; data in "', Result, '"']);
-  end
-  else
-    PortableNote := sb([PORTABLE_INI_NAME, ' found in "', sHome,
-      '", but that folder or its ', PORTABLE_DATA_DIR_NAME,
-      ' subfolder cannot be written to: not portable, data in "', Result, '"']);
-end;
-
-function EnsureOpenSSLDlls: Boolean;
-begin
-  Result := Assigned(EnsureOpenSSLDllsHook) and EnsureOpenSSLDllsHook();
-end;
-
 function ASCIIFold(const s: String): String;
   // Converts accented/diacritic characters to their ASCII base equivalents.
   // Applied before building SEARCHTHIS so that searches for 'AKTA MANNISKOR'
@@ -314,12 +236,90 @@ begin
     end;
 end;
 
+// True if a file can be made in ADir (it exists and is writable). Tried
+// for real: read-only media, Program Files and permissions all show up the
+// same way.
+function CanWriteIn(const ADir: String): Boolean;
+var
+  sTest: String;
+  H: THandle;
+begin
+  sTest := IncludeTrailingPathDelimiter(ADir) + '.filey-write-test';
+  H := FileCreate(sTest);
+  Result := H <> feInvalidHandle;
+  if Result then
+  begin
+    FileClose(H);
+    SysUtils.DeleteFile(sTest);
+  end;
+end;
+
 // Cross-platform, delimiter-correct path join (directory + filename): the
 // same as TFilePath.Combine (uManagedUtils), for call sites that just want
 // the resulting String.
 function CombinePath(const APath, AFileName: String): String;
 begin
   Result := AppendPathDelim(APath) + AFileName;
+end;
+
+function EnsureOpenSSLDlls: Boolean;
+begin
+  Result := Assigned(EnsureOpenSSLDllsHook) and EnsureOpenSSLDllsHook();
+end;
+
+// The folder a portable filey.ini would be in: the AppImage file's folder
+// when this is an AppImage (the program itself is inside the read-only
+// mounted image), otherwise the program's own folder.
+function ProgramHomeFolder: String;
+var
+  sAppImage, sAppDir, sExe: String;
+begin
+  sExe := ExpandFileName(ParamStr(0));
+  Result := ExtractFilePath(sExe);
+  {$IFDEF UNIX}
+  sAppImage := GetEnvironmentVariable('APPIMAGE');
+  sAppDir := GetEnvironmentVariable('APPDIR');
+  if (sAppImage <> '') and (sAppDir <> '') then
+  begin
+    sAppDir := IncludeTrailingPathDelimiter(ExpandFileName(sAppDir));
+    if Copy(sExe, 1, Length(sAppDir)) = sAppDir then
+      Result := ExtractFilePath(ExpandFileName(sAppImage));
+  end;
+  {$ELSE}
+  sAppImage := '';
+  sAppDir := '';
+  {$ENDIF}
+end;
+
+// Sets IsPortable, PortableFolder and the data folder (returned, with a
+// trailing delimiter). Falls back to the per-user config folder.
+function ResolveDataFolder: String;
+var
+  sHome, sData: String;
+begin
+  Result := AppendPathDelim(GetAppConfigDir(False));
+  IsPortable := False;
+  PortableFolder := '';
+  PortableNote := '';
+  sHome := ProgramHomeFolder;
+  if (sHome = '') or not FileExists(sHome + PORTABLE_INI_NAME) then Exit;
+  sData := sHome + PORTABLE_DATA_DIR_NAME;
+  // CreateDir, not ForceDirectories: sHome exists, so only the last level
+  // can be missing, and ForceDirectories walks up through every parent
+  // (which fails under Wine for some paths that are perfectly writable).
+  if CanWriteIn(sHome) and (DirectoryExists(sData) or CreateDir(sData)) and
+    CanWriteIn(sData) then
+  begin
+    IsPortable := True;
+    PortableFolder := UTF8Decode(sHome);
+    Result := AppendPathDelim(sData);
+    PortableNote := sb(['Portable mode: ', PORTABLE_INI_NAME, ' found in "',
+      sHome, '"; data in "', Result, '"']);
+  end
+  else
+    PortableNote := sb([PORTABLE_INI_NAME, ' found in "', sHome,
+      '", but that folder or its ', PORTABLE_DATA_DIR_NAME,
+      ' subfolder cannot be written to: not portable, data in "', Result, '"']);
 end;
 
 function UTF8ContainsText(const AText, ASubText: String): Boolean;
@@ -478,49 +478,9 @@ begin
   ErrorLogger.CloseLogFileBetweenWrites := True;
 end;
 
-// Writes ALine to error.log (timestamped) and debug.log. The run's
-// startup banner goes first, before the run's first line: error.log holds
-// many runs, so each run's lines need their marker - but a run with
-// nothing to report now adds nothing, where every start (even --help)
-// used to add a banner logged as an ERROR.
-procedure WriteErrorLog(const ALine: String);
+function sb(const s: String): String;
 begin
-  // LogLock: see DebugLog. Critical sections are recursive, so DebugLog
-  // taking it again inside is fine.
-  System.EnterCriticalSection(LogLock);
-  try
-    if not Assigned(ErrorLogger) then Exit;
-    if BannerString <> '' then
-    begin
-      ErrorLogger.DebugLn(Format('[%s] INFO: %s',
-        [FormatDateTime('YYYY-MM-DD hh:nn:ss', Now), BannerString]));
-      BannerString := '';
-    end;
-    ErrorLogger.DebugLn(Format('[%s]',
-      [FormatDateTime('YYYY-MM-DD hh:nn:ss', Now)]) + ALine);
-    DebugLog(ALine); // debug.log too (Debug builds only); timestamps itself
-  finally
-    System.LeaveCriticalSection(LogLock);
-  end;
-end;
-
-procedure LogInfo(const AMessage: String);
-begin
-  WriteErrorLog(' INFO: ' + AMessage);
-end;
-
-procedure LogError(const AMessage: String; AException: Exception = nil);
-var
-  LogMessage: String;
-begin
-  LogMessage := ' ERROR: ' + AMessage;
-  if Assigned(AException) then
-    LogMessage := LogMessage + ' Exception: ' + AException.Message;
-  // error.log gets its own timestamp (WriteErrorLog) since, unlike
-  // debug.log, ErrorLogger.DebugLn doesn't add one on its own - and
-  // error.log is written in both Debug and Release builds, so it can't
-  // rely on DebugLog's DEBUG-only formatting to supply it.
-  WriteErrorLog(LogMessage);
+  Result := s;
 end;
 
 procedure ToggleBoolean(AObject: TObject;
@@ -553,29 +513,6 @@ begin
   end;
 end;
 
-function VarRecToVariant(const AVarRec: TVarRec): variant;
-begin
-  case AVarRec.VType of
-    vtAnsiString: Result := ansistring(AVarRec.VAnsiString);
-    vtBoolean: Result := AVarRec.VBoolean;
-    vtChar: Result := AVarRec.VChar;
-    vtCurrency: Result := AVarRec.VCurrency^;
-    vtExtended: Result := AVarRec.VExtended^;
-    vtInt64: Result := AVarRec.VInt64^;
-    vtInteger: Result := AVarRec.VInteger;
-    vtInterface: Result := IUnknown(AVarRec.VInterface);
-    vtPChar: Result := AVarRec.VPChar;
-    vtPWideChar: Result := AVarRec.VPWideChar;
-    vtString: Result := AVarRec.VString^;
-    vtUnicodeString: Result := UnicodeString(AVarRec.VUnicodeString);
-    vtVariant: Result := AVarRec.VVariant^;
-    vtWideChar: Result := AVarRec.VWideChar;
-    vtWideString: Result := WideString(AVarRec.VWideString);
-    else
-      Result := Null;
-  end;
-end;
-
 // Renders one array-of-const element as a String. Shared by both sb()
 // overloads below. Pure function - no shared state, nothing to leak or
 // alias, so unlike the old AppendVarRecToBuilder there is no thread or
@@ -592,11 +529,6 @@ begin
     else
       Result := VarToStr(VarRecToVariant(Arg));
   end;
-end;
-
-function sb(const s: String): String;
-begin
-  Result := s;
 end;
 
 // Callers pass a handful of pieces (single digits, occasionally low tens)
@@ -643,6 +575,74 @@ begin
       Result := FileName; // Return original on error
     end;
   end;
+end;
+
+function VarRecToVariant(const AVarRec: TVarRec): variant;
+begin
+  case AVarRec.VType of
+    vtAnsiString: Result := ansistring(AVarRec.VAnsiString);
+    vtBoolean: Result := AVarRec.VBoolean;
+    vtChar: Result := AVarRec.VChar;
+    vtCurrency: Result := AVarRec.VCurrency^;
+    vtExtended: Result := AVarRec.VExtended^;
+    vtInt64: Result := AVarRec.VInt64^;
+    vtInteger: Result := AVarRec.VInteger;
+    vtInterface: Result := IUnknown(AVarRec.VInterface);
+    vtPChar: Result := AVarRec.VPChar;
+    vtPWideChar: Result := AVarRec.VPWideChar;
+    vtString: Result := AVarRec.VString^;
+    vtUnicodeString: Result := UnicodeString(AVarRec.VUnicodeString);
+    vtVariant: Result := AVarRec.VVariant^;
+    vtWideChar: Result := AVarRec.VWideChar;
+    vtWideString: Result := WideString(AVarRec.VWideString);
+    else
+      Result := Null;
+  end;
+end;
+
+// Writes ALine to error.log (timestamped) and debug.log. The run's
+// startup banner goes first, before the run's first line: error.log holds
+// many runs, so each run's lines need their marker - but a run with
+// nothing to report now adds nothing, where every start (even --help)
+// used to add a banner logged as an ERROR.
+procedure WriteErrorLog(const ALine: String);
+begin
+  // LogLock: see DebugLog. Critical sections are recursive, so DebugLog
+  // taking it again inside is fine.
+  System.EnterCriticalSection(LogLock);
+  try
+    if not Assigned(ErrorLogger) then Exit;
+    if BannerString <> '' then
+    begin
+      ErrorLogger.DebugLn(Format('[%s] INFO: %s',
+        [FormatDateTime('YYYY-MM-DD hh:nn:ss', Now), BannerString]));
+      BannerString := '';
+    end;
+    ErrorLogger.DebugLn(Format('[%s]',
+      [FormatDateTime('YYYY-MM-DD hh:nn:ss', Now)]) + ALine);
+    DebugLog(ALine); // debug.log too (Debug builds only); timestamps itself
+  finally
+    System.LeaveCriticalSection(LogLock);
+  end;
+end;
+
+procedure LogError(const AMessage: String; AException: Exception = nil);
+var
+  LogMessage: String;
+begin
+  LogMessage := ' ERROR: ' + AMessage;
+  if Assigned(AException) then
+    LogMessage := LogMessage + ' Exception: ' + AException.Message;
+  // error.log gets its own timestamp (WriteErrorLog) since, unlike
+  // debug.log, ErrorLogger.DebugLn doesn't add one on its own - and
+  // error.log is written in both Debug and Release builds, so it can't
+  // rely on DebugLog's DEBUG-only formatting to supply it.
+  WriteErrorLog(LogMessage);
+end;
+
+procedure LogInfo(const AMessage: String);
+begin
+  WriteErrorLog(' INFO: ' + AMessage);
 end;
 
 // =============================================================================

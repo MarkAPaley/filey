@@ -102,6 +102,11 @@ uses
 var
   FCurrentLanguage: String = LANGUAGE_ENGLISH;
 
+function CurrentLanguage: String;
+begin
+  Result := FCurrentLanguage;
+end;
+
 function IndexOfLanguage(const ACode: String): Integer;
 var
   i: Integer;
@@ -111,10 +116,41 @@ begin
   Result := -1;
 end;
 
-// 'FILEY.PT_BR.PO': the ResourceName filey.lpi gives languages/filey.pt_BR.po.
-function ResourceNameFor(const ABaseName, ACode: String): String;
+function IsCjkLanguage(const ACode: String): Boolean;
+var
+  s: String;
 begin
-  Result := UpperCase(ABaseName + '.' + ACode + '.po');
+  s := LowerCase(Copy(ACode, 1, 2));
+  Result := (s = 'ja') or (s = 'ko') or (s = 'zh');
+end;
+
+function IsRightToLeftLanguage(const ACode: String): Boolean;
+begin
+  Result := SameText(Copy(ACode, 1, 2), 'he');
+end;
+
+function LanguageNativeName(const ACode: String): String;
+var
+  i: Integer;
+begin
+  i := IndexOfLanguage(ACode);
+  if i >= 0 then
+    Result := FILEY_LANGUAGES[i].NativeName
+  else
+    Result := ACode;
+end;
+
+function ResolveLanguage(const ASetting: String): String;
+var
+  i: Integer;
+begin
+  if (ASetting = '') or SameText(ASetting, LANGUAGE_AUTO) then
+    Exit(SystemLanguage);
+  i := IndexOfLanguage(ASetting);
+  if (i >= 0) and HasTranslation(FILEY_LANGUAGES[i].Code) then
+    Result := FILEY_LANGUAGES[i].Code
+  else
+    Result := LANGUAGE_ENGLISH;
 end;
 
 function ResourceExists(const AName: String): Boolean;
@@ -137,45 +173,10 @@ begin
   end;
 end;
 
-function SystemLanguage: String;
-var
-  Id: TLanguageID;
-  i: Integer;
+// 'FILEY.PT_BR.PO': the ResourceName filey.lpi gives languages/filey.pt_BR.po.
+function ResourceNameFor(const ABaseName, ACode: String): String;
 begin
-  Result := LANGUAGE_ENGLISH;
-  Id := GetLanguageID;
-  // The full ID first, so zh_CN and pt_BR match as themselves.
-  i := IndexOfLanguage(Id.LanguageID);
-  if i < 0 then i := IndexOfLanguage(Id.LanguageCode);
-  // Portuguese from Portugal is closer to pt_BR than to English. (Chinese
-  // outside zh_CN is usually Traditional, which zh_CN is not, so it stays
-  // English.)
-  if (i < 0) and SameText(Id.LanguageCode, 'pt') then
-    i := IndexOfLanguage('pt_BR');
-  // Hebrew's old code, which some systems and Java still give.
-  if (i < 0) and SameText(Id.LanguageCode, 'iw') then
-    i := IndexOfLanguage('he');
-  if (i >= 0) and HasTranslation(FILEY_LANGUAGES[i].Code) then
-    Result := FILEY_LANGUAGES[i].Code;
-end;
-
-function ResolveLanguage(const ASetting: String): String;
-var
-  i: Integer;
-begin
-  if (ASetting = '') or SameText(ASetting, LANGUAGE_AUTO) then
-    Exit(SystemLanguage);
-  i := IndexOfLanguage(ASetting);
-  if (i >= 0) and HasTranslation(FILEY_LANGUAGES[i].Code) then
-    Result := FILEY_LANGUAGES[i].Code
-  else
-    Result := LANGUAGE_ENGLISH;
-end;
-
-function HasTranslation(const ACode: String): Boolean;
-begin
-  Result := SameText(ACode, LANGUAGE_ENGLISH) or
-    ResourceExists(ResourceNameFor('filey', ACode));
+  Result := UpperCase(ABaseName + '.' + ACode + '.po');
 end;
 
 function ApplyLanguage(const ACode: String): Boolean;
@@ -228,33 +229,32 @@ begin
   DebugLog('ApplyLanguage: ' + FCurrentLanguage);
 end;
 
-function CurrentLanguage: String;
+function HasTranslation(const ACode: String): Boolean;
 begin
-  Result := FCurrentLanguage;
+  Result := SameText(ACode, LANGUAGE_ENGLISH) or
+    ResourceExists(ResourceNameFor('filey', ACode));
 end;
 
-function LanguageNativeName(const ACode: String): String;
+function SystemLanguage: String;
 var
+  Id: TLanguageID;
   i: Integer;
 begin
-  i := IndexOfLanguage(ACode);
-  if i >= 0 then
-    Result := FILEY_LANGUAGES[i].NativeName
-  else
-    Result := ACode;
-end;
-
-function IsCjkLanguage(const ACode: String): Boolean;
-var
-  s: String;
-begin
-  s := LowerCase(Copy(ACode, 1, 2));
-  Result := (s = 'ja') or (s = 'ko') or (s = 'zh');
-end;
-
-function IsRightToLeftLanguage(const ACode: String): Boolean;
-begin
-  Result := SameText(Copy(ACode, 1, 2), 'he');
+  Result := LANGUAGE_ENGLISH;
+  Id := GetLanguageID;
+  // The full ID first, so zh_CN and pt_BR match as themselves.
+  i := IndexOfLanguage(Id.LanguageID);
+  if i < 0 then i := IndexOfLanguage(Id.LanguageCode);
+  // Portuguese from Portugal is closer to pt_BR than to English. (Chinese
+  // outside zh_CN is usually Traditional, which zh_CN is not, so it stays
+  // English.)
+  if (i < 0) and SameText(Id.LanguageCode, 'pt') then
+    i := IndexOfLanguage('pt_BR');
+  // Hebrew's old code, which some systems and Java still give.
+  if (i < 0) and SameText(Id.LanguageCode, 'iw') then
+    i := IndexOfLanguage('he');
+  if (i >= 0) and HasTranslation(FILEY_LANGUAGES[i].Code) then
+    Result := FILEY_LANGUAGES[i].Code;
 end;
 
 end.

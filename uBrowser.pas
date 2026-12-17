@@ -445,6 +445,19 @@ begin
   Result := False;
 end;
 
+// A site name that can be given "www." and ".com": letters, digits, dots
+// and hyphens only - not a port ("name:8080"), user ("me@host") or
+// localhost.
+function IsCompletableHost(const AHost: String): Boolean;
+var
+  c: Char;
+begin
+  Result := (AHost <> '') and not SameText(AHost, 'localhost');
+  if not Result then Exit;
+  for c in AHost do
+    if not (c in ['A'..'Z', 'a'..'z', '0'..'9', '-', '.']) then Exit(False);
+end;
+
 // Whether a download with this content type is worth finishing. With no
 // content type it is finished, and BrowserContentKind looks at the data.
 function IsViewableContentType(const AContentType: String): Boolean;
@@ -525,21 +538,6 @@ begin
   end;
 end;
 
-// AURL with "/" as its path if it has none: "https://example.com" and
-// "https://example.com?q=1" become "https://example.com/" and
-// "https://example.com/?q=1".
-function WithRootPath(const AURL: String): String;
-var
-  k, p: SizeInt;
-begin
-  Result := AURL;
-  p := Pos('://', Result);
-  if p = 0 then Exit;
-  k := p + 3;
-  while (k <= Length(Result)) and not (Result[k] in ['/', '?', '#']) do Inc(k);
-  if (k > Length(Result)) or (Result[k] <> '/') then Insert('/', Result, k);
-end;
-
 // AText split at its site name: AScheme ("https://", or '' when none was
 // typed), AHost, and ARest (the path, query and fragment, from the first
 // "/", "?" or "#").
@@ -555,37 +553,6 @@ begin
   while (k <= Length(AText)) and not (AText[k] in ['/', '?', '#']) do Inc(k);
   AHost := Copy(AText, Length(AScheme) + 1, k - Length(AScheme) - 1);
   ARest := Copy(AText, k, MaxInt);
-end;
-
-// A site name that can be given "www." and ".com": letters, digits, dots
-// and hyphens only - not a port ("name:8080"), user ("me@host") or
-// localhost.
-function IsCompletableHost(const AHost: String): Boolean;
-var
-  c: Char;
-begin
-  Result := (AHost <> '') and not SameText(AHost, 'localhost');
-  if not Result then Exit;
-  for c in AHost do
-    if not (c in ['A'..'Z', 'a'..'z', '0'..'9', '-', '.']) then Exit(False);
-end;
-
-function NormalizeWebAddress(const AText: String): String;
-var
-  sHost, sRest, sScheme: String;
-begin
-  Result := Trim(AText);
-  if Result = '' then Exit;
-  if (Pos('://', Result) = 0) and (Pos(' ', Result) = 0) then
-  begin
-    SplitWebAddress(Result, sScheme, sHost, sRest);
-    if Pos('.', sHost) > 0 then Result := 'https://' + Result
-    else if IsCompletableHost(sHost) then
-      Result := 'https://www.' + sHost + '.com' + sRest;
-  end;
-  if IsWebAddress(Result) then Result := WithRootPath(Result)
-  else
-    Result := '';
 end;
 
 function CompleteWebAddress(const AText: String): String;
@@ -604,6 +571,39 @@ begin
     end;
   end;
   Result := NormalizeWebAddress(Result);
+end;
+
+// AURL with "/" as its path if it has none: "https://example.com" and
+// "https://example.com?q=1" become "https://example.com/" and
+// "https://example.com/?q=1".
+function WithRootPath(const AURL: String): String;
+var
+  k, p: SizeInt;
+begin
+  Result := AURL;
+  p := Pos('://', Result);
+  if p = 0 then Exit;
+  k := p + 3;
+  while (k <= Length(Result)) and not (Result[k] in ['/', '?', '#']) do Inc(k);
+  if (k > Length(Result)) or (Result[k] <> '/') then Insert('/', Result, k);
+end;
+
+function NormalizeWebAddress(const AText: String): String;
+var
+  sHost, sRest, sScheme: String;
+begin
+  Result := Trim(AText);
+  if Result = '' then Exit;
+  if (Pos('://', Result) = 0) and (Pos(' ', Result) = 0) then
+  begin
+    SplitWebAddress(Result, sScheme, sHost, sRest);
+    if Pos('.', sHost) > 0 then Result := 'https://' + Result
+    else if IsCompletableHost(sHost) then
+      Result := 'https://www.' + sHost + '.com' + sRest;
+  end;
+  if IsWebAddress(Result) then Result := WithRootPath(Result)
+  else
+    Result := '';
 end;
 
 // URIParser.ResolveRelativeURI, except that an address that is already

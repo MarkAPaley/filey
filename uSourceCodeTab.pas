@@ -72,6 +72,10 @@ type
       Shift: TShiftState);
     procedure ComboSelect(Sender: TObject);
     procedure DoStatusChange;
+    procedure EditorEnter(Sender: TObject);
+    procedure EditorKeyDown(Sender: TObject; var Key: Word;
+      Shift: TShiftState);
+    procedure EditorStatusChange(Sender: TObject; Changes: TSynStatusChanges);
     procedure FillCombo(const AFilter: String);
     procedure FindBoxButtonClick(Sender: TObject);
     procedure FindBoxChange(Sender: TObject);
@@ -81,18 +85,16 @@ type
       Shift: TShiftState);
     procedure FindNext(Sender: TObject);
     procedure FindPrevious(Sender: TObject);
+    function PageOfName(const AName: String): Integer;
     procedure PagesChange(Sender: TObject);
     procedure SetFonts(AIni: TIniFile);
     procedure ShowActiveFileInCombo;
     procedure ShowPage(APageIndex: Integer; AFocusEditor: Boolean);
-    function PageOfName(const AName: String): Integer;
-    procedure EditorEnter(Sender: TObject);
-    procedure EditorKeyDown(Sender: TObject; var Key: Word;
-      Shift: TShiftState);
-    procedure EditorStatusChange(Sender: TObject; Changes: TSynStatusChanges);
+
   protected
     procedure Notification(AComponent: TComponent;
       Operation: TOperation); override;
+
   public
     // APages and ACombo are the tab's (uMain.lfm); their events are taken
     // over here. AImages, AHighlighter, APopupMenu and AEditorFont go to
@@ -103,8 +105,6 @@ type
       AHighlighter: TSynCustomHighlighter; APopupMenu: TPopupMenu;
       AEditorFont: TFont; AWidthOf: TControl;
       const AIniSection: String); reintroduce;
-    // Hands APages' and ACombo's events back, if they're still there.
-    destructor Destroy; override;
     // The editor on the tab on view, or nil when there are no tabs.
     function ActiveEditor: TSynEdit;
     // The file name on the tab on view; '' when there are no tabs.
@@ -118,16 +118,18 @@ type
     // form is destroyed: see TForm1.FormDestroy.
     procedure Clear;
     function IsEmpty: Boolean;
+    // SaveFont for the tab on view.
+    procedure SaveActiveFont(AIni: TIniFile);
     // Writes AEdit's font to AIni, keyed by its tab's Name, so a font
     // follows its file rather than the tab's position. Build reads it back.
     procedure SaveFont(AIni: TIniFile; APage: TTabSheet; AEdit: TSynEdit);
-    // SaveFont for the tab on view.
-    procedure SaveActiveFont(AIni: TIniFile);
     // SaveFont for every tab.
     procedure SaveFonts(AIni: TIniFile);
     // The find box's clear button, and Next and Previous, are enabled only
     // while the box has text in it.
     procedure UpdateSearchButtons;
+    // Hands APages' and ACombo's events back, if they're still there.
+    destructor Destroy; override;
     // The tab on view, or its editor's caret or read-only state, changed.
     property OnStatusChange: TNotifyEvent read FOnStatusChange
       write FOnStatusChange;
@@ -154,31 +156,6 @@ const
   // Which files get a tab.
   SOURCE_EXTENSIONS = '.lpi,.lpr,.pas,.lfm';
 
-function SourceTabRank(const AFileName: String): Integer;
-var
-  sExt, sName: String;
-begin
-  sName := ExtractFileName(AFileName);
-  sExt := LowerCase(ExtractFileExt(sName));
-  if CompareText(sName, 'uMain.pas') = 0 then Result := 0
-  else if CompareText(sName, 'uMain.lfm') = 0 then Result := 1
-  else if (sExt = '.lpi') or (sExt = '.lpr') then Result := 3
-  else Result := 2;
-end;
-
-function CompareSourceTabs(List: TStringList; Index1, Index2: Integer): Integer;
-begin
-  Result := SourceTabRank(List[Index1]) - SourceTabRank(List[Index2]);
-  if Result = 0 then
-    Result := CompareText(ExtractFileName(List[Index1]),
-      ExtractFileName(List[Index2]));
-end;
-
-procedure SortSourceFileNames(AList: TStringList);
-begin
-  AList.CustomSort(@CompareSourceTabs);
-end;
-
 // Gives the Pascal highlighter Filey's colours.
 procedure ApplyStandardColors(const ASynEdit: TSynEdit);
 const
@@ -200,6 +177,31 @@ begin
   FP.Attribute[Ord(tkNumber)].Foreground := clOrange;
   FP.Attribute[Ord(tkString)].Foreground := clGray;
   FP.Attribute[Ord(tkSymbol)].Foreground := clNavy;
+end;
+
+function CompareSourceTabs(List: TStringList; Index1, Index2: Integer): Integer;
+begin
+  Result := SourceTabRank(List[Index1]) - SourceTabRank(List[Index2]);
+  if Result = 0 then
+    Result := CompareText(ExtractFileName(List[Index1]),
+      ExtractFileName(List[Index2]));
+end;
+
+procedure SortSourceFileNames(AList: TStringList);
+begin
+  AList.CustomSort(@CompareSourceTabs);
+end;
+
+function SourceTabRank(const AFileName: String): Integer;
+var
+  sExt, sName: String;
+begin
+  sName := ExtractFileName(AFileName);
+  sExt := LowerCase(ExtractFileExt(sName));
+  if CompareText(sName, 'uMain.pas') = 0 then Result := 0
+  else if CompareText(sName, 'uMain.lfm') = 0 then Result := 1
+  else if (sExt = '.lpi') or (sExt = '.lpr') then Result := 3
+  else Result := 2;
 end;
 
 { TSourceCodeTab }
@@ -226,27 +228,6 @@ begin
   // So Destroy knows if either went first (Notification).
   FPages.FreeNotification(Self);
   FCombo.FreeNotification(Self);
-end;
-
-destructor TSourceCodeTab.Destroy;
-begin
-  if Assigned(FPages) then FPages.OnChange := nil;
-  if Assigned(FCombo) then
-  begin
-    FCombo.OnChange := nil;
-    FCombo.OnKeyDown := nil;
-    FCombo.OnSelect := nil;
-  end;
-  inherited Destroy;
-end;
-
-procedure TSourceCodeTab.Notification(AComponent: TComponent;
-  Operation: TOperation);
-begin
-  inherited Notification(AComponent, Operation);
-  if Operation <> opRemove then Exit;
-  if AComponent = FPages then FPages := nil
-  else if AComponent = FCombo then FCombo := nil;
 end;
 
 function TSourceCodeTab.ActiveEditor: TSynEdit;
@@ -682,6 +663,15 @@ begin
   Result := FPages.PageCount = 0;
 end;
 
+procedure TSourceCodeTab.Notification(AComponent: TComponent;
+  Operation: TOperation);
+begin
+  inherited Notification(AComponent, Operation);
+  if Operation <> opRemove then Exit;
+  if AComponent = FPages then FPages := nil
+  else if AComponent = FCombo then FCombo := nil;
+end;
+
 function TSourceCodeTab.PageOfName(const AName: String): Integer;
 begin
   for Result := 0 to FPages.PageCount - 1 do
@@ -704,17 +694,17 @@ begin
   ShowActiveFileInCombo;
 end;
 
+procedure TSourceCodeTab.SaveActiveFont(AIni: TIniFile);
+begin
+  SaveFont(AIni, FPages.ActivePage, ActiveEditor);
+end;
+
 procedure TSourceCodeTab.SaveFont(AIni: TIniFile; APage: TTabSheet;
   AEdit: TSynEdit);
 begin
   if not (Assigned(AIni) and Assigned(APage) and Assigned(AEdit)) then Exit;
   AIni.WriteString(FIniSection, APage.Name + '.Font.Name', AEdit.Font.Name);
   AIni.WriteInteger(FIniSection, APage.Name + '.Font.Size', AEdit.Font.Size);
-end;
-
-procedure TSourceCodeTab.SaveActiveFont(AIni: TIniFile);
-begin
-  SaveFont(AIni, FPages.ActivePage, ActiveEditor);
 end;
 
 procedure TSourceCodeTab.SaveFonts(AIni: TIniFile);
@@ -791,6 +781,18 @@ begin
   eb.Button.Enabled := b;
   FManager.GetBitBtnNext(p).Enabled := b;
   FManager.GetBitBtnPrev(p).Enabled := b;
+end;
+
+destructor TSourceCodeTab.Destroy;
+begin
+  if Assigned(FPages) then FPages.OnChange := nil;
+  if Assigned(FCombo) then
+  begin
+    FCombo.OnChange := nil;
+    FCombo.OnKeyDown := nil;
+    FCombo.OnSelect := nil;
+  end;
+  inherited Destroy;
 end;
 
 end.

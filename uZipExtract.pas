@@ -175,29 +175,6 @@ type
     procedure Attach(AUnZipper: TUnZipper);
   end;
 
-constructor TZipStreamRelay.CreateForDisk(const ADiskFileName: String;
-  AOnProgress: Zipper.TProgressEvent);
-begin
-  inherited Create;
-  FDiskFileName := ADiskFileName;
-  FOnProgress := AOnProgress;
-end;
-
-procedure TZipStreamRelay.Attach(AUnZipper: TUnZipper);
-begin
-  AUnZipper.OnCreateStream := @DoCreateStream;
-  AUnZipper.OnDoneStream := @DoDoneStream;
-end;
-
-// Always hands TUnZipper an in-memory buffer for the entry currently being
-// decompressed. DoDoneStream is the matching teardown, and the only place
-// this stream is ever freed - TUnZipper does not own or free it itself.
-procedure TZipStreamRelay.DoCreateStream(Sender: TObject;
-  var AStream: TStream; AItem: TFullZipFileEntry);
-begin
-  AStream := TProgressMemoryStream.Create(AItem.Size, FOnProgress, Sender);
-end;
-
 constructor TProgressMemoryStream.Create(AExpectedSize: int64;
   AOnProgress: Zipper.TProgressEvent; ASender: TObject);
 begin
@@ -221,6 +198,29 @@ begin
   if Pct = FLastPct then Exit;
   FLastPct := Pct;
   FOnProgress(FSender, Pct);
+end;
+
+constructor TZipStreamRelay.CreateForDisk(const ADiskFileName: String;
+  AOnProgress: Zipper.TProgressEvent);
+begin
+  inherited Create;
+  FDiskFileName := ADiskFileName;
+  FOnProgress := AOnProgress;
+end;
+
+procedure TZipStreamRelay.Attach(AUnZipper: TUnZipper);
+begin
+  AUnZipper.OnCreateStream := @DoCreateStream;
+  AUnZipper.OnDoneStream := @DoDoneStream;
+end;
+
+// Always hands TUnZipper an in-memory buffer for the entry currently being
+// decompressed. DoDoneStream is the matching teardown, and the only place
+// this stream is ever freed - TUnZipper does not own or free it itself.
+procedure TZipStreamRelay.DoCreateStream(Sender: TObject;
+  var AStream: TStream; AItem: TFullZipFileEntry);
+begin
+  AStream := TProgressMemoryStream.Create(AItem.Size, FOnProgress, Sender);
 end;
 
 procedure TZipStreamRelay.DoDoneStream(Sender: TObject;
@@ -296,32 +296,6 @@ begin
   Result := CombinePath(UTF8Encode(OpPath), EXTRACT_MANIFEST_NAME);
 end;
 
-// Size and last-write timestamp of AFileName, from a single directory
-// lookup. The timestamp is only ever compared with another read the same
-// way, never converted. On Windows it is local time, so a daylight-saving
-// change makes it differ; that costs one CRC-32 recheck in
-// IsExtractedFileCurrent, not a re-extraction. Its resolution is 1 second
-// (2 on FAT drives), so a same-size rewrite by some other program within
-// that second of Filey's last check would go unnoticed - until the file's
-// timestamp next moves.
-function FileSizeAndStamp(const AFileName: String;
-  out ASize, AStamp: int64): Boolean;
-var
-  Info: TUnicodeSearchRec;
-begin
-  ASize := -1;
-  AStamp := -1;
-  Info := Default(TUnicodeSearchRec);
-  Result := (SysUtils.FindFirst(UTF8Decode(AFileName), faAnyFile, Info) =
-    0) and ((Info.Attr and faDirectory) = 0);
-  if Result then
-  begin
-    ASize := Info.Size;
-    AStamp := Info.Time;
-  end;
-  SysUtils.FindClose(Info);
-end;
-
 // CRC-32 of AFileName's contents - the same checksum a zip records for
 // each entry.
 function FileCRC32(const AFileName: String; out ACRC: longword): Boolean;
@@ -348,104 +322,30 @@ begin
   end;
 end;
 
-// CRC-32 and uncompressed size of AArchiveFileName inside AZipFileName,
-// from the zip's central directory. Names are matched the way
-// TUnZipper.UnZipFiles matches them: ignoring case.
-function ZipEntryInfo(const AZipFileName, AArchiveFileName: String;
-  out ACRC: longword; out ASize: int64): Boolean;
+// Size and last-write timestamp of AFileName, from a single directory
+// lookup. The timestamp is only ever compared with another read the same
+// way, never converted. On Windows it is local time, so a daylight-saving
+// change makes it differ; that costs one CRC-32 recheck in
+// IsExtractedFileCurrent, not a re-extraction. Its resolution is 1 second
+// (2 on FAT drives), so a same-size rewrite by some other program within
+// that second of Filey's last check would go unnoticed - until the file's
+// timestamp next moves.
+function FileSizeAndStamp(const AFileName: String;
+  out ASize, AStamp: int64): Boolean;
 var
-  Entry: TFullZipFileEntry;
-  i: Integer;
-  uz: TSmartUnZipper;
+  Info: TUnicodeSearchRec;
 begin
-  Result := False;
-  ACRC := 0;
-  ASize := -1;
-  if (AZipFileName = '') or not FileExists(AZipFileName) then Exit;
-  try
-    uz.Value.FileName := AZipFileName;
-    uz.Value.Examine;
-    for i := 0 to uz.Value.Entries.Count - 1 do
-    begin
-      Entry := uz.Value.Entries.FullEntries[i];
-      if UTF8CompareText(Entry.ArchiveFileName, AArchiveFileName) = 0 then
-      begin
-        ACRC := Entry.crc32;
-        ASize := Entry.Size;
-        Exit(True);
-      end;
-    end;
-  except
-    on E: Exception do LogError('ZipEntryInfo: could not read ' +
-        AZipFileName, E);
-  end;
-end;
-
-// The manifest entry for ADiskFileName (see EXTRACT_MANIFEST_NAME), if any.
-function ReadManifestEntry(const ADiskFileName: String;
-  out ACRC: longword; out ASize, AStamp: int64): Boolean;
-var
-  Parts: TStringArray;
-  sManifest: String;
-  SL: TSmartStrings;
-begin
-  Result := False;
-  ACRC := 0;
   ASize := -1;
   AStamp := -1;
-  sManifest := ExtractManifestFileName;
-  // An '=' would split the key, so such a path is simply never cached.
-  if (sManifest = '') or (Pos('=', ADiskFileName) > 0) then Exit;
-  System.EnterCriticalSection(ManifestLock);
-  try
-    if not FileExists(sManifest) then Exit;
-    try
-      SL.Value.CaseSensitive := True; // Linux paths are
-      SL.Value.LoadFromFile(sManifest);
-      Parts := SL.Value.Values[ADiskFileName].Split([',']);
-      Result := (Length(Parts) = 3) and
-        TryStrToDWord('$' + Parts[0], ACRC) and
-        TryStrToInt64(Parts[1], ASize) and TryStrToInt64(Parts[2], AStamp);
-    except
-      on E: Exception do DebugLog('ReadManifestEntry: could not read ' +
-          sManifest + ': ' + E.Message);
-    end;
-  finally
-    System.LeaveCriticalSection(ManifestLock);
+  Info := Default(TUnicodeSearchRec);
+  Result := (SysUtils.FindFirst(UTF8Decode(AFileName), faAnyFile, Info) =
+    0) and ((Info.Attr and faDirectory) = 0);
+  if Result then
+  begin
+    ASize := Info.Size;
+    AStamp := Info.Time;
   end;
-end;
-
-// Records that ADiskFileName, as it is right now, is the zip entry whose
-// CRC-32 is ACRC.
-procedure WriteManifestEntry(const ADiskFileName: String; ACRC: longword);
-var
-  DiskSize, DiskStamp: int64;
-  sManifest: String;
-  SL: TSmartStrings;
-begin
-  if Pos('=', ADiskFileName) > 0 then Exit;
-  // Fetched once, into a variable of its own, so it is computed exactly
-  // once per call.
-  sManifest := ExtractManifestFileName;
-  if sManifest = '' then Exit;
-  if not FileSizeAndStamp(ADiskFileName, DiskSize, DiskStamp) then Exit;
-  System.EnterCriticalSection(ManifestLock);
-  try
-    try
-      SL.Value.CaseSensitive := True;
-      if FileExists(sManifest) then SL.Value.LoadFromFile(sManifest);
-      SL.Value.Values[ADiskFileName] :=
-        sb([IntToHex(ACRC, 8), ',', DiskSize, ',', DiskStamp]);
-      SL.Value.SaveToFile(sManifest);
-    except
-      // Only a cache, so no error.log entry: the cost of failing is one
-      // extra CRC-32 check next time.
-      on E: Exception do DebugLog('WriteManifestEntry: could not update ' +
-          sManifest + ': ' + E.Message);
-    end;
-  finally
-    System.LeaveCriticalSection(ManifestLock);
-  end;
+  SysUtils.FindClose(Info);
 end;
 
 function IsStrayManifestFile(const AFileName: String): Boolean;
@@ -490,6 +390,55 @@ begin
     TryStrToInt64(Parts[1], DiskSize) and TryStrToInt64(Parts[2], DiskStamp);
 end;
 
+function MoveFileOver(const ASourceFileName, ADestFileName: String): Boolean;
+begin
+  {$IFDEF UNIX}
+  // rename() replaces ADestFileName in one step, even while it is in use.
+  Result := RenameFile(ASourceFileName, ADestFileName);
+  {$ELSE}
+  // RenameFile (MoveFile) won't overwrite on Windows, and DeleteFile fails
+  // on a running .exe or a loaded .dll - which leaves that one in place.
+  // SysUtils': the Windows unit's DeleteFile takes a PChar.
+  if FileExists(ADestFileName) and not SysUtils.DeleteFile(ADestFileName) then
+    Exit(False);
+  Result := RenameFile(ASourceFileName, ADestFileName);
+  {$ENDIF}
+end;
+
+// The manifest entry for ADiskFileName (see EXTRACT_MANIFEST_NAME), if any.
+function ReadManifestEntry(const ADiskFileName: String;
+  out ACRC: longword; out ASize, AStamp: int64): Boolean;
+var
+  Parts: TStringArray;
+  sManifest: String;
+  SL: TSmartStrings;
+begin
+  Result := False;
+  ACRC := 0;
+  ASize := -1;
+  AStamp := -1;
+  sManifest := ExtractManifestFileName;
+  // An '=' would split the key, so such a path is simply never cached.
+  if (sManifest = '') or (Pos('=', ADiskFileName) > 0) then Exit;
+  System.EnterCriticalSection(ManifestLock);
+  try
+    if not FileExists(sManifest) then Exit;
+    try
+      SL.Value.CaseSensitive := True; // Linux paths are
+      SL.Value.LoadFromFile(sManifest);
+      Parts := SL.Value.Values[ADiskFileName].Split([',']);
+      Result := (Length(Parts) = 3) and
+        TryStrToDWord('$' + Parts[0], ACRC) and
+        TryStrToInt64(Parts[1], ASize) and TryStrToInt64(Parts[2], AStamp);
+    except
+      on E: Exception do DebugLog('ReadManifestEntry: could not read ' +
+          sManifest + ': ' + E.Message);
+    end;
+  finally
+    System.LeaveCriticalSection(ManifestLock);
+  end;
+end;
+
 // True if AStream1 and AStream2 hold the same ACount bytes from AStart on.
 function SameStreamRange(AStream1, AStream2: TStream;
   AStart, ACount: int64): Boolean;
@@ -512,83 +461,6 @@ begin
     if not CompareMem(@Buffer1[0], @Buffer2[0], n) then Exit(False);
     Dec(ACount, n);
   end;
-end;
-
-function IsExtractedFileCurrent(
-  const AZipFileName, AArchiveFileName, ADiskFileName: String): Boolean;
-var
-  DiskCRC, EntryCRC, KnownCRC: longword;
-  DiskSize, DiskStamp, EntrySize, KnownSize, KnownStamp: int64;
-begin
-  if not FileSizeAndStamp(ADiskFileName, DiskSize, DiskStamp) then
-    Exit(False); // missing
-  if not ZipEntryInfo(AZipFileName, AArchiveFileName, EntryCRC,
-    EntrySize) then
-    Exit(True); // nothing to compare against: keep what is there
-  if DiskSize <> EntrySize then Exit(False);
-  // The quick way: this exact file (same size and timestamp) was already
-  // found to be the entry with this CRC-32.
-  if ReadManifestEntry(ADiskFileName, KnownCRC, KnownSize, KnownStamp) and
-    (KnownCRC = EntryCRC) and (KnownSize = DiskSize) and
-    (KnownStamp = DiskStamp) then Exit(True);
-  // The sure way, once; recorded so that next time is the quick way.
-  Result := FileCRC32(ADiskFileName, DiskCRC) and (DiskCRC = EntryCRC);
-  if Result then WriteManifestEntry(ADiskFileName, EntryCRC);
-end;
-
-function SourceZipEntryName(const ADiskName: String): String;
-begin
-  Result := ADiskName;
-end;
-
-function MoveFileOver(const ASourceFileName, ADestFileName: String): Boolean;
-begin
-  {$IFDEF UNIX}
-  // rename() replaces ADestFileName in one step, even while it is in use.
-  Result := RenameFile(ASourceFileName, ADestFileName);
-  {$ELSE}
-  // RenameFile (MoveFile) won't overwrite on Windows, and DeleteFile fails
-  // on a running .exe or a loaded .dll - which leaves that one in place.
-  // SysUtils': the Windows unit's DeleteFile takes a PChar.
-  if FileExists(ADestFileName) and not SysUtils.DeleteFile(ADestFileName) then
-    Exit(False);
-  Result := RenameFile(ASourceFileName, ADestFileName);
-  {$ENDIF}
-end;
-
-function ReplaceFromZip(const AZipFileName, AArchiveFileName,
-  ADiskFileName: String; AOnProgress: Zipper.TProgressEvent): Boolean;
-var
-  EntryCRC: longword;
-  EntrySize: int64;
-  sTemp: String;
-begin
-  Result := False;
-  // Beside the target, so the final move is a rename on the same volume.
-  sTemp := ADiskFileName + '.part';
-  try
-    DeleteIfExists(sTemp); // left over from an interrupted run
-    // TUnZipper checks each entry's CRC-32 as it decompresses, raising on a
-    // mismatch, so a file that gets as far as MoveFileOver is intact.
-    if not ExtractFileFromZip(AZipFileName, AArchiveFileName,
-      sTemp, AOnProgress) then
-      LogError(sb(['ReplaceFromZip: "', AArchiveFileName,
-        '" could not be extracted from "', AZipFileName, '"']))
-    else if not MoveFileOver(sTemp, ADiskFileName) then
-      LogError(sb(['ReplaceFromZip: could not replace "', ADiskFileName,
-        '" (in use?) - the copy already there stays for now']))
-    else
-    begin
-      if ZipEntryInfo(AZipFileName, AArchiveFileName, EntryCRC, EntrySize) then
-        WriteManifestEntry(ADiskFileName, EntryCRC);
-      Result := True;
-    end;
-  except
-    on E: Exception do LogError(
-        sb(['ReplaceFromZip: failed to extract "', AArchiveFileName,
-        '" from "', AZipFileName, '" to "', ADiskFileName, '"']), E);
-  end;
-  DeleteIfExists(sTemp);
 end;
 
 function SameZipArchive(AZip1, AZip2: TStream): Boolean;
@@ -630,6 +502,134 @@ begin
     end;
   end;
   Result := SameStreamRange(AZip1, AZip2, DirStart, Size - DirStart);
+end;
+
+function SourceZipEntryName(const ADiskName: String): String;
+begin
+  Result := ADiskName;
+end;
+
+// Records that ADiskFileName, as it is right now, is the zip entry whose
+// CRC-32 is ACRC.
+procedure WriteManifestEntry(const ADiskFileName: String; ACRC: longword);
+var
+  DiskSize, DiskStamp: int64;
+  sManifest: String;
+  SL: TSmartStrings;
+begin
+  if Pos('=', ADiskFileName) > 0 then Exit;
+  // Fetched once, into a variable of its own, so it is computed exactly
+  // once per call.
+  sManifest := ExtractManifestFileName;
+  if sManifest = '' then Exit;
+  if not FileSizeAndStamp(ADiskFileName, DiskSize, DiskStamp) then Exit;
+  System.EnterCriticalSection(ManifestLock);
+  try
+    try
+      SL.Value.CaseSensitive := True;
+      if FileExists(sManifest) then SL.Value.LoadFromFile(sManifest);
+      SL.Value.Values[ADiskFileName] :=
+        sb([IntToHex(ACRC, 8), ',', DiskSize, ',', DiskStamp]);
+      SL.Value.SaveToFile(sManifest);
+    except
+      // Only a cache, so no error.log entry: the cost of failing is one
+      // extra CRC-32 check next time.
+      on E: Exception do DebugLog('WriteManifestEntry: could not update ' +
+          sManifest + ': ' + E.Message);
+    end;
+  finally
+    System.LeaveCriticalSection(ManifestLock);
+  end;
+end;
+
+// CRC-32 and uncompressed size of AArchiveFileName inside AZipFileName,
+// from the zip's central directory. Names are matched the way
+// TUnZipper.UnZipFiles matches them: ignoring case.
+function ZipEntryInfo(const AZipFileName, AArchiveFileName: String;
+  out ACRC: longword; out ASize: int64): Boolean;
+var
+  Entry: TFullZipFileEntry;
+  i: Integer;
+  uz: TSmartUnZipper;
+begin
+  Result := False;
+  ACRC := 0;
+  ASize := -1;
+  if (AZipFileName = '') or not FileExists(AZipFileName) then Exit;
+  try
+    uz.Value.FileName := AZipFileName;
+    uz.Value.Examine;
+    for i := 0 to uz.Value.Entries.Count - 1 do
+    begin
+      Entry := uz.Value.Entries.FullEntries[i];
+      if UTF8CompareText(Entry.ArchiveFileName, AArchiveFileName) = 0 then
+      begin
+        ACRC := Entry.crc32;
+        ASize := Entry.Size;
+        Exit(True);
+      end;
+    end;
+  except
+    on E: Exception do LogError('ZipEntryInfo: could not read ' +
+        AZipFileName, E);
+  end;
+end;
+
+function IsExtractedFileCurrent(
+  const AZipFileName, AArchiveFileName, ADiskFileName: String): Boolean;
+var
+  DiskCRC, EntryCRC, KnownCRC: longword;
+  DiskSize, DiskStamp, EntrySize, KnownSize, KnownStamp: int64;
+begin
+  if not FileSizeAndStamp(ADiskFileName, DiskSize, DiskStamp) then
+    Exit(False); // missing
+  if not ZipEntryInfo(AZipFileName, AArchiveFileName, EntryCRC,
+    EntrySize) then
+    Exit(True); // nothing to compare against: keep what is there
+  if DiskSize <> EntrySize then Exit(False);
+  // The quick way: this exact file (same size and timestamp) was already
+  // found to be the entry with this CRC-32.
+  if ReadManifestEntry(ADiskFileName, KnownCRC, KnownSize, KnownStamp) and
+    (KnownCRC = EntryCRC) and (KnownSize = DiskSize) and
+    (KnownStamp = DiskStamp) then Exit(True);
+  // The sure way, once; recorded so that next time is the quick way.
+  Result := FileCRC32(ADiskFileName, DiskCRC) and (DiskCRC = EntryCRC);
+  if Result then WriteManifestEntry(ADiskFileName, EntryCRC);
+end;
+
+function ReplaceFromZip(const AZipFileName, AArchiveFileName,
+  ADiskFileName: String; AOnProgress: Zipper.TProgressEvent): Boolean;
+var
+  EntryCRC: longword;
+  EntrySize: int64;
+  sTemp: String;
+begin
+  Result := False;
+  // Beside the target, so the final move is a rename on the same volume.
+  sTemp := ADiskFileName + '.part';
+  try
+    DeleteIfExists(sTemp); // left over from an interrupted run
+    // TUnZipper checks each entry's CRC-32 as it decompresses, raising on a
+    // mismatch, so a file that gets as far as MoveFileOver is intact.
+    if not ExtractFileFromZip(AZipFileName, AArchiveFileName,
+      sTemp, AOnProgress) then
+      LogError(sb(['ReplaceFromZip: "', AArchiveFileName,
+        '" could not be extracted from "', AZipFileName, '"']))
+    else if not MoveFileOver(sTemp, ADiskFileName) then
+      LogError(sb(['ReplaceFromZip: could not replace "', ADiskFileName,
+        '" (in use?) - the copy already there stays for now']))
+    else
+    begin
+      if ZipEntryInfo(AZipFileName, AArchiveFileName, EntryCRC, EntrySize) then
+        WriteManifestEntry(ADiskFileName, EntryCRC);
+      Result := True;
+    end;
+  except
+    on E: Exception do LogError(
+        sb(['ReplaceFromZip: failed to extract "', AArchiveFileName,
+        '" from "', AZipFileName, '" to "', ADiskFileName, '"']), E);
+  end;
+  DeleteIfExists(sTemp);
 end;
 {$ENDREGION}
 

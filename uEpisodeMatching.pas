@@ -570,15 +570,6 @@ begin
   end;
 end;
 
-function TEpisodeMatcher.SanitizeFileName(const AFileName: String): String;
-begin
-  if Assigned(FOnSanitizeFileName) then
-    Result := FOnSanitizeFileName(AFileName)
-  else
-    Result := Trim(ExtractFileName(AFileName));
-  if Result.IsEmpty then Result := 'unnamed_file';
-end;
-
 function TEpisodeMatcher.ReadFileName(const AGiven, AName: String;
   AEpisodeFile: Boolean): TFileNameParts;
 var
@@ -617,6 +608,15 @@ begin
   Result.EpName := ExtractEpisodeName(AName, Named.Matched);
   Result.HasEpName := True;
   Result.Title := ExtractTitleFromFilename(AName, Named.Matched);
+end;
+
+function TEpisodeMatcher.SanitizeFileName(const AFileName: String): String;
+begin
+  if Assigned(FOnSanitizeFileName) then
+    Result := FOnSanitizeFileName(AFileName)
+  else
+    Result := Trim(ExtractFileName(AFileName));
+  if Result.IsEmpty then Result := 'unnamed_file';
 end;
 
 function TEpisodeMatcher.ValidateEpisodeNumber(
@@ -734,6 +734,82 @@ begin
   if Result.Count < 2 then Result.Clear;
 end;
 
+function NormalizeTitleAndYear(const s: String): String;
+  // Single forward pass instead of six full ReplaceStr passes followed by a
+  // separate filter pass. The year-prefix patterns ('.20'/'.19'/'(20'/'(19')
+  // are checked first at each position - same precedence the six sequential
+  // calls had, since each earlier pass ran before the general '.'/'(' passes
+  // that would otherwise have already consumed those characters.
+const
+  // Read-only - never reassigned - so this belongs in const, not as a
+  // var-with-initializer (which FPC treats as one-time-initialized static
+  // storage rather than a per-call reset; harmless here since nothing ever
+  // writes to it, but const says so honestly instead of by accident).
+  GoodChars: set of char = ['0'..'9', 'A'..'Z', 'a'..'z', '-', '_'];
+var
+  i: Integer = 1;
+  Len: Integer = 0;
+  ULen: Integer = 0;
+  CP: cardinal = 0;
+begin
+  Result := '';
+  if s = '' then Exit;
+  Len := Length(s);
+  while i <= Len do
+  begin
+    case s[i] of
+      '.':
+        if (i + 2 <= Len) and (s[i + 1] = '2') and (s[i + 2] = '0') then
+        begin
+          sb(Result, '_'); sb(Result, '2'); sb(Result, '0');
+          Inc(i, 3);
+        end
+        else if (i + 2 <= Len) and (s[i + 1] = '1') and (s[i + 2] = '9') then
+        begin
+          sb(Result, '_'); sb(Result, '1'); sb(Result, '9');
+          Inc(i, 3);
+        end
+        else
+          Inc(i); // lone '.' - dropped, matching the original '.' -> '' pass
+      '(':
+        if (i + 2 <= Len) and (s[i + 1] = '2') and (s[i + 2] = '0') then
+        begin
+          sb(Result, '_'); sb(Result, '2'); sb(Result, '0');
+          Inc(i, 3);
+        end
+        else if (i + 2 <= Len) and (s[i + 1] = '1') and (s[i + 2] = '9') then
+        begin
+          sb(Result, '_'); sb(Result, '1'); sb(Result, '9');
+          Inc(i, 3);
+        end
+        else
+        begin
+          sb(Result, '_');
+          Inc(i);
+        end;
+      else
+      begin
+        // Byte-only here would test each byte of a multi-byte character
+        // against an ASCII-only set and drop all of them - silently
+        // destroying accented/non-Latin letters in the title instead of
+        // keeping them. Decode the codepoint for anything non-ASCII.
+        ULen := UTF8CodepointSize(@s[i]);
+        if ULen = 1 then
+        begin
+          if s[i] in GoodChars then sb(Result, s[i]);
+        end
+        else
+        begin
+          CP := UTF8CodepointToUnicode(@s[i], ULen);
+          if (CP <= $FFFF) and TCharacter.IsLetterOrDigit(widechar(CP)) then
+            sb(Result, Copy(s, i, ULen));
+        end;
+        Inc(i, ULen);
+      end;
+    end;
+  end;
+end;
+
 function ShowSearchCandidates(const ASources: array of String): TStringArray;
 const
   cMaxWords = 6;
@@ -841,82 +917,6 @@ begin
   if Pieces.Value.Count > 0 then ATitle := Pieces.Value.Strings[0];
   if Pieces.Value.Count > 1 then AEpName := Pieces.Value.Strings[1];
   Result := True;
-end;
-
-function NormalizeTitleAndYear(const s: String): String;
-  // Single forward pass instead of six full ReplaceStr passes followed by a
-  // separate filter pass. The year-prefix patterns ('.20'/'.19'/'(20'/'(19')
-  // are checked first at each position - same precedence the six sequential
-  // calls had, since each earlier pass ran before the general '.'/'(' passes
-  // that would otherwise have already consumed those characters.
-const
-  // Read-only - never reassigned - so this belongs in const, not as a
-  // var-with-initializer (which FPC treats as one-time-initialized static
-  // storage rather than a per-call reset; harmless here since nothing ever
-  // writes to it, but const says so honestly instead of by accident).
-  GoodChars: set of char = ['0'..'9', 'A'..'Z', 'a'..'z', '-', '_'];
-var
-  i: Integer = 1;
-  Len: Integer = 0;
-  ULen: Integer = 0;
-  CP: cardinal = 0;
-begin
-  Result := '';
-  if s = '' then Exit;
-  Len := Length(s);
-  while i <= Len do
-  begin
-    case s[i] of
-      '.':
-        if (i + 2 <= Len) and (s[i + 1] = '2') and (s[i + 2] = '0') then
-        begin
-          sb(Result, '_'); sb(Result, '2'); sb(Result, '0');
-          Inc(i, 3);
-        end
-        else if (i + 2 <= Len) and (s[i + 1] = '1') and (s[i + 2] = '9') then
-        begin
-          sb(Result, '_'); sb(Result, '1'); sb(Result, '9');
-          Inc(i, 3);
-        end
-        else
-          Inc(i); // lone '.' - dropped, matching the original '.' -> '' pass
-      '(':
-        if (i + 2 <= Len) and (s[i + 1] = '2') and (s[i + 2] = '0') then
-        begin
-          sb(Result, '_'); sb(Result, '2'); sb(Result, '0');
-          Inc(i, 3);
-        end
-        else if (i + 2 <= Len) and (s[i + 1] = '1') and (s[i + 2] = '9') then
-        begin
-          sb(Result, '_'); sb(Result, '1'); sb(Result, '9');
-          Inc(i, 3);
-        end
-        else
-        begin
-          sb(Result, '_');
-          Inc(i);
-        end;
-      else
-      begin
-        // Byte-only here would test each byte of a multi-byte character
-        // against an ASCII-only set and drop all of them - silently
-        // destroying accented/non-Latin letters in the title instead of
-        // keeping them. Decode the codepoint for anything non-ASCII.
-        ULen := UTF8CodepointSize(@s[i]);
-        if ULen = 1 then
-        begin
-          if s[i] in GoodChars then sb(Result, s[i]);
-        end
-        else
-        begin
-          CP := UTF8CodepointToUnicode(@s[i], ULen);
-          if (CP <= $FFFF) and TCharacter.IsLetterOrDigit(widechar(CP)) then
-            sb(Result, Copy(s, i, ULen));
-        end;
-        Inc(i, ULen);
-      end;
-    end;
-  end;
 end;
 
 initialization

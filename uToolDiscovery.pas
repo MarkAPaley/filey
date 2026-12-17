@@ -106,82 +106,6 @@ uses
 const
   WINE_PREFIX = 'wine ';
 
-function FindToolOnPath(const AOpPath, AName: String): String;
-begin
-  Result := ExcludeTrailingPathDelimiter(
-    FileSearch(AName, sb([AOpPath, PathSeparator,
-    GetEnvironmentVariable('PATH')]), []));
-end;
-
-function ToolCheckCommand(const AWinePrefix, AExePath,
-  AVersionArg: String): TRunExCommand;
-begin
-  Result := RunExCommand(AWinePrefix, AExePath, [AVersionArg]);
-end;
-
-function DiscoverTool(const AOpPath: String; AIsLinux: Boolean;
-  const ALinuxExeName, AWindowsExeName, AVersionArg: String;
-  AExtract: TExtractToolsEvent): TToolLocation;
-var
-  sFoundPath: String;
-begin
-  Result := Default(TToolLocation);
-
-  // 1. Prefer a native Linux build already on PATH - no Wine needed - but
-  // only one that runs. A broken one (a half-removed package, a missing
-  // library) is passed over for the bundled build below, as a missing one
-  // is: filey never installs anything into the system itself.
-  if AIsLinux then
-  begin
-    sFoundPath := FindToolOnPath(AOpPath, ALinuxExeName);
-    if sFoundPath <> EmptyStr then
-    begin
-      Result.FileName := ALinuxExeName;
-      Result.Path := SafeExpandFileName(sFoundPath);
-      if FileExists(Result.Path) and
-        ToolRunsOK('', Result.Path, AVersionArg) then Exit;
-      DebugLog(sb(['DiscoverTool: "', Result.Path, '" would not run - ',
-        'trying the bundled ', AWindowsExeName, ' through Wine instead.']));
-      Result := Default(TToolLocation);
-    end;
-  end;
-
-  // 2. No native build that runs on this OS/PATH: fall back to the bundled
-  // Windows build, extracting it from the app's zip resource if it is
-  // missing or isn't this build's copy.
-
-  // The Wine prefix is conditional on actually BEING on Linux, not on
-  // "the native binary wasn't found". On Windows the bundled .exe IS the
-  // native build. Prefixing it with 'wine ' there made step 3's
-  // ToolRunsOK shell out to a "wine" that doesn't exist, which failed,
-  // which discarded the tool - so a Windows build silently ended up with
-  // FilePathFFProbe / FilePathMKVMerge / FilePathMKVPropEdit all empty
-  // and every downstream IsBlank guard exiting early.
-  if Result.Path = EmptyStr then
-  begin
-    if AIsLinux then Result.WinePrefix := WINE_PREFIX;
-    Result.FileName := AWindowsExeName;
-    if Assigned(AExtract) then AExtract([AWindowsExeName]);
-    sFoundPath := FindToolOnPath(AOpPath, AWindowsExeName);
-    if sFoundPath <> EmptyStr then Result.Path := SafeExpandFileName(sFoundPath);
-  end;
-
-  // 3. Precise verification of the bundled build: a resolved path is only
-  // trusted once the file is confirmed to exist AND actually runs its
-  // version check successfully - through Wine on Linux, exactly the way
-  // the tool is actually invoked elsewhere in the app. This catches
-  // stale/corrupt downloads and wrong-arch binaries that a bare FileExists
-  // check would miss.
-  if (Result.Path <> EmptyStr) and not (FileExists(Result.Path) and
-    ToolRunsOK(Result.WinePrefix, Result.Path, AVersionArg)) then
-  begin
-    DebugLog(sb(['DiscoverTool: "', Result.FileName, '" resolved to "',
-      Result.Path, '" but the file is missing or would not run - ',
-      'discarding.']));
-    Result := Default(TToolLocation);
-  end;
-end;
-
 function DiscoverAllTools(const AOpPath: String; AIsLinux: Boolean;
   AExtract: TExtractToolsEvent; out ARejectedMKVMerge: String): TToolLocations;
 var
@@ -365,6 +289,82 @@ begin
       end;
     end;
   end;
+end;
+
+function DiscoverTool(const AOpPath: String; AIsLinux: Boolean;
+  const ALinuxExeName, AWindowsExeName, AVersionArg: String;
+  AExtract: TExtractToolsEvent): TToolLocation;
+var
+  sFoundPath: String;
+begin
+  Result := Default(TToolLocation);
+
+  // 1. Prefer a native Linux build already on PATH - no Wine needed - but
+  // only one that runs. A broken one (a half-removed package, a missing
+  // library) is passed over for the bundled build below, as a missing one
+  // is: filey never installs anything into the system itself.
+  if AIsLinux then
+  begin
+    sFoundPath := FindToolOnPath(AOpPath, ALinuxExeName);
+    if sFoundPath <> EmptyStr then
+    begin
+      Result.FileName := ALinuxExeName;
+      Result.Path := SafeExpandFileName(sFoundPath);
+      if FileExists(Result.Path) and
+        ToolRunsOK('', Result.Path, AVersionArg) then Exit;
+      DebugLog(sb(['DiscoverTool: "', Result.Path, '" would not run - ',
+        'trying the bundled ', AWindowsExeName, ' through Wine instead.']));
+      Result := Default(TToolLocation);
+    end;
+  end;
+
+  // 2. No native build that runs on this OS/PATH: fall back to the bundled
+  // Windows build, extracting it from the app's zip resource if it is
+  // missing or isn't this build's copy.
+
+  // The Wine prefix is conditional on actually BEING on Linux, not on
+  // "the native binary wasn't found". On Windows the bundled .exe IS the
+  // native build. Prefixing it with 'wine ' there made step 3's
+  // ToolRunsOK shell out to a "wine" that doesn't exist, which failed,
+  // which discarded the tool - so a Windows build silently ended up with
+  // FilePathFFProbe / FilePathMKVMerge / FilePathMKVPropEdit all empty
+  // and every downstream IsBlank guard exiting early.
+  if Result.Path = EmptyStr then
+  begin
+    if AIsLinux then Result.WinePrefix := WINE_PREFIX;
+    Result.FileName := AWindowsExeName;
+    if Assigned(AExtract) then AExtract([AWindowsExeName]);
+    sFoundPath := FindToolOnPath(AOpPath, AWindowsExeName);
+    if sFoundPath <> EmptyStr then Result.Path := SafeExpandFileName(sFoundPath);
+  end;
+
+  // 3. Precise verification of the bundled build: a resolved path is only
+  // trusted once the file is confirmed to exist AND actually runs its
+  // version check successfully - through Wine on Linux, exactly the way
+  // the tool is actually invoked elsewhere in the app. This catches
+  // stale/corrupt downloads and wrong-arch binaries that a bare FileExists
+  // check would miss.
+  if (Result.Path <> EmptyStr) and not (FileExists(Result.Path) and
+    ToolRunsOK(Result.WinePrefix, Result.Path, AVersionArg)) then
+  begin
+    DebugLog(sb(['DiscoverTool: "', Result.FileName, '" resolved to "',
+      Result.Path, '" but the file is missing or would not run - ',
+      'discarding.']));
+    Result := Default(TToolLocation);
+  end;
+end;
+
+function FindToolOnPath(const AOpPath, AName: String): String;
+begin
+  Result := ExcludeTrailingPathDelimiter(
+    FileSearch(AName, sb([AOpPath, PathSeparator,
+    GetEnvironmentVariable('PATH')]), []));
+end;
+
+function ToolCheckCommand(const AWinePrefix, AExePath,
+  AVersionArg: String): TRunExCommand;
+begin
+  Result := RunExCommand(AWinePrefix, AExePath, [AVersionArg]);
 end;
 
 end.
