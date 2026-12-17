@@ -229,7 +229,7 @@
           </Target>
           <SearchPaths>
             <IncludeFiles Value="$(ProjOutDir)"/>
-            <Libraries Value="lib\$(TargetCPU)-$(TargetOS)"/>
+            <Libraries Value="lib\$(TargetCPU)-$(TargetOS);$Env(HOME)\.local\lib"/>
             <OtherUnitFiles Value="$(FPCSrcDir)\packages\fcl-db\src\dbase"/>
           </SearchPaths>
           <Conditionals Value="WpoName := &apos;temp_&apos; + TargetOS + &apos;_&apos; + TargetCPU + &apos;.wpo&apos;;
@@ -264,6 +264,7 @@ CustomOptions += &apos; -FW&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
             </CompilerMessages>
             <CustomOptions Value="-OWall
 -Xs-
+-k-rpath=$ORIGIN/../lib
 -CX
 -dWPO
 -B"/>
@@ -283,7 +284,7 @@ CustomOptions += &apos; -FW&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
           </Target>
           <SearchPaths>
             <IncludeFiles Value="$(ProjOutDir)"/>
-            <Libraries Value="lib\$(TargetCPU)-$(TargetOS)"/>
+            <Libraries Value="lib\$(TargetCPU)-$(TargetOS);$Env(HOME)\.local\lib"/>
             <OtherUnitFiles Value="$(FPCSrcDir)\packages\fcl-db\src\dbase"/>
           </SearchPaths>
           <Conditionals Value="WpoName := &apos;temp_&apos; + TargetOS + &apos;_&apos; + TargetCPU + &apos;.wpo&apos;;
@@ -318,6 +319,7 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
             </CompilerMessages>
             <CustomOptions Value="-Owall
 -Xs
+-k-rpath=$ORIGIN/../lib
 -CX
 -dWPO
 -B"/>
@@ -635,8 +637,9 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
           </Other>
         </CompilerOptions>
       </Item>
-      <SharedMatrixOptions Count="1">
+      <SharedMatrixOptions Count="2">
         <Item1 ID="795328371084" Modes="Win64 WPO Pass1,Win64 WPO Pass2,Windows Debug,Windows Release,Win32 Release,Win32 WPO Pass1,Win32 WPO Pass2" Type="IDEMacro" MacroName="LCLWidgetType" Value="win32"/>
+        <Item2 ID="795328371085" Modes="Linux WPO Pass1,Linux WPO Pass2" Type="IDEMacro" MacroName="LCLWidgetType" Value="qt6"/>
       </SharedMatrixOptions>
     </BuildModes>
     <ManyBuildModesSelection Value="&quot;Linux WPO Pass1&quot;,&quot;Linux WPO Pass2&quot;,&quot;Win64 WPO Pass1&quot;,&quot;Win64 WPO Pass2&quot;,&quot;Win32 WPO Pass1&quot;,&quot;Win32 WPO Pass2&quot;"/>
