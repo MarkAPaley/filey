@@ -259,7 +259,6 @@ type
     // Settings menu > New file names: look-alikes, underscores, spaces, dots -
     // indexed by NAME_STYLE_* (see SetupNameStyleMenu).
     FNameStyleItems: array[0..3] of TMenuItem;
-    FPieces: TSmartStrings;
     // ffprobe results gathered in parallel by PrefetchProbes, for
     // ParseFilesList's parse pass only (nil outside it).
     FProbes: TVideoProbeCache;
@@ -3172,12 +3171,10 @@ end;
 procedure TForm1.DealWithSpecialFilesLoop(var Op: TRenameOperationState);
 var
   db: TDbf;
-  FRegEx: TSmartRegEx;
   i, SpecialRecNo: Integer;
-  sTestExt, sTestName, sSpecialName, sTargetPiece: String;
+  sTestExt, sSpecialName, sTargetPiece: String;
 begin
   db := FDbf[dbList].aDB;
-  FRegEx.Value.Expression := '^\d{8}$';
   // Same reset as RenameThisList: a leftover mrAll from a previous run
   // would otherwise make QueryThenRename below rename silently, and a
   // leftover IsCancel would make the loop below exit immediately.
@@ -3195,11 +3192,9 @@ begin
     // Use 'i' here for the Find result
     if Video_File_Extensions.Value.Find(sTestExt, i) then
     begin
-      sTestName := efnOnly(FFields.ListFrom);
-      if FRegEx.Value.Exec(sTestName) and
-        (FRegEx.Value.Match[0] = sTestName) then
+      sSpecialName := efnOnly(FFields.ListFrom);
+      if IsUsenetNumberName(sSpecialName) then
       begin
-        sSpecialName := sTestName;
         SpecialRecNo := db.PhysicalRecNo;
         db.First;
         while (not db.EOF) and (not Op.IsCancel) do
@@ -3207,20 +3202,14 @@ begin
           if (FFields.ListTo = '') and
             (UTF8UpperCase(ExtractFileExt(FFields.ListFrom)) = '.NFO') then
           begin
-            sTestName := efnOnly(FFields.ListFrom);
-            if Pos(sSpecialName, sTestName) = 1 then
+            sTargetPiece := UsenetNfoTarget(sSpecialName,
+              efnOnly(FFields.ListFrom));
+            if sTargetPiece <> '' then
             begin
-              FPieces.Value.Clear;
-              FRegEx.Value.Split(sTestName, FPieces.Value);
-              if (FPieces.Value.Count > 1) and
-                (FPieces.Value.Strings[1].IsNotEmpty) then
-              begin
-                sTargetPiece := FPieces.Value.Strings[1];
-                QueryThenRename(sTargetPiece, Op);
-                SafeGo(db, SpecialRecNo);
-                QueryThenRename(sTargetPiece, Op);
-                Break;
-              end;
+              QueryThenRename(sTargetPiece, Op);
+              SafeGo(db, SpecialRecNo);
+              QueryThenRename(sTargetPiece, Op);
+              Break;
             end;
           end;
           db.Next;
@@ -4956,7 +4945,7 @@ begin
       Op.ToPath.Value + Op.sTo]),
       mtConfirmation, [mbYes, mbNo, mbAll, mbCancel]);
   // See RenameThisList: mrCancel had no button to produce it and mrNone
-  // (window close box) matched nothinOp. Op.IsCancel lets DealWithSpecialFiles'
+  // (window close box) matched nothing. Op.IsCancel lets DealWithSpecialFiles'
   // loops below notice and stop.
   if Op.buttonSelected in [mrCancel, mrNone] then
   begin

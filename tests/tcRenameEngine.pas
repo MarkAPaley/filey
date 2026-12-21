@@ -48,6 +48,9 @@ type
     procedure MissingFolderIsSkipped;
     procedure ExistingTargetIsNeverReplaced;
     procedure NothingToRename;
+    procedure UsenetNumberNameIsEightDigits;
+    procedure UsenetNfoGivesTheRealName;
+    procedure UsenetNfoOfAnotherNumberGivesNothing;
   end;
 
 implementation
@@ -260,6 +263,37 @@ begin
   Op := Default(TRenameOperationState);
   AssertTrue(RenameEpisodeFile(Op, iErr) = roNothingToRename);
   AssertEquals(1, Op.SkipCount);
+end;
+
+procedure TRenameEngineTests.UsenetNumberNameIsEightDigits;
+begin
+  AssertTrue(IsUsenetNumberName('20112410'));
+  AssertFalse('seven digits', IsUsenetNumberName('2011241'));
+  AssertFalse('nine digits', IsUsenetNumberName('201124101'));
+  AssertFalse('a letter', IsUsenetNumberName('2011241a'));
+  AssertFalse('the .nfo''s name',
+    IsUsenetNumberName('20112410 The.Flash.2014.S08E01'));
+end;
+
+// The case in README2's "Renaming oddly-named UseNet files" screenshots,
+// which stopped working when the 8-digit check was anchored with ^...$ and
+// the same expression was then used to split the .nfo's name.
+procedure TRenameEngineTests.UsenetNfoGivesTheRealName;
+begin
+  AssertEquals('The.Flash.2014.S08E01.Armageddon.Part.1.1080p',
+    UsenetNfoTarget('20112410',
+    '20112410 The.Flash.2014.S08E01.Armageddon.Part.1.1080p'));
+  AssertEquals('nothing after the number', '',
+    UsenetNfoTarget('20112410', '20112410'));
+  AssertEquals('only spaces after it', '',
+    UsenetNfoTarget('20112410', '20112410   '));
+end;
+
+procedure TRenameEngineTests.UsenetNfoOfAnotherNumberGivesNothing;
+begin
+  AssertEquals('', UsenetNfoTarget('20112410', '20112411 Other.Show.S01E01'));
+  AssertEquals('number not at the start', '',
+    UsenetNfoTarget('20112410', 'Show 20112410 S01E01'));
 end;
 
 initialization

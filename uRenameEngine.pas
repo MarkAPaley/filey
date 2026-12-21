@@ -98,6 +98,18 @@ procedure RenamePaths(const Op: TRenameOperationState;
 function RenameEpisodeFile(var Op: TRenameOperationState;
   out AOSError: Integer): TRenameOutcome;
 
+// Some Usenet downloads come as a video file named with 8 digits alone
+// (20112410.mkv) and an .nfo beside it that starts with the same digits
+// and then gives the real name ("20112410 The.Flash.2014.S08E01....nfo").
+// TForm1.DealWithSpecialFiles renames both to that real name.
+
+// True if ANameOnly (a file name without its extension) is 8 digits alone.
+function IsUsenetNumberName(const ANameOnly: String): Boolean;
+// The real name an .nfo carries for ANumber's files: what follows ANumber
+// at the start of ANfoNameOnly (its name without the extension), trimmed.
+// '' if ANfoNameOnly doesn't start with ANumber or has nothing after it.
+function UsenetNfoTarget(const ANumber, ANfoNameOnly: String): String;
+
 implementation
 
 function DecideRenameRow(var Op: TRenameOperationState;
@@ -191,6 +203,24 @@ procedure RenamePaths(const Op: TRenameOperationState;
 begin
   AFullFrom := CombinePath(Op.FromPath, Op.From);
   AFullTo := CombinePath(Op.FromPath, Op.sTo);
+end;
+
+function IsUsenetNumberName(const ANameOnly: String): Boolean;
+var
+  c: Char;
+begin
+  Result := Length(ANameOnly) = 8;
+  if Result then
+    for c in ANameOnly do
+      if not (c in ['0'..'9']) then Exit(False);
+end;
+
+function UsenetNfoTarget(const ANumber, ANfoNameOnly: String): String;
+begin
+  Result := '';
+  if (ANumber = '') or (Copy(ANfoNameOnly, 1, Length(ANumber)) <> ANumber) then
+    Exit;
+  Result := Trim(Copy(ANfoNameOnly, Length(ANumber) + 1, MaxInt));
 end;
 
 end.
