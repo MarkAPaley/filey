@@ -6884,7 +6884,7 @@ begin
   // 2. Resource/UI Guarding
   // Automatically handles DisableControls and prevents UI flickering
   pcMain.ActivePage := tsProgress;
-  Guard := TDataLayoutGuard.Create(db, DBGridShows, nil);//muat use nil here
+  Guard := TDataLayoutGuard.Create(db, DBGridShows, nil); // must use nil here
   StartTime := Now;
 
   // 3. Conditional Download

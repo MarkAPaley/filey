@@ -220,7 +220,6 @@ type
     FDataSet: TDataSet;
     FDataSource: TDataSource;
     FDBControl: TPersistent;
-    procedure EnforceAccessRules;
     procedure RestoreLink;
     procedure SetUpdateState(ALock: Boolean);
     procedure SeverLink;
@@ -930,8 +929,8 @@ var
   //  HTML ENTITY TABLE, OS-DETECTION CONSTANTS, and the STAND-ALONE
   //  (non-RAII) FORWARD-DECLARED UTILITY FUNCTIONS have all moved to
   //  uUtils.pas (ns, IfThen, RunEx, ...). The few this unit itself needs -
-  //  logging, OpPath, FileExists, CombinePath, ASCIIFold, sb, ToggleBoolean,
-  //  ... - are in uBaseUtils.pas, which this unit uses instead of uUtils.
+  //  logging, OpPath, FileExists, CombinePath, ASCIIFold, sb, ... - are in
+  //  uBaseUtils.pas, which this unit uses instead of uUtils.
   // =============================================================================
 
   // =============================================================================
@@ -1403,13 +1402,6 @@ begin
   aRecord.RestoreLink;
   aRecord.SetUpdateState(False);
   if Assigned(aRecord.FDataSet) then aRecord.FDataSet.EnableControls;
-end;
-
-procedure TDataLayoutGuard.EnforceAccessRules;
-begin
-  if not Assigned(FDataSet) then Exit;
-  if FDataSet.CanModify then Exit;
-  if Assigned(FDBControl) then ToggleBoolean(FDBControl, 'ReadOnly');
 end;
 
 procedure TDataLayoutGuard.RestoreLink;
