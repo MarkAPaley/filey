@@ -350,7 +350,6 @@ type
     procedure CloseGrid(var aGrid: TDBGrid);
     procedure ConfigureDBFDataSource(aDbType: TDbType;
       ADataSource: TDataSource);
-    procedure ConfigureOpenSSLLibPaths;
     // RenameThisList's question for each file (uRenameEngine's AConfirm).
     function ConfirmRename(const AFrom, ATo: String): TModalResult;
     procedure ConfirmThenZapPackTable(const aDB: TDbf);
@@ -815,11 +814,11 @@ implementation
 {$R *.lfm}
 
 uses
-  Character, Clipbrd, DateUtils, DynLibs,
+  Character, Clipbrd, DateUtils,
   FileUtil, fpDBExport, fpHTML, HtmlView,
   LazEditHighlighter, LazFileUtils, LazUTF8, LCLIntf,
   LCLProc, LCLType, LConvEncoding, LResources, Math,
-  openssl, sockets, StrUtils, Themes, uHTTPTrust, uLanguage, uReleaseGroup,
+  sockets, StrUtils, Themes, uHTTPTrust, uLanguage, uReleaseGroup,
   uStrings, uToolDiscovery, uWineFonts,
   Variants, fpjson, jsonparser, ZStream {for clmax};
 
@@ -2558,7 +2557,7 @@ begin
       g.FilePathLibCrypto := CombinePath(g.OpPath.Value,
         uUtils.CRYPTO_DLL_NAME);
       g.FilePathLibSSL := CombinePath(g.OpPath.Value, uUtils.SSL_DLL_NAME);
-      ConfigureOpenSSLLibPaths;
+      PreloadOpenSSLLibs(g.FilePathLibCrypto.Value, g.FilePathLibSSL.Value);
       SetTrustedCAFolder(g.OpPath.Value);
     end;
     DebugLog('CheckResourceFiles: before ValidateAndDiscoverTools');
@@ -2685,88 +2684,6 @@ begin
     else
       NoOp;
   end;
-end;
-
-procedure TForm1.ConfigureOpenSSLLibPaths;
-// Pre-loads the DLL files Filey extracted into g.OpPath by their full,
-// absolute path, before FPC's openssl unit ever tries to load OpenSSL
-// itself. InitSSLInterface (called lazily, elsewhere, the first time SSL
-// is actually needed) ultimately loads the OpenSSL DLLs via a
-// bare-filename LoadLibrary call. On native Windows the default search
-// order (app directory, then system directories, then PATH) reliably
-// finds the extracted DLLs that way. Under Wine, that same bare-name
-// search can instead resolve to a Wine-builtin placeholder DLL of the
-// same name before it ever considers g.OpPath, causing InitSSLInterface
-// to fail with "Could not initialize OpenSSL library" even though a
-// working copy exists on disk right next to the .exe.
-
-// The fix doesn't touch any of openssl.pas's internal DLL-name variables
-// or arrays directly, since their exact names, types, and array bounds
-// have changed across FPC versions (see FPC bug #37137) and hard-coding
-// today's shape would just as easily break on a different FPC release.
-// Instead this relies on ordinary Windows/Wine loader behaviour: once a
-// DLL has been loaded into the process by its absolute path, the loader
-// registers it under its own base file name (e.g. "libcrypto-3-x64.dll")
-// in the process's module table. Any later bare-name LoadLibrary of it
-// call - including the one buried inside InitSSLInterface - resolves to
-// that already-loaded module instead of repeating a fresh on-disk/registry
-// search, and simply increments its reference count. So as long as this
-// runs before InitSSLInterface's own first call, it transparently wins
-// the race without needing to know anything about openssl.pas's current
-// internals.
-
-// Order matters here: libcrypto (the crypto/util library) must be loaded
-// before libssl (the SSL library), which depends on it.
-var
-  aHandle: TLibHandle;
-  LLastError: DWord;
-begin
-  DebugLog('Enter ConfigureOpenSSLLibPaths');
-  if not g.IsWindows then
-  begin
-    DebugLog('ConfigureOpenSSLLibPaths: not Windows, exiting');
-    Exit;
-  end;
-  DebugLog('ConfigureOpenSSLLibPaths: g.FilePathLibCrypto=' +
-    g.FilePathLibCrypto.Value + ' exists=' +
-    IfThen(FileExists(g.FilePathLibCrypto.Value)));
-  if FileExists(g.FilePathLibCrypto.Value) then
-  begin
-    aHandle := DynLibs.LoadLibrary(g.FilePathLibCrypto.Value);
-    if aHandle = DynLibs.NilHandle then
-    begin
-      // Capture immediately - nothing else runs between the failed
-      // LoadLibrary and this read that could reset the process-wide
-      // last-error value.
-      LLastError := GetLastOSError;
-      LogError('Could not pre-load ' + g.FilePathLibCrypto.Value);
-      DebugLog('ConfigureOpenSSLLibPaths: LoadLibrary(libcrypto) failed. ' +
-        'Reason: ' + SysErrorMessage(LLastError) + ' (Code ' +
-        IntToStr(LLastError) + ')');
-    end
-    else
-      DebugLog('ConfigureOpenSSLLibPaths: libcrypto loaded OK, handle=' +
-        IntToStr(PtrUInt(aHandle)));
-  end;
-  DebugLog('ConfigureOpenSSLLibPaths: g.FilePathLibSSL=' +
-    g.FilePathLibSSL.Value + ' exists=' +
-    IfThen(FileExists(g.FilePathLibSSL.Value)));
-  if FileExists(g.FilePathLibSSL.Value) then
-  begin
-    aHandle := DynLibs.LoadLibrary(g.FilePathLibSSL.Value);
-    if aHandle = DynLibs.NilHandle then
-    begin
-      LLastError := GetLastOSError;
-      LogError('Could not pre-load ' + g.FilePathLibSSL.Value);
-      DebugLog('ConfigureOpenSSLLibPaths: LoadLibrary(libssl) failed. ' +
-        'Reason: ' + SysErrorMessage(LLastError) + ' (Code ' +
-        ns(LLastError) + ')');
-    end
-    else
-      DebugLog('ConfigureOpenSSLLibPaths: libssl loaded OK, handle=' +
-        IntToStr(PtrUInt(aHandle)));
-  end;
-  DebugLog('Exit ConfigureOpenSSLLibPaths');
 end;
 
 function TForm1.ConfirmRename(const AFrom, ATo: String): TModalResult;
@@ -3532,8 +3449,8 @@ function TForm1.EnsureToolAvailable(var AFilePath: TFilePath;
   // extracts proactively from filey-src.zip when nothing is found on PATH
   // (see uToolDiscovery.DiscoverTool) - this closes the remaining gap where a
   // bundled .exe that existed at startup is later deleted, moved, or
-  // corrupted out from under an already-cached path (mirrors the
-  // EnsureOpenSSLDllsPresent/InitSSLInterface fix above, for the same
+  // corrupted out from under an already-cached path (mirrors
+  // uHTTPTrust.InitOpenSSL's re-extract-and-retry, for the same
   // underlying "cached at startup, never re-checked" shape of bug).
 
   // Cheap on the common case: a single FileExists (no process spawn) covers
@@ -3979,50 +3896,12 @@ begin
   SetAllCursors(crDefault);
 end;
 
-// One-time SSL bring-up for the download below. Idempotent - safe to call
-// on every sync, cheap on repeat calls. Retries once if the first failure
-// looks like a missing-DLL problem that EnsureOpenSSLDllsPresent can fix.
+// One-time SSL bring-up for the shows and episode downloads (also the
+// episode prefetch's OnPrepare). Cheap on repeat calls; see
+// uHTTPTrust.InitOpenSSL.
 function TForm1.InitializeShowsDownloadSSL: Boolean;
 begin
-  Result := False;
-  // Unlike ParseHTMLToMemo's EpGuides scrape below, which calls
-  // InitSSLInterface explicitly right before its own first HTTPS use (see that call site's
-  // comment, and uManagedUtils.pas's initialization section for why the
-  // eager call was removed from there), this call site used to rely
-  // entirely on TFPHTTPClient.SimpleGet's own fully-lazy auto-init. That
-  // left it exposed to the same fragility described there - FPC's
-  // InitSSLInterface takes a screenshot via _RandScreen on its first
-  // successful call (freepascal.org/fpc/source#36045), and an
-  // uninitialized SSL interface here previously surfaced downstream as
-  // "Could not initialize OpenSSL library" with no clear point of origin.
-  // InitSSLInterface is idempotent (early-exits if already loaded), so
-  // calling it explicitly here - in the same deliberate, single-point
-  // style as the other call site - costs nothing on repeat calls and
-  // gives this path the same controlled initialization moment instead
-  // of an implicit one. Its own openssl.pas implementation is what
-  // determines and logs success/failure; not duplicated here.
-  EnsureOpenSSLDllsPresent;
-  try
-    InitSSLInterface;
-    Result := True;
-  except
-    on E: Exception do
-    begin
-      if UTF8ContainsText(E.Message, 'Could not initialize OpenSSL') and
-        EnsureOpenSSLDllsPresent then
-      begin
-        try
-          InitSSLInterface; // retry once, now that the DLLs are in place
-          Result := True;
-        except
-          on E2: Exception do
-            LogError('SyncShowsDatabase: InitSSLInterface retry failed', E2);
-        end;
-      end
-      else
-        LogError('SyncShowsDatabase: InitSSLInterface failed', E);
-    end;
-  end;
+  Result := TryInitOpenSSL('InitializeShowsDownloadSSL');
 end;
 
 procedure TForm1.InitializeVariables;
@@ -4751,32 +4630,7 @@ begin
   if g.URL.IsEmpty or (g.URL = g.EpGuidesURL) then Exit;
   FEpisodeImport.Clear;
   Memo1.Clear;
-  EnsureOpenSSLDllsPresent;
-  try
-    InitSSLInterface; //initialize SSL by hand here
-  except
-    on E: Exception do
-    begin
-      if UTF8ContainsText(E.Message, 'Could not initialize OpenSSL') and
-        EnsureOpenSSLDllsPresent then
-      begin
-        try
-          InitSSLInterface; // retry once, now that the DLLs are in place
-        except
-          on E2: Exception do
-          begin
-            LogError('ParseHTMLToMemo: InitSSLInterface retry failed', E2);
-            Exit;
-          end;
-        end;
-      end
-      else
-      begin
-        LogError('ParseHTMLToMemo: InitSSLInterface failed', E);
-        Exit;
-      end;
-    end;
-  end;
+  if not TryInitOpenSSL('ParseHTMLToMemo') then Exit;
   // Fetched ahead, along with the other shows' pages, if this lookup spans
   // several shows (uEpsPrefetch); otherwise fetched now.
   if not FEpsPrefetch.Take(g.URL, s) then Client.Get(g.URL, s);

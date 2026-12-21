@@ -136,8 +136,8 @@ type
 implementation
 
 uses
-  Controls, Forms, LazUTF8, LCLIntf, LCLType, openssl, StrUtils, uBaseUtils,
-  uStrings, uUtils, uZipExtract;
+  Controls, Forms, LazUTF8, LCLIntf, LCLType, StrUtils, uBaseUtils,
+  uHTTPTrust, uStrings, uUtils;
 
 constructor TBrowserTab.Create(AOwner: TComponent; APanel: TIpHtmlPanel;
   AUrlEdit: TEdit; ABackButton, AForwardButton, AGoButton: TSpeedButton);
@@ -217,21 +217,10 @@ begin
   Page := nil;
   try
     try
-      // https:// needs the OpenSSL DLLs on Windows - same one-retry
-      // pattern as TForm1.ParseHTMLToMemo and InitializeShowsDownloadSSL.
-      // Done here, on the main thread, before any download thread uses
-      // OpenSSL.
-      EnsureOpenSSLDllsPresent;
-      try
-        InitSSLInterface;
-      except
-        on E: Exception do
-          if UTF8ContainsText(E.Message, 'Could not initialize OpenSSL') and
-            EnsureOpenSSLDllsPresent then
-            InitSSLInterface // retry once, now that the DLLs are in place
-          else
-            raise;
-      end;
+      // https:// needs OpenSSL up (and its DLLs, on Windows). Done here,
+      // on the main thread, before any download thread uses OpenSSL; a
+      // failure is reported like any other below.
+      InitOpenSSL;
       Page := DownloadPage(sURL);
       // nil: stopped for another address, or the program is closing.
       if Assigned(Page) then Result := ShowPage(Page);

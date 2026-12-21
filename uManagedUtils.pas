@@ -941,7 +941,7 @@ implementation
 uses
   {Character,} DateUtils, fpHTML,
   Generics.Collections, HtmlMisc, LazFileUtils, LazUTF8, LCLIntf, Math,
-  Menus, openssl, sockets,
+  Menus, sockets,
   Variants, uBaseUtils, uHTTPTrust, uStrings;
 
   // =============================================================================
@@ -2136,33 +2136,13 @@ end;
 
 function TSmartHTTP.Heal: Boolean;
 begin
-  Result := True;
-  EnsureOpenSSLDlls;
+  // uHTTPTrust.InitOpenSSL re-extracts the OpenSSL DLLs and retries once;
+  // a failure here only makes Heal say no - nothing is logged, as before.
   try
-    InitSSLInterface;
+    InitOpenSSL;
+    Result := True;
   except
-    on E: Exception do
-    begin
-      // Mirrors the retry pattern in uMain.pas's InitSSLInterface call
-      // sites: on "Could not initialize OpenSSL", attempt to (re-)extract
-      // the OpenSSL DLLs and try exactly once more before giving
-      // up. EnsureOpenSSLDllsPresent lives in uZipExtract.pas (not TForm1)
-      // specifically so this unit - which cannot see TForm1's methods -
-      // can share the same extraction logic instead of duplicating it;
-      // this unit can't use uUtils either (uUtils uses it), so it is
-      // reached through uBaseUtils.EnsureOpenSSLDlls.
-      if UTF8ContainsText(E.Message, 'Could not initialize OpenSSL') and
-        EnsureOpenSSLDlls then
-      begin
-        try
-          InitSSLInterface;
-        except
-          on E2: Exception do Result := False;
-        end;
-      end
-      else
-        Result := False;
-    end;
+    Result := False;
   end;
 end;
 
@@ -3486,10 +3466,11 @@ initialization
 
   // InitSSLInterface is idempotent (see its own SSLLoaded early-exit) and
   // is already called lazily, safely, exactly when SSL is actually about
-  // to be used: TSmartHTTP.Heal (this unit) and uMain.pas's own call
-  // right before its first HTTPS use. Removing the eager call here costs
-  // nothing - by the time any code path actually needs SSL, one of those
-  // two call sites will have already initialized it - and it means a
+  // to be used: through uHTTPTrust.InitOpenSSL, which TSmartHTTP.Heal
+  // (this unit), uMain.pas and the Browser tab call right before their
+  // first HTTPS use. Removing the eager call here costs nothing - by the
+  // time any code path actually needs SSL, one of those call sites will
+  // have already initialized it - and it means a
   // user who never touches a network feature this session never pays the
   // RandScreen cost, or risks it, at all.
 

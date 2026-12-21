@@ -25,6 +25,12 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
    a cacert.pem (Mozilla's bundle, as curl ships it) on Windows - and only
    turns checking on when it found one, so a machine without a store keeps
    working as before rather than losing every download.
+
+   It also brings OpenSSL itself up (InitOpenSSL, TryInitOpenSSL,
+   PreloadOpenSSLLibs): every HTTPS path in Filey - the shows and episode
+   downloads, the EpGuides scrape, the Browser tab, TSmartHTTP - goes
+   through these, so the DLL extraction, the one retry and the Wine
+   work-around are in one place.
   ============================================================================== }
 
 unit uHTTPTrust;
@@ -60,10 +66,28 @@ function FileyUserAgent: String;
 // FileyUserAgent's text for a given version ('' leaves it out) and system.
 function BuildUserAgent(const AVersion, ASystem: String): String;
 
+// Brings OpenSSL up for this process before the first HTTPS request:
+// makes sure the OpenSSL DLLs are there (uBaseUtils.EnsureOpenSSLDlls, on
+// Windows), then calls InitSSLInterface. If that fails with "Could not
+// initialize OpenSSL" and the DLLs could be put in place, it tries once
+// more; any other failure, or a second one, is raised. InitSSLInterface
+// returns at once when OpenSSL is already up, so calling this before every
+// download costs nothing. Call it on the main thread, before any download
+// thread uses OpenSSL.
+procedure InitOpenSSL;
+// InitOpenSSL, but a failure is logged (as ACaller's) and gives False
+// instead of an exception.
+function TryInitOpenSSL(const ACaller: String): Boolean;
+// Windows only (does nothing elsewhere): loads libcrypto, then libssl,
+// from these full paths, before FPC's openssl unit loads them by name.
+// Call it once the DLLs have been extracted, before the first InitOpenSSL.
+procedure PreloadOpenSSLLibs(const ACryptoPath, ASSLPath: String);
+
 implementation
 
 uses
-  Classes, FileInfo, SysUtils, ssockets, sslsockets, uBaseUtils;
+  Classes, {$IFDEF WINDOWS}DynLibs,{$ENDIF} FileInfo, openssl, SysUtils,
+  ssockets, sslsockets, uBaseUtils;
 
 const
   FILEY_HOME_URL = 'https://github.com/MarkAPaley/filey';
@@ -209,6 +233,100 @@ begin
   AClient.VerifySSLCertificate := True;
   AClient.AfterSocketHandlerCreate := @TrustSetter.HandlerCreated;
 end;
+
+procedure InitOpenSSL;
+begin
+  EnsureOpenSSLDlls;
+  try
+    InitSSLInterface;
+  except
+    on E: Exception do
+      if UTF8ContainsText(E.Message, 'Could not initialize OpenSSL') and
+        EnsureOpenSSLDlls then
+        InitSSLInterface // retry once, now that the DLLs are in place
+      else
+        raise;
+  end;
+end;
+
+function TryInitOpenSSL(const ACaller: String): Boolean;
+begin
+  try
+    InitOpenSSL;
+    Result := True;
+  except
+    on E: Exception do
+    begin
+      LogError(ACaller + ': InitSSLInterface failed', E);
+      Result := False;
+    end;
+  end;
+end;
+
+// InitSSLInterface (called lazily, the first time SSL is actually needed)
+// ultimately loads the OpenSSL DLLs via a bare-filename LoadLibrary call.
+// On native Windows the default search order (app directory, then system
+// directories, then PATH) reliably finds the extracted DLLs that way.
+// Under Wine, that same bare-name search can instead resolve to a
+// Wine-builtin placeholder DLL of the same name before it ever considers
+// the folder they were extracted to, causing InitSSLInterface to fail with
+// "Could not initialize OpenSSL library" even though a working copy exists
+// on disk right next to the .exe.
+
+// The fix doesn't touch any of openssl.pas's internal DLL-name variables
+// or arrays directly, since their exact names, types, and array bounds
+// have changed across FPC versions (see FPC bug #37137) and hard-coding
+// today's shape would just as easily break on a different FPC release.
+// Instead this relies on ordinary Windows/Wine loader behaviour: once a
+// DLL has been loaded into the process by its absolute path, the loader
+// registers it under its own base file name (e.g. "libcrypto-3-x64.dll")
+// in the process's module table. Any later bare-name LoadLibrary of it
+// call - including the one buried inside InitSSLInterface - resolves to
+// that already-loaded module instead of repeating a fresh on-disk/registry
+// search, and simply increments its reference count. So as long as this
+// runs before InitSSLInterface's own first call, it transparently wins
+// the race without needing to know anything about openssl.pas's current
+// internals.
+
+// Order matters here: libcrypto (the crypto/util library) must be loaded
+// before libssl (the SSL library), which depends on it.
+procedure PreloadOpenSSLLibs(const ACryptoPath, ASSLPath: String);
+{$IFDEF WINDOWS}
+  procedure Preload(const AName, APath: String);
+  var
+    aHandle: TLibHandle;
+    LLastError: DWord;
+  begin
+    DebugLog('PreloadOpenSSLLibs: ' + AName + '=' + APath + ' exists=' +
+      BoolToStr(FileExists(APath), True));
+    if not FileExists(APath) then Exit;
+    aHandle := DynLibs.LoadLibrary(APath);
+    if aHandle = DynLibs.NilHandle then
+    begin
+      // Capture immediately - nothing else runs between the failed
+      // LoadLibrary and this read that could reset the process-wide
+      // last-error value.
+      LLastError := GetLastOSError;
+      LogError('Could not pre-load ' + APath);
+      DebugLog('PreloadOpenSSLLibs: LoadLibrary(' + AName + ') failed. ' +
+        'Reason: ' + SysErrorMessage(LLastError) + ' (Code ' +
+        IntToStr(LLastError) + ')');
+    end
+    else
+      DebugLog('PreloadOpenSSLLibs: ' + AName + ' loaded OK, handle=' +
+        IntToStr(PtrUInt(aHandle)));
+  end;
+
+begin
+  DebugLog('Enter PreloadOpenSSLLibs');
+  Preload('libcrypto', ACryptoPath);
+  Preload('libssl', ASSLPath);
+  DebugLog('Exit PreloadOpenSSLLibs');
+end;
+{$ELSE}
+begin
+end;
+{$ENDIF}
 
 initialization
   InitCriticalSection(CALock);
