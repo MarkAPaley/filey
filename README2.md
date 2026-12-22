@@ -50,6 +50,8 @@ Rename TV episode files consistently
 
 ### Video example: First-time running this program in an empty folder
 
+*Animation: if it is not moving, click it to play.*
+
 ![ ](./screenshots/Windows_11_-_01_First_Time_startup.gif)
 
 - This program will create in its folder whatever other files it needs. A Windows Desktop Shortcut will be created automatically.
@@ -84,6 +86,8 @@ After Zapping the database,"Getting TV Show Names" will appear, and a fresh SHOW
 
 ### Drag/drop Video Files onto filey
 
+*Animation: if it is not moving, click it to play.*
+
 ![ ](./screenshots/filey_demo_01-many_files_with_differing_styles_of_filenames_at_once.gif)
 
 Watch video:  Drag-Drop (or File-Open) files from a file manager onto this program's "FROM" column.  Include any corresponding .idx, .nfo, or .sub files, to rename those as well.
@@ -108,6 +112,8 @@ Episode names were automatically looked-up from [epguides.com](http://www.epguid
 
 ## More Examples of Using This Program
 
+*Animation: if it is not moving, click it to play.*
+
 ![ ](./screenshots/filey_demo_03_-_showing_how_filey_gets_its_data.gif)
 
 Watch video:  Manually type TV series, then switch to Episodes tab, to lookup episodes.  The Browser and Memo tabs show where and how this program gets its data.
@@ -120,6 +126,8 @@ Watch video:  Manually type TV series, then switch to Episodes tab, to lookup ep
 
 ### Video Example: Title of Series is missing from filenames
 
+*Animation: if it is not moving, click it to play.*
+
 ![ ](./screenshots/Getting_Series_from_Folder_name.gif)
 
 Watch video:  Here, none of the filenames includes the Title of the TV series.  So, the program attempts to get that from the name of the folder holding these files.
@@ -127,6 +135,8 @@ Watch video:  Here, none of the filenames includes the Title of the TV series.  
 ***
 
 ### Video Example: Title of Series is completely missing, so tries guessing based on episode names and numbers already contained in Episodes tab
+
+*Animation: if it is not moving, click it to play.*
 
 ![ ](./screenshots/No_Series_Name_Ep_Num_and_Name_only.gif)
 
@@ -137,6 +147,8 @@ Watch video:  Here, none of the filenames includes the Title of the TV series.  
 ***
 
 ### Select a Show
+
+*Animation: if it is not moving, click it to play.*
 
 ![ ](./screenshots/filey_demo_02_-_multiple_shows_with_same_name_you_select_correct_year.gif)
 
