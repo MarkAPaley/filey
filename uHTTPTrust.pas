@@ -204,6 +204,21 @@ begin
   Result := FUserAgent;
 end;
 
+procedure InitOpenSSL;
+begin
+  EnsureOpenSSLDlls;
+  try
+    InitSSLInterface;
+  except
+    on E: Exception do
+      if UTF8ContainsText(E.Message, 'Could not initialize OpenSSL') and
+        EnsureOpenSSLDlls then
+        InitSSLInterface // retry once, now that the DLLs are in place
+      else
+        raise;
+  end;
+end;
+
 // This executable's version from its version resource, or '' (a build
 // without one, such as the test runner).
 function OwnVersion: String;
@@ -232,21 +247,6 @@ begin
   if not Assigned(AClient) or (TrustedCAFile = '') then Exit;
   AClient.VerifySSLCertificate := True;
   AClient.AfterSocketHandlerCreate := @TrustSetter.HandlerCreated;
-end;
-
-procedure InitOpenSSL;
-begin
-  EnsureOpenSSLDlls;
-  try
-    InitSSLInterface;
-  except
-    on E: Exception do
-      if UTF8ContainsText(E.Message, 'Could not initialize OpenSSL') and
-        EnsureOpenSSLDlls then
-        InitSSLInterface // retry once, now that the DLLs are in place
-      else
-        raise;
-  end;
 end;
 
 function TryInitOpenSSL(const ACaller: String): Boolean;

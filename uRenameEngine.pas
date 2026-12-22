@@ -143,6 +143,16 @@ begin
   Result := rdSkip;
 end;
 
+function IsUsenetNumberName(const ANameOnly: String): Boolean;
+var
+  c: Char;
+begin
+  Result := Length(ANameOnly) = 8;
+  if Result then
+    for c in ANameOnly do
+      if not (c in ['0'..'9']) then Exit(False);
+end;
+
 procedure LoadRenameRow(var Op: TRenameOperationState;
   const AFrom, AFromPath, ATo, AToPath: String; AIsUndo: Boolean);
 begin
@@ -203,16 +213,6 @@ procedure RenamePaths(const Op: TRenameOperationState;
 begin
   AFullFrom := CombinePath(Op.FromPath, Op.From);
   AFullTo := CombinePath(Op.FromPath, Op.sTo);
-end;
-
-function IsUsenetNumberName(const ANameOnly: String): Boolean;
-var
-  c: Char;
-begin
-  Result := Length(ANameOnly) = 8;
-  if Result then
-    for c in ANameOnly do
-      if not (c in ['0'..'9']) then Exit(False);
 end;
 
 function UsenetNfoTarget(const ANumber, ANfoNameOnly: String): String;
