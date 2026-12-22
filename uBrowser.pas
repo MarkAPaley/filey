@@ -222,6 +222,12 @@ function BrowserThreadsAvailable: Boolean;
 // IPro's own version of this (BuildImagePage) writes the address without
 // quotes, and its parser then misreads it.
 function ImagePageHtml(const AImageURL: String): String;
+// True for an epguides.com page, http or https, on epguides.com itself or
+// a name under it (www.epguides.com): the only pages the Browser tab shows,
+// so that it is no general web browser. Decided by the address's real site
+// name, so "https://epguides.com@other.net/" and "epguides.com.other.net"
+// are not.
+function IsEpGuidesAddress(const AURL: String): Boolean;
 // True for an address the Browser tab can load itself.
 function IsWebAddress(const AURL: String): Boolean;
 // What the user typed in edUrl, as an address the Browser tab can load:
@@ -469,6 +475,22 @@ end;
 function IsWebAddress(const AURL: String): Boolean;
 begin
   Result := StartsText('http://', AURL) or StartsText('https://', AURL);
+end;
+
+function IsEpGuidesAddress(const AURL: String): Boolean;
+const
+  SITE = 'epguides.com';
+var
+  sHost: String;
+begin
+  Result := False;
+  if not IsWebAddress(AURL) then Exit;
+  // The site name as fphttpclient reads it (URIParser), since that is
+  // where the page would really come from: a user name before an "@" and
+  // a port after a ":" are not part of it.
+  sHost := LowerCase(ParseURI(AURL).Host);
+  if EndsStr('.', sHost) then SetLength(sHost, Length(sHost) - 1);
+  Result := (sHost = SITE) or EndsStr('.' + SITE, sHost);
 end;
 
 function LooksLikeHtml(const AData: RawByteString): Boolean;
@@ -1569,6 +1591,15 @@ function TFileyHttpDataProvider.CheckURL(const AUrl: string;
 var
   Frame: TBrowserDownload;
   sImageURL: String;
+
+  // A page holding just a link to the frame.
+  function FrameLink: String;
+  begin
+    Result := '<html><body><p><a href="' +
+      StringReplace(AUrl, '"', '%22', [rfReplaceAll]) + '">' +
+      EscapeHtmlText(AUrl) + '</a></p></body></html>';
+  end;
+
 begin
   Result := False;
   AContentType := '';
@@ -1588,31 +1619,38 @@ begin
   // itself while it lays the page out. That download has to happen here,
   // on the main thread, hence the short timeouts. The frame is shown the
   // way TBrowserTab.BrowseTo shows a page.
-  Frame := DownloadNow(AUrl);
-  try
-    if Frame = nil then Exit;
-    if Frame.NotViewable then
-      // A link to it instead, for the system to open if clicked.
-      FFrameData := '<html><body><p><a href="' +
-        StringReplace(AUrl, '"', '%22', [rfReplaceAll]) + '">' +
-        EscapeHtmlText(AUrl) + '</a></p></body></html>'
-    else if not Frame.OK then
-      Exit
-    else
-      case BrowserContentKind(Frame.ContentType, Frame.Data) of
-        bckHtml: FFrameData := SimplifyHtmlForViewer(Frame.Data);
-        bckText: FFrameData := PlainTextAsHtml(Frame.Data);
-        bckImage:
-          begin
-            sImageURL := StringReplace(AUrl, '"', '%22', [rfReplaceAll]);
-            AddImage(sImageURL, Frame.Data);
-            FFrameData := ImagePageHtml(sImageURL);
-          end;
-        else
-          Exit;
-      end;
-  finally
-    Frame.Free;
+  FFrameData := '';
+  // A frame from another site than epguides.com isn't fetched: the tab
+  // shows only epguides pages (IsEpGuidesAddress). A link to it instead,
+  // which opens in the system's web browser if clicked.
+  if not IsEpGuidesAddress(AUrl) then
+    FFrameData := FrameLink
+  else
+  begin
+    Frame := DownloadNow(AUrl);
+    try
+      if Frame = nil then Exit;
+      if Frame.NotViewable then
+        // A link to it instead, for the system to open if clicked.
+        FFrameData := FrameLink
+      else if not Frame.OK then
+        Exit
+      else
+        case BrowserContentKind(Frame.ContentType, Frame.Data) of
+          bckHtml: FFrameData := SimplifyHtmlForViewer(Frame.Data);
+          bckText: FFrameData := PlainTextAsHtml(Frame.Data);
+          bckImage:
+            begin
+              sImageURL := StringReplace(AUrl, '"', '%22', [rfReplaceAll]);
+              AddImage(sImageURL, Frame.Data);
+              FFrameData := ImagePageHtml(sImageURL);
+            end;
+          else
+            Exit;
+        end;
+    finally
+      Frame.Free;
+    end;
   end;
   FFrameURL := AUrl;
   FCheckedData := FFrameData;

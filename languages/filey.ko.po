@@ -1033,6 +1033,11 @@ msgstr "%s 저장하지 않았습니다: %s은(는) 읽기 전용입니다(이�
 msgid "Not a web address: \"%s\". Only http:// and https:// pages can be shown here."
 msgstr "웹 주소가 아닙니다: \"%s\". 여기에는 http:// 및 https:// 페이지만 표시할 수 있습니다."
 
+#: ustrings.rsonlyepguidespages
+#, object-pascal-format
+msgid "The Browser tab shows only epguides.com pages, not %s. Links to other sites open in your web browser."
+msgstr "브라우저 탭에는 epguides.com 페이지만 표시됩니다(%s은(는) 표시되지 않음). 다른 사이트로 가는 링크는 웹 브라우저에서 열립니다."
+
 #: ustrings.rsnotwebpagenoprogram
 #, object-pascal-format
 msgid "Not a web page, and no program is set up to open it: %s"
@@ -1692,8 +1697,8 @@ msgid "%s. Still not found: %s."
 msgstr "%s. 여전히 찾을 수 없음: %s."
 
 #: ustrings.rstypewebaddresshint
-msgid "Type a web address, then press Enter or click Go!"
-msgstr "웹 주소를 입력한 다음 Enter를 누르거나 Go!를 클릭하세요"
+msgid "Type an epguides.com address, then press Enter or click Go!"
+msgstr "epguides.com 주소를 입력한 다음 Enter를 누르거나 Go!를 클릭하세요"
 
 #: ustrings.rsunderscoresmenu
 #, object-pascal-format

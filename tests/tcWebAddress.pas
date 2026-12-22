@@ -16,7 +16,8 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 unit tcWebAddress;
 
 { What the Browser tab's address box makes of what is typed in it
-  (uBrowser.NormalizeWebAddress, and CompleteWebAddress for Ctrl+Enter). }
+  (uBrowser.NormalizeWebAddress, and CompleteWebAddress for Ctrl+Enter),
+  and which pages the tab shows itself (IsEpGuidesAddress). }
 
 {$mode objfpc}{$H+}
 
@@ -35,6 +36,9 @@ type
     procedure CtrlEnterAddsWwwAndCom;
     procedure CtrlEnterKeepsWhatIsThere;
     procedure CtrlEnterLeavesTheRestAlone;
+    procedure EpGuidesPagesAreShown;
+    procedure OtherSitesAreNot;
+    procedure LookalikeAddressesAreNot;
   end;
 
 implementation
@@ -105,6 +109,45 @@ begin
   AssertEquals('', CompleteWebAddress('localhost'));
   AssertEquals('', CompleteWebAddress(''));
   AssertEquals('https://nas:8080/', CompleteWebAddress('https://nas:8080'));
+end;
+
+procedure TWebAddressTests.EpGuidesPagesAreShown;
+begin
+  AssertTrue(IsEpGuidesAddress('https://www.epguides.com/'));
+  AssertTrue(IsEpGuidesAddress('https://epguides.com/Reacher/'));
+  AssertTrue(IsEpGuidesAddress('http://www.epguides.com/menu/current.shtml'));
+  AssertTrue('case', IsEpGuidesAddress('HTTPS://WWW.EPGUIDES.COM/Reacher/'));
+  AssertTrue('port', IsEpGuidesAddress('https://www.epguides.com:443/Reacher/'));
+  AssertTrue('query', IsEpGuidesAddress('https://epguides.com?x=1'));
+  AssertTrue('fragment', IsEpGuidesAddress('https://epguides.com#top'));
+  AssertTrue('trailing dot', IsEpGuidesAddress('https://www.epguides.com./'));
+  AssertTrue('what Go! makes of "epguides/Reacher"',
+    IsEpGuidesAddress(NormalizeWebAddress('epguides/Reacher')));
+end;
+
+procedure TWebAddressTests.OtherSitesAreNot;
+begin
+  AssertFalse(IsEpGuidesAddress('https://www.bbc.com/'));
+  AssertFalse(IsEpGuidesAddress(CompleteWebAddress('bbc')));
+  AssertFalse(IsEpGuidesAddress('https://www.imdb.com/title/tt9174/'));
+  AssertFalse('not a web address', IsEpGuidesAddress('mailto:x@epguides.com'));
+  AssertFalse('not a web address', IsEpGuidesAddress('ftp://epguides.com/'));
+  AssertFalse('no scheme', IsEpGuidesAddress('epguides.com/Reacher/'));
+  AssertFalse('empty', IsEpGuidesAddress(''));
+end;
+
+procedure TWebAddressTests.LookalikeAddressesAreNot;
+begin
+  AssertFalse('longer name', IsEpGuidesAddress('https://notepguides.com/'));
+  AssertFalse('as a subdomain', IsEpGuidesAddress('https://epguides.com.evil.net/'));
+  AssertFalse('in the path', IsEpGuidesAddress('https://evil.net/epguides.com/'));
+  AssertFalse('in the query', IsEpGuidesAddress('https://evil.net?epguides.com'));
+  AssertFalse('as a user name',
+    IsEpGuidesAddress('https://epguides.com@evil.net/'));
+  AssertFalse('as a user name with port',
+    IsEpGuidesAddress('https://epguides.com:80@evil.net/'));
+  AssertFalse('backslash before an @',
+    IsEpGuidesAddress('https://epguides.com\@evil.net/'));
 end;
 
 initialization

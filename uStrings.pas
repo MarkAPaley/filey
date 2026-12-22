@@ -170,6 +170,8 @@ resourcestring
     'Could not open %s: %s';
   rsNotWebAddress =
     'Not a web address: "%s". Only http:// and https:// pages can be shown here.';
+  rsOnlyEpGuidesPages =
+    'The Browser tab shows only epguides.com pages, not %s. Links to other sites open in your web browser.';
   rsAboutNotFound =
     ' [NOT FOUND]';
   rsAboutInstallTip =
@@ -277,7 +279,7 @@ resourcestring
   rsDownloadingShowsList =
     'Downloading shows list...';
   rsTypeWebAddressHint =
-    'Type a web address, then press Enter or click Go!';
+    'Type an epguides.com address, then press Enter or click Go!';
   rsShowingUrlHint =
     'Showing: %s';
   rsExtractionError =

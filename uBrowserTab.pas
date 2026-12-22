@@ -80,6 +80,7 @@ type
     function DownloadPage(const AURL: String): TBrowserDownload;
     procedure ForwardClick(Sender: TObject);
     procedure HandPageToSystem(const AURL: String);
+    procedure OpenOutside(const AURL: String);
     function LoadImages(const APageURL: String; ASources: TStrings): Integer;
     procedure PanelDocumentOpen(Sender: TObject);
     procedure PanelHotClick(Sender: TObject);
@@ -205,6 +206,13 @@ begin
       SetStatus(Format(rsNotWebAddress, [Trim(AURL)]));
     Exit;
   end;
+  // Only epguides.com pages, so the tab is no general web browser (links
+  // to other sites go to the system's browser - PanelHotClick).
+  if not IsEpGuidesAddress(sURL) then
+  begin
+    SetStatus(Format(rsOnlyEpGuidesPages, [sURL]));
+    Exit;
+  end;
   if (not AForce) and (sURL = FCurrentURL) then Exit(True);
   FBusy := True;
   FCancel := False;
@@ -321,6 +329,19 @@ begin
     FStatus := Format(rsNotWebPageNoProgram, [AURL]);
   // The page on show hasn't changed, so neither should the address.
   if FCurrentURL.IsNotBlank then FUrlEdit.Text := FCurrentURL;
+end;
+
+// For an address the tab doesn't show itself - mailto: and the like, or a
+// page on another site than epguides.com (IsEpGuidesAddress): the system's
+// own program for it gets it, and the page on show stays.
+procedure TBrowserTab.OpenOutside(const AURL: String);
+begin
+  if LCLIntf.OpenURL(AURL) then
+    FStatus := Format(rsOpenedOutside, [Application.Title, AURL])
+  else
+    FStatus := Format(rsNoProgramToOpen, [AURL]);
+  if FCurrentURL.IsNotBlank then FUrlEdit.Text := FCurrentURL;
+  ShowStatus;
 end;
 
 // Fetches the images of the page about to be shown - several at once, on
@@ -446,13 +467,10 @@ begin
   end;
   // Links are usually relative to the page they're on.
   sURL := ResolveWebAddress(FCurrentURL, sHRef);
-  if not IsWebAddress(sURL) then
+  // mailto: and the like, and pages on other sites than epguides.com.
+  if not IsEpGuidesAddress(sURL) then
   begin
-    // mailto: and the like
-    if LCLIntf.OpenURL(sURL) then
-      SetStatus(Format(rsOpenedOutside, [Application.Title, sURL]))
-    else
-      SetStatus(Format(rsNoProgramToOpen, [sURL]));
+    OpenOutside(sURL);
     Exit;
   end;
   // Queued rather than loaded here: this runs inside the page's own mouse
@@ -513,6 +531,13 @@ begin
   Result := False;
   // Redirects included - relative links on the page are relative to this.
   sPageURL := APage.FinalURL;
+  // An epguides address that redirected to another site.
+  if not IsEpGuidesAddress(sPageURL) then
+  begin
+    FHandedOff := True;
+    OpenOutside(sPageURL);
+    Exit;
+  end;
   if APage.NotViewable then
   begin
     HandPageToSystem(sPageURL);

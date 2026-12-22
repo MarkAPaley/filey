@@ -1033,6 +1033,11 @@ msgstr "%s Niet opgeslagen: %s is alleen-lezen omdat %s"
 msgid "Not a web address: \"%s\". Only http:// and https:// pages can be shown here."
 msgstr "Geen webadres: \"%s\". Alleen http://- en https://-pagina's kunnen hier worden getoond."
 
+#: ustrings.rsonlyepguidespages
+#, object-pascal-format
+msgid "The Browser tab shows only epguides.com pages, not %s. Links to other sites open in your web browser."
+msgstr "Het tabblad Browser toont alleen pagina's van epguides.com, niet %s. Links naar andere sites worden geopend in uw webbrowser."
+
 #: ustrings.rsnotwebpagenoprogram
 #, object-pascal-format
 msgid "Not a web page, and no program is set up to open it: %s"
@@ -1692,8 +1697,8 @@ msgid "%s. Still not found: %s."
 msgstr "%s. Nog steeds niet gevonden: %s."
 
 #: ustrings.rstypewebaddresshint
-msgid "Type a web address, then press Enter or click Go!"
-msgstr "Typ een webadres en druk op Enter of klik op Go!"
+msgid "Type an epguides.com address, then press Enter or click Go!"
+msgstr "Typ een adres op epguides.com en druk op Enter of klik op Go!"
 
 #: ustrings.rsunderscoresmenu
 #, object-pascal-format

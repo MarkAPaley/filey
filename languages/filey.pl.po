@@ -1033,6 +1033,11 @@ msgstr "%s Nie zapisano: %s jest tylko do odczytu, ponieważ %s"
 msgid "Not a web address: \"%s\". Only http:// and https:// pages can be shown here."
 msgstr "To nie jest adres internetowy: \"%s\". Można tu wyświetlać tylko strony http:// i https://."
 
+#: ustrings.rsonlyepguidespages
+#, object-pascal-format
+msgid "The Browser tab shows only epguides.com pages, not %s. Links to other sites open in your web browser."
+msgstr "Karta Przeglądarka pokazuje tylko strony epguides.com, a nie %s. Łącza do innych witryn otwierają się w przeglądarce internetowej."
+
 #: ustrings.rsnotwebpagenoprogram
 #, object-pascal-format
 msgid "Not a web page, and no program is set up to open it: %s"
@@ -1692,8 +1697,8 @@ msgid "%s. Still not found: %s."
 msgstr "%s. Nadal nie znaleziono: %s."
 
 #: ustrings.rstypewebaddresshint
-msgid "Type a web address, then press Enter or click Go!"
-msgstr "Wpisz adres internetowy, a następnie naciśnij Enter lub kliknij Go!"
+msgid "Type an epguides.com address, then press Enter or click Go!"
+msgstr "Wpisz adres w epguides.com, a następnie naciśnij Enter lub kliknij Go!"
 
 #: ustrings.rsunderscoresmenu
 #, object-pascal-format

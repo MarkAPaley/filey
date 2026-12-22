@@ -1033,6 +1033,11 @@ msgstr "%s 未保存：%s 为只读，原因是%s"
 msgid "Not a web address: \"%s\". Only http:// and https:// pages can be shown here."
 msgstr "不是网址：“%s”。此处只能显示 http:// 和 https:// 页面。"
 
+#: ustrings.rsonlyepguidespages
+#, object-pascal-format
+msgid "The Browser tab shows only epguides.com pages, not %s. Links to other sites open in your web browser."
+msgstr "“浏览器”选项卡只显示 epguides.com 的网页，不显示 %s。指向其他网站的链接会在你的网页浏览器中打开。"
+
 #: ustrings.rsnotwebpagenoprogram
 #, object-pascal-format
 msgid "Not a web page, and no program is set up to open it: %s"
@@ -1692,8 +1697,8 @@ msgid "%s. Still not found: %s."
 msgstr "%s。仍未找到：%s。"
 
 #: ustrings.rstypewebaddresshint
-msgid "Type a web address, then press Enter or click Go!"
-msgstr "输入网址，然后按 Enter 或单击 Go!"
+msgid "Type an epguides.com address, then press Enter or click Go!"
+msgstr "输入 epguides.com 网址，然后按 Enter 或单击 Go!"
 
 #: ustrings.rsunderscoresmenu
 #, object-pascal-format

@@ -1033,6 +1033,11 @@ msgstr "%s Não salvo: %s é somente leitura porque %s"
 msgid "Not a web address: \"%s\". Only http:// and https:// pages can be shown here."
 msgstr "Não é um endereço web: \"%s\". Somente páginas http:// e https:// podem ser exibidas aqui."
 
+#: ustrings.rsonlyepguidespages
+#, object-pascal-format
+msgid "The Browser tab shows only epguides.com pages, not %s. Links to other sites open in your web browser."
+msgstr "A guia Navegador mostra apenas páginas do epguides.com, não %s. Links para outros sites abrem no seu navegador."
+
 #: ustrings.rsnotwebpagenoprogram
 #, object-pascal-format
 msgid "Not a web page, and no program is set up to open it: %s"
@@ -1692,8 +1697,8 @@ msgid "%s. Still not found: %s."
 msgstr "%s. Ainda não encontrados: %s."
 
 #: ustrings.rstypewebaddresshint
-msgid "Type a web address, then press Enter or click Go!"
-msgstr "Digite um endereço web e pressione Enter ou clique em Go!"
+msgid "Type an epguides.com address, then press Enter or click Go!"
+msgstr "Digite um endereço do epguides.com e pressione Enter ou clique em Go!"
 
 #: ustrings.rsunderscoresmenu
 #, object-pascal-format
