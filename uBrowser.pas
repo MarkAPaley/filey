@@ -464,19 +464,6 @@ begin
     if not (c in ['A'..'Z', 'a'..'z', '0'..'9', '-', '.']) then Exit(False);
 end;
 
-// Whether a download with this content type is worth finishing. With no
-// content type it is finished, and BrowserContentKind looks at the data.
-function IsViewableContentType(const AContentType: String): Boolean;
-begin
-  Result := (BareContentType(AContentType) = '') or
-    (BrowserContentKind(AContentType, '') <> bckOther);
-end;
-
-function IsWebAddress(const AURL: String): Boolean;
-begin
-  Result := StartsText('http://', AURL) or StartsText('https://', AURL);
-end;
-
 function IsEpGuidesAddress(const AURL: String): Boolean;
 const
   SITE = 'epguides.com';
@@ -491,6 +478,19 @@ begin
   sHost := LowerCase(ParseURI(AURL).Host);
   if EndsStr('.', sHost) then SetLength(sHost, Length(sHost) - 1);
   Result := (sHost = SITE) or EndsStr('.' + SITE, sHost);
+end;
+
+// Whether a download with this content type is worth finishing. With no
+// content type it is finished, and BrowserContentKind looks at the data.
+function IsViewableContentType(const AContentType: String): Boolean;
+begin
+  Result := (BareContentType(AContentType) = '') or
+    (BrowserContentKind(AContentType, '') <> bckOther);
+end;
+
+function IsWebAddress(const AURL: String): Boolean;
+begin
+  Result := StartsText('http://', AURL) or StartsText('https://', AURL);
 end;
 
 function LooksLikeHtml(const AData: RawByteString): Boolean;

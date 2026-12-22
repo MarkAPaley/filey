@@ -80,8 +80,8 @@ type
     function DownloadPage(const AURL: String): TBrowserDownload;
     procedure ForwardClick(Sender: TObject);
     procedure HandPageToSystem(const AURL: String);
-    procedure OpenOutside(const AURL: String);
     function LoadImages(const APageURL: String; ASources: TStrings): Integer;
+    procedure OpenOutside(const AURL: String);
     procedure PanelDocumentOpen(Sender: TObject);
     procedure PanelHotClick(Sender: TObject);
     procedure RunDownloads(ABatch: TBrowserDownloadBatch; AWorkers: Integer;
@@ -331,19 +331,6 @@ begin
   if FCurrentURL.IsNotBlank then FUrlEdit.Text := FCurrentURL;
 end;
 
-// For an address the tab doesn't show itself - mailto: and the like, or a
-// page on another site than epguides.com (IsEpGuidesAddress): the system's
-// own program for it gets it, and the page on show stays.
-procedure TBrowserTab.OpenOutside(const AURL: String);
-begin
-  if LCLIntf.OpenURL(AURL) then
-    FStatus := Format(rsOpenedOutside, [Application.Title, AURL])
-  else
-    FStatus := Format(rsNoProgramToOpen, [AURL]);
-  if FCurrentURL.IsNotBlank then FUrlEdit.Text := FCurrentURL;
-  ShowStatus;
-end;
-
 // Fetches the images of the page about to be shown - several at once, on
 // background threads - into FProvider, where IPro finds them instead of
 // downloading each one while it paints. ASources are the addresses as
@@ -406,6 +393,19 @@ procedure TBrowserTab.OpenLater(const AURL: String; AForce: Boolean);
 begin
   FPendingURL := AURL;
   Application.QueueAsyncCall(@DeferredBrowse, Ord(AForce));
+end;
+
+// For an address the tab doesn't show itself - mailto: and the like, or a
+// page on another site than epguides.com (IsEpGuidesAddress): the system's
+// own program for it gets it, and the page on show stays.
+procedure TBrowserTab.OpenOutside(const AURL: String);
+begin
+  if LCLIntf.OpenURL(AURL) then
+    FStatus := Format(rsOpenedOutside, [Application.Title, AURL])
+  else
+    FStatus := Format(rsNoProgramToOpen, [AURL]);
+  if FCurrentURL.IsNotBlank then FUrlEdit.Text := FCurrentURL;
+  ShowStatus;
 end;
 
 // Fires once the panel has opened a page - whether BrowseTo or Back/Forward
