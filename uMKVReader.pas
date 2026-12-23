@@ -28,10 +28,9 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
    It says so when it can't be sure - not Matroska, damaged, a codec it
    doesn't know, no picture size - and the caller then asks ffprobe.
 
-   A Matroska file is EBML: elements, each an ID, a size and its data,
-   nested (RFC 8794; the elements themselves are in RFC 9559). The Tracks
-   element is nearly always near the front; if the first Cluster (the
-   video itself) comes before it, the SeekHead says where it is.
+   The Tracks element (see uMatroska) is nearly always near the front; if
+   the first Cluster (the video itself) comes before it, the SeekHead says
+   where it is.
    Tested in tests/tcMKVReader.pas.
 ============================================================================== }
 
@@ -72,192 +71,8 @@ function ProbeMKV(const AFileName: String; out AProbe: String): Boolean;
 
 implementation
 
-const
-  ID_EBML = $1A45DFA3;
-  ID_DOCTYPE = $4282;
-  ID_SEGMENT = $18538067;
-  ID_SEEKHEAD = $114D9B74;
-  ID_SEEK = $4DBB;
-  ID_SEEKID = $53AB;
-  ID_SEEKPOSITION = $53AC;
-  ID_CLUSTER = $1F43B675;
-  ID_TRACKS = $1654AE6B;
-  ID_TRACKENTRY = $AE;
-  ID_TRACKTYPE = $83;
-  ID_CODECID = $86;
-  ID_CODECPRIVATE = $63A2;
-  ID_LANGUAGE = $22B59C;
-  ID_LANGUAGEBCP47 = $22B59D;
-  ID_VIDEO = $E0;
-  ID_PIXELWIDTH = $B0;
-  ID_PIXELHEIGHT = $BA;
-  ID_AUDIO = $E1;
-  ID_CHANNELS = $9F;
-
-  TRACKTYPE_VIDEO = 1;
-  TRACKTYPE_AUDIO = 2;
-  TRACKTYPE_SUBTITLE = 17;
-
-  // An element that runs until its parent ends (live recordings).
-  UNKNOWN_SIZE = -1;
-  // Far more than any real file's. A damaged size must not have filey
-  // allocate gigabytes, nor wander through a file for ever.
-  MAX_ELEMENT_BYTES = 16 * 1024 * 1024;
-  MAX_TOP_ELEMENTS = 1000;
-
-type
-  // Elements read out of a block of memory. A plain range check on every
-  // step: nothing in the file is trusted.
-  TEBMLCursor = record
-    Data: TBytes;
-    Pos, Stop: Int64;
-  end;
-
-  TEBMLElement = record
-    ID: Cardinal;
-    // Where its data starts (in the cursor's Data, or the stream), and how
-    // many bytes there are.
-    Start, Size: Int64;
-  end;
-
-// The length of the variable-length number whose first byte is AFirst: 1
-// plus its leading zero bits. 9 for a zero byte, which is never valid.
-function VIntLength(AFirst: Byte): Integer;
-begin
-  Result := 1;
-  while (Result < 9) and ((AFirst and ($100 shr Result)) = 0) do Inc(Result);
-end;
-
-// The element header at AData[APos], of which ALimit is the end. ALength
-// is the header's own length.
-function ParseHeader(const AData: TBytes; APos, ALimit: Int64;
-  out AID: Cardinal; out ASize: Int64; out ALength: Integer): Boolean;
-var
-  bAllOnes: Boolean;
-  i, iIDLen, iSizeLen: Integer;
-begin
-  Result := False;
-  AID := 0;
-  ASize := 0;
-  ALength := 0;
-  if (APos < 0) or (APos >= ALimit) then Exit;
-  iIDLen := VIntLength(AData[APos]);
-  if (iIDLen > 4) or (APos + iIDLen >= ALimit) then Exit;
-  // An ID keeps its length marker; a size doesn't.
-  for i := 0 to iIDLen - 1 do AID := (AID shl 8) or AData[APos + i];
-  Inc(APos, iIDLen);
-  iSizeLen := VIntLength(AData[APos]);
-  if (iSizeLen > 8) or (APos + iSizeLen > ALimit) then Exit;
-  ASize := AData[APos] and (($100 shr iSizeLen) - 1);
-  bAllOnes := ASize = ($100 shr iSizeLen) - 1;
-  for i := 1 to iSizeLen - 1 do
-  begin
-    ASize := (ASize shl 8) or AData[APos + i];
-    bAllOnes := bAllOnes and (AData[APos + i] = $FF);
-  end;
-  if bAllOnes then ASize := UNKNOWN_SIZE;
-  ALength := iIDLen + iSizeLen;
-  Result := True;
-end;
-
-{ In memory }
-
-function CursorOver(const AData: TBytes): TEBMLCursor;
-begin
-  Result.Data := AData;
-  Result.Pos := 0;
-  Result.Stop := Length(AData);
-end;
-
-// The elements inside AElement.
-function CursorIn(const ACursor: TEBMLCursor;
-  const AElement: TEBMLElement): TEBMLCursor;
-begin
-  Result.Data := ACursor.Data;
-  Result.Pos := AElement.Start;
-  Result.Stop := AElement.Start + AElement.Size;
-end;
-
-// The next element, moving past it. False at the end, and at anything that
-// doesn't fit: ACursor.Pos is short of ACursor.Stop then.
-function NextElement(var ACursor: TEBMLCursor;
-  out AElement: TEBMLElement): Boolean;
-var
-  iLen: Integer;
-begin
-  AElement := Default(TEBMLElement);
-  Result := ParseHeader(ACursor.Data, ACursor.Pos, ACursor.Stop,
-    AElement.ID, AElement.Size, iLen);
-  if not Result then Exit;
-  AElement.Start := ACursor.Pos + iLen;
-  Result := (AElement.Size <> UNKNOWN_SIZE) and
-    (AElement.Size <= ACursor.Stop - AElement.Start);
-  if Result then ACursor.Pos := AElement.Start + AElement.Size;
-end;
-
-// Whether the elements were all read, not cut short by a bad one.
-function AtEnd(const ACursor: TEBMLCursor): Boolean;
-begin
-  Result := ACursor.Pos = ACursor.Stop;
-end;
-
-function ElementUInt(const ACursor: TEBMLCursor;
-  const AElement: TEBMLElement): Int64;
-var
-  i: Integer;
-begin
-  Result := 0;
-  if AElement.Size > 8 then Exit;
-  for i := 0 to AElement.Size - 1 do
-    Result := (Result shl 8) or ACursor.Data[AElement.Start + i];
-end;
-
-// A string element's text. It may be padded with zero bytes.
-function ElementText(const ACursor: TEBMLCursor;
-  const AElement: TEBMLElement): String;
-var
-  i: Integer;
-begin
-  Result := '';
-  SetLength(Result, AElement.Size);
-  if AElement.Size > 0 then
-    Move(ACursor.Data[AElement.Start], Result[1], AElement.Size);
-  i := Pos(#0, Result);
-  if i > 0 then SetLength(Result, i - 1);
-end;
-
-{ In the file }
-
-// The element header at APos in the file.
-function ReadElementAt(AStream: TStream; APos: Int64;
-  out AElement: TEBMLElement): Boolean;
-var
-  Buf: TBytes;
-  iLen, iRead: Integer;
-begin
-  AElement := Default(TEBMLElement);
-  Result := False;
-  if (APos < 0) or (APos >= AStream.Size) then Exit;
-  Buf := nil;
-  SetLength(Buf, 12); // the longest header: an ID of 4, a size of 8
-  AStream.Position := APos;
-  iRead := AStream.Read(Buf[0], Length(Buf));
-  if iRead <= 0 then Exit;
-  Result := ParseHeader(Buf, 0, iRead, AElement.ID, AElement.Size, iLen);
-  AElement.Start := APos + iLen;
-end;
-
-function LoadElement(AStream: TStream; const AElement: TEBMLElement;
-  out AData: TBytes): Boolean;
-begin
-  AData := nil;
-  Result := (AElement.Size >= 0) and (AElement.Size <= MAX_ELEMENT_BYTES) and
-    (AElement.Size <= AStream.Size - AElement.Start);
-  if not Result or (AElement.Size = 0) then Exit;
-  SetLength(AData, AElement.Size);
-  AStream.Position := AElement.Start;
-  AStream.ReadBuffer(AData[0], AElement.Size);
-end;
+uses
+  uMatroska;
 
 // Where a SeekHead says Tracks is, counted from the start of the Segment's
 // data; -1 if it doesn't.
@@ -287,35 +102,15 @@ end;
 // The Tracks element's data.
 function FindTracks(AStream: TStream; out AData: TBytes): Boolean;
 var
-  Cursor: TEBMLCursor;
-  Element: TEBMLElement;
+  Element, Segment: TEBMLElement;
   Head: TBytes;
   i: Integer;
-  iPos, iSegment, iTracks: Int64;
-  sDocType: String;
+  iPos, iTracks: Int64;
 begin
   Result := False;
   AData := nil;
-  if not ReadElementAt(AStream, 0, Element) or (Element.ID <> ID_EBML) or
-    not LoadElement(AStream, Element, Head) then Exit;
-  iPos := Element.Start + Element.Size;
-  sDocType := '';
-  Cursor := CursorOver(Head);
-  while NextElement(Cursor, Element) do
-    if Element.ID = ID_DOCTYPE then sDocType := ElementText(Cursor, Element);
-  if (sDocType <> 'matroska') and (sDocType <> 'webm') then Exit;
-  // Anything between the two (a Void, say) is stepped over.
-  i := 0;
-  repeat
-    Inc(i);
-    if (i > MAX_TOP_ELEMENTS) or
-      not ReadElementAt(AStream, iPos, Element) then Exit;
-    if Element.ID = ID_SEGMENT then Break;
-    if Element.Size = UNKNOWN_SIZE then Exit;
-    iPos := Element.Start + Element.Size;
-  until False;
-  iSegment := Element.Start;
-  iPos := iSegment;
+  if not FindSegment(AStream, Segment) then Exit;
+  iPos := Segment.Start;
   iTracks := -1;
   for i := 1 to MAX_TOP_ELEMENTS do
   begin
@@ -329,7 +124,7 @@ begin
         begin
           // No Tracks before the video: only the SeekHead can say where.
           Result := (iTracks >= 0) and
-            ReadElementAt(AStream, iSegment + iTracks, Element) and
+            ReadElementAt(AStream, Segment.Start + iTracks, Element) and
             (Element.ID = ID_TRACKS) and LoadElement(AStream, Element, AData);
           Exit;
         end;
