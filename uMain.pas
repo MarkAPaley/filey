@@ -39,8 +39,8 @@ uses
   uEpGuideScraping, uEpisodeImport, uEpisodeMatching, uEpsPrefetch,
   uManagedUtils,
   uReadmeTab, uResourceExtractor, uShowsImport, uSourceCodeTab, uSourceZip,
-  uAboutReport, uMKVBatch, uMKVEdit, uOSDetector, uRenameEngine, uTerminal,
-  uUtils, uNewName, uRunEx, uShowsFilter, uTableFields, uUndoLogGrid,
+  uAboutReport, uMKVBatch, uMKVEdit, uMKVReader, uOSDetector, uRenameEngine,
+  uTerminal, uUtils, uNewName, uRunEx, uShowsFilter, uTableFields, uUndoLogGrid,
   uVideoProbe, uZipExtract, Zipper;
 
 const
@@ -4841,13 +4841,12 @@ begin
   FProbes := TVideoProbeCache.Create;
   CollectVideoFiles;
   if FProbes.Count = 0 then Exit;
-  if not EnsureToolAvailable(g.FilePathFFProbe, g.WineFFProbe,
-    'ffprobe', 'ffprobe.exe', '-version') then
-  begin
-    FreeAndNil(FProbes);
-    Exit;
-  end;
   ProbeProgress(0, FProbes.Count);
+  // Matroska files need no ffprobe: with nothing else in the list, it
+  // isn't even looked for. Without it, what was read here is still used.
+  if FProbes.ReadDirectly(@ProbeProgress) = 0 then Exit;
+  if not EnsureToolAvailable(g.FilePathFFProbe, g.WineFFProbe,
+    'ffprobe', 'ffprobe.exe', '-version') then Exit;
   // Whatever doesn't come back (see TVideoProbeCache.Run) is probed one at
   // a time by ProbeFile, as before. The wait is deliberately not cut short
   // by FIsShuttingDown: it is only a few seconds, and AddFiles'
@@ -4879,6 +4878,11 @@ begin
   if Assigned(FProbes) and FProbes.TryGet(sFind, Result) then
   begin
     DebugLog('Probefile (prefetched) ' + sFind + ' = ' + Result);
+    Exit;
+  end;
+  if ProbeMKV(sFind, Result) then
+  begin
+    DebugLog('Probefile (read directly) ' + sFind + ' = ' + Result);
     Exit;
   end;
   if not EnsureToolAvailable(g.FilePathFFProbe, g.WineFFProbe,

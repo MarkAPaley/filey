@@ -16,10 +16,11 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 { ==============================================================================
    uVideoProbe
 
-   What ffprobe says about the files dropped on the Files tab.
+   What is in the video files dropped on the Files tab.
 
-   TVideoProbeCache runs ffprobe on every video file at once (TForm1.
-   PrefetchProbes) and keeps each output until ParsePass has used it
+   TVideoProbeCache reads every Matroska file itself (uMKVReader), runs
+   ffprobe on all the others at once (TForm1.PrefetchProbes) and keeps
+   each output until ParsePass has used it
    (TForm1.ProbeFile). ProbeLabels turns one output into the labels the
    new name gets: the codec, the resolution, the audio and whether there
    are subtitles (TForm1.GetMKVAttributes writes them to LIST.DBF).
@@ -48,20 +49,25 @@ type
   TProbeCommandFunc = function(const AFileName: String): TRunExCommand
     of object;
 
-  // ffprobe's output for each of a set of files, gathered side by side.
+  // ffprobe's output for each of a set of files, or uMKVReader's in the
+  // same form, gathered side by side.
   // Paths are matched exactly (case and all): they are looked up again
   // with the very strings they were added as.
   TVideoProbeCache = class
   private
     FOutputs: TStringArray;
     FPaths: TStringList;
+    procedure ReadJob(AIndex: Integer);
 
   public
     constructor Create;
     // Adds AFileName unless it is there already.
     procedure Add(const AFileName: String);
     function Count: Integer;
-    // Runs ACommand's command for every file added, up to
+    // Reads what it can without ffprobe (ProbeMKV), and returns how many
+    // files are left for Run. Pumps messages while it waits.
+    function ReadDirectly(AOnProgress: TParallelProgress = nil): Integer;
+    // Runs ACommand's command for every file without an output yet, up to
     // ParallelThreadCount at a time, and waits. Each ffprobe is mostly
     // waiting on the disk and on process start-up (Wine's, for the
     // bundled Windows build on Linux), so a few more than the processor
@@ -89,7 +95,7 @@ function ProbeLabels(const AProbe, ACurrentName: String): TProbeLabels;
 implementation
 
 uses
-  LazUTF8, StrUtils;
+  LazUTF8, StrUtils, uMKVReader;
 
 function ProbeLabels(const AProbe, ACurrentName: String): TProbeLabels;
 begin
@@ -135,20 +141,48 @@ begin
   Result := FPaths.Count;
 end;
 
+function TVideoProbeCache.ReadDirectly(AOnProgress: TParallelProgress): Integer;
+var
+  s: String;
+begin
+  SetLength(FOutputs, FPaths.Count);
+  RunParallel(FPaths.Count, @ReadJob, ParallelThreadCount, AOnProgress);
+  Result := 0;
+  for s in FOutputs do
+    if s = '' then Inc(Result);
+end;
+
+// One ReadDirectly file, on a worker thread.
+procedure TVideoProbeCache.ReadJob(AIndex: Integer);
+begin
+  if FOutputs[AIndex] = '' then ProbeMKV(FPaths[AIndex], FOutputs[AIndex]);
+end;
+
 procedure TVideoProbeCache.Run(ACommand: TProbeCommandFunc;
   AOnProgress: TParallelProgress);
 var
   Commands: TRunExCommandArray;
   ExitCodes: TIntegerArray;
   i: Integer;
+  Outputs: TStringArray;
+  ToRun: TIntegerArray;
 begin
-  FOutputs := nil;
-  if FPaths.Count = 0 then Exit;
+  SetLength(FOutputs, FPaths.Count);
   Commands := nil;
-  SetLength(Commands, FPaths.Count);
-  for i := 0 to FPaths.Count - 1 do Commands[i] := ACommand(FPaths[i]);
-  RunExBatchAndWait(Commands, [], FOutputs, ExitCodes,
+  ToRun := nil;
+  for i := 0 to FPaths.Count - 1 do
+    if FOutputs[i] = '' then
+    begin
+      SetLength(ToRun, Length(ToRun) + 1);
+      ToRun[High(ToRun)] := i;
+      SetLength(Commands, Length(Commands) + 1);
+      Commands[High(Commands)] := ACommand(FPaths[i]);
+    end;
+  if Length(Commands) = 0 then Exit;
+  RunExBatchAndWait(Commands, [], Outputs, ExitCodes,
     ParallelThreadCount, True, AOnProgress);
+  for i := 0 to High(ToRun) do
+    if i <= High(Outputs) then FOutputs[ToRun[i]] := Outputs[i];
 end;
 
 function TVideoProbeCache.TryGet(const AFileName: String;
