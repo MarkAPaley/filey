@@ -39,7 +39,7 @@ uses
   uEpGuideScraping, uEpisodeImport, uEpisodeMatching, uEpsPrefetch,
   uManagedUtils,
   uReadmeTab, uResourceExtractor, uShowsImport, uSourceCodeTab, uSourceZip,
-  uAboutReport, uMKVBatch, uMKVEdit, uMKVReader, uOSDetector, uRenameEngine,
+  uAboutReport, uMKVBatch, uMKVEdit, uOSDetector, uRenameEngine,
   uTerminal, uUtils, uNewName, uRunEx, uShowsFilter, uTableFields, uUndoLogGrid,
   uVideoProbe, uZipExtract, Zipper;
 
@@ -4842,7 +4842,7 @@ begin
   CollectVideoFiles;
   if FProbes.Count = 0 then Exit;
   ProbeProgress(0, FProbes.Count);
-  // Matroska files need no ffprobe: with nothing else in the list, it
+  // Matroska and MP4 files need no ffprobe: with nothing else in the list, it
   // isn't even looked for. Without it, what was read here is still used.
   if FProbes.ReadDirectly(@ProbeProgress) = 0 then Exit;
   if not EnsureToolAvailable(g.FilePathFFProbe, g.WineFFProbe,
@@ -4880,7 +4880,7 @@ begin
     DebugLog('Probefile (prefetched) ' + sFind + ' = ' + Result);
     Exit;
   end;
-  if ProbeMKV(sFind, Result) then
+  if ProbeDirectly(sFind, Result) then
   begin
     DebugLog('Probefile (read directly) ' + sFind + ' = ' + Result);
     Exit;

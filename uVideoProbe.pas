@@ -18,9 +18,9 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 
    What is in the video files dropped on the Files tab.
 
-   TVideoProbeCache reads every Matroska file itself (uMKVReader), runs
-   ffprobe on all the others at once (TForm1.PrefetchProbes) and keeps
-   each output until ParsePass has used it
+   TVideoProbeCache reads every Matroska and MP4 file itself (uMKVReader,
+   uMP4Reader), runs ffprobe on all the others at once (TForm1.
+   PrefetchProbes) and keeps each output until ParsePass has used it
    (TForm1.ProbeFile). ProbeLabels turns one output into the labels the
    new name gets: the codec, the resolution, the audio and whether there
    are subtitles (TForm1.GetMKVAttributes writes them to LIST.DBF).
@@ -49,8 +49,8 @@ type
   TProbeCommandFunc = function(const AFileName: String): TRunExCommand
     of object;
 
-  // ffprobe's output for each of a set of files, or uMKVReader's in the
-  // same form, gathered side by side.
+  // ffprobe's output for each of a set of files, or our own readers' in
+  // the same form, gathered side by side.
   // Paths are matched exactly (case and all): they are looked up again
   // with the very strings they were added as.
   TVideoProbeCache = class
@@ -64,7 +64,7 @@ type
     // Adds AFileName unless it is there already.
     procedure Add(const AFileName: String);
     function Count: Integer;
-    // Reads what it can without ffprobe (ProbeMKV), and returns how many
+    // Reads what it can without ffprobe (ProbeDirectly), and returns how many
     // files are left for Run. Pumps messages while it waits.
     function ReadDirectly(AOnProgress: TParallelProgress = nil): Integer;
     // Runs ACommand's command for every file without an output yet, up to
@@ -83,6 +83,10 @@ type
     destructor Destroy; override;
   end;
 
+// What ffprobe would say of AFileName, cut down to what filey uses, read
+// from the file itself if it is Matroska or an MP4 - whatever its name
+// says. False means: ask ffprobe. Never raises; can run on any thread.
+function ProbeDirectly(const AFileName: String; out AProbe: String): Boolean;
 // The labels for ffprobe's -show_format -show_streams output AProbe, given
 // the new name so far (ACurrentName), whose labels aren't added twice:
 //   Codec      the codec name, upper case; 'x264' for any H.264.
@@ -95,7 +99,12 @@ function ProbeLabels(const AProbe, ACurrentName: String): TProbeLabels;
 implementation
 
 uses
-  LazUTF8, StrUtils, uMKVReader;
+  LazUTF8, StrUtils, uMKVReader, uMP4Reader;
+
+function ProbeDirectly(const AFileName: String; out AProbe: String): Boolean;
+begin
+  Result := ProbeMKV(AFileName, AProbe) or ProbeMP4(AFileName, AProbe);
+end;
 
 function ProbeLabels(const AProbe, ACurrentName: String): TProbeLabels;
 begin
@@ -155,7 +164,8 @@ end;
 // One ReadDirectly file, on a worker thread.
 procedure TVideoProbeCache.ReadJob(AIndex: Integer);
 begin
-  if FOutputs[AIndex] = '' then ProbeMKV(FPaths[AIndex], FOutputs[AIndex]);
+  if FOutputs[AIndex] = '' then
+    ProbeDirectly(FPaths[AIndex], FOutputs[AIndex]);
 end;
 
 procedure TVideoProbeCache.Run(ACommand: TProbeCommandFunc;

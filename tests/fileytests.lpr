@@ -40,7 +40,7 @@ uses
   tcRenameEngine, tcMKVEdit, tcAboutReport, tcTranslations, tcReadmeLinks,
   tcResourceExtractor, tcShowsImport, tcSourceCodeTab, tcSourceZip,
   tcMKVBatch, tcNewName, tcShowsFilter, tcTableFields, tcUndoLogGrid,
-  tcVideoProbe, tcMKVReader, tcMKVWriter;
+  tcVideoProbe, tcMKVReader, tcMKVWriter, tcMP4Reader;
 
 type
   TFileyTestRunner = class(TTestRunner)
