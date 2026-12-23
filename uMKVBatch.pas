@@ -24,9 +24,12 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
    Windows builds on Linux) and waited for one file after another. Now a
    rename run (TForm1.RenameThisList, DealWithSpecialFiles) is wrapped in
    BeginBatch/EndBatch: RenameListItem only queues each renamed MKV (Queue),
-   and EndBatch processes them all at once (Flush) - every mkvmerge side by
-   side, then every mkvpropedit. The renames themselves, and every DBF
-   write, still happen one at a time on the main thread.
+   and EndBatch processes them all at once (Flush): filey changes each file
+   itself (uMKVWriter), several side by side. Only a file it leaves alone
+   - an unusual layout, an incomplete download - still goes to the tools,
+   every mkvmerge side by side, then every mkvpropedit. The renames
+   themselves, and every DBF write, still happen one at a time on the main
+   thread.
 
    The tools are the form's: it says whether they are there (OnNeedTools,
    which can look for them again) and builds their commands
@@ -75,14 +78,15 @@ type
     function Count: Integer;
     procedure EndBatch;
     // Gives every queued MKV its subtitle flags, title and release-group
-    // tags. A file's subtitle tracks come from its probe where there was
-    // one; only the others get an mkvmerge listing, all of those side by
-    // side first. Then every mkvpropedit runs at once, one per file. Each
+    // tags: directly (EditMKV), or for a file that can't be done so, with
+    // the tools, which are only looked for then. For those, a file's
+    // subtitle tracks come from its probe where there was one; only the
+    // others get an mkvmerge listing, all of those side by side first. Then every mkvpropedit runs at once, one per file. Each
     // command runs in the file's own folder, on its bare name - per
     // process, since the process-wide current directory can't serve
     // several commands at a time. Pumps messages while it waits; its
     // callers hold their own re-entrancy gates. Without mkvpropedit the
-    // queued files are dropped.
+    // files that need it are dropped.
     procedure Flush;
     // AFileName (its new name) in ADir has just been renamed from
     // AOriginalName. ASubTracks is its SubTracksFromProbe value, or '' if
@@ -114,7 +118,55 @@ function SubtitleArgsFromProbes(const AJobs: TMKVEditJobs;
 implementation
 
 uses
-  uReleaseGroup, uStrings;
+  uMKVWriter, uReleaseGroup, uStrings;
+
+type
+  // One Flush's files, changed without the tools. An object of its own, so
+  // the worker threads touch nothing of the batch's.
+  TDirectEdits = class
+  private
+    FDone: array of Boolean;
+    FJobs: TMKVEditJobs;
+    procedure Edit(AIndex: Integer);
+
+  public
+    constructor Create(const AJobs: TMKVEditJobs);
+    // Returns the jobs that couldn't be done, in order.
+    function Run(AOnProgress: TParallelProgress): TMKVEditJobs;
+  end;
+
+constructor TDirectEdits.Create(const AJobs: TMKVEditJobs);
+begin
+  inherited Create;
+  FJobs := AJobs;
+  SetLength(FDone, Length(AJobs));
+end;
+
+// One file, on a worker thread.
+procedure TDirectEdits.Edit(AIndex: Integer);
+var
+  sFile, sWhy: String;
+begin
+  sFile := CombinePath(FJobs[AIndex].Dir, FJobs[AIndex].FileName);
+  FDone[AIndex] := EditMKV(sFile, FJobs[AIndex].FileName,
+    FJobs[AIndex].Group, sWhy);
+  if FDone[AIndex] then DebugLog('EditMKV: done ' + sFile)
+  else DebugLog('EditMKV: left to mkvpropedit (' + sWhy + ') ' + sFile);
+end;
+
+function TDirectEdits.Run(AOnProgress: TParallelProgress): TMKVEditJobs;
+var
+  i: Integer;
+begin
+  RunParallel(Length(FJobs), @Edit, ParallelThreadCount(4), AOnProgress);
+  Result := nil;
+  for i := 0 to High(FJobs) do
+    if not FDone[i] then
+    begin
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := FJobs[i];
+    end;
+end;
 
 function SubtitleArgsFromProbes(const AJobs: TMKVEditJobs;
   out AArgs: TStringArray): TIntegerArray;
@@ -158,6 +210,7 @@ end;
 procedure TMKVEditBatch.Flush;
 var
   bFinished: Boolean;
+  Direct: TDirectEdits;
   Dirs, IdentifyDirs, Outputs, SubArgs, TagFiles: TStringArray;
   ExitCodes, IdentifyIdx: TIntegerArray;
   i, j, n: Integer;
@@ -169,7 +222,15 @@ begin
   // Taken off the queue first: anything queued while this waits belongs
   // to the next flush.
   Jobs := FQueue.TakeAll;
+  FPhase := rsUpdatingMKVTitles;
+  Direct := TDirectEdits.Create(Jobs);
+  try
+    Jobs := Direct.Run(@Progress);
+  finally
+    Direct.Free;
+  end;
   n := Length(Jobs);
+  if n = 0 then Exit;
   if not NeedTools([mtMKVPropEdit]) then Exit;
   Dirs := nil;
   SetLength(Dirs, n);

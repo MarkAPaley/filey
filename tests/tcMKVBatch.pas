@@ -22,7 +22,8 @@ unit tcMKVBatch;
 interface
 
 uses
-  Classes, SysUtils, fpcunit, testregistry, uMKVBatch, uMKVEdit, uUtils, uRunEx;
+  Classes, SysUtils, fpcunit, testregistry, uMKVBatch, uMKVEdit, uUtils,
+  uRunEx, tcMKVWriter;
 
 type
   TMKVBatchTests = class(TTestCase)
@@ -43,6 +44,7 @@ type
   published
     procedure ProbedJobsSkipMKVMerge;
     procedure QueuedInBatchWaitsForEnd;
+    procedure DoneWithoutTheTools;
     procedure WithoutPropEditNothingRuns;
     {$IFDEF UNIX}
     procedure FlushEditsEveryFile;
@@ -171,6 +173,45 @@ begin
     AssertEquals(0, B.Count);
   finally
     B.Free;
+  end;
+end;
+
+// Real MKVs need no tools; what isn't one still gets them.
+procedure TMKVBatchTests.DoneWithoutTheTools;
+var
+  B: TMKVEditBatch;
+  F: TStringStream;
+  i: Integer;
+  sFile: String;
+begin
+  FHaveTools := False;
+  F := TStringStream.Create(SampleMKV);
+  B := Batch;
+  try
+    for i := 1 to 3 do F.SaveToFile(FDir + 'a' + PathDelim +
+      Format('Name %d.mkv', [i]));
+    B.BeginBatch;
+    for i := 1 to 3 do B.Queue(FDir + 'a', Format('Name %d.mkv', [i]),
+      'Show.Name.S02E03.720p.HDTV.x264-KILLERS.mkv', '1:1');
+    B.EndBatch;
+    AssertEquals('no tool looked for', 0, FAsked.Count);
+    AssertEquals('progress shown', 1, FPhases.Count);
+    for i := 1 to 3 do
+    begin
+      F.LoadFromFile(FDir + 'a' + PathDelim + Format('Name %d.mkv', [i]));
+      sFile := F.DataString;
+      AssertTrue('title', Pos(Format('Name %d.mkv', [i]), sFile) > 0);
+      AssertTrue('group', Pos('KILLERS', sFile) > 0);
+    end;
+    // One of them can't be done so.
+    B.BeginBatch;
+    B.Queue(FDir + 'a', 'Name 1.mkv', 'Name 1.mkv', '');
+    B.Queue(FDir + 'a', 'missing.mkv', 'missing.mkv', '');
+    B.EndBatch;
+    AssertEquals('mkvpropedit', FAsked.CommaText);
+  finally
+    B.Free;
+    F.Free;
   end;
 end;
 

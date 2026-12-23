@@ -53,6 +53,9 @@ type
     procedure MissingFile;
   end;
 
+// A small MKV with one English subtitle track, for other tests.
+function SampleMKV: String;
+
 implementation
 
 const
@@ -184,6 +187,11 @@ begin
     sHead := El(ID_SEEKHEAD, sSeek);
   end;
   Result := Segment(sHead + sParts);
+end;
+
+function SampleMKV: String;
+begin
+  Result := MKV([Info, Tracks(Sub('eng'))], [], 200);
 end;
 
 { TMKVWriterTests }
