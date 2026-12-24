@@ -214,6 +214,27 @@ type
   //  RAII RECORDS  (sorted alphabetically)
   // =============================================================================
 
+  { TCursorGuard }
+  // The whole program's cursor (Screen.Cursor) for the rest of the scope, on
+  // every way out of it; then whatever it was before, so guards can nest.
+  // Use Start on a declared local; don't copy a started one (same rule as
+  // TSmart<T>).
+  TCursorGuard = record
+  private
+    FActive: Boolean;
+    FSaved: TCursor;
+
+  public
+    class operator Finalize(var aRecord: TCursorGuard);
+    class operator Initialize(var aRecord: TCursorGuard);
+    // Pumps messages, so the cursor changes at once.
+    procedure Start(ACursor: TCursor = crHourGlass);
+    // Puts the old cursor back before the end of the scope. Doesn't pump
+    // messages: it also runs while an exception is on its way out. Safe to
+    // call twice.
+    procedure Finish;
+  end;
+
   { TDataLayoutGuard }
   TDataLayoutGuard = record
   private
@@ -1287,6 +1308,31 @@ class operator TManagedSearch.:=(const s: String): TManagedSearch;
 begin
   Result.FPattern := s;
   Result.Precompute(s);
+end;
+
+class operator TCursorGuard.Initialize(var aRecord: TCursorGuard);
+begin
+  aRecord.FActive := False;
+end;
+
+class operator TCursorGuard.Finalize(var aRecord: TCursorGuard);
+begin
+  aRecord.Finish;
+end;
+
+procedure TCursorGuard.Start(ACursor: TCursor);
+begin
+  if not FActive then FSaved := Screen.Cursor;
+  FActive := True;
+  Screen.Cursor := ACursor;
+  Application.ProcessMessages;
+end;
+
+procedure TCursorGuard.Finish;
+begin
+  if not FActive then Exit;
+  FActive := False;
+  Screen.Cursor := FSaved;
 end;
 
 class function TDataLayoutGuard.Create(ADataSet: TDataSet): TDataLayoutGuard;

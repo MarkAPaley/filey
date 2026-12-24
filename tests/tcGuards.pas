@@ -15,16 +15,17 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 
 unit tcGuards;
 
-{ Tests that a table's exclusive access and its controls are put back
-  (uDBFManager.ZapPackTable, CreateAndOpenDBFs). The tables are real ones,
-  in a temporary folder. }
+{ Tests that what a guard changes is put back when something fails: the
+  cursor (uManagedUtils.TCursorGuard), and a table's exclusive access and
+  its controls (uDBFManager.ZapPackTable, CreateAndOpenDBFs). The tables
+  are real ones, in a temporary folder. }
 
 {$mode objfpc}{$H+}
 
 interface
 
 uses
-  Classes, SysUtils, fpcunit, testregistry, uDBF, uDBFManager;
+  Classes, SysUtils, db, fpcunit, testregistry, uDBF, uDBFManager;
 
 type
   TGuardTests = class(TTestCase)
@@ -32,18 +33,23 @@ type
     FDir: String;
     FOwner: TComponent;
     FTables: TDBFArray;
+    procedure RefuseToOpen(DataSet: TDataSet);
   protected
     procedure SetUp; override;
     procedure TearDown; override;
   published
+    procedure CursorComesBackAfterAnError;
+    procedure CursorGuardsNest;
+    procedure CursorFinishedEarlyStaysPut;
     procedure OpenedTablesHaveTheirControls;
     procedure ZapEmptiesAndLetsGo;
+    procedure ZapLetsGoWhenReopeningFails;
   end;
 
 implementation
 
 uses
-  FileUtil;
+  Controls, FileUtil, Forms, uManagedUtils;
 
 procedure TGuardTests.SetUp;
 begin
@@ -57,8 +63,69 @@ end;
 
 procedure TGuardTests.TearDown;
 begin
+  Screen.Cursor := crDefault;
   FOwner.Free;
   DeleteDirectory(FDir, False);
+end;
+
+procedure TGuardTests.RefuseToOpen(DataSet: TDataSet);
+begin
+  raise EDatabaseError.Create('refused by the test');
+end;
+
+procedure TGuardTests.CursorComesBackAfterAnError;
+
+  procedure Fail;
+  var
+    Cursor: TCursorGuard;
+  begin
+    Cursor.Start(crHourGlass);
+    AssertEquals('while busy', crHourGlass, Screen.Cursor);
+    raise EDatabaseError.Create('from the test');
+  end;
+
+begin
+  try
+    Fail;
+  except
+    on EDatabaseError do ;
+  end;
+  AssertEquals(crDefault, Screen.Cursor);
+end;
+
+procedure TGuardTests.CursorGuardsNest;
+
+  procedure Inner;
+  var
+    Cursor: TCursorGuard;
+  begin
+    Cursor.Start(crHourGlass);
+  end;
+
+var
+  Cursor: TCursorGuard;
+begin
+  Cursor.Start(crAppStart);
+  Inner;
+  AssertEquals('the outer one again', crAppStart, Screen.Cursor);
+  Cursor.Finish;
+  AssertEquals(crDefault, Screen.Cursor);
+end;
+
+procedure TGuardTests.CursorFinishedEarlyStaysPut;
+
+  procedure Early;
+  var
+    Cursor: TCursorGuard;
+  begin
+    Cursor.Start(crHourGlass);
+    Cursor.Finish;
+    Screen.Cursor := crAppStart;
+  end;
+
+begin
+  Early;
+  AssertEquals(crAppStart, Screen.Cursor);
 end;
 
 procedure TGuardTests.OpenedTablesHaveTheirControls;
@@ -84,6 +151,27 @@ begin
     AssertTrue('open', Active);
     AssertFalse('exclusive', Exclusive);
     AssertFalse('controls disabled', ControlsDisabled);
+    AssertFalse('deleted shown', ShowDeleted);
+  end;
+end;
+
+procedure TGuardTests.ZapLetsGoWhenReopeningFails;
+var
+  bRaised: Boolean = False;
+begin
+  with FTables[dbLog].aDB do
+  begin
+    Append;
+    Post;
+    BeforeOpen := @RefuseToOpen;
+    try
+      ZapPackTable(FTables[dbLog].aDB);
+    except
+      on EDatabaseError do bRaised := True;
+    end;
+    AssertTrue('the error is passed on', bRaised);
+    AssertFalse('controls disabled', ControlsDisabled);
+    AssertFalse('exclusive', Exclusive);
     AssertFalse('deleted shown', ShowDeleted);
   end;
 end;

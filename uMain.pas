@@ -2678,6 +2678,7 @@ end;
 procedure TForm1.ConfirmThenZapPackTable(const aDB: TDbf);
 var
   aDBGuard, dbShowsGuard: TDataLayoutGuard;
+  CursorGuard: TCursorGuard;
 begin
   if (aDB.PhysicalRecordCount <= 0) then Exit; //nothing to Zap
   // Say so up front, instead of asking "are you CERTAIN?" and then failing.
@@ -2690,7 +2691,8 @@ begin
   if MessageDlgEx(Format(rsZapTableConfirm, [aDB.TableName]), mtConfirmation,
     [mbCancel, mbYes]) = mrYes then
   begin
-    SetAllCursors(crHourGlass);
+    // ZapPackTable raises if another copy of filey has the table open.
+    CursorGuard.Start(crHourGlass);
     aDBGuard := TDataLayoutGuard.Create(aDB);
     dbShowsGuard := TDataLayoutGuard.Create(FDbf[dbShows].aDB,
       DBGridShows, nil);
@@ -2728,7 +2730,6 @@ begin
     FDbf[dbEps].aFilterText := '';
     FDbf[dbEps].aFilterDescription := '';
   end;
-  SetAllCursors(crDefault);
 end;
 
 procedure TForm1.CopyInstallCommand(const ACommand: String);
@@ -3795,12 +3796,14 @@ begin
 end;
 
 procedure TForm1.InitializeDBFs;
+var
+  CursorGuard: TCursorGuard;
 begin
   // Table creation/opening itself now lives in uDBFManager.CreateAndOpenDBFs.
   // What's left here is genuinely UI: the busy cursor, and the grid/column
   // setup (SetupDbShows/SetupDbEps/SetupDbList/SetupDbLog) that has to run
   // after every table is open.
-  SetAllCursors(crHourGlass);
+  CursorGuard.Start(crHourGlass);
   // rmOpenInPlace: a read-only table (optical media, permissions, ...) is
   // opened read-only and says why. A template program that needs to sort
   // or edit such data locally would pass rmWorkingCopy instead - see
@@ -3812,7 +3815,6 @@ begin
   SetupDbEps;
   SetupDbList;
   SetupDbLog;
-  SetAllCursors(crDefault);
 end;
 
 // One-time SSL bring-up for the shows and episode downloads (also the
@@ -4924,17 +4926,15 @@ end;
 procedure TForm1.RecheckExternalTools(const AWhy: String);
 var
   bChecked: Boolean;
+  CursorGuard: TCursorGuard;
   sAfter, sBefore, sMessage: String;
 begin
   if FIsShuttingDown or FIsStartingUp then Exit;
   FLastToolRecheck := GetTickCount64;
   sBefore := FTools.MissingNames;
-  SetAllCursors(crHourGlass);
-  try
-    bChecked := ValidateAndDiscoverTools;
-  finally
-    SetAllCursors(crDefault);
-  end;
+  CursorGuard.Start(crHourGlass);
+  bChecked := ValidateAndDiscoverTools;
+  CursorGuard.Finish;
   // A check already under way hasn't its answer yet, so there is nothing
   // to report. FToolRecheckUntil stays set: coming back to the window
   // checks again.
@@ -7063,15 +7063,18 @@ begin
   if tsLog.Visible and (db.IsEmpty) then SetupDbLog;
   SavedBookmark := db.GetBookmark; // Save position
   FUndoLog.CheckUndoable;
-  // Apply/remove filters WITHOUT calling FindFirst
-  db.OnFilterRecord := @FilterLogOnUndo;
-  db.Filtered := True;
-  db.Filtered := False;
-  DBFRecordCountChanged(db);
-  // Remove filter
-  db.OnFilterRecord := nil;
-  db.GotoBookmark(SavedBookmark);
-  // Restore position
+  try
+    // Apply/remove filters WITHOUT calling FindFirst
+    db.OnFilterRecord := @FilterLogOnUndo;
+    db.Filtered := True;
+  finally
+    // Remove filter
+    db.Filtered := False;
+    db.OnFilterRecord := nil;
+    DBFRecordCountChanged(db);
+    // Restore position
+    if db.BookmarkValid(SavedBookmark) then db.GotoBookmark(SavedBookmark);
+  end;
   DBGridLog.AutoAdjustColumns;
 end;
 

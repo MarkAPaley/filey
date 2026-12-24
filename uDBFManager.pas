@@ -38,7 +38,7 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
    assignable directly, with no forwarding method required.
 
    TForm1 still owns everything that reads as UI: cursor changes
-   (SetAllCursors), grid setup (SetupDbShows/SetupDbEps/SetupDbList/
+   (TCursorGuard), grid setup (SetupDbShows/SetupDbEps/SetupDbList/
    SetupDbLog), the confirmation dialog and grid-state guards around Zap
    (ConfirmThenZapPackTable), and the routine status-bar refresh that used
    to follow a pack (that call was dropped outright, not moved - see
@@ -60,6 +60,7 @@ unit uDBFManager;
 {$LONGSTRINGS ON}
 {$H+}
 {$INLINE ON}
+{$MODESWITCH ADVANCEDRECORDS}
 {$WARN 6058 off : Call to subroutine "$1" marked as inline is not inlined}
 interface
 
@@ -195,6 +196,58 @@ begin
   end;
 end;
 
+// Counterpart to AcquireExclusive: drops back to shared access and
+// restores the policy ReadOnly flag AcquireExclusive saved.
+procedure ReleaseExclusive(const aDB: TDbf; AWasReadOnly: Boolean);
+begin
+  aDB.EndExclusive;
+  aDB.ReadOnly := AWasReadOnly;
+end;
+
+type
+  // AcquireExclusive for the rest of the scope, on every way out of it. Not
+  // to be copied once started.
+  TExclusiveAccess = record
+  private
+    FDB: TDbf;
+    FWasReadOnly: Boolean;
+
+  public
+    class operator Finalize(var aRecord: TExclusiveAccess);
+    class operator Initialize(var aRecord: TExclusiveAccess);
+    // Raises, holding nothing, if the lock can't be had.
+    procedure Start(aDB: TDbf; const AOperation: String);
+    // Lets go before the end of the scope. Safe to call twice.
+    procedure Finish;
+  end;
+
+class operator TExclusiveAccess.Initialize(var aRecord: TExclusiveAccess);
+begin
+  aRecord.FDB := nil;
+end;
+
+class operator TExclusiveAccess.Finalize(var aRecord: TExclusiveAccess);
+begin
+  aRecord.Finish;
+end;
+
+procedure TExclusiveAccess.Start(aDB: TDbf; const AOperation: String);
+begin
+  Finish;
+  FWasReadOnly := AcquireExclusive(aDB, AOperation);
+  FDB := aDB;
+end;
+
+procedure TExclusiveAccess.Finish;
+var
+  aDB: TDbf;
+begin
+  if FDB = nil then Exit;
+  aDB := FDB;
+  FDB := nil;
+  ReleaseExclusive(aDB, FWasReadOnly);
+end;
+
 procedure AssignDBFDataSource(const aDB: TDbf; var ADataSource: TDataSource;
   AOwner: TComponent);
 begin
@@ -218,7 +271,6 @@ end;
 procedure ConfigureDbfDefaults(aDB: TDbf; ADbIndex: TDbType);
 begin
   aDB.Active := False;
-  aDB.DisableControls;
   aDB.Filter := '';
   aDB.Filtered := False;
   aDB.FilterOptions := [];
@@ -531,17 +583,17 @@ procedure CreateAndOpenDBFs(var ADbfArray: TDBFArray;
   AOnConfigureDataSource: TDBFConfigureDataSourceEvent;
   AOnAccessChange: TNotifyEvent;
   AReadOnlyMediaPolicy: TReadOnlyMediaPolicy);
-var
-  DbIndex: TDbType;
-  db: TDbf;
-  TableFile: TFilePath;
-begin
-  if AReadOnlyMediaPolicy = rmWorkingCopy then PurgeStaleWorkingCopies;
-  // array D of DBFs allows easy/consistent DBF creation/iteration
-  for DbIndex := Low(TDbType) to High(TDbType) do
+
+  // One table. Its own procedure so that Guard is released once per table,
+  // however this one is left.
+  procedure CreateAndOpen(DbIndex: TDbType);
+  var
+    db: TDbf;
+    Guard: TDataLayoutGuard;
+    TableFile: TFilePath;
   begin
     db := ADbfArray[DbIndex].aDB;
-    if Assigned(db) then Continue;
+    if Assigned(db) then Exit;
     // TAccessDbf, not plain TDbf: carries the read-only reason and the
     // record-lock state, and refuses writes to read-only media itself.
     // Everything else keeps treating it as an ordinary TDbf.
@@ -571,17 +623,14 @@ begin
 
     // Reset db to a known state on every run, not just the first time
     // this table is created (see ConfigureDbfDefaults comment above).
+    Guard := TDataLayoutGuard.Create(db);
     ConfigureDbfDefaults(db, DbIndex);
     TAccessDbf(db).OnAccessChange := AOnAccessChange;
 
     // Probe the file BEFORE anything else opens it for writing. May mark
     // db read-only, or redirect it (and TableFile) to a working copy.
     if (db.Storage = stoFile) and not PrepareFileAccess(TAccessDbf(db),
-      ATablePath, TableFile, AReadOnlyMediaPolicy) then
-    begin
-      db.EnableControls; // balance ConfigureDbfDefaults' DisableControls
-      Continue;
-    end;
+      ATablePath, TableFile, AReadOnlyMediaPolicy) then Exit;
 
     // Validate the on-disk file's actual field layout against what
     // SetupSchemaXxx expects TODAY, before TDbf ever touches it. Only
@@ -611,8 +660,7 @@ begin
       LogError('CreateAndOpenDBFs: "' + TableFile.Value + '" could not be ' +
         'converted to the layout with SORTKEY - skipping ' + db.TableName +
         ' for this run (the table is unchanged).');
-      db.EnableControls;
-      Continue;
+      Exit;
     end;
 
     if (db.Storage = stoFile) and TableFile.Exists and
@@ -628,8 +676,7 @@ begin
           '" does not match the current schema and is on read-only ' +
           'media, so it cannot be repaired - skipping ' + db.TableName +
           ' for this run.');
-        db.EnableControls;
-        Continue;
+        Exit;
       end;
       LogError('CreateAndOpenDBFs: "' + TableFile.Value +
         '" does not match the current schema (or could not be read) - ' +
@@ -641,8 +688,7 @@ begin
         // table has to sit out the run rather than gamble on db.Open.
         LogError('CreateAndOpenDBFs: could not quarantine "' + TableFile.Value +
           '" - skipping ' + db.TableName + ' for this run.');
-        db.EnableControls;
-        Continue;
+        Exit;
       end;
     end;
 
@@ -670,72 +716,57 @@ begin
           // workaround here, so this except block should now only
           // catch genuine table-creation failures.
           LogError('Error creating table ' + db.TableName, E);
-          db.EnableControls;
-          Continue; // Skip to next database
+          Exit; // The other tables still get their turn
         end;
       end;
     end; { Open the database}
-    // ConfigureDbfDefaults called DisableControls unconditionally, so the
-    // matching EnableControls has to be in a finally. Previously it sat
-    // inside the try after db.Open - if Open threw, the except block logged
-    // and moved on, and THAT dataset's controls stayed disabled for the
-    // entire life of the process, with no way to notice.
     try
-      try
-        AssignDBFDataSource(db, ADbfArray[DbIndex].ADataSource, AOwner);
-        db.AfterScroll := ADefaultAfterScroll;
-        db.BeforeScroll := ADefaultBeforeScroll;
-        db.AfterPost := ADefaultRecordCountChanged;
-        db.AfterDelete := ADefaultRecordCountChanged;
-        // Deliberately NOT setting db.Exclusive here: this opens all DBFs in
-        // normal shared mode, matching AcquireExclusive/EndExclusive's model
-        // where exclusive access is a temporary escalation (see PackThisTable /
-        // ZapPackTable), not a standing state. Setting Exclusive := True with
-        // no matching EndExclusive would lock the dataset for every subsequent
-        // caller in this session (see the same issue noted at uMain.pas).
-        db.Open;
-        // Set the aIsInitialized flag to True after successful opening
-        ADbfArray[DbIndex].aIsInitialized := True;
-        ADbfArray[DbIndex].ADataSource.DataSet := db;
-      except
-        on E: Exception do
-        begin
-          LogError('Error opening database ' + db.TableName, E);
-          ADbfArray[DbIndex].aIsInitialized := False;
-          // Ensure flag is set to False on failure
-        end;
+      AssignDBFDataSource(db, ADbfArray[DbIndex].ADataSource, AOwner);
+      db.AfterScroll := ADefaultAfterScroll;
+      db.BeforeScroll := ADefaultBeforeScroll;
+      db.AfterPost := ADefaultRecordCountChanged;
+      db.AfterDelete := ADefaultRecordCountChanged;
+      // Deliberately NOT setting db.Exclusive here: this opens all DBFs in
+      // normal shared mode, matching AcquireExclusive/EndExclusive's model
+      // where exclusive access is a temporary escalation (see PackThisTable /
+      // ZapPackTable), not a standing state. Setting Exclusive := True with
+      // no matching EndExclusive would lock the dataset for every subsequent
+      // caller in this session (see the same issue noted at uMain.pas).
+      db.Open;
+      // Set the aIsInitialized flag to True after successful opening
+      ADbfArray[DbIndex].aIsInitialized := True;
+      ADbfArray[DbIndex].ADataSource.DataSet := db;
+    except
+      on E: Exception do
+      begin
+        LogError('Error opening database ' + db.TableName, E);
+        ADbfArray[DbIndex].aIsInitialized := False;
+        // Ensure flag is set to False on failure
       end;
-    finally
-      db.EnableControls;
     end;
   end;
-end;
 
-// Counterpart to AcquireExclusive: drops back to shared access and
-// restores the policy ReadOnly flag AcquireExclusive saved.
-procedure ReleaseExclusive(const aDB: TDbf; AWasReadOnly: Boolean);
+var
+  t: TDbType;
 begin
-  aDB.EndExclusive;
-  aDB.ReadOnly := AWasReadOnly;
+  if AReadOnlyMediaPolicy = rmWorkingCopy then PurgeStaleWorkingCopies;
+  // array D of DBFs allows easy/consistent DBF creation/iteration
+  for t := Low(TDbType) to High(TDbType) do CreateAndOpen(t);
 end;
 
 procedure AddIndexExclusive(const aDB: TDbf;
   const AIndexName, AFields: String; AOptions: TIndexOptions);
 var
-  WasReadOnly: Boolean;
+  Access: TExclusiveAccess;
 begin
-  WasReadOnly := AcquireExclusive(aDB, Format(rsOpCreateIndex, [AIndexName]));
-  try
-    aDB.AddIndex(AIndexName, AFields, AOptions);
-  finally
-    ReleaseExclusive(aDB, WasReadOnly);
-  end;
+  Access.Start(aDB, Format(rsOpCreateIndex, [AIndexName]));
+  aDB.AddIndex(AIndexName, AFields, AOptions);
 end;
 
 procedure DeleteIndexIfPresentExclusive(const aDB: TDbf;
   const AIndexName: String);
 var
-  WasReadOnly: Boolean;
+  Access: TExclusiveAccess;
 begin
   // Before anything else - including clearing IndexName below, which
   // would otherwise leave a read-only table unsorted for nothing.
@@ -745,17 +776,13 @@ begin
   // clearing it first also means we're not left navigating by a
   // now-nonexistent index afterward.
   if SameText(aDB.IndexName, AIndexName) then aDB.IndexName := '';
-  WasReadOnly := AcquireExclusive(aDB, Format(rsOpDropIndex, [AIndexName]));
-  try
-    aDB.DeleteIndex(AIndexName);
-  finally
-    ReleaseExclusive(aDB, WasReadOnly);
-  end;
+  Access.Start(aDB, Format(rsOpDropIndex, [AIndexName]));
+  aDB.DeleteIndex(AIndexName);
 end;
 
 procedure PackThisTable(const aDB: TDbf);
 var
-  WasReadOnly: Boolean;
+  Access: TExclusiveAccess;
 begin
   if aDB.PhysicalRecordCount <= 0 then Exit; // nothing to pack
   // TDbf packs by writing the table to a new FILE named after the table's
@@ -766,18 +793,18 @@ begin
   // and the memory is freed when the table closes.
   if aDB.Storage = stoMemory then Exit;
 
-  WasReadOnly := AcquireExclusive(aDB, rsOpPackTable);
+  Access.Start(aDB, rsOpPackTable);
   try
     aDB.PackTable;
   finally
-    ReleaseExclusive(aDB, WasReadOnly);
+    Access.Finish;
     aDB.First;
   end;
 end;
 
 procedure ZapPackTable(const aDB: TDbf; AOnStatus: TDBFStatusEvent);
 var
-  WasReadOnly: Boolean;
+  Access: TExclusiveAccess;
 begin
   if not Assigned(aDB) then Exit;
   if (aDB.PhysicalRecordCount <= 0) then Exit;
@@ -786,32 +813,39 @@ begin
   // Zap + PackTable physically rewrite the table on disk, so -- unlike a
   // mere export -- this genuinely needs exclusive access: proceeding
   // without it risks corrupting the file for whoever else has it open.
-  WasReadOnly := AcquireExclusive(aDB, rsOpZapTable);
-  aDB.Active := True;
-  aDB.ShowDeleted := True;
-  // CopyFile(TableName, TableName + '.bak');}{BackupFileForWrite(TableName);}
-
-  aDB.DisableControls;
+  Access.Start(aDB, rsOpZapTable);
   try
-    if Assigned(AOnStatus) then AOnStatus('ZAPPING ' + aDB.TableName);
-    aDB.Zap;
-    if Assigned(AOnStatus) then AOnStatus('ZAPPED ' + aDB.TableName);
-    // Not for an in-memory table - see PackThisTable. Zap has already set
-    // its record count to 0, so there is nothing left to reclaim.
-    if aDB.Storage <> stoMemory then aDB.PackTable;
+    aDB.Active := True;
+    aDB.ShowDeleted := True;
+    // CopyFile(TableName, TableName + '.bak');}{BackupFileForWrite(TableName);}
+
+    aDB.DisableControls;
+    try
+      try
+        if Assigned(AOnStatus) then AOnStatus('ZAPPING ' + aDB.TableName);
+        aDB.Zap;
+        if Assigned(AOnStatus) then AOnStatus('ZAPPED ' + aDB.TableName);
+        // Not for an in-memory table - see PackThisTable. Zap has already set
+        // its record count to 0, so there is nothing left to reclaim.
+        if aDB.Storage <> stoMemory then aDB.PackTable;
+      finally
+        // for safety, after packing, close then reopen
+        aDB.Close;
+        // Or Open would open the file itself exclusively, which
+        // EndExclusive can't undo: it only ends TryExclusive's escalation.
+        aDB.Exclusive := False;
+        aDB.Open;
+      end;
+    finally
+      // Even if the table wouldn't open again.
+      aDB.EnableControls;
+    end;
   finally
-    // for safety, after packing, close then reopen
-    aDB.Close;
-    // Or Open would open the file itself exclusively, which EndExclusive
-    // can't undo: it only ends TryExclusive's escalation.
-    aDB.Exclusive := False;
-    aDB.Open;
-    aDB.EnableControls;
     aDB.ShowDeleted := False;
     // Release exclusive mode now that the destructive work is done, so
     // other instances can open the table normally again.
-    ReleaseExclusive(aDB, WasReadOnly);
-    aDB.First;
+    Access.Finish;
+    if aDB.Active then aDB.First;
   end;
 end;
 
