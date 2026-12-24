@@ -4493,7 +4493,6 @@ begin
   db := FDbf[dbList].aDB;
   Guard := TDataLayoutGuard.Create(db, DBGridList, nil);
   SavedBookmark := db.GetBookmark;
-  db.DisableControls;
   try
     db.First;
     while not db.EOF do
@@ -4512,7 +4511,6 @@ begin
     end;
   finally
     if db.BookmarkValid(SavedBookmark) then db.GotoBookmark(SavedBookmark);
-    db.EnableControls;
   end;
   StatusBar.Panels[0].Text :=
     Format(rsRenamedFolder, [NewDirName, UpdatedCount]);
@@ -5858,12 +5856,13 @@ var
 begin
   db := FDbf[dbList].aDB;
   Grid := DBGridList;
-  Guard := TDataLayoutGuard.Create(db, Grid, nil);
+  // Grid only, no dataset: actClearExecute below can zap LIST, which closes
+  // and reopens it, and the grid should hear about that at once.
+  Guard := TDataLayoutGuard.Create(nil, Grid, nil);
   db.AfterScroll := @DBGridListAfterScroll;
   // must be inactive to set this
   db.BeforeScroll := @DBGridListBeforeScroll;
   db.Open;
-  db.EnableControls;
   db.Active := True; // active, to get physicalrecordcount}
   Grid.DataSource := FDbf[dbList].ADataSource;
   SafeClearGridColumns(Grid);
@@ -5903,12 +5902,13 @@ var
 begin
   db := FDbf[dbLog].aDB;
   Grid := DBGridLog;
-  Guard := TDataLayoutGuard.Create(db, Grid, nil);
+  // Grid only, no dataset: tsLogShow, which can call this, already holds
+  // LOG's controls disabled and releases them itself.
+  Guard := TDataLayoutGuard.Create(nil, Grid, nil);
   db.AfterPost := @LogAfterPost;
   db.AfterScroll := @LogAfterScroll;
   db.BeforeScroll := @LogBeforeScroll;
   db.BeforeEdit := @LogBeforeEdit;
-  db.EnableControls;
   db.Active := True;
   DBNavigatorLog.DataSource := FDbf[dbLog].ADataSource;
   // See the matching comment in SetupDbEps: this hint is static for the

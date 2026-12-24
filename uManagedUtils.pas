@@ -1453,6 +1453,8 @@ end;
 procedure TDataLayoutGuard.SeverLink;
 begin
   if not Assigned(FDBControl) then Exit;
+  // Not put back by RestoreLink, on purpose: filey's grids never use
+  // AutoSize.
   if FDBControl is TCustomDBGrid then
     TCustomDBGrid(FDBControl).AutoSize := False;
   if IsPublishedProp(FDBControl, 'DataSource') then
