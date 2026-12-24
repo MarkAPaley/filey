@@ -819,6 +819,10 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
         <UsageCount Value="20"/>
       </Unit>
       <Unit>
+        <Filename Value="uSmart.pas"/>
+        <UsageCount Value="20"/>
+      </Unit>
+      <Unit>
         <Filename Value="uAboutReport.pas"/>
         <UsageCount Value="20"/>
       </Unit>

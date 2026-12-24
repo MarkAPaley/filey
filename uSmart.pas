@@ -1,0 +1,225 @@
+{ Filey - uSmart.pas
+
+Copyright (C) 2026 Mark A Paley
+
+This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program; if not, see <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>.
+
+See license.txt for an additional permission to combine Filey with OpenSSL.
+
+Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
+}
+
+{ ==============================================================================
+   uSmart
+
+   The RAII records that need only the RTL (and uStrings): TSmart<T>, which owns
+   an instance of any class with a parameterless constructor, its aliases,
+   and TSmartFileStream. Each frees its instance when it goes out of scope.
+
+   Kept apart from uManagedUtils, which brings in the LCL, so that units
+   without it (uMKVReader, uReleaseGroup, ...) can use these too. No unit
+   that uses the LCL belongs in the uses clauses here. uManagedUtils
+   declares the same names, for the units that use that one.
+============================================================================== }
+
+unit uSmart;
+
+{$mode objfpc}{$H+}
+{$MODESWITCH ADVANCEDRECORDS}
+
+interface
+
+uses
+  Classes, SysUtils;
+
+type
+  { TSmart<T> }
+  // NOTE: FPC does not implement the Delphi-style "constructor" generic
+  // constraint (declaring it is a parse error: "Illegal expression"). It
+  // isn't needed here anyway: FPC type-checks a generic's body at
+  // specialization time rather than declaration time, so "T.Create" below
+  // is checked, and resolved, against the real concrete type for each
+  // specialization (e.g. literally as TBitmap.Create) - it correctly runs
+  // that class's full constructor chain with no extra constraint required.
+  // This is exactly why TForm cannot be a TSmart<T> specialization: its
+  // real constructor requires an AOwner argument, so "T.Create" (no args)
+  // would fail to specialize for it. See uManagedUtils.TSmartForm
+  // instead.
+  generic TSmart<T: class> = record
+  private
+    FInstance: T;
+    FOwner: TComponent;
+    FName: String;
+    function GetValue: T;
+
+  public
+    // DO NOT REASSIGN a populated TSmart<T> variable - "L := Make(a);
+    // L := Make(b);" produces a double-free/access violation plus a leak
+    // of the first instance. The compiler bitwise-copies the record on
+    // assignment and then finalizes BOTH the old and new copies, so the
+    // first instance is freed twice (once via the overwritten source
+    // reference, once via L's own Finalize) and leaked once (nothing ever
+    // freed the object the first Make(a) allocated).
+
+    // Fresh assignment into an empty/newly-declared variable IS safe and
+    // is the normal pattern used throughout this codebase - e.g.
+    // "L := SomeFunctionReturningTSmart(...)" as a function result (RVO
+    // writes directly into L, verified on FPC 3.2.2) or
+    // "Busy := TSmartBusyState.Start(...)" as the first assignment to Busy
+    // in that scope. The danger is specifically a SECOND assignment into a
+    // variable that already holds an instance.
+
+    // A guarding class operator Copy was tried and reverted: FPC enforces
+    // constref on Copy's source parameter at the compiler level (it is not
+    // a Delphi-style convention that can be cast around), so there is no
+    // way to null out the source's FInstance from inside Copy to prevent
+    // the double free. Every documented FPC Copy operator, including
+    // FPC's own management-operators feature announcement, is written to
+    // never mutate its source - a shared-ownership/refcounting redesign
+    // is the correct fix if this is ever needed, not a workaround here.
+    class operator Finalize(var aRecord: TSmart);
+    class operator Initialize(var aRecord: TSmart);
+    // A scan of this codebase (see git history) found no existing call
+    // site that reassigns a populated TSmart<T> variable - this comment
+    // exists so the first one that ever does gets written correctly.
+    procedure FreeInstance;
+    procedure Setup(AOwner: TComponent);
+    procedure SetValue(AValue: T);
+    function TakeValue: T;
+    property Name: String read FName write FName;
+    property Value: T read GetValue;
+  end;
+
+  // For an initial capacity: SetValue(TStringBuilder.Create(Capacity)).
+  TSmartStringBuilder = specialize TSmart<TStringBuilder>;
+  TSmartStrings = specialize TSmart<TStringList>;
+
+  { TSmartFileStream }
+  TSmartFileStream = record
+  private
+    FFileName: String;
+    FInstance: TFileStream;
+    FMode: word;
+    function GetExists: Boolean;
+    function GetValue: TFileStream;
+
+  public
+    class operator Finalize(var aRecord: TSmartFileStream);
+    class operator Initialize(var aRecord: TSmartFileStream);
+    procedure Open(const AFileName: String; Mode: word);
+    procedure Setup(const AFileName: String; Mode: word);
+    property Exists: Boolean read GetExists;
+    property Value: TFileStream read GetValue;
+  end;
+
+implementation
+
+uses
+  uStrings;
+
+class operator TSmart.Initialize(var aRecord: TSmart);
+begin
+  aRecord.FInstance := nil;
+  aRecord.FOwner := nil;
+end;
+
+class operator TSmart.Finalize(var aRecord: TSmart);
+begin
+  if Assigned(aRecord.FInstance) then
+  begin
+    aRecord.FInstance.Free;
+    aRecord.FInstance := nil;
+  end;
+end;
+
+procedure TSmart.FreeInstance;
+begin
+  if Assigned(FInstance) then
+  begin
+    if Assigned(FInstance) then
+    begin
+      FInstance.Free;
+      FInstance := nil;
+    end;
+  end;
+end;
+
+function TSmart.GetValue: T;
+begin
+  if not Assigned(FInstance) then
+    // Call through the generic type T itself (not an untyped TClass
+    // variable): T.Create specialises to the real, concrete constructor
+    // (e.g. TBitmap.Create) for each instantiation and runs its full
+    // initialisation chain. Calling "TClass(T).Create" instead is a
+    // classic FPC/Delphi trap: TObject.Create is not virtual, so a call
+    // through a plain TClass variable resolves statically to
+    // TObject.Create alone. NewInstance still allocates a correctly
+    // sized block (it *is* virtual), but none of TGraphic/TCustomBitmap's
+    // own constructor code runs, leaving fields such as FSharedImage nil
+    // and causing a GPF the moment something like Canvas is touched.
+    FInstance := T.Create;
+  Result := FInstance;
+end;
+
+procedure TSmart.SetValue(AValue: T);
+begin
+  if Assigned(FInstance) and (FInstance <> AValue) then FInstance.Free;
+  FInstance := AValue;
+end;
+
+procedure TSmart.Setup(AOwner: TComponent);
+begin
+  FOwner := AOwner;
+  if Assigned(FInstance) then FreeAndNil(FInstance);
+end;
+
+function TSmart.TakeValue: T;
+begin
+  Result := FInstance;
+  FInstance := nil;
+end;
+
+class operator TSmartFileStream.Initialize(var aRecord: TSmartFileStream);
+begin
+  aRecord.FInstance := nil;
+end;
+
+class operator TSmartFileStream.Finalize(var aRecord: TSmartFileStream);
+begin
+  FreeAndNil(aRecord.FInstance);
+end;
+
+function TSmartFileStream.GetExists: Boolean;
+begin
+  Result := FileExists(FFileName);
+end;
+
+function TSmartFileStream.GetValue: TFileStream;
+begin
+  if not Assigned(FInstance) then
+  begin
+    if (FMode <> fmCreate) and not Exists then
+      raise EFOpenError.CreateFmt(rsFileMissing, [FFileName]);
+    FInstance := TFileStream.Create(FFileName, FMode);
+  end;
+  Result := FInstance;
+end;
+
+procedure TSmartFileStream.Open(const AFileName: String; Mode: word);
+begin
+  if FInstance <> nil then FreeAndNil(FInstance);
+  FInstance := TFileStream.Create(AFileName, Mode);
+end;
+
+procedure TSmartFileStream.Setup(const AFileName: String; Mode: word);
+begin
+  FFileName := AFileName;
+  FMode := Mode;
+  if Assigned(FInstance) then FreeAndNil(FInstance);
+end;
+
+end.
