@@ -123,18 +123,17 @@ function VarRecToVariant(const AVarRec: TVarRec): variant;
 implementation
 
 uses
-  db, DBGrids, Forms, Graphics, LazFileUtils, LazUTF8, TypInfo, Variants;
+  db, DBGrids, Forms, Graphics, LazFileUtils, LazUTF8, TypInfo, uSmart,
+  Variants;
 
 var
   // Serializes DebugLog and LogError (see DebugLog), so worker threads can
   // log. Set up first thing in this unit's initialization.
   //
-  // System.TRTLCriticalSection, and System.EnterCriticalSection/
-  // LeaveCriticalSection below, are qualified on purpose: on Windows the
-  // Windows and JwaWindows units (interface uses) declare their own
-  // TRTLCriticalSection (= _RTL_CRITICAL_SECTION) and Enter/Leave
-  // functions, which would otherwise win, while InitCriticalSection and
-  // DoneCriticalSection exist only in System and insist on its type.
+  // System.TRTLCriticalSection is qualified on purpose: on Windows the
+  // Windows and JwaWindows units declare their own TRTLCriticalSection
+  // (= _RTL_CRITICAL_SECTION), which would otherwise win, while TLockGuard,
+  // InitCriticalSection and DoneCriticalSection insist on System's.
   LogLock: System.TRTLCriticalSection;
   // What the portable-mode check found, for debug.log once it is open.
   PortableNote: String = '';
@@ -360,19 +359,16 @@ procedure DebugLog(const Msg: String);
 {$IFDEF DEBUG}
 var
   FormattedMsg: String;
+  Lock: TLockGuard;
 begin
   FormattedMsg := Format('[%s] %s',
     [FormatDateTime('YYYY-MM-DD hh:nn:ss', Now), Msg]);
-  System.EnterCriticalSection(LogLock);
-  try
-    WriteLn(StdErr, FormattedMsg); // console echo, same as before
-    // StdErr is per thread in FPC, each with its own buffer: flushed here,
-    // inside the lock, so lines from different threads can't splice.
-    Flush(StdErr);
-    DebugLn(FormattedMsg);        // file logging, now owned by LazLogger
-  finally
-    System.LeaveCriticalSection(LogLock);
-  end;
+  Lock.Enter(LogLock);
+  WriteLn(StdErr, FormattedMsg); // console echo, same as before
+  // StdErr is per thread in FPC, each with its own buffer: flushed here,
+  // inside the lock, so lines from different threads can't splice.
+  Flush(StdErr);
+  DebugLn(FormattedMsg);        // file logging, now owned by LazLogger
 end;
 {$ELSE}
 begin
@@ -606,24 +602,22 @@ end;
 // nothing to report now adds nothing, where every start (even --help)
 // used to add a banner logged as an ERROR.
 procedure WriteErrorLog(const ALine: String);
+var
+  Lock: TLockGuard;
 begin
   // LogLock: see DebugLog. Critical sections are recursive, so DebugLog
   // taking it again inside is fine.
-  System.EnterCriticalSection(LogLock);
-  try
-    if not Assigned(ErrorLogger) then Exit;
-    if BannerString <> '' then
-    begin
-      ErrorLogger.DebugLn(Format('[%s] INFO: %s',
-        [FormatDateTime('YYYY-MM-DD hh:nn:ss', Now), BannerString]));
-      BannerString := '';
-    end;
-    ErrorLogger.DebugLn(Format('[%s]',
-      [FormatDateTime('YYYY-MM-DD hh:nn:ss', Now)]) + ALine);
-    DebugLog(ALine); // debug.log too (Debug builds only); timestamps itself
-  finally
-    System.LeaveCriticalSection(LogLock);
+  Lock.Enter(LogLock);
+  if not Assigned(ErrorLogger) then Exit;
+  if BannerString <> '' then
+  begin
+    ErrorLogger.DebugLn(Format('[%s] INFO: %s',
+      [FormatDateTime('YYYY-MM-DD hh:nn:ss', Now), BannerString]));
+    BannerString := '';
   end;
+  ErrorLogger.DebugLn(Format('[%s]',
+    [FormatDateTime('YYYY-MM-DD hh:nn:ss', Now)]) + ALine);
+  DebugLog(ALine); // debug.log too (Debug builds only); timestamps itself
 end;
 
 procedure LogError(const AMessage: String; AException: Exception = nil);

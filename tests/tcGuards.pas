@@ -16,9 +16,10 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 unit tcGuards;
 
 { Tests that what a guard changes is put back when something fails: the
-  cursor (uManagedUtils.TCursorGuard), and a table's exclusive access and
-  its controls (uDBFManager.ZapPackTable, CreateAndOpenDBFs). The tables
-  are real ones, in a temporary folder. }
+  cursor (uManagedUtils.TCursorGuard), a critical section
+  (uSmart.TLockGuard), and a table's exclusive access and its
+  controls (uDBFManager.ZapPackTable, CreateAndOpenDBFs). The tables are
+  real ones, in a temporary folder. }
 
 {$mode objfpc}{$H+}
 
@@ -41,6 +42,8 @@ type
     procedure CursorComesBackAfterAnError;
     procedure CursorGuardsNest;
     procedure CursorFinishedEarlyStaysPut;
+    procedure LockIsLeftAfterAnError;
+    procedure LockLeftEarlyStaysLeft;
     procedure OpenedTablesHaveTheirControls;
     procedure ZapEmptiesAndLetsGo;
     procedure ZapLetsGoWhenReopeningFails;
@@ -49,7 +52,39 @@ type
 implementation
 
 uses
-  Controls, FileUtil, Forms, uManagedUtils;
+  Controls, FileUtil, Forms, uManagedUtils, uSmart;
+
+type
+  // Whether another thread could enter ALock right now (a critical section
+  // lets its own thread in again, so that has to be asked elsewhere).
+  TLockProbe = class(TThread)
+  private
+    FFree: Boolean;
+    FLock: ^TRTLCriticalSection;
+  protected
+    procedure Execute; override;
+  end;
+
+procedure TLockProbe.Execute;
+begin
+  FFree := TryEnterCriticalSection(FLock^) <> 0;
+  if FFree then LeaveCriticalSection(FLock^);
+end;
+
+function IsLockFree(var ALock: TRTLCriticalSection): Boolean;
+var
+  Probe: TLockProbe;
+begin
+  Probe := TLockProbe.Create(True);
+  try
+    Probe.FLock := @ALock;
+    Probe.Start;
+    Probe.WaitFor;
+    Result := Probe.FFree;
+  finally
+    Probe.Free;
+  end;
+end;
 
 procedure TGuardTests.SetUp;
 begin
@@ -126,6 +161,60 @@ procedure TGuardTests.CursorFinishedEarlyStaysPut;
 begin
   Early;
   AssertEquals(crAppStart, Screen.Cursor);
+end;
+
+procedure TGuardTests.LockIsLeftAfterAnError;
+var
+  CS: TRTLCriticalSection;
+
+  procedure Fail;
+  var
+    Lock: TLockGuard;
+  begin
+    Lock.Enter(CS);
+    AssertFalse('while held', IsLockFree(CS));
+    raise EDatabaseError.Create('from the test');
+  end;
+
+begin
+  InitCriticalSection(CS);
+  try
+    try
+      Fail;
+    except
+      on EDatabaseError do ;
+    end;
+    AssertTrue('afterwards', IsLockFree(CS));
+  finally
+    DoneCriticalSection(CS);
+  end;
+end;
+
+procedure TGuardTests.LockLeftEarlyStaysLeft;
+var
+  CS: TRTLCriticalSection;
+
+  procedure Early;
+  var
+    Lock: TLockGuard;
+  begin
+    Lock.Enter(CS);
+    Lock.Leave;
+    AssertTrue('left early', IsLockFree(CS));
+    // Held by hand: the guard's end must not let go of this one.
+    EnterCriticalSection(CS);
+  end;
+
+begin
+  InitCriticalSection(CS);
+  try
+    Early;
+    AssertFalse('still held', IsLockFree(CS));
+    LeaveCriticalSection(CS);
+    AssertTrue('afterwards', IsLockFree(CS));
+  finally
+    DoneCriticalSection(CS);
+  end;
 end;
 
 procedure TGuardTests.OpenedTablesHaveTheirControls;

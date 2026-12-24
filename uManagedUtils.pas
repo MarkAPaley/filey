@@ -769,6 +769,7 @@ type
   // =============================================================================
   // Declared here as well, so a unit that uses this one needs no uSmart. For
   // another class: "specialize TSmart<TSomeClass>", with uSmart in uses.
+  TLockGuard = uSmart.TLockGuard;
   TSmartFileStream = uSmart.TSmartFileStream;
   TSmartStringBuilder = uSmart.TSmartStringBuilder;
   TSmartStrings = uSmart.TSmartStrings;

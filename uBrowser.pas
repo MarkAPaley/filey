@@ -267,7 +267,7 @@ implementation
 
 uses
   base64, Math, sockets, ssockets, StrUtils, URIParser, uHTTPTrust,
-  uManagedUtils, uStrings;
+  uManagedUtils, uSmart, uStrings;
 
 const
   HTML_NAME_CHARS = ['A'..'Z', 'a'..'z', '0'..'9', '-', ':', '_', '.'];
@@ -1041,57 +1041,46 @@ begin
 end;
 
 function TBrowserDownloadBatch.AllDone: Boolean;
+var
+  Lock: TLockGuard;
 begin
-  EnterCriticalSection(FLock);
-  try
-    Result := FWorkers = 0;
-  finally
-    LeaveCriticalSection(FLock);
-  end;
+  Lock.Enter(FLock);
+  Result := FWorkers = 0;
 end;
 
 procedure TBrowserDownloadBatch.Cancel;
 var
   i: Integer;
+  Lock: TLockGuard;
 begin
-  EnterCriticalSection(FLock);
-  try
-    FCancelled := True;
-    for i := 0 to FClients.Count - 1 do
-      TBrowserHTTPClient(FClients[i]).Abort;
-  finally
-    LeaveCriticalSection(FLock);
-  end;
+  Lock.Enter(FLock);
+  FCancelled := True;
+  for i := 0 to FClients.Count - 1 do
+    TBrowserHTTPClient(FClients[i]).Abort;
 end;
 
 function TBrowserDownloadBatch.Cancelled: Boolean;
+var
+  Lock: TLockGuard;
 begin
-  EnterCriticalSection(FLock);
-  try
-    Result := FCancelled;
-  finally
-    LeaveCriticalSection(FLock);
-  end;
+  Lock.Enter(FLock);
+  Result := FCancelled;
 end;
 
 procedure TBrowserDownloadBatch.ClientStarted(AClient: TObject);
+var
+  Lock: TLockGuard;
 begin
-  EnterCriticalSection(FLock);
-  try
-    FClients.Add(AClient);
-  finally
-    LeaveCriticalSection(FLock);
-  end;
+  Lock.Enter(FLock);
+  FClients.Add(AClient);
 end;
 
 procedure TBrowserDownloadBatch.ClientStopped(AClient: TObject);
+var
+  Lock: TLockGuard;
 begin
-  EnterCriticalSection(FLock);
-  try
-    FClients.Remove(AClient);
-  finally
-    LeaveCriticalSection(FLock);
-  end;
+  Lock.Enter(FLock);
+  FClients.Remove(AClient);
 end;
 
 function TBrowserDownloadBatch.Count: Integer;
@@ -1100,37 +1089,31 @@ begin
 end;
 
 function TBrowserDownloadBatch.DoneCount: Integer;
+var
+  Lock: TLockGuard;
 begin
-  EnterCriticalSection(FLock);
-  try
-    Result := FDoneCount;
-  finally
-    LeaveCriticalSection(FLock);
-  end;
+  Lock.Enter(FLock);
+  Result := FDoneCount;
 end;
 
 function TBrowserDownloadBatch.Finished(AIndex: Integer): TBrowserDownload;
+var
+  Lock: TLockGuard;
 begin
   Result := nil;
   if (AIndex < 0) or (AIndex > High(FItems)) then Exit;
-  EnterCriticalSection(FLock);
-  try
-    if Assigned(FItems[AIndex]) and FItems[AIndex].Done then
-      Result := FItems[AIndex];
-  finally
-    LeaveCriticalSection(FLock);
-  end;
+  Lock.Enter(FLock);
+  if Assigned(FItems[AIndex]) and FItems[AIndex].Done then
+    Result := FItems[AIndex];
 end;
 
 procedure TBrowserDownloadBatch.ItemDone(AItem: TBrowserDownload);
+var
+  Lock: TLockGuard;
 begin
-  EnterCriticalSection(FLock);
-  try
-    AItem.Done := True;
-    Inc(FDoneCount);
-  finally
-    LeaveCriticalSection(FLock);
-  end;
+  Lock.Enter(FLock);
+  AItem.Done := True;
+  Inc(FDoneCount);
 end;
 
 procedure TBrowserDownloadBatch.Release;
@@ -1139,53 +1122,45 @@ begin
 end;
 
 function TBrowserDownloadBatch.TakeFinished(AIndex: Integer): TBrowserDownload;
+var
+  Lock: TLockGuard;
 begin
   Result := nil;
   if (AIndex < 0) or (AIndex > High(FItems)) then Exit;
-  EnterCriticalSection(FLock);
-  try
-    if Assigned(FItems[AIndex]) and FItems[AIndex].Done then
-    begin
-      Result := FItems[AIndex];
-      FItems[AIndex] := nil;
-    end;
-  finally
-    LeaveCriticalSection(FLock);
+  Lock.Enter(FLock);
+  if Assigned(FItems[AIndex]) and FItems[AIndex].Done then
+  begin
+    Result := FItems[AIndex];
+    FItems[AIndex] := nil;
   end;
 end;
 
 function TBrowserDownloadBatch.TakeNext: TBrowserDownload;
+var
+  Lock: TLockGuard;
 begin
   Result := nil;
-  EnterCriticalSection(FLock);
-  try
-    if FCancelled or (FNext > High(FItems)) or
-      ((Deadline > 0) and (GetTickCount64 >= Deadline)) then Exit;
-    Result := FItems[FNext];
-    Inc(FNext);
-  finally
-    LeaveCriticalSection(FLock);
-  end;
+  Lock.Enter(FLock);
+  if FCancelled or (FNext > High(FItems)) or
+    ((Deadline > 0) and (GetTickCount64 >= Deadline)) then Exit;
+  Result := FItems[FNext];
+  Inc(FNext);
 end;
 
 procedure TBrowserDownloadBatch.WorkerStarted;
+var
+  Lock: TLockGuard;
 begin
-  EnterCriticalSection(FLock);
-  try
-    Inc(FWorkers);
-  finally
-    LeaveCriticalSection(FLock);
-  end;
+  Lock.Enter(FLock);
+  Inc(FWorkers);
 end;
 
 procedure TBrowserDownloadBatch.WorkerStopped;
+var
+  Lock: TLockGuard;
 begin
-  EnterCriticalSection(FLock);
-  try
-    Dec(FWorkers);
-  finally
-    LeaveCriticalSection(FLock);
-  end;
+  Lock.Enter(FLock);
+  Dec(FWorkers);
 end;
 
 destructor TBrowserDownloadBatch.Destroy;
@@ -1207,48 +1182,43 @@ begin
 end;
 
 procedure TBrowserHTTPClient.Abort;
+var
+  Lock: TLockGuard;
 begin
   Terminate;
-  EnterCriticalSection(FLock);
-  try
-    FAborted := True;
-    // The explicit cast: fpShutdown takes a cint, THandle is wider on
-    // Win64, and socket handles always fit.
-    if FHasSocket then fpShutdown(LongInt(FSocketHandle), SHUT_RDWR);
-  finally
-    LeaveCriticalSection(FLock);
-  end;
+  Lock.Enter(FLock);
+  FAborted := True;
+  // The explicit cast: fpShutdown takes a cint, THandle is wider on
+  // Win64, and socket handles always fit.
+  if FHasSocket then fpShutdown(LongInt(FSocketHandle), SHUT_RDWR);
 end;
 
 procedure TBrowserHTTPClient.ConnectToServer(const AHost: String;
   APort: Integer; UseSSL: Boolean);
+var
+  Lock: TLockGuard;
 begin
   FHandler := nil;
   inherited ConnectToServer(AHost, APort, UseSSL);
-  EnterCriticalSection(FLock);
-  try
-    FHasSocket := Assigned(FHandler) and Assigned(FHandler.Socket);
-    if FHasSocket then
-    begin
-      FSocketHandle := FHandler.Socket.Handle;
-      // Aborted while connecting: the first read ends at once.
-      if FAborted then fpShutdown(LongInt(FSocketHandle), SHUT_RDWR);
-    end;
-  finally
-    LeaveCriticalSection(FLock);
+  Lock.Enter(FLock);
+  FHasSocket := Assigned(FHandler) and Assigned(FHandler.Socket);
+  if FHasSocket then
+  begin
+    FSocketHandle := FHandler.Socket.Handle;
+    // Aborted while connecting: the first read ends at once.
+    if FAborted then fpShutdown(LongInt(FSocketHandle), SHUT_RDWR);
   end;
 end;
 
 procedure TBrowserHTTPClient.DisconnectFromServer;
+var
+  Lock: TLockGuard;
 begin
   // Forgotten before the socket is closed, so Abort can never shut down a
   // handle the system has since reused.
-  EnterCriticalSection(FLock);
-  try
-    FHasSocket := False;
-  finally
-    LeaveCriticalSection(FLock);
-  end;
+  Lock.Enter(FLock);
+  FHasSocket := False;
+  Lock.Leave;
   FHandler := nil;
   inherited DisconnectFromServer;
 end;
@@ -1262,13 +1232,11 @@ begin
 end;
 
 procedure TBrowserHTTPClient.ResetAbort;
+var
+  Lock: TLockGuard;
 begin
-  EnterCriticalSection(FLock);
-  try
-    FAborted := False;
-  finally
-    LeaveCriticalSection(FLock);
-  end;
+  Lock.Enter(FLock);
+  FAborted := False;
 end;
 
 destructor TBrowserHTTPClient.Destroy;

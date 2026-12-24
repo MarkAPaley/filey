@@ -114,7 +114,7 @@ implementation
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   crc, FileUtil, Forms, LazFileUtils, LazUTF8, Math, uBaseUtils,
-  uManagedUtils, uUtils;
+  uManagedUtils, uSmart, uUtils;
 
 var
   // Serializes ReadManifestEntry and WriteManifestEntry: each reads
@@ -409,6 +409,7 @@ end;
 function ReadManifestEntry(const ADiskFileName: String;
   out ACRC: longword; out ASize, AStamp: int64): Boolean;
 var
+  Lock: TLockGuard;
   Parts: TStringArray;
   sManifest: String;
   SL: TSmartStrings;
@@ -420,22 +421,18 @@ begin
   sManifest := ExtractManifestFileName;
   // An '=' would split the key, so such a path is simply never cached.
   if (sManifest = '') or (Pos('=', ADiskFileName) > 0) then Exit;
-  System.EnterCriticalSection(ManifestLock);
+  Lock.Enter(ManifestLock);
+  if not FileExists(sManifest) then Exit;
   try
-    if not FileExists(sManifest) then Exit;
-    try
-      SL.Value.CaseSensitive := True; // Linux paths are
-      SL.Value.LoadFromFile(sManifest);
-      Parts := SL.Value.Values[ADiskFileName].Split([',']);
-      Result := (Length(Parts) = 3) and
-        TryStrToDWord('$' + Parts[0], ACRC) and
-        TryStrToInt64(Parts[1], ASize) and TryStrToInt64(Parts[2], AStamp);
-    except
-      on E: Exception do DebugLog('ReadManifestEntry: could not read ' +
-          sManifest + ': ' + E.Message);
-    end;
-  finally
-    System.LeaveCriticalSection(ManifestLock);
+    SL.Value.CaseSensitive := True; // Linux paths are
+    SL.Value.LoadFromFile(sManifest);
+    Parts := SL.Value.Values[ADiskFileName].Split([',']);
+    Result := (Length(Parts) = 3) and
+      TryStrToDWord('$' + Parts[0], ACRC) and
+      TryStrToInt64(Parts[1], ASize) and TryStrToInt64(Parts[2], AStamp);
+  except
+    on E: Exception do DebugLog('ReadManifestEntry: could not read ' +
+        sManifest + ': ' + E.Message);
   end;
 end;
 
@@ -514,6 +511,7 @@ end;
 procedure WriteManifestEntry(const ADiskFileName: String; ACRC: longword);
 var
   DiskSize, DiskStamp: int64;
+  Lock: TLockGuard;
   sManifest: String;
   SL: TSmartStrings;
 begin
@@ -523,22 +521,18 @@ begin
   sManifest := ExtractManifestFileName;
   if sManifest = '' then Exit;
   if not FileSizeAndStamp(ADiskFileName, DiskSize, DiskStamp) then Exit;
-  System.EnterCriticalSection(ManifestLock);
+  Lock.Enter(ManifestLock);
   try
-    try
-      SL.Value.CaseSensitive := True;
-      if FileExists(sManifest) then SL.Value.LoadFromFile(sManifest);
-      SL.Value.Values[ADiskFileName] :=
-        sb([IntToHex(ACRC, 8), ',', DiskSize, ',', DiskStamp]);
-      SL.Value.SaveToFile(sManifest);
-    except
-      // Only a cache, so no error.log entry: the cost of failing is one
-      // extra CRC-32 check next time.
-      on E: Exception do DebugLog('WriteManifestEntry: could not update ' +
-          sManifest + ': ' + E.Message);
-    end;
-  finally
-    System.LeaveCriticalSection(ManifestLock);
+    SL.Value.CaseSensitive := True;
+    if FileExists(sManifest) then SL.Value.LoadFromFile(sManifest);
+    SL.Value.Values[ADiskFileName] :=
+      sb([IntToHex(ACRC, 8), ',', DiskSize, ',', DiskStamp]);
+    SL.Value.SaveToFile(sManifest);
+  except
+    // Only a cache, so no error.log entry: the cost of failing is one
+    // extra CRC-32 check next time.
+    on E: Exception do DebugLog('WriteManifestEntry: could not update ' +
+        sManifest + ': ' + E.Message);
   end;
 end;
 

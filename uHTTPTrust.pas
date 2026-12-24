@@ -87,7 +87,7 @@ implementation
 
 uses
   Classes, {$IFDEF WINDOWS}DynLibs,{$ENDIF} FileInfo, openssl, SysUtils,
-  ssockets, sslsockets, uBaseUtils;
+  ssockets, sslsockets, uBaseUtils, uSmart;
 
 const
   FILEY_HOME_URL = 'https://github.com/MarkAPaley/filey';
@@ -153,35 +153,31 @@ begin
 end;
 
 procedure SetTrustedCAFolder(const AFolder: String);
+var
+  Lock: TLockGuard;
 begin
-  EnterCriticalSection(CALock);
-  try
-    FCAFolder := AFolder;
-    FCALookedUp := False;
-  finally
-    LeaveCriticalSection(CALock);
-  end;
+  Lock.Enter(CALock);
+  FCAFolder := AFolder;
+  FCALookedUp := False;
 end;
 
 function TrustedCAFile: String;
+var
+  Lock: TLockGuard;
 begin
-  EnterCriticalSection(CALock);
-  try
-    if not FCALookedUp then
-    begin
-      FCAFile := FindCAFile;
-      FCALookedUp := True;
-      if FCAFile = '' then
-        DebugLog('uHTTPTrust: no trusted-certificate bundle found - ' +
-          'HTTPS certificates are not checked')
-      else
-        DebugLog('uHTTPTrust: checking HTTPS certificates against ' +
-          FCAFile);
-    end;
-    Result := FCAFile;
-  finally
-    LeaveCriticalSection(CALock);
+  Lock.Enter(CALock);
+  if not FCALookedUp then
+  begin
+    FCAFile := FindCAFile;
+    FCALookedUp := True;
+    if FCAFile = '' then
+      DebugLog('uHTTPTrust: no trusted-certificate bundle found - ' +
+        'HTTPS certificates are not checked')
+    else
+      DebugLog('uHTTPTrust: checking HTTPS certificates against ' +
+        FCAFile);
   end;
+  Result := FCAFile;
 end;
 
 procedure TTrustSetter.HandlerCreated(Sender: TObject;

@@ -19,6 +19,7 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
    The RAII records that need only the RTL (and uStrings): TSmart<T>, which owns
    an instance of any class with a parameterless constructor, its aliases,
    and TSmartFileStream. Each frees its instance when it goes out of scope.
+   TLockGuard leaves a critical section the same way.
 
    Kept apart from uManagedUtils, which brings in the LCL, so that units
    without it (uMKVReader, uReleaseGroup, ...) can use these too. No unit
@@ -114,6 +115,22 @@ type
     procedure Setup(const AFileName: String; Mode: word);
     property Exists: Boolean read GetExists;
     property Value: TFileStream read GetValue;
+  end;
+
+  { TLockGuard }
+  // Holds a critical section for the rest of the scope, on every way out of
+  // it. Don't copy one that is holding a lock.
+  // System's types and functions by name: the Windows unit has its own.
+  TLockGuard = record
+  private
+    FLock: ^System.TRTLCriticalSection;
+
+  public
+    class operator Finalize(var aRecord: TLockGuard);
+    class operator Initialize(var aRecord: TLockGuard);
+    procedure Enter(var ALock: System.TRTLCriticalSection);
+    // Leaves it before the end of the scope. Safe to call twice.
+    procedure Leave;
   end;
 
 implementation
@@ -220,6 +237,30 @@ begin
   FFileName := AFileName;
   FMode := Mode;
   if Assigned(FInstance) then FreeAndNil(FInstance);
+end;
+
+class operator TLockGuard.Initialize(var aRecord: TLockGuard);
+begin
+  aRecord.FLock := nil;
+end;
+
+class operator TLockGuard.Finalize(var aRecord: TLockGuard);
+begin
+  aRecord.Leave;
+end;
+
+procedure TLockGuard.Enter(var ALock: System.TRTLCriticalSection);
+begin
+  Leave;
+  System.EnterCriticalSection(ALock);
+  FLock := @ALock;
+end;
+
+procedure TLockGuard.Leave;
+begin
+  if FLock = nil then Exit;
+  System.LeaveCriticalSection(FLock^);
+  FLock := nil;
 end;
 
 end.
