@@ -40,8 +40,8 @@ uses
   uManagedUtils,
   uReadmeTab, uResourceExtractor, uShowsImport, uSourceCodeTab, uSourceZip,
   uAboutReport, uMKVBatch, uMKVEdit, uOSDetector, uRenameEngine,
-  uTerminal, uUtils, uNewName, uRunEx, uShowsFilter, uTableFields, uUndoLogGrid,
-  uVideoProbe, uZipExtract, Zipper;
+  uTerminal, uToolDiscovery, uUtils, uNewName, uRunEx, uShowsFilter,
+  uTableFields, uUndoLogGrid, uVideoProbe, uZipExtract, Zipper;
 
 const
   Subtitle_Extensions: array[1..4] of String =
@@ -130,14 +130,12 @@ type
     WordSeparator: TWordSeparator;
 
     AllShowsTxt, DisplayVersion, EpGuidesURL, EpName, EpNum,
-    FileNameFFProbe, FileNameMKVMerge,
-    FileNameMKVPropEdit, FoundTitle, IniFileName, KernelVersion,
+    FoundTitle, IniFileName, KernelVersion,
     LastTitleFound, MarketingName,
     SelectedTitle, SourceZipFileName, Title, Today, URL,
-    WineFFProbe, WineMKVMerge, WineMKVPropEdit, WineVersion, Year: String;
+    WineVersion, Year: String;
 
-    CnfgFilePath, FilePathFFProbe, FilePathLibCrypto,
-    FilePathMKVMerge, FilePathMKVPropEdit, FilePathLibSSL,
+    CnfgFilePath, FilePathLibCrypto, FilePathLibSSL,
     FilePathSourceZip, OpPath, ProgramPath, SourcePath: TFilePath;
   end;
 
@@ -235,10 +233,6 @@ type
     // True from the constructor until DeferredStartup has finished; tables
     // aren't open before then.
     FIsStartingUp: Boolean;
-    // ValidateAndDiscoverTools is running. It keeps the window responsive
-    // while the tools are checked, so a window activation (AppActivate)
-    // could otherwise start a second check inside the first.
-    FIsValidatingTools: Boolean;
     FLanguageAutoItem: TMenuItem;
     FLanguageItems: array of TMenuItem;
     // Settings menu > Language: the submenu, its Automatic item, and one item
@@ -293,6 +287,8 @@ type
     FStopScan: Boolean;
     FTitleField: TField;
     FToolRecheckUntil: QWord;
+    // ffprobe, mkvmerge and mkvpropedit: where they are (uToolDiscovery).
+    FTools: TToolAccess;
     // The Undo tab's LOG.DBF grid: UNDO checkboxes, Ctrl+A/Ctrl+Z, in-cell
     // editing (uUndoLogGrid).
     FUndoLog: TUndoLogGrid;
@@ -373,11 +369,8 @@ type
     function DownloadShowsFile(const ShowsFile: String): Boolean;
     // Builds FInstallMenu (Copy / Open in Terminal / Check again) once.
     procedure EnsureInstallMenu;
-    function EnsureMKVToolsAvailable(ANeedMKVMerge,
-      ANeedMKVPropEdit: Boolean): Boolean;
-    function EnsureToolAvailable(var AFilePath: TFilePath;
-      var AWinePrefix: String;
-      const ALinuxExeName, AWindowsExeName, AVersionArg: String): Boolean;
+    // True once ATools are there to run (TToolAccess.Ensure).
+    function EnsureTools(ATools: TExternalToolSet): Boolean;
     // Under Wine: CJK fallbacks for Wine's UI fonts and the form's and
     // status bar's fonts (see uWineFonts).
     procedure EnsureWineCjkFonts;
@@ -423,8 +416,6 @@ type
     procedure LogIt(const Op: TRenameOperationState);
     procedure MessageList(const Title: String; const SL: TStringList);
     procedure MessageRenamedCount(const Op: TRenameOperationState);
-    // Names of the external tools not found, comma-separated; '' if none.
-    function MissingToolNames: String;
     // FMKVBatch's events: the tools, and its progress in the status bar.
     function MKVNeedTools(ATools: TMKVTools): Boolean;
     procedure MKVProgress(const APhase: String; ADone, ATotal: Integer);
@@ -512,6 +503,8 @@ type
     procedure ShowDBFStatus(aDB: TDbf);
     procedure ShowEpisodeParsingStats;
     procedure ShowExtractProgress(const AFileName: String);
+    // Says that the mkvmerge at APath would not run; nothing if it is ''.
+    procedure ShowRejectedMKVMerge(const APath: String);
     procedure ShowStatusBrowser;
     procedure ShowStatusDBF(aDbType: TDbType);
     procedure ShowStatusSourceCode;
@@ -543,8 +536,8 @@ type
     // Run once per ini whose IniVersion is older than INI_VERSION: deletes
     // the keys that version retired, then records INI_VERSION.
     procedure UpgradeIniFile;
-    procedure ValidateAndDiscoverTools;
-    procedure ValidateAndDiscoverToolsNow;
+    // Looks for all the external tools. False if that was already going on.
+    function ValidateAndDiscoverTools: Boolean;
     procedure ViewerHotClick(Sender: TObject; const SRC: ThtString;
       var Handled: Boolean);
     procedure WriteNameStyle(ini: TIniFile);
@@ -818,7 +811,7 @@ uses
   LazEditHighlighter, LazFileUtils, LazUTF8, LCLIntf,
   LCLProc, LCLType, LConvEncoding, LResources, Math,
   sockets, StrUtils, Themes, uHTTPTrust, uLanguage, uReleaseGroup,
-  uStrings, uToolDiscovery, uWineFonts,
+  uStrings, uWineFonts,
   Variants, fpjson, jsonparser, ZStream {for clmax};
 
 {$IFDEF WINDOWS}
@@ -1101,6 +1094,9 @@ begin
     FExtractor.OnStart := @ShowExtractProgress;
     FExtractor.OnPercent := @ZipperProgress;
     FExtractor.OnFilesDone := @ExtractProgress;
+    // Finds nothing yet: CheckResourceFiles does the first search.
+    FTools := TToolAccess.Create(g.OpPath.Value, g.IsLinux,
+      @FExtractor.ExtractTools);
     // Portable mode: the filey.ini beside the program is the settings file
     // (see uBaseUtils.IsPortable).
     if uUtils.IsPortable then
@@ -2442,12 +2438,12 @@ begin
     AddTableRow(dbList);
     AddTableRow(dbTempEps);
     // ffprobe's option parser wants the single-dash -version (see ToolRunsOK).
-    Report.AddToolRow('ffprobe', g.FilePathFFProbe.Value, g.WineFFProbe,
-      '-version', instFFprobe, True);
-    Report.AddToolRow('mkvmerge', g.FilePathMKVMerge.Value, g.WineMKVMerge,
-      '--version', instMKVToolNix, False);
-    Report.AddToolRow('mkvpropedit', g.FilePathMKVPropEdit.Value,
-      g.WineMKVPropEdit, '--version', instMKVToolNix, False);
+    Report.AddToolRow('ffprobe', FTools[etFFProbe].Path,
+      FTools[etFFProbe].WinePrefix, '-version', instFFprobe, True);
+    Report.AddToolRow('mkvmerge', FTools[etMKVMerge].Path,
+      FTools[etMKVMerge].WinePrefix, '--version', instMKVToolNix, False);
+    Report.AddToolRow('mkvpropedit', FTools[etMKVPropEdit].Path,
+      FTools[etMKVPropEdit].WinePrefix, '--version', instMKVToolNix, False);
     Report.AddOpenSSLRow;
     if g.IsWindows then
     begin
@@ -3329,7 +3325,7 @@ end;
 
 procedure TForm1.DeferredToolRecheck(Data: PtrInt);
 begin
-  if FIsShuttingDown or (MissingToolNames = '') then
+  if FIsShuttingDown or (FTools.MissingNames = '') then
   begin
     FToolRecheckUntil := 0;
     Exit;
@@ -3399,69 +3395,12 @@ begin
   AddItem(rsInstallMenuCheck, @InstallMenuCheckClick);
 end;
 
-function TForm1.EnsureMKVToolsAvailable(ANeedMKVMerge,
-  ANeedMKVPropEdit: Boolean): Boolean;
-  // mkvmerge and mkvpropedit are discovered together in ValidateAndDiscoverTools
-  // (deliberately - see its sibling-fallback comment: mkvmerge can be found
-  // simply by looking next to an already-resolved mkvpropedit, and vice
-  // versa), so re-validating them individually via EnsureToolAvailable would
-  // fork that fallback logic into a second, divergent copy. Instead, if
-  // either of the two tools this caller actually needs has gone stale, this
-  // re-runs the full ValidateAndDiscoverTools pass - which re-populates
-  // both g.FilePathMKVMerge and g.FilePathMKVPropEdit together - and only
-  // then reports whether the specific tool(s) the caller asked about came
-  // back available.
-begin
-  Result :=
-    ((not ANeedMKVMerge) or (g.FilePathMKVMerge.Value.IsNotEmpty and
-    g.FilePathMKVMerge.Exists)) and ((not ANeedMKVPropEdit) or
-    (g.FilePathMKVPropEdit.Value.IsNotEmpty and g.FilePathMKVPropEdit.Exists));
-  if Result then Exit;
-  DebugLog('EnsureMKVToolsAvailable: mkvmerge/mkvpropedit stale, ' +
-    're-running ValidateAndDiscoverTools');
-  ValidateAndDiscoverTools;
-  Result :=
-    ((not ANeedMKVMerge) or (g.FilePathMKVMerge.Value.IsNotEmpty and
-    g.FilePathMKVMerge.Exists)) and ((not ANeedMKVPropEdit) or
-    (g.FilePathMKVPropEdit.Value.IsNotEmpty and g.FilePathMKVPropEdit.Exists));
-  if not Result then LogError(
-      'EnsureMKVToolsAvailable: mkvmerge/mkvpropedit still ' +
-      'unavailable after re-discovery');
-end;
-
-function TForm1.EnsureToolAvailable(var AFilePath: TFilePath;
-  var AWinePrefix: String;
-  const ALinuxExeName, AWindowsExeName, AVersionArg: String): Boolean;
-  // Re-validates a single tool path cached in g.FilePath* at startup
-  // (ValidateAndDiscoverTools) before each actual use, rather than trusting
-  // that cache for the rest of the session. Startup discovery already
-  // extracts proactively from filey-src.zip when nothing is found on PATH
-  // (see uToolDiscovery.DiscoverTool) - this closes the remaining gap where a
-  // bundled .exe that existed at startup is later deleted, moved, or
-  // corrupted out from under an already-cached path (mirrors
-  // uHTTPTrust.InitOpenSSL's re-extract-and-retry, for the same
-  // underlying "cached at startup, never re-checked" shape of bug).
-
-  // Cheap on the common case: a single FileExists (no process spawn) covers
-  // "still there, unchanged" and returns immediately. Only reaches for
-  // ToolRunsOK/DiscoverTool - both of which spawn a process - once
-  // that first check already fails.
+function TForm1.EnsureTools(ATools: TExternalToolSet): Boolean;
 var
-  Found: TToolLocation;
+  sRejectedMKVMerge: String;
 begin
-  Result := AFilePath.Value.IsNotEmpty and AFilePath.Exists;
-  if Result then Exit;
-  DebugLog(sb(['EnsureToolAvailable: "', AFilePath.Value,
-    '" missing or empty - re-running DiscoverTool for "',
-    ALinuxExeName, '"/"', AWindowsExeName, '"']));
-  Found := DiscoverTool(g.OpPath.Value, g.IsLinux, ALinuxExeName,
-    AWindowsExeName, AVersionArg, @FExtractor.ExtractTools);
-  AFilePath := Found.Path;
-  AWinePrefix := Found.WinePrefix;
-  Result := AFilePath.Value.IsNotEmpty;
-  if not Result then LogError(
-      sb(['EnsureToolAvailable: "', ALinuxExeName, '"/"',
-      AWindowsExeName, '" still unavailable after re-discovery']));
+  Result := FTools.Ensure(ATools, sRejectedMKVMerge);
+  ShowRejectedMKVMerge(sRejectedMKVMerge);
 end;
 
 procedure TForm1.EnsureWineCjkFonts;
@@ -3733,6 +3672,7 @@ begin
   FreeAndNil(FEpisodeImport);
   FreeAndNil(FEpisodeMatcher);
   FreeAndNil(FMKVBatch);
+  FreeAndNil(FTools); // after FMKVBatch, which asks for them
 end;
 
 procedure TForm1.FormDropFiles(Sender: TObject;
@@ -4334,36 +4274,16 @@ begin
   end;
 end;
 
-function TForm1.MissingToolNames: String;
-var
-  SB: TStringBuilder;
-
-  procedure Check(const AName: String; const APath: TFilePath);
-  begin
-    if (APath.Value <> '') and APath.Exists then Exit;
-    if SB.Length > 0 then SB.Append(', ');
-    SB.Append(AName);
-  end;
-
-begin
-  SB := TStringBuilder.Create;
-  try
-    Check('ffprobe', g.FilePathFFProbe);
-    Check('mkvmerge', g.FilePathMKVMerge);
-    Check('mkvpropedit', g.FilePathMKVPropEdit);
-    Result := SB.ToString;
-  finally
-    SB.Free;
-  end;
-end;
-
 // FMKVBatch's events (uMKVBatch). mkvmerge and mkvpropedit are looked for
-// again if either has gone (EnsureMKVToolsAvailable), and run through Wine
+// again if either has gone (TToolAccess.Ensure), and run through Wine
 // when they are the bundled Windows builds on Linux, like every other tool.
 function TForm1.MKVNeedTools(ATools: TMKVTools): Boolean;
+var
+  Tools: TExternalToolSet = [];
 begin
-  Result := EnsureMKVToolsAvailable(mtMKVMerge in ATools,
-    mtMKVPropEdit in ATools);
+  if mtMKVMerge in ATools then Include(Tools, etMKVMerge);
+  if mtMKVPropEdit in ATools then Include(Tools, etMKVPropEdit);
+  Result := EnsureTools(Tools);
 end;
 
 procedure TForm1.MKVProgress(const APhase: String; ADone, ATotal: Integer);
@@ -4377,11 +4297,9 @@ function TForm1.MKVToolCommand(ATool: TMKVTool;
 begin
   case ATool of
     mtMKVMerge:
-      Result := RunExCommand(g.WineMKVMerge, g.FilePathMKVMerge.Value,
-        AParams);
+      Result := FTools.Command(etMKVMerge, AParams);
     mtMKVPropEdit:
-      Result := RunExCommand(g.WineMKVPropEdit, g.FilePathMKVPropEdit.Value,
-        AParams);
+      Result := FTools.Command(etMKVPropEdit, AParams);
   end;
 end;
 
@@ -4848,8 +4766,7 @@ begin
   // Matroska and MP4 files need no ffprobe: with nothing else in the list, it
   // isn't even looked for. Without it, what was read here is still used.
   if FProbes.ReadDirectly(@ProbeProgress) = 0 then Exit;
-  if not EnsureToolAvailable(g.FilePathFFProbe, g.WineFFProbe,
-    'ffprobe', 'ffprobe.exe', '-version') then Exit;
+  if not EnsureTools([etFFProbe]) then Exit;
   // Whatever doesn't come back (see TVideoProbeCache.Run) is probed one at
   // a time by ProbeFile, as before. The wait is deliberately not cut short
   // by FIsShuttingDown: it is only a few seconds, and AddFiles'
@@ -4858,13 +4775,13 @@ begin
 end;
 
 // The ffprobe command for one file. The caller has already checked
-// (EnsureToolAvailable) that ffprobe is there. Program and arguments are
+// (EnsureTools) that ffprobe is there. Program and arguments are
 // kept apart: as one command line, an ffprobe path with a space in it
 // (Program Files) was split in two, and a file name holding a quote ended
 // its argument early, the rest becoming arguments of its own.
 function TForm1.ProbeCommand(const sFind: String): TRunExCommand;
 begin
-  Result := RunExCommand(g.WineFFProbe, g.FilePathFFProbe.Value,
+  Result := FTools.Command(etFFProbe,
     ['-v', 'quiet', '-show_format', '-show_streams', sFind]);
 end;
 
@@ -4888,8 +4805,7 @@ begin
     DebugLog('Probefile (read directly) ' + sFind + ' = ' + Result);
     Exit;
   end;
-  if not EnsureToolAvailable(g.FilePathFFProbe, g.WineFFProbe,
-    'ffprobe', 'ffprobe.exe', '-version') then Exit;
+  if not EnsureTools([etFFProbe]) then Exit;
   Result := RunEx(ProbeCommand(sFind), iExit, True);
   DebugLog('Probefile ' + sFind + ' = ' + Result);
 end;
@@ -5028,18 +4944,23 @@ end;
 
 procedure TForm1.RecheckExternalTools(const AWhy: String);
 var
+  bChecked: Boolean;
   sAfter, sBefore, sMessage: String;
 begin
   if FIsShuttingDown or FIsStartingUp then Exit;
   FLastToolRecheck := GetTickCount64;
-  sBefore := MissingToolNames;
+  sBefore := FTools.MissingNames;
   SetAllCursors(crHourGlass);
   try
-    ValidateAndDiscoverTools;
+    bChecked := ValidateAndDiscoverTools;
   finally
     SetAllCursors(crDefault);
   end;
-  sAfter := MissingToolNames;
+  // A check already under way hasn't its answer yet, so there is nothing
+  // to report. FToolRecheckUntil stays set: coming back to the window
+  // checks again.
+  if not bChecked then Exit;
+  sAfter := FTools.MissingNames;
   if sAfter = '' then FToolRecheckUntil := 0;
   // Rebuild About > Info if it is what's on screen, so the rows change
   // from "[NOT FOUND]" to the version found, keeping the user's place.
@@ -6426,6 +6347,12 @@ begin
   if ShowsFilterEdit.Text = '' then ClearShowsFilter;
 end;
 
+procedure TForm1.ShowRejectedMKVMerge(const APath: String);
+begin
+  if APath = '' then Exit;
+  StatusBar.Panels[0].Text := Format(rsMKVMergeNotFound, [APath]);
+end;
+
 procedure TForm1.ShowStatusBrowser;
 var
   s: String;
@@ -7356,37 +7283,12 @@ begin
   end;
 end;
 
-procedure TForm1.ValidateAndDiscoverTools;
-begin
-  if FIsValidatingTools then Exit;
-  FIsValidatingTools := True;
-  try
-    ValidateAndDiscoverToolsNow;
-  finally
-    FIsValidatingTools := False;
-  end;
-end;
-
-procedure TForm1.ValidateAndDiscoverToolsNow;
+function TForm1.ValidateAndDiscoverTools: Boolean;
 var
   sRejectedMKVMerge: String;
-  Tools: TToolLocations;
 begin
-  // The finding and checking itself: uToolDiscovery.DiscoverAllTools.
-  Tools := DiscoverAllTools(g.OpPath.Value, g.IsLinux,
-    @FExtractor.ExtractTools, sRejectedMKVMerge);
-  g.FilePathFFProbe := Tools[etFFProbe].Path;
-  g.WineFFProbe := Tools[etFFProbe].WinePrefix;
-  g.FileNameFFProbe := Tools[etFFProbe].FileName;
-  g.FilePathMKVPropEdit := Tools[etMKVPropEdit].Path;
-  g.WineMKVPropEdit := Tools[etMKVPropEdit].WinePrefix;
-  g.FileNameMKVPropEdit := Tools[etMKVPropEdit].FileName;
-  g.FilePathMKVMerge := Tools[etMKVMerge].Path;
-  g.WineMKVMerge := Tools[etMKVMerge].WinePrefix;
-  g.FileNameMKVMerge := Tools[etMKVMerge].FileName;
-  if sRejectedMKVMerge <> EmptyStr then
-    StatusBar.Panels[0].Text := Format(rsMKVMergeNotFound,
-      [sRejectedMKVMerge]);
+  Result := FTools.DiscoverAll(sRejectedMKVMerge);
+  ShowRejectedMKVMerge(sRejectedMKVMerge);
 end;
 
 procedure TForm1.ViewerHotClick(Sender: TObject; const SRC: ThtString;

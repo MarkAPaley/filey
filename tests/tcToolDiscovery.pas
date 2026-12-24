@@ -28,9 +28,12 @@ type
   TToolDiscoveryTests = class(TTestCase)
   private
     FDir: String;
+    FAccess: TToolAccess;
+    FNested: Boolean;
     FExtracted: TStringList;
     // A stand-in tool: exits AExitCode, whatever it's asked.
     procedure MakeTool(const AName: String; AExitCode: Integer);
+    procedure NestedExtract(const ANames: array of String);
     procedure RecordExtract(const ANames: array of String);
   protected
     procedure SetUp; override;
@@ -44,6 +47,10 @@ type
     procedure BrokenNativeToolsFallBackTogether;
     procedure WindowsBuildNeedsNoWine;
     procedure AllToolsTogether;
+    procedure AccessFindsAToolThatHasGone;
+    procedure AccessReportsWhatIsMissing;
+    procedure AccessWindowsNeedsNoWine;
+    procedure AccessRefusesNestedDiscovery;
   end;
 {$ENDIF}
 
@@ -99,6 +106,77 @@ begin
     FindClose(SR);
   end;
   RemoveDir(FDir);
+end;
+
+procedure TToolDiscoveryTests.NestedExtract(const ANames: array of String);
+var
+  s: String;
+begin
+  RecordExtract(ANames);
+  FNested := FAccess.DiscoverAll(s);
+end;
+
+procedure TToolDiscoveryTests.AccessFindsAToolThatHasGone;
+var
+  s: String;
+begin
+  MakeTool('ffprobe', 0);
+  MakeTool('mkvmerge', 0);
+  MakeTool('mkvpropedit', 0);
+  FAccess := TToolAccess.Create(FDir, True, @RecordExtract);
+  try
+    AssertTrue(FAccess.DiscoverAll(s));
+    AssertEquals('', FAccess.MissingNames);
+    DeleteFile(IncludeTrailingPathDelimiter(FDir) + 'mkvmerge');
+    AssertFalse('gone', FAccess.IsPresent(etMKVMerge));
+    MakeTool('mkvmerge', 0);
+    AssertTrue(FAccess.Ensure([etMKVMerge, etMKVPropEdit], s));
+    AssertEquals('nothing extracted', 0, FExtracted.Count);
+  finally
+    FreeAndNil(FAccess);
+  end;
+end;
+
+procedure TToolDiscoveryTests.AccessReportsWhatIsMissing;
+begin
+  FAccess := TToolAccess.Create(FDir, True, nil);
+  try
+    AssertEquals('ffprobe, mkvmerge, mkvpropedit', FAccess.MissingNames);
+  finally
+    FreeAndNil(FAccess);
+  end;
+end;
+
+procedure TToolDiscoveryTests.AccessWindowsNeedsNoWine;
+var
+  s: String;
+begin
+  MakeTool('ffprobe.exe', 0);
+  MakeTool('mkvmerge.exe', 0);
+  MakeTool('mkvpropedit.exe', 0);
+  FAccess := TToolAccess.Create(FDir, False, @RecordExtract);
+  try
+    AssertTrue(FAccess.DiscoverAll(s));
+    AssertEquals('', FAccess[etFFProbe].WinePrefix);
+    AssertEquals('', FAccess.MissingNames);
+  finally
+    FreeAndNil(FAccess);
+  end;
+end;
+
+procedure TToolDiscoveryTests.AccessRefusesNestedDiscovery;
+var
+  s: String;
+begin
+  FNested := True;
+  FAccess := TToolAccess.Create(FDir, False, @NestedExtract);
+  try
+    AssertTrue('outer', FAccess.DiscoverAll(s));
+    AssertEquals('extract asked once', 3, FExtracted.Count);
+    AssertFalse('inner refused', FNested);
+  finally
+    FreeAndNil(FAccess);
+  end;
 end;
 
 procedure TToolDiscoveryTests.FindsToolInConfigFolder;

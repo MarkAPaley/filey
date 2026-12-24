@@ -18,8 +18,8 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 
    Finding the external tools Filey runs - ffprobe, mkvpropedit and
    mkvmerge - and proving each one starts. Moved out of TForm1 (uMain),
-   which keeps thin wrappers that put the results into its g.FilePath*,
-   g.Wine* and g.FileName* fields.
+   which keeps one TToolAccess (FTools) for the session: where each tool
+   is, and looking again if one has gone since it was found.
 
    A tool is looked for as a native Linux build on PATH first; failing
    that, the bundled Windows build is extracted from filey-src.zip (by the
@@ -47,7 +47,7 @@ type
     // Full path of the tool, or '' if none was found that runs.
     Path: String;
     // 'wine ' for the bundled Windows build on Linux, otherwise ''. Kept
-    // with its trailing space: g.Wine* has always held it that way.
+    // with its trailing space, as RunExCommand's callers always have.
     WinePrefix: String;
     // The bare file name that was found ('ffprobe' or 'ffprobe.exe').
     FileName: String;
@@ -79,7 +79,7 @@ function FindToolOnPath(const AOpPath, AName: String): String;
 function ToolCheckCommand(const AWinePrefix, AExePath,
   AVersionArg: String): TRunExCommand;
 
-// One tool, found and checked on its own (EnsureToolAvailable's
+// One tool, found and checked on its own (TToolAccess.Ensure's
 // re-discovery). AIsLinux: running on Linux, so a native build is looked
 // for first - and passed over if it won't run - and the bundled .exe needs
 // Wine. AExtract may be nil (then
@@ -97,6 +97,43 @@ function DiscoverTool(const AOpPath: String; AIsLinux: Boolean;
 // run, for the caller to report ('' if none).
 function DiscoverAllTools(const AOpPath: String; AIsLinux: Boolean;
   AExtract: TExtractToolsEvent; out ARejectedMKVMerge: String): TToolLocations;
+
+type
+  TExternalToolSet = set of TExternalTool;
+
+  // Where the three tools are, for the session, looked for again if one
+  // that was found has since gone.
+  TToolAccess = class
+  private
+    FExtract: TExtractToolsEvent;
+    FIsDiscovering: Boolean;
+    FIsLinux: Boolean;
+    FLocations: TToolLocations;
+    FOpPath: String;
+    function GetLocation(ATool: TExternalTool): TToolLocation;
+
+  public
+    constructor Create(const AOpPath: String; AIsLinux: Boolean;
+      AExtract: TExtractToolsEvent);
+    // ATool's command with AParams, through Wine where it needs it.
+    function Command(ATool: TExternalTool;
+      const AParams: array of String): TRunExCommand;
+    // Looks for all three again. Pumps messages while the tools are
+    // checked; a call made meanwhile does nothing and returns False.
+    // ARejectedMKVMerge: see DiscoverAllTools.
+    function DiscoverAll(out ARejectedMKVMerge: String): Boolean;
+    // True once every one of ATools is there to run, looking again only if
+    // one has gone. ffprobe is looked for on its own, the mkvtoolnix pair
+    // only together (DiscoverAll), since either can be found by the other.
+    function Ensure(ATools: TExternalToolSet;
+      out ARejectedMKVMerge: String): Boolean;
+    // The file is still there. Doesn't run it.
+    function IsPresent(ATool: TExternalTool): Boolean;
+    // 'ffprobe, mkvmerge', or '' if none is missing.
+    function MissingNames: String;
+    property Locations[ATool: TExternalTool]: TToolLocation read GetLocation;
+      default;
+  end;
 
 implementation
 
@@ -365,6 +402,106 @@ function ToolCheckCommand(const AWinePrefix, AExePath,
   AVersionArg: String): TRunExCommand;
 begin
   Result := RunExCommand(AWinePrefix, AExePath, [AVersionArg]);
+end;
+
+constructor TToolAccess.Create(const AOpPath: String; AIsLinux: Boolean;
+  AExtract: TExtractToolsEvent);
+begin
+  inherited Create;
+  FOpPath := AOpPath;
+  FIsLinux := AIsLinux;
+  FExtract := AExtract;
+end;
+
+function TToolAccess.Command(ATool: TExternalTool;
+  const AParams: array of String): TRunExCommand;
+begin
+  Result := RunExCommand(FLocations[ATool].WinePrefix,
+    FLocations[ATool].Path, AParams);
+end;
+
+function TToolAccess.DiscoverAll(out ARejectedMKVMerge: String): Boolean;
+var
+  Found: TToolLocations;
+begin
+  ARejectedMKVMerge := '';
+  // The checks pump messages, so a window activation (TForm1.AppActivate)
+  // could otherwise start a second search inside the first.
+  Result := not FIsDiscovering;
+  if not Result then Exit;
+  FIsDiscovering := True;
+  try
+    // By way of Found, so whatever runs meanwhile sees the old locations,
+    // never half of the new ones.
+    Found := DiscoverAllTools(FOpPath, FIsLinux, FExtract,
+      ARejectedMKVMerge);
+    FLocations := Found;
+  finally
+    FIsDiscovering := False;
+  end;
+end;
+
+// The paths found at startup aren't trusted for the rest of the session: a
+// bundled .exe can be deleted, moved or replaced since. Cheap in the common
+// case: one FileExists per tool, and a process is only started once that fails.
+function TToolAccess.Ensure(ATools: TExternalToolSet;
+  out ARejectedMKVMerge: String): Boolean;
+var
+  Found: TToolLocation;
+
+  function AllPresent: Boolean;
+  var
+    t: TExternalTool;
+  begin
+    for t in ATools do
+      if not IsPresent(t) then Exit(False);
+    Result := True;
+  end;
+
+begin
+  ARejectedMKVMerge := '';
+  Result := AllPresent;
+  if Result then Exit;
+  DebugLog('TToolAccess.Ensure: a tool has gone, looking again');
+  if ATools = [etFFProbe] then
+  begin
+    Found := DiscoverTool(FOpPath, FIsLinux, TOOL_LINUX_NAMES[etFFProbe],
+      TOOL_WINDOWS_NAMES[etFFProbe], TOOL_VERSION_ARGS[etFFProbe], FExtract);
+    FLocations[etFFProbe] := Found;
+  end
+  else
+    DiscoverAll(ARejectedMKVMerge);
+  Result := AllPresent;
+  if not Result then
+    LogError('TToolAccess.Ensure: still missing: ' + MissingNames);
+end;
+
+function TToolAccess.GetLocation(ATool: TExternalTool): TToolLocation;
+begin
+  Result := FLocations[ATool];
+end;
+
+function TToolAccess.IsPresent(ATool: TExternalTool): Boolean;
+begin
+  Result := (FLocations[ATool].Path <> '') and
+    FileExists(FLocations[ATool].Path);
+end;
+
+function TToolAccess.MissingNames: String;
+const
+  // The order the status bar has always listed them in.
+  REPORT_ORDER: array[0..2] of TExternalTool =
+    (etFFProbe, etMKVMerge, etMKVPropEdit);
+var
+  t: TExternalTool;
+begin
+  Result := '';
+  for t in REPORT_ORDER do
+    if not IsPresent(t) then
+    begin
+      if Result <> '' then Result := Result + ', ';
+      Result := Result + TOOL_LINUX_NAMES[t];
+    end;
 end;
 
 end.
