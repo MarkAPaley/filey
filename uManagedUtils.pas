@@ -2724,6 +2724,7 @@ end;
 
 procedure TSmartRegEx.SetValue(AValue: TRegExpr);
 begin
+  if FEngine <> AValue then FEngine.Free;
   FEngine := AValue;
 end;
 

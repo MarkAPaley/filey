@@ -3785,15 +3785,17 @@ var
 begin
   if (HintInfo^.HintControl <> DBGridLog) or Self.IsResizing or
     not Self.Showing then Exit;
+  // Not a TDataLayoutGuard: it would repaint the whole form for every hint.
   Self.DisableAlign;
-  R := 0;
-  c := 0;
-  DBGridLog.MouseToCell(HintInfo^.CursorPos.X,
-    HintInfo^.CursorPos.Y, c, R);
-  HintInfo^.CursorRect := DBGridLog.CellRect(c, R);
-  HintInfo^.HintStr := 'R= ' + IntToStr(R) + #13 + 'C=' + IntToStr(c);
-  DBGridLog.Hint := HintInfo^.HintStr;
-  Self.EnableAlign;
+  try
+    DBGridLog.MouseToCell(HintInfo^.CursorPos.X,
+      HintInfo^.CursorPos.Y, c, R);
+    HintInfo^.CursorRect := DBGridLog.CellRect(c, R);
+    HintInfo^.HintStr := 'R= ' + IntToStr(R) + #13 + 'C=' + IntToStr(c);
+    DBGridLog.Hint := HintInfo^.HintStr;
+  finally
+    Self.EnableAlign;
+  end;
 end;
 
 procedure TForm1.GetMKVAttributes(const curFile: String);
@@ -4278,9 +4280,10 @@ var
   i: Integer;
   db: TDbf;
   Grid: TDBGrid;
+  Guard: TDataLayoutGuard;
 begin
   Grid := DBGridShows;
-  Grid.BeginUpdate;
+  Guard := TDataLayoutGuard.CreateLayout(Grid);
   db := FDbf[dbShows].aDB;
   for i := 3 to Grid.Columns.Count - 1 do
     Grid.Columns[i].Visible := not Grid.Columns[i].Visible;
@@ -4291,10 +4294,8 @@ begin
     db.IndexName := ''
   else
     db.IndexName := 'TITLE';
-  db.EnableControls;
   db.Active := True;
   Grid.AutoAdjustColumns;
-  Grid.EndUpdate;
   UpdateStatusBar;
 end;
 
@@ -4622,11 +4623,15 @@ begin
   // several shows (uEpsPrefetch); otherwise fetched now.
   if not FEpsPrefetch.Take(g.URL, s) then Client.Get(g.URL, s);
   if s.IsEmpty then Exit;
+  // Not a TDataLayoutGuard: it would hold up the whole form's layout.
   Memo1.Lines.BeginUpdate;
-  Rows := ParseEpGuidesPage(s, sCurTitle, HasTitle);
-  if HasTitle then Memo1.Lines.Add(sCurTitle);
-  FEpisodeImport.AddRows(sCurTitle, Rows);
-  Memo1.Lines.EndUpdate;
+  try
+    Rows := ParseEpGuidesPage(s, sCurTitle, HasTitle);
+    if HasTitle then Memo1.Lines.Add(sCurTitle);
+    FEpisodeImport.AddRows(sCurTitle, Rows);
+  finally
+    Memo1.Lines.EndUpdate;
+  end;
 end;
 
 procedure TForm1.ParseListRow;
@@ -5774,7 +5779,7 @@ var
 begin
   db := FDbf[dbEps].aDB;
   Grid := DBGridEps;
-  Guard := TDataLayoutGuard.Create(db, Grid, nil);
+  Guard := TDataLayoutGuard.Create(db, Grid, Grid);
   // Without this, dbEps silently kept running on the generic
   // DBGridListAfterScroll/BeforeScroll default from CreateAndOpenDBFs,
   // which reports FDbf[dbList]'s (always-empty) filter description
@@ -5784,7 +5789,6 @@ begin
   db.BeforeScroll := @EpsBeforeScroll;
   db.Open;
   db.Active := True;
-  Grid.BeginUpdate;
   Grid.DataSource := FDbf[dbEps].ADataSource;
   SafeClearGridColumns(Grid);
   for Fld in db.Fields do
@@ -5844,7 +5848,6 @@ begin
   FDbf[dbEps].aTabIndex := tsEps.TabIndex;
   if Assigned(FDbf[dbTempEps].aDB) then FDbf[dbTempEps].aTabIndex := -1;
   db.First;
-  Grid.EndUpdate;
 end;
 
 procedure TForm1.SetupDbList;

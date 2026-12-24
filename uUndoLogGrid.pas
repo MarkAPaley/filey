@@ -407,8 +407,8 @@ begin
         end;
       end;
     end;
-    // Re-enable controls
-    aDB.EnableControls;
+    // No EnableControls: LocateInBackground's guard does that, and a second
+    // one would cancel the caller's own DisableControls.
     // Restore grid state
     if Assigned(Grid) then
     begin

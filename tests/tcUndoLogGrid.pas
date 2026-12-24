@@ -48,6 +48,7 @@ type
     procedure NothingTickedIsNotUndoable;
     procedure OneTickedIsUndoable;
     procedure AskingKeepsTheRecord;
+    procedure AskingKeepsControlsDisabled;
     procedure TickAllThenClearAll;
     procedure ClosedTableTellsNothing;
     procedure AttachSetsTheGridEvents;
@@ -147,6 +148,20 @@ begin
   AssertTrue(FUndoLog.AnyTicked);
   AssertEquals('a.mkv', FLog.aDB.FieldByName('FROMPATH').AsString);
   AssertTrue('controls enabled again', not FLog.aDB.ControlsDisabled);
+end;
+
+// The caller's own DisableControls (tsLogShow's guard) has to survive.
+procedure TUndoLogGridTests.AskingKeepsControlsDisabled;
+begin
+  AddRow('a.mkv', True);
+  FLog.aDB.DisableControls;
+  try
+    AssertTrue(FUndoLog.AnyTicked);
+    AssertTrue('still disabled', FLog.aDB.ControlsDisabled);
+  finally
+    FLog.aDB.EnableControls;
+  end;
+  AssertFalse('enabled again', FLog.aDB.ControlsDisabled);
 end;
 
 procedure TUndoLogGridTests.TickAllThenClearAll;
