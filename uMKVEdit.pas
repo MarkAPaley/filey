@@ -98,7 +98,8 @@ function MKVPropEditParams(const AJob: TMKVEditJob;
 implementation
 
 uses
-  fpjson, jsonparser, LazUTF8, uBaseUtils, uManagedUtils, uUtils;
+  fpjson, jsonparser, LazUTF8, uBaseUtils, uManagedUtils, uSmart,
+  uUtils;
 
 { TMKVEditQueue }
 
@@ -208,6 +209,7 @@ function SubtitleFlagArgsFromJSON(const AJSON: String): String;
 var
   i, iEnglishID, iID: Integer;
   IDs: array of Integer;
+  JSONOwner: specialize TOwned<TJSONData>;
   oJSON: TJSONData;
   oProps, oRoot, oTrack: TJSONObject;
   oTracks: TJSONArray;
@@ -219,49 +221,44 @@ begin
   if Trim(AJSON) = '' then Exit;
   iEnglishID := -1;
   IDs := nil;
-  oJSON := nil;
   try
-    try
-      oJSON := GetJSON(AJSON);
-      if not (oJSON is TJSONObject) then Exit;
-      oRoot := TJSONObject(oJSON);
-      oTracks := oRoot.Get('tracks', TJSONArray(nil));
-      if not Assigned(oTracks) then Exit;
-      for i := 0 to oTracks.Count - 1 do
+    oJSON := JSONOwner.Own(GetJSON(AJSON));
+    if not (oJSON is TJSONObject) then Exit;
+    oRoot := TJSONObject(oJSON);
+    oTracks := oRoot.Get('tracks', TJSONArray(nil));
+    if not Assigned(oTracks) then Exit;
+    for i := 0 to oTracks.Count - 1 do
+    begin
+      oTrack := oTracks.Objects[i];
+      if oTrack.Get('type', '') <> 'subtitles' then Continue;
+      iID := oTrack.Get('id', -1);
+      // A track listed without an id would come out as track:@0, which
+      // mkvpropedit rejects - and, sharing one command with the title
+      // and tags, that would cost the title and tags too.
+      if iID < 0 then Continue;
+      SetLength(IDs, Length(IDs) + 1);
+      IDs[High(IDs)] := iID;
+      // Only the first English track is kept.
+      if iEnglishID = -1 then
       begin
-        oTrack := oTracks.Objects[i];
-        if oTrack.Get('type', '') <> 'subtitles' then Continue;
-        iID := oTrack.Get('id', -1);
-        // A track listed without an id would come out as track:@0, which
-        // mkvpropedit rejects - and, sharing one command with the title
-        // and tags, that would cost the title and tags too.
-        if iID < 0 then Continue;
-        SetLength(IDs, Length(IDs) + 1);
-        IDs[High(IDs)] := iID;
-        // Only the first English track is kept.
-        if iEnglishID = -1 then
+        oProps := oTrack.Get('properties', TJSONObject(nil));
+        if Assigned(oProps) then
         begin
-          oProps := oTrack.Get('properties', TJSONObject(nil));
-          if Assigned(oProps) then
-          begin
-            sLang := oProps.Get('language', '');
-            sLangIETF := oProps.Get('language_ietf', '');
-            if (sLang = 'eng') or sLangIETF.StartsWith('en') then
-              iEnglishID := iID;
-          end;
+          sLang := oProps.Get('language', '');
+          sLangIETF := oProps.Get('language_ietf', '');
+          if (sLang = 'eng') or sLangIETF.StartsWith('en') then
+            iEnglishID := iID;
         end;
       end;
-    except
-      // Not JSON (an error message, say): leave the subtitle flags alone.
-      on E: Exception do
-      begin
-        DebugLog('SubtitleFlagArgsFromJSON: not a track listing - ' +
-          E.Message);
-        Exit('');
-      end;
     end;
-  finally
-    FreeAndNil(oJSON);
+  except
+    // Not JSON (an error message, say): leave the subtitle flags alone.
+    on E: Exception do
+    begin
+      DebugLog('SubtitleFlagArgsFromJSON: not a track listing - ' +
+        E.Message);
+      Exit('');
+    end;
   end;
   for iID in IDs do
   begin

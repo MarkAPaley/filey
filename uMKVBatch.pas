@@ -118,7 +118,7 @@ function SubtitleArgsFromProbes(const AJobs: TMKVEditJobs;
 implementation
 
 uses
-  uMKVWriter, uReleaseGroup, uStrings;
+  uMKVWriter, uReleaseGroup, uSmart, uStrings;
 
 type
   // One Flush's files, changed without the tools. An object of its own, so
@@ -210,7 +210,7 @@ end;
 procedure TMKVEditBatch.Flush;
 var
   bFinished: Boolean;
-  Direct: TDirectEdits;
+  Direct: specialize TOwned<TDirectEdits>;
   Dirs, IdentifyDirs, Outputs, SubArgs, TagFiles: TStringArray;
   ExitCodes, IdentifyIdx: TIntegerArray;
   i, j, n: Integer;
@@ -223,12 +223,8 @@ begin
   // to the next flush.
   Jobs := FQueue.TakeAll;
   FPhase := rsUpdatingMKVTitles;
-  Direct := TDirectEdits.Create(Jobs);
-  try
-    Jobs := Direct.Run(@Progress);
-  finally
-    Direct.Free;
-  end;
+  Jobs := Direct.Own(TDirectEdits.Create(Jobs)).Run(@Progress);
+  Direct.FreeInstance;
   n := Length(Jobs);
   if n = 0 then Exit;
   if not NeedTools([mtMKVPropEdit]) then Exit;

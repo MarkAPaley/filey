@@ -220,21 +220,18 @@ end;
 function OwnVersion: String;
 var
   Info: TFileVersionInfo;
+  InfoOwner: specialize TOwned<TFileVersionInfo>;
 begin
   Result := '';
-  Info := TFileVersionInfo.Create(nil);
+  Info := InfoOwner.Own(TFileVersionInfo.Create(nil));
   try
-    try
-      Info.FileName := ParamStr(0);
-      Info.ReadFileInfo;
-      Result := Info.VersionStrings.Values['FileVersion'];
-      if Result = '' then
-        Result := Info.VersionStrings.Values['ProductVersion'];
-    except
-      Result := '';
-    end;
-  finally
-    Info.Free;
+    Info.FileName := ParamStr(0);
+    Info.ReadFileInfo;
+    Result := Info.VersionStrings.Values['FileVersion'];
+    if Result = '' then
+      Result := Info.VersionStrings.Values['ProductVersion'];
+  except
+    Result := '';
   end;
 end;
 

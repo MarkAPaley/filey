@@ -16,8 +16,8 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 unit tcGuards;
 
 { Tests that what a guard changes is put back when something fails: the
-  cursor (uManagedUtils.TCursorGuard), a critical section
-  (uSmart.TLockGuard), and a table's exclusive access and its
+  cursor (uManagedUtils.TCursorGuard), a critical section and an object's
+  memory (uSmart.TLockGuard, TOwned), and a table's exclusive access and its
   controls (uDBFManager.ZapPackTable, CreateAndOpenDBFs). The tables are
   real ones, in a temporary folder. }
 
@@ -45,6 +45,8 @@ type
     procedure LockIsLeftAfterAnError;
     procedure LockLeftEarlyStaysLeft;
     procedure OpenedTablesHaveTheirControls;
+    procedure OwnedIsFreedAfterAnError;
+    procedure OwnedIsFreedOnce;
     procedure ZapEmptiesAndLetsGo;
     procedure ZapLetsGoWhenReopeningFails;
   end;
@@ -55,6 +57,12 @@ uses
   Controls, FileUtil, Forms, uManagedUtils, uSmart;
 
 type
+  // Counts its instances' ends.
+  TCounted = class
+  public
+    destructor Destroy; override;
+  end;
+
   // Whether another thread could enter ALock right now (a critical section
   // lets its own thread in again, so that has to be asked elsewhere).
   TLockProbe = class(TThread)
@@ -65,6 +73,15 @@ type
     procedure Execute; override;
   end;
 
+var
+  Freed: Integer;
+
+destructor TCounted.Destroy;
+begin
+  Inc(Freed);
+  inherited Destroy;
+end;
+
 procedure TLockProbe.Execute;
 begin
   FFree := TryEnterCriticalSection(FLock^) <> 0;
@@ -74,16 +91,13 @@ end;
 function IsLockFree(var ALock: TRTLCriticalSection): Boolean;
 var
   Probe: TLockProbe;
+  ProbeOwner: specialize TOwned<TLockProbe>;
 begin
-  Probe := TLockProbe.Create(True);
-  try
-    Probe.FLock := @ALock;
-    Probe.Start;
-    Probe.WaitFor;
-    Result := Probe.FFree;
-  finally
-    Probe.Free;
-  end;
+  Probe := ProbeOwner.Own(TLockProbe.Create(True));
+  Probe.FLock := @ALock;
+  Probe.Start;
+  Probe.WaitFor;
+  Result := Probe.FFree;
 end;
 
 procedure TGuardTests.SetUp;
@@ -215,6 +229,49 @@ begin
   finally
     DoneCriticalSection(CS);
   end;
+end;
+
+procedure TGuardTests.OwnedIsFreedAfterAnError;
+
+  procedure Fail;
+  var
+    Owner: specialize TOwned<TCounted>;
+  begin
+    AssertTrue('returned', Assigned(Owner.Own(TCounted.Create)));
+    raise EDatabaseError.Create('from the test');
+  end;
+
+begin
+  Freed := 0;
+  try
+    Fail;
+  except
+    on EDatabaseError do ;
+  end;
+  AssertEquals(1, Freed);
+end;
+
+procedure TGuardTests.OwnedIsFreedOnce;
+
+  procedure Early;
+  var
+    Item: TCounted;
+    Owner: specialize TOwned<TCounted>;
+  begin
+    Item := Owner.Own(TCounted.Create);
+    Owner.Own(Item);
+    AssertEquals('given the same one again', 0, Freed);
+    Owner.Own(TCounted.Create);
+    AssertEquals('given another', 1, Freed);
+    Owner.FreeInstance;
+    AssertEquals('freed early', 2, Freed);
+    AssertFalse('nil is fine', Assigned(Owner.Own(nil)));
+  end;
+
+begin
+  Freed := 0;
+  Early;
+  AssertEquals('at the end', 2, Freed);
 end;
 
 procedure TGuardTests.OpenedTablesHaveTheirControls;

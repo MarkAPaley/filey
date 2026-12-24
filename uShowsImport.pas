@@ -115,7 +115,7 @@ implementation
 
 uses
   fphttpclient, Math, uBaseUtils, uDBF, uDBFManager, uHTTPTrust,
-  uManagedUtils;
+  uManagedUtils, uSmart;
 
 const
   // allshows.txt lines per ParseJob: enough that handing out a job costs
@@ -128,18 +128,15 @@ const
 procedure DownloadAllShows(const AFileName: String);
 var
   Client: TFPHTTPClient;
+  ClientOwner: specialize TOwned<TFPHTTPClient>;
   RawText: TSmartStrings;
 begin
   // An instance rather than TFPHTTPClient.SimpleGet, which makes its own
   // client and so could not be told to check the certificate.
-  Client := TFPHTTPClient.Create(nil);
-  try
-    SecureHTTPClient(Client);
-    RawText.Value.Text := Client.Get(ALLSHOWS_URL);
-    RawText.Value.SaveToFile(AFileName);
-  finally
-    Client.Free;
-  end;
+  Client := ClientOwner.Own(TFPHTTPClient.Create(nil));
+  SecureHTTPClient(Client);
+  RawText.Value.Text := Client.Get(ALLSHOWS_URL);
+  RawText.Value.SaveToFile(AFileName);
 end;
 
 procedure FinishShowsTable(aDB: TDbf);

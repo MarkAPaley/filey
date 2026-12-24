@@ -18,8 +18,9 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 
    The RAII records that need only the RTL (and uStrings): TSmart<T>, which owns
    an instance of any class with a parameterless constructor, its aliases,
-   and TSmartFileStream. Each frees its instance when it goes out of scope.
-   TLockGuard leaves a critical section the same way.
+   and TSmartFileStream; TOwned<T>, for an object made some other way. Each
+   frees its instance when it goes out of scope. TLockGuard leaves a
+   critical section the same way.
 
    Kept apart from uManagedUtils, which brings in the LCL, so that units
    without it (uMKVReader, uReleaseGroup, ...) can use these too. No unit
@@ -115,6 +116,26 @@ type
     procedure Setup(const AFileName: String; Mode: word);
     property Exists: Boolean read GetExists;
     property Value: TFileStream read GetValue;
+  end;
+
+  { TOwned<T> }
+  // Frees an object it is given, for a class whose constructor takes
+  // arguments (TSmart<T> makes its own instance):
+  //   Zip := ZipOwner.Own(TSourceZipBuilder.Create(...));
+  // Several of these in one routine are freed in no particular order: where
+  // the order matters, use FreeInstance. Don't copy one that holds an
+  // object (same rule as TSmart<T>).
+  generic TOwned<T: class> = record
+  private
+    FInstance: T;
+
+  public
+    class operator Finalize(var aRecord: TOwned);
+    class operator Initialize(var aRecord: TOwned);
+    // Frees it before the end of the scope. Safe to call twice.
+    procedure FreeInstance;
+    // Returns AValue, which may be nil. Frees what was held before.
+    function Own(AValue: T): T;
   end;
 
   { TLockGuard }
@@ -237,6 +258,28 @@ begin
   FFileName := AFileName;
   FMode := Mode;
   if Assigned(FInstance) then FreeAndNil(FInstance);
+end;
+
+class operator TOwned.Initialize(var aRecord: TOwned);
+begin
+  aRecord.FInstance := nil;
+end;
+
+class operator TOwned.Finalize(var aRecord: TOwned);
+begin
+  aRecord.FreeInstance;
+end;
+
+procedure TOwned.FreeInstance;
+begin
+  FreeAndNil(FInstance);
+end;
+
+function TOwned.Own(AValue: T): T;
+begin
+  if FInstance <> AValue then FreeInstance;
+  FInstance := AValue;
+  Result := AValue;
 end;
 
 class operator TLockGuard.Initialize(var aRecord: TLockGuard);

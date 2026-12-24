@@ -163,7 +163,7 @@ implementation
 
 uses
   FileUtil, LazFileUtils, LazUTF8, StrUtils, TypInfo, uManagedUtils,
-  uStrings, uUtils;
+  uSmart, uStrings, uUtils;
 
 // Escalates aDB (already open) to exclusive access in place - no
 // Close/Open cycle needed. TryExclusive attempts the lock without raising;
@@ -310,6 +310,7 @@ var
   BaseName, NewName, NewFile, OldFile: String;
   Copied: Integer = 0;
   Dst, Src: TDbf;
+  DstOwner, SrcOwner: specialize TOwned<TDbf>;
   F: TField;
   i: Integer;
 
@@ -341,56 +342,54 @@ begin
   // Leftovers of a conversion that was cut short.
   DeleteFile(NewFile);
   DeleteIndexFiles(BaseName + '_SORTKEY');
-  Src := TDbf.Create(nil);
-  Dst := TDbf.Create(nil);
+  Src := SrcOwner.Own(TDbf.Create(nil));
+  Dst := DstOwner.Own(TDbf.Create(nil));
   try
-    try
-      Src.FilePathFull := ADir;
-      Src.TableName := ATableName;
-      Src.TableLevel := 7;
-      Src.ReadOnly := True;
-      Src.Open;
-      Dst.FilePathFull := ADir;
-      Dst.TableName := NewName;
-      Dst.TableLevel := 7;
-      Dst.StoreDefs := True;
-      SetupSchemaShows(Dst);
-      Dst.CreateTable;
-      Dst.Open;
-      Src.First;
-      while not Src.EOF do
+    Src.FilePathFull := ADir;
+    Src.TableName := ATableName;
+    Src.TableLevel := 7;
+    Src.ReadOnly := True;
+    Src.Open;
+    Dst.FilePathFull := ADir;
+    Dst.TableName := NewName;
+    Dst.TableLevel := 7;
+    Dst.StoreDefs := True;
+    SetupSchemaShows(Dst);
+    Dst.CreateTable;
+    Dst.Open;
+    Src.First;
+    while not Src.EOF do
+    begin
+      Dst.Append;
+      for i := 0 to Src.Fields.Count - 1 do
       begin
-        Dst.Append;
-        for i := 0 to Src.Fields.Count - 1 do
-        begin
-          F := Dst.FindField(Src.Fields[i].FieldName);
-          if Assigned(F) then F.Value := Src.Fields[i].Value;
-        end;
-        // A plain TDbf: TAccessDbf.DoBeforePost isn't there to do it.
-        Dst.FieldByName(SHOWS_ORDER_FIELDS).AsString :=
-          ShowsSortKey(Src.FieldByName('TITLE').AsString);
-        Dst.Post;
-        Inc(Copied);
-        Src.Next;
+        F := Dst.FindField(Src.Fields[i].FieldName);
+        if Assigned(F) then F.Value := Src.Fields[i].Value;
       end;
+      // A plain TDbf: TAccessDbf.DoBeforePost isn't there to do it.
+      Dst.FieldByName(SHOWS_ORDER_FIELDS).AsString :=
+        ShowsSortKey(Src.FieldByName('TITLE').AsString);
+      Dst.Post;
+      Inc(Copied);
+      Src.Next;
+    end;
+    Src.Close;
+    Dst.Close;
+  except
+    on E: Exception do
+    begin
+      LogError('ConvertShowsAddSortKey: could not convert "' + OldFile +
+        '"', E);
       Src.Close;
       Dst.Close;
-    except
-      on E: Exception do
-      begin
-        LogError('ConvertShowsAddSortKey: could not convert "' + OldFile +
-          '"', E);
-        Src.Close;
-        Dst.Close;
-        DeleteFile(NewFile);
-        DeleteIndexFiles(BaseName + '_SORTKEY');
-        Exit;
-      end;
+      DeleteFile(NewFile);
+      DeleteIndexFiles(BaseName + '_SORTKEY');
+      Exit;
     end;
-  finally
-    Src.Free;
-    Dst.Free;
   end;
+  // Gone before their files are moved.
+  SrcOwner.FreeInstance;
+  DstOwner.FreeInstance;
   // The swap: the old table into the backup folder, then the new one
   // under its name.
   if not QuarantineFile(OldFile) then

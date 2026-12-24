@@ -183,24 +183,21 @@ end;
 function TShowsFilter.FirstMatching(const ATitle, AFolder: String): String;
 var
   db: TDbf;
+  Guard: TDataLayoutGuard;
   sCandidate: String;
 begin
   Result := '';
   db := FShows^.aDB;
   if not Assigned(db) then Exit;
-  db.DisableControls;
-  try
-    for sCandidate in ShowSearchCandidates([ATitle, AFolder]) do
-    begin
-      FShows^.aFilterDescription := 'TITLE';
-      FShows^.aFilterText := Trim(UTF8UpperCase(sCandidate));
-      db.OnFilterRecord := @TitleOrDir;
-      db.Filtered := True;
-      db.First;
-      if not db.EOF then Exit(sCandidate);
-    end;
-  finally
-    db.EnableControls;
+  Guard := TDataLayoutGuard.Create(db);
+  for sCandidate in ShowSearchCandidates([ATitle, AFolder]) do
+  begin
+    FShows^.aFilterDescription := 'TITLE';
+    FShows^.aFilterText := Trim(UTF8UpperCase(sCandidate));
+    db.OnFilterRecord := @TitleOrDir;
+    db.Filtered := True;
+    db.First;
+    if not db.EOF then Exit(sCandidate);
   end;
 end;
 

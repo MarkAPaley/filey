@@ -811,7 +811,7 @@ uses
   LazEditHighlighter, LazFileUtils, LazUTF8, LCLIntf,
   LCLProc, LCLType, LConvEncoding, LResources, Math,
   sockets, StrUtils, Themes, uHTTPTrust, uLanguage, uReleaseGroup,
-  uStrings, uWineFonts,
+  uSmart, uStrings, uWineFonts,
   Variants, fpjson, jsonparser, ZStream {for clmax};
 
 {$IFDEF WINDOWS}
@@ -1758,6 +1758,7 @@ var
   s, sError, sFailure, sLog, SP, ResourceDir, sZipFile: String;
   Silence: TSmartManagedDialog;
   Zip: TSourceZipBuilder;
+  ZipOwner: specialize TOwned<TSourceZipBuilder>;
 begin
   SP := g.SourcePath;
   ResourceDir := CombinePath(SP, 'resources');
@@ -1793,45 +1794,42 @@ begin
   end;
   sZipFile := CombinePath(SP, g.SourceZipFileName);
   Busy := TSmartBusyState.Start(Form1, nil, StatusBar, True);
-  Zip := TSourceZipBuilder.Create(SP, ResourceDir,
-    CombinePath(g.OpPath, 'SHOWS.DBF'), sZipFile);
+  Zip := ZipOwner.Own(TSourceZipBuilder.Create(SP, ResourceDir,
+    CombinePath(g.OpPath, 'SHOWS.DBF'), sZipFile));
   try
+    pcMain.ActivePage := tsList;
+    StatusBar.Visible := not FStatusBarHiddenByUser;
+    StatusBar.Panels[0].Text := rsZippingSourceFiles;
+    Zip.CopyTo := g.FilePathSourceZip.Value;
+    Zip.OnProgress := @ZipperProgress;
+    Zip.OnStartFile := @ZipperStartFile;
+    Zip.OnQueryCancel := @ZipCanceled;
+    // The zip takes a copy of SHOWS.DBF from disk.
+    if FDbf[dbShows].aDB.State in [dsEdit, dsInsert] then
+      FDbf[dbShows].aDB.Post;
+    pcMain.ActivePage := tsProgress;
+    // Cancel stops between files (TSourceZipBuilder). Busy above
+    // disabled the whole form; CancelScope enables the button (and its
+    // parents) again, and only for the zipping itself.
+    AllowProgressCancel;
+    CancelScope.Enable([ProgressBitBtn]);
+    ProgressBar.Min := 0;
+    ProgressBar.Max := 100;
+    ProgressBar.Position := 0;
     try
-      pcMain.ActivePage := tsList;
-      StatusBar.Visible := not FStatusBarHiddenByUser;
-      StatusBar.Panels[0].Text := rsZippingSourceFiles;
-      Zip.CopyTo := g.FilePathSourceZip.Value;
-      Zip.OnProgress := @ZipperProgress;
-      Zip.OnStartFile := @ZipperStartFile;
-      Zip.OnQueryCancel := @ZipCanceled;
-      // The zip takes a copy of SHOWS.DBF from disk.
-      if FDbf[dbShows].aDB.State in [dsEdit, dsInsert] then
-        FDbf[dbShows].aDB.Post;
-      pcMain.ActivePage := tsProgress;
-      // Cancel stops between files (TSourceZipBuilder). Busy above
-      // disabled the whole form; CancelScope enables the button (and its
-      // parents) again, and only for the zipping itself.
-      AllowProgressCancel;
-      CancelScope.Enable([ProgressBitBtn]);
-      ProgressBar.Min := 0;
-      ProgressBar.Max := 100;
-      ProgressBar.Position := 0;
-      try
-        Outcome := Zip.Build(Zipped.Value, sError);
-      finally
-        CancelScope.Restore;
-      end;
-    except
-      on E: Exception do
-      begin
-        if IsProgrammingError(E) then raise;
-        sError := E.Message;
-        LogError('actZipSourcesExecute failed', E);
-      end;
+      Outcome := Zip.Build(Zipped.Value, sError);
+    finally
+      CancelScope.Restore;
     end;
-  finally
-    Zip.Free;
+  except
+    on E: Exception do
+    begin
+      if IsProgrammingError(E) then raise;
+      sError := E.Message;
+      LogError('actZipSourcesExecute failed', E);
+    end;
   end;
+  ZipOwner.FreeInstance;
   // Ended here, not at the end of this procedure: its restore of the
   // status bar would otherwise overwrite the status set below.
   Busy.Finish;
@@ -2313,6 +2311,7 @@ var
   FileVerInfo: TSmartVersionInfo;
   i: Integer;
   Report: TAboutReport;
+  ReportOwner: specialize TOwned<TAboutReport>;
   s: String;
   vStrings: TStrings;
 
@@ -2395,73 +2394,69 @@ begin
   //
   // The rows are worked out first (uAboutReport), then written into
   // ABOUT.DBF together at the end.
-  Report := TAboutReport.Create(g.IsLinux, g.PkgFamily);
-  try
-    if FileVerInfo.LoadLocalFileInfo then
-    begin
-      vStrings := FileVerInfo.Value.VersionStrings;
-      s := Format(rsAboutVersion, [efn(Application.ExeName),
-        vStrings.Values['FileVersion'], ''
-        {$IFDEF WPO} + rsAboutWpoBuild{$ENDIF}
-        {$IFDEF DEBUG} + rsAboutDebugBuild{$ENDIF}]);
-      Report.Add(rsAboutFileName, s);
-      Report.Add(rsAboutFileDescription, vStrings.Values['FileDescription']);
-      Report.Add(rsAboutCompanyName, vStrings.Values['CompanyName']);
-    end;
-    Report.Add(rsAboutInternetConnected,
-      IfThen(g.IsInternetConnected, rsYes, rsNo));
-    // One positive statement instead of IsLinux/IsWindows/IsWine rows, two
-    // of which were always False. Under Wine it names Wine, the host system
-    // and what Windows version Wine reports - the case where IsWindows and
-    // IsWine were both True and easy to misread.
-    Report.Add(rsAboutPlatform, g.PlatformText);
-    if g.IsLinux then
-      Report.Add('AppImage', IfThen(g.IsAppImage, g.AppImagePath, rsNo));
-    if g.IsWine then
-      Report.AddWineLauncherRows(FWineLauncherStatus.Value);
-    Report.Add(rsAboutThemesEnabled,
-      IfThen(ThemeServices.ThemesEnabled, rsYes, rsNo));
-    Report.Add(rsAboutConfigFolder, g.CnfgFilePath);
-    Report.Add(rsAboutIniFile, AppIni.Value.FileName);
-    Report.Add(rsAboutDataFolder, g.OpPath);
-    Report.Add(rsAboutProgramFolder, g.ProgramPath);
-    Report.AddAllShowsRow(CombinePath(g.OpPath, g.AllShowsTxt), g.AllShowsTxt,
-      ShowsHasRows, g.IsInternetConnected);
-    AddTableRow(dbShows);
-    AddTableRow(dbEps);
-    AddTableRow(dbLog);
-    AddTableRow(dbList);
-    AddTableRow(dbTempEps);
-    // ffprobe's option parser wants the single-dash -version (see ToolRunsOK).
-    Report.AddToolRow('ffprobe', FTools[etFFProbe].Path,
-      FTools[etFFProbe].WinePrefix, '-version', instFFprobe, True);
-    Report.AddToolRow('mkvmerge', FTools[etMKVMerge].Path,
-      FTools[etMKVMerge].WinePrefix, '--version', instMKVToolNix, False);
-    Report.AddToolRow('mkvpropedit', FTools[etMKVPropEdit].Path,
-      FTools[etMKVPropEdit].WinePrefix, '--version', instMKVToolNix, False);
-    Report.AddOpenSSLRow;
-    if g.IsWindows then
-    begin
-      Report.AddFileRow(g.FilePathLibCrypto.Value, CRYPTO_DLL_NAME);
-      Report.AddFileRow(g.FilePathLibSSL.Value, SSL_DLL_NAME);
-    end;
-    Report.Add('PATH', GetEnvironmentVariable('PATH'));
-    Report.Add(rsAboutTotalMemory,
-      Format(rsKilobytes, [GetHeapStatus.TotalAllocated div 1024]));
+  Report := ReportOwner.Own(TAboutReport.Create(g.IsLinux, g.PkgFamily));
+  if FileVerInfo.LoadLocalFileInfo then
+  begin
+    vStrings := FileVerInfo.Value.VersionStrings;
+    s := Format(rsAboutVersion, [efn(Application.ExeName),
+      vStrings.Values['FileVersion'], ''
+      {$IFDEF WPO} + rsAboutWpoBuild{$ENDIF}
+      {$IFDEF DEBUG} + rsAboutDebugBuild{$ENDIF}]);
+    Report.Add(rsAboutFileName, s);
+    Report.Add(rsAboutFileDescription, vStrings.Values['FileDescription']);
+    Report.Add(rsAboutCompanyName, vStrings.Values['CompanyName']);
+  end;
+  Report.Add(rsAboutInternetConnected,
+    IfThen(g.IsInternetConnected, rsYes, rsNo));
+  // One positive statement instead of IsLinux/IsWindows/IsWine rows, two
+  // of which were always False. Under Wine it names Wine, the host system
+  // and what Windows version Wine reports - the case where IsWindows and
+  // IsWine were both True and easy to misread.
+  Report.Add(rsAboutPlatform, g.PlatformText);
+  if g.IsLinux then
+    Report.Add('AppImage', IfThen(g.IsAppImage, g.AppImagePath, rsNo));
+  if g.IsWine then
+    Report.AddWineLauncherRows(FWineLauncherStatus.Value);
+  Report.Add(rsAboutThemesEnabled,
+    IfThen(ThemeServices.ThemesEnabled, rsYes, rsNo));
+  Report.Add(rsAboutConfigFolder, g.CnfgFilePath);
+  Report.Add(rsAboutIniFile, AppIni.Value.FileName);
+  Report.Add(rsAboutDataFolder, g.OpPath);
+  Report.Add(rsAboutProgramFolder, g.ProgramPath);
+  Report.AddAllShowsRow(CombinePath(g.OpPath, g.AllShowsTxt), g.AllShowsTxt,
+    ShowsHasRows, g.IsInternetConnected);
+  AddTableRow(dbShows);
+  AddTableRow(dbEps);
+  AddTableRow(dbLog);
+  AddTableRow(dbList);
+  AddTableRow(dbTempEps);
+  // ffprobe's option parser wants the single-dash -version (see ToolRunsOK).
+  Report.AddToolRow('ffprobe', FTools[etFFProbe].Path,
+    FTools[etFFProbe].WinePrefix, '-version', instFFprobe, True);
+  Report.AddToolRow('mkvmerge', FTools[etMKVMerge].Path,
+    FTools[etMKVMerge].WinePrefix, '--version', instMKVToolNix, False);
+  Report.AddToolRow('mkvpropedit', FTools[etMKVPropEdit].Path,
+    FTools[etMKVPropEdit].WinePrefix, '--version', instMKVToolNix, False);
+  Report.AddOpenSSLRow;
+  if g.IsWindows then
+  begin
+    Report.AddFileRow(g.FilePathLibCrypto.Value, CRYPTO_DLL_NAME);
+    Report.AddFileRow(g.FilePathLibSSL.Value, SSL_DLL_NAME);
+  end;
+  Report.Add('PATH', GetEnvironmentVariable('PATH'));
+  Report.Add(rsAboutTotalMemory,
+    Format(rsKilobytes, [GetHeapStatus.TotalAllocated div 1024]));
 
-    // Into ABOUT.DBF, all at once.
-    DBGridAbout.DataSource := FDbf[dbAbout].ADataSource;
-    StatusBar.Visible := False;
-    try
-      ZapPackTable(FDbf[dbAbout].aDB);
-      FDbf[dbAbout].aRecCountDirty := True;
-      for i := 0 to High(Report.Rows) do
-        AddRow(Report.Rows[i].Name, Report.Rows[i].Value);
-    finally
-      StatusBar.Visible := not FStatusBarHiddenByUser;
-    end;
+  // Into ABOUT.DBF, all at once.
+  DBGridAbout.DataSource := FDbf[dbAbout].ADataSource;
+  StatusBar.Visible := False;
+  try
+    ZapPackTable(FDbf[dbAbout].aDB);
+    FDbf[dbAbout].aRecCountDirty := True;
+    for i := 0 to High(Report.Rows) do
+      AddRow(Report.Rows[i].Name, Report.Rows[i].Value);
   finally
-    Report.Free;
+    StatusBar.Visible := not FStatusBarHiddenByUser;
   end;
 end;
 
@@ -5492,23 +5487,19 @@ end;
 
 procedure TForm1.SetBitBtnUndoEnabled;
 var
-  FoundUndo: Boolean = False;
+  Guard: TDataLayoutGuard;
 begin
   // tsLogResize calls this, and Show resizes every tab - tsLog included -
   // before DeferredStartup has opened LOG.DBF. DeferredStartup calls it
   // again once the tables are open.
   if not IsDbOpen(dbLog) then Exit;
 
-  FDbf[dbLog].aDB.DisableControls;
-  try
-    // Use background locate instead of filtering. No local bookmark needed
-    // here: QuickLocateInBackground saves and restores the cursor position
-    // itself (see its own aBookMark local).
-    FoundUndo := QuickLocateInBackground(FDbf[dbLog].aDB, 'UNDO', True);
-    BitBtnUndo.Enabled := FoundUndo;
-  finally
-    FDbf[dbLog].aDB.EnableControls;
-  end;
+  Guard := TDataLayoutGuard.Create(FDbf[dbLog].aDB);
+  // Use background locate instead of filtering. No local bookmark needed
+  // here: QuickLocateInBackground saves and restores the cursor position
+  // itself (see its own aBookMark local).
+  BitBtnUndo.Enabled := QuickLocateInBackground(FDbf[dbLog].aDB, 'UNDO',
+    True);
 end;
 
 procedure TForm1.SetBounds(aCtrl: TControl;
@@ -6616,6 +6607,7 @@ var
   db: TDbf;
   Guard: TDataLayoutGuard;  // RAII: Restores UI/DB on crash or shutdown
   Import: TShowsImport;
+  ImportOwner: specialize TOwned<TShowsImport>;
   ProcessedCount, TotalLines: Integer;
   ShowsFile: String;
   StartTime: TDateTime;
@@ -6677,19 +6669,16 @@ begin
   // procedure and stays alive across both the import and the
   // FinalizeShowsImport call, exactly as it did in the original single
   // procedure.
-  Import := TShowsImport.Create(CSVLines.Value);
-  try
-    Import.StartTime := StartTime;
-    Import.OnParseProgress := @ImportParseProgress;
-    Import.OnQueryCancel := @ImportCancelCheck;
-    Import.OnRowProgress := @ImportRowProgress;
-    // Lines parsed side by side on worker threads, then the rows appended
-    // here, one after another: a .dbf has a single writer.
-    if Import.Parse then ProcessedCount := Import.AppendTo(db)
-    else ProcessedCount := 0;
-  finally
-    Import.Free;
-  end;
+  Import := ImportOwner.Own(TShowsImport.Create(CSVLines.Value));
+  Import.StartTime := StartTime;
+  Import.OnParseProgress := @ImportParseProgress;
+  Import.OnQueryCancel := @ImportCancelCheck;
+  Import.OnRowProgress := @ImportRowProgress;
+  // Lines parsed side by side on worker threads, then the rows appended
+  // here, one after another: a .dbf has a single writer.
+  if Import.Parse then ProcessedCount := Import.AppendTo(db)
+  else ProcessedCount := 0;
+  ImportOwner.FreeInstance;
 
   // 7. Cleanup / Indexing (Only if not shutting down)
   if FIsShuttingDown then Exit;

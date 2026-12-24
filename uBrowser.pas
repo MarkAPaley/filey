@@ -1391,6 +1391,16 @@ begin
   inherited Destroy;
 end;
 
+// Fetches ABatch's downloads, one after another, on the calling thread. A
+// routine of its own so that the fetcher is gone before the caller lets go
+// of ABatch.
+procedure RunFetcher(ABatch: TBrowserDownloadBatch);
+var
+  Fetcher: specialize TOwned<TBrowserFetcher>;
+begin
+  Fetcher.Own(TBrowserFetcher.Create(ABatch)).Run;
+end;
+
 { TBrowserDownloadThread }
 
 constructor TBrowserDownloadThread.Create(ABatch: TBrowserDownloadBatch);
@@ -1407,16 +1417,9 @@ begin
 end;
 
 procedure TBrowserDownloadThread.Execute;
-var
-  Fetcher: TBrowserFetcher;
 begin
   try
-    Fetcher := TBrowserFetcher.Create(FBatch);
-    try
-      Fetcher.Run;
-    finally
-      Fetcher.Free;
-    end;
+    RunFetcher(FBatch);
   except
     // Fetch reports its own errors on the item; nothing else here should
     // raise, and nothing may escape a thread.
@@ -1450,7 +1453,6 @@ end;
 function DownloadNow(const AURL: String): TBrowserDownload;
 var
   Batch: TBrowserDownloadBatch;
-  Fetcher: TBrowserFetcher;
   URLs: TSmartStrings;
 begin
   URLs.Value.Add(AURL);
@@ -1458,12 +1460,7 @@ begin
   try
     Batch.ConnectTimeoutMs := BROWSER_FALLBACK_CONNECT_MS;
     Batch.IOTimeoutMs := BROWSER_FALLBACK_TIMEOUT_MS;
-    Fetcher := TBrowserFetcher.Create(Batch);
-    try
-      Fetcher.Run;
-    finally
-      Fetcher.Free;
-    end;
+    RunFetcher(Batch);
     Result := Batch.TakeFinished(0);
   finally
     Batch.Release;
@@ -1473,7 +1470,6 @@ end;
 procedure StartBrowserDownloads(ABatch: TBrowserDownloadBatch;
   AWorkers: Integer);
 var
-  Fetcher: TBrowserFetcher;
   i: Integer;
 begin
   if not BrowserThreadsAvailable then
@@ -1484,12 +1480,7 @@ begin
     ABatch.ConnectTimeoutMs := Min(ABatch.ConnectTimeoutMs,
       BROWSER_FALLBACK_CONNECT_MS);
     ABatch.IOTimeoutMs := Min(ABatch.IOTimeoutMs, BROWSER_FALLBACK_TIMEOUT_MS);
-    Fetcher := TBrowserFetcher.Create(ABatch);
-    try
-      Fetcher.Run;
-    finally
-      Fetcher.Free;
-    end;
+    RunFetcher(ABatch);
     Exit;
   end;
   for i := 1 to Min(AWorkers, ABatch.Count) do
@@ -1549,6 +1540,7 @@ function TFileyHttpDataProvider.CheckURL(const AUrl: string;
   var AContentType: string): Boolean;
 var
   Frame: TBrowserDownload;
+  FrameOwner: specialize TOwned<TBrowserDownload>;
   sImageURL: String;
 
   // A page holding just a link to the frame.
@@ -1586,30 +1578,26 @@ begin
     FFrameData := FrameLink
   else
   begin
-    Frame := DownloadNow(AUrl);
-    try
-      if Frame = nil then Exit;
-      if Frame.NotViewable then
-        // A link to it instead, for the system to open if clicked.
-        FFrameData := FrameLink
-      else if not Frame.OK then
-        Exit
-      else
-        case BrowserContentKind(Frame.ContentType, Frame.Data) of
-          bckHtml: FFrameData := SimplifyHtmlForViewer(Frame.Data);
-          bckText: FFrameData := PlainTextAsHtml(Frame.Data);
-          bckImage:
-            begin
-              sImageURL := StringReplace(AUrl, '"', '%22', [rfReplaceAll]);
-              AddImage(sImageURL, Frame.Data);
-              FFrameData := ImagePageHtml(sImageURL);
-            end;
-          else
-            Exit;
-        end;
-    finally
-      Frame.Free;
-    end;
+    Frame := FrameOwner.Own(DownloadNow(AUrl));
+    if Frame = nil then Exit;
+    if Frame.NotViewable then
+      // A link to it instead, for the system to open if clicked.
+      FFrameData := FrameLink
+    else if not Frame.OK then
+      Exit
+    else
+      case BrowserContentKind(Frame.ContentType, Frame.Data) of
+        bckHtml: FFrameData := SimplifyHtmlForViewer(Frame.Data);
+        bckText: FFrameData := PlainTextAsHtml(Frame.Data);
+        bckImage:
+          begin
+            sImageURL := StringReplace(AUrl, '"', '%22', [rfReplaceAll]);
+            AddImage(sImageURL, Frame.Data);
+            FFrameData := ImagePageHtml(sImageURL);
+          end;
+        else
+          Exit;
+      end;
   end;
   FFrameURL := AUrl;
   FCheckedData := FFrameData;

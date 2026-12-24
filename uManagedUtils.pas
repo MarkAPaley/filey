@@ -293,17 +293,6 @@ type
     procedure Restore;
   end;
 
-  { TManagedDisabledControls }
-  TManagedDisabledControls = record
-  private
-    FDataSet: TDataSet;
-
-  public
-    class function Create(ADataSet: TDataSet): TManagedDisabledControls;
-      static;
-    class operator Finalize(var aRecord: TManagedDisabledControls);
-  end;
-
   { TSmartBitBtn }
   TSmartBitBtn = record
   private
@@ -768,7 +757,8 @@ type
   //  TYPES FROM uSmart
   // =============================================================================
   // Declared here as well, so a unit that uses this one needs no uSmart. For
-  // another class: "specialize TSmart<TSomeClass>", with uSmart in uses.
+  // another class: "specialize TSmart<TSomeClass>" (or TOwned), with uSmart
+  // in uses.
   TLockGuard = uSmart.TLockGuard;
   TSmartFileStream = uSmart.TSmartFileStream;
   TSmartStringBuilder = uSmart.TSmartStringBuilder;
@@ -1533,19 +1523,6 @@ begin
   SetLength(FEnabled, 0);
   SetLength(FCursorControls, 0);
   SetLength(FCursors, 0);
-end;
-
-class function TManagedDisabledControls.Create(
-  ADataSet: TDataSet): TManagedDisabledControls;
-begin
-  Result.FDataSet := ADataSet;
-  if Assigned(Result.FDataSet) then Result.FDataSet.DisableControls;
-end;
-
-class operator TManagedDisabledControls.Finalize(
-  var aRecord: TManagedDisabledControls);
-begin
-  if Assigned(aRecord.FDataSet) then aRecord.FDataSet.EnableControls;
 end;
 
 class operator TSmartBitmap.Initialize(var aRecord: TSmartBitmap);

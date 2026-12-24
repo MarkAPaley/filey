@@ -97,7 +97,7 @@ implementation
 uses
   // Windows: RT_RCDATA comes from here, not from the RTL (see uCmdLine).
   {$IFDEF WINDOWS}Windows,{$ENDIF}
-  Classes, SysUtils, Translations, uManagedUtils, uUtils;
+  Classes, SysUtils, Translations, uManagedUtils, uSmart, uUtils;
 
 var
   FCurrentLanguage: String = LANGUAGE_ENGLISH;
@@ -180,16 +180,13 @@ function ApplyLanguage(const ACode: String): Boolean;
   procedure Translate(const AUnitName, ABaseName: String);
   var
     PO: TPOFile;
+    POOwner: specialize TOwned<TPOFile>;
   begin
-    PO := LoadEmbeddedPO(ResourceNameFor(ABaseName, ACode));
+    PO := POOwner.Own(LoadEmbeddedPO(ResourceNameFor(ABaseName, ACode)));
     if not Assigned(PO) then
       raise Exception.Create(ResourceNameFor(ABaseName, ACode) +
         ' is not embedded');
-    try
-      TranslateUnitResourceStrings(AUnitName, PO);
-    finally
-      PO.Free;
-    end;
+    TranslateUnitResourceStrings(AUnitName, PO);
   end;
 
 var

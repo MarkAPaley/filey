@@ -630,20 +630,16 @@ end;
 function ExtractFileFromZip(const AZipFileName, AArchiveFileName,
   ADiskFileName: String; AOnProgress: Zipper.TProgressEvent): Boolean;
 var
-  Relay: TZipStreamRelay;
+  Relay: specialize TOwned<TZipStreamRelay>;
   SL: TSmartStrings;
   uz: TSmartUnZipper;
 begin
-  Relay := TZipStreamRelay.CreateForDisk(ADiskFileName, AOnProgress);
-  try
-    uz.Value.FileName := AZipFileName;
-    Relay.Attach(uz.Value);
-    SL.Value.Add(AArchiveFileName);
-    uz.Value.UnZipFiles(SL.Value);
-    Result := FileExists(ADiskFileName);
-  finally
-    Relay.Free;
-  end;
+  uz.Value.FileName := AZipFileName;
+  Relay.Own(TZipStreamRelay.CreateForDisk(ADiskFileName,
+    AOnProgress)).Attach(uz.Value);
+  SL.Value.Add(AArchiveFileName);
+  uz.Value.UnZipFiles(SL.Value);
+  Result := FileExists(ADiskFileName);
 end;
 
 function ExtractFromZipIfNotFound(

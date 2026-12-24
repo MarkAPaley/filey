@@ -100,7 +100,8 @@ type
 implementation
 
 uses
-  db, dbf, Forms, Math, uEpisodeMatching, uManagedUtils, uUtils;
+  db, dbf, Forms, Math, uEpisodeMatching, uManagedUtils, uSmart,
+  uUtils;
 
 constructor TEpsPrefetch.Create(ATables: PDBFArray; AFields: TTableFields);
 begin
@@ -114,6 +115,7 @@ function TEpsPrefetch.PagesToFetch(const AToday, ABaseURL: String):
 var
   Keys: TSmartStrings;
   Plan: TEpsPagePlan;
+  PlanOwner: specialize TOwned<TEpsPagePlan>;
 
   // The distinct title keys still to be looked up: LIST's video files
   // without a new name yet.
@@ -175,42 +177,32 @@ var
   end;
 
 begin
-  Plan := nil;
-  try
-    Keys.Value.Sorted := True;
-    Keys.Value.Duplicates := dupIgnore;
-    Keys.Value.CaseSensitive := True;
-    CollectTitleKeys;
-    // One show (the usual case): nothing to overlap.
-    if (Keys.Value.Count < 2) or Stopping then Exit(TStringList.Create);
-    Plan := TEpsPagePlan.Create(Keys.Value);
-    ScanShows;
-    if Stopping then Exit(TStringList.Create);
-    Result := Plan.PagesToFetch(AToday, ABaseURL);
-  finally
-    Plan.Free;
-  end;
+  Keys.Value.Sorted := True;
+  Keys.Value.Duplicates := dupIgnore;
+  Keys.Value.CaseSensitive := True;
+  CollectTitleKeys;
+  // One show (the usual case): nothing to overlap.
+  if (Keys.Value.Count < 2) or Stopping then Exit(TStringList.Create);
+  Plan := PlanOwner.Own(TEpsPagePlan.Create(Keys.Value));
+  ScanShows;
+  if Stopping then Exit(TStringList.Create);
+  Result := Plan.PagesToFetch(AToday, ABaseURL);
 end;
 
 procedure TEpsPrefetch.Start(const AToday, ABaseURL: String);
 var
-  URLs: TStringList;
+  URLs: TSmartStrings;
 begin
   Stop;
   if Stopping or not BrowserThreadsAvailable then Exit;
-  URLs := PagesToFetch(AToday, ABaseURL);
-  try
-    if (URLs.Count = 0) or Stopping then Exit;
-    if Assigned(FOnPrepare) and not FOnPrepare() then Exit;
-    DebugLog(sb(['TEpsPrefetch.Start: fetching ', URLs.Count,
-      ' episode pages ahead: ', URLs.CommaText]));
-    FBatch := TBrowserDownloadBatch.Create(URLs, True);
-    FURLs := URLs;
-    URLs := nil; // FURLs owns it now
-    StartBrowserDownloads(FBatch, Min(4, FURLs.Count));
-  finally
-    URLs.Free;
-  end;
+  URLs.SetValue(PagesToFetch(AToday, ABaseURL));
+  if (URLs.Value.Count = 0) or Stopping then Exit;
+  if Assigned(FOnPrepare) and not FOnPrepare() then Exit;
+  DebugLog(sb(['TEpsPrefetch.Start: fetching ', URLs.Value.Count,
+    ' episode pages ahead: ', URLs.Value.CommaText]));
+  FBatch := TBrowserDownloadBatch.Create(URLs.Value, True);
+  FURLs := URLs.TakeValue; // FURLs owns it now
+  StartBrowserDownloads(FBatch, Min(4, FURLs.Count));
 end;
 
 procedure TEpsPrefetch.Stop;

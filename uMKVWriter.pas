@@ -840,26 +840,23 @@ function PlanMKVEdit(AStream: TStream; const ATitle, AGroup: String;
   out APatches: TMKVPatches; out AWhy: String): Boolean;
 var
   Planner: TPlanner;
+  PlannerOwner: specialize TOwned<TPlanner>;
 begin
   APatches := nil;
   AWhy := '';
-  Planner := TPlanner.Create(AStream);
+  Planner := PlannerOwner.Own(TPlanner.Create(AStream));
   try
-    try
-      Planner.Plan(ATitle, Trim(AGroup));
-      APatches := Planner.Patches;
-      TrimPatches(AStream, APatches);
-      Result := True;
-    except
-      on E: Exception do
-      begin
-        APatches := nil;
-        AWhy := E.Message;
-        Result := False;
-      end;
+    Planner.Plan(ATitle, Trim(AGroup));
+    APatches := Planner.Patches;
+    TrimPatches(AStream, APatches);
+    Result := True;
+  except
+    on E: Exception do
+    begin
+      APatches := nil;
+      AWhy := E.Message;
+      Result := False;
     end;
-  finally
-    Planner.Free;
   end;
 end;
 
