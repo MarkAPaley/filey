@@ -5671,6 +5671,7 @@ var
   curWidth: Integer = 0;
   Widest: Integer = 0;
   db: TDbf;
+  Guard: TDataLayoutGuard;
 begin
   if g.IsFormSnapped then Exit;
   db := FDbf[dbList].aDB;
@@ -5678,7 +5679,7 @@ begin
   curRec := db.RecNo;
   curWidth := 0;
   Widest := 0;
-  db.DisableControls;
+  Guard := TDataLayoutGuard.Create(db);
   db.First;
   while not db.EOF do
   begin
@@ -5690,7 +5691,6 @@ begin
   if Widest * 2 > Form1.Width then Form1.Width := Widest * 2;
   DBGridList.Width := Widest;
   db.RecNo := curRec;
-  db.EnableControls;
 end;
 
 procedure TForm1.SetTabSheetListButtons;
