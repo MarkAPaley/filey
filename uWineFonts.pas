@@ -49,7 +49,7 @@ function EnsureWineCjkFallback(const AFonts: array of String;
 implementation
 
 uses
-  {$IFDEF WINDOWS}Registry, Windows,{$ENDIF}
+  {$IFDEF WINDOWS}Registry, uManagedUtils, Windows,{$ENDIF}
   Forms, SysUtils, uUtils;
 
 {$IFDEF WINDOWS}
@@ -169,8 +169,9 @@ end;
 function EnsureWineCjkFallback(const AFonts: array of String;
   AChanged: TStrings): Boolean;
 var
-  Reg: TRegistry;
-  Fonts, Sans, Serif, Mono, Entries, Added: TStringList;
+  // Managed records - no .Create/.Free required!
+  Reg: TSmartRegistry;
+  Fonts, Sans, Serif, Mono, Entries, Added: TSmartStrings;
   sFont: String;
 
   procedure AddFont(const AName: String);
@@ -180,7 +181,7 @@ var
     s := Trim(AName);
     // 'default' is the LCL's "whatever the system uses": Wine's UI fonts.
     if (s = '') or SameText(s, 'default') then Exit;
-    if Fonts.IndexOf(s) < 0 then Fonts.Add(s);
+    if Fonts.Value.IndexOf(s) < 0 then Fonts.Value.Add(s);
   end;
 
   procedure AppendNew(AFrom: TStrings);
@@ -188,84 +189,66 @@ var
     s: String;
   begin
     for s in AFrom do
-      if Entries.IndexOf(s) < 0 then Entries.Add(s);
+      if Entries.Value.IndexOf(s) < 0 then Entries.Value.Add(s);
   end;
 
 begin
   Result := False;
-  Reg := nil;
-  Fonts := TStringList.Create;
-  Sans := TStringList.Create;
-  Serif := TStringList.Create;
-  Mono := TStringList.Create;
-  Entries := TStringList.Create;
-  Added := TStringList.Create;
   try
-    try
-      Fonts.CaseSensitive := False;
-      AddInstalled(CJK_SANS, Sans);
-      AddInstalled(CJK_SERIF, Serif);
-      AddInstalled(CJK_MONO, Mono);
-      if Sans.Count + Serif.Count + Mono.Count = 0 then
-      begin
-        DebugLog('EnsureWineCjkFallback: no known CJK font is installed');
-        Exit;
-      end;
-      for sFont in WINE_UI_FONTS do AddFont(sFont);
-      AddFont(Screen.MenuFont.Name);
-      AddFont(Screen.SystemFont.Name);
-      AddFont(Screen.HintFont.Name);
-      for sFont in AFonts do AddFont(sFont);
-
-      // The 64-bit view: that's where Wine reads it, for 32-bit programs
-      // as well. (In a 32-bit prefix the flag changes nothing.)
-      Reg := TRegistry.Create(KEY_READ or KEY_WRITE or KEY_WOW64_64KEY);
-      Reg.RootKey := HKEY_LOCAL_MACHINE;
-      if not Reg.OpenKey(SYSTEM_LINK_KEY, True) then
-      begin
-        DebugLog('EnsureWineCjkFallback: could not open SystemLink');
-        Exit;
-      end;
-      for sFont in Fonts do
-      begin
-        Entries.Clear;
-        if Reg.ValueExists(sFont) then
-        begin
-          // Anything but a list of "file,family" isn't ours to rewrite.
-          if Reg.GetDataType(sFont) <> rdMultiString then Continue;
-          Reg.ReadStringList(UnicodeString(sFont), Entries, True);
-        end;
-        if HasWorkingCjkEntry(Entries) then Continue;
-        // After the existing entries: Wine passes over those whose font
-        // it doesn't have, and one it has stays first, as before.
-        if IsMonoName(sFont) then AppendNew(Mono)
-        else if IsSerifName(sFont) then AppendNew(Serif);
-        AppendNew(Sans);
-        Reg.WriteStringList(UnicodeString(sFont), Entries, True);
-        Added.Add(sFont);
-      end;
-      Result := Added.Count > 0;
-      if Result then
-        DebugLog('EnsureWineCjkFallback: added a CJK fallback to ' +
-          Added.CommaText)
-      else
-        DebugLog('EnsureWineCjkFallback: every font already has one');
-      if Assigned(AChanged) then AChanged.Assign(Added);
-    except
-      on E: Exception do
-      begin
-        if IsProgrammingError(E) then raise;
-        LogError('EnsureWineCjkFallback', E);
-      end;
+    AddInstalled(CJK_SANS, Sans.Value);
+    AddInstalled(CJK_SERIF, Serif.Value);
+    AddInstalled(CJK_MONO, Mono.Value);
+    if Sans.Value.Count + Serif.Value.Count + Mono.Value.Count = 0 then
+    begin
+      DebugLog('EnsureWineCjkFallback: no known CJK font is installed');
+      Exit;
     end;
-  finally
-    Reg.Free;
-    Added.Free;
-    Entries.Free;
-    Mono.Free;
-    Serif.Free;
-    Sans.Free;
-    Fonts.Free;
+    for sFont in WINE_UI_FONTS do AddFont(sFont);
+    AddFont(Screen.MenuFont.Name);
+    AddFont(Screen.SystemFont.Name);
+    AddFont(Screen.HintFont.Name);
+    for sFont in AFonts do AddFont(sFont);
+
+    // The 64-bit view: that's where Wine reads it, for 32-bit programs
+    // as well. (In a 32-bit prefix the flag changes nothing.)
+    Reg.Value.Access := KEY_READ or KEY_WRITE or KEY_WOW64_64KEY;
+    Reg.Value.RootKey := HKEY_LOCAL_MACHINE;
+    if not Reg.Value.OpenKey(SYSTEM_LINK_KEY, True) then
+    begin
+      DebugLog('EnsureWineCjkFallback: could not open SystemLink');
+      Exit;
+    end;
+    for sFont in Fonts.Value do
+    begin
+      Entries.Value.Clear;
+      if Reg.Value.ValueExists(sFont) then
+      begin
+        // Anything but a list of "file,family" isn't ours to rewrite.
+        if Reg.Value.GetDataType(sFont) <> rdMultiString then Continue;
+        Reg.Value.ReadStringList(UnicodeString(sFont), Entries.Value, True);
+      end;
+      if HasWorkingCjkEntry(Entries.Value) then Continue;
+      // After the existing entries: Wine passes over those whose font
+      // it doesn't have, and one it has stays first, as before.
+      if IsMonoName(sFont) then AppendNew(Mono.Value)
+      else if IsSerifName(sFont) then AppendNew(Serif.Value);
+      AppendNew(Sans.Value);
+      Reg.Value.WriteStringList(UnicodeString(sFont), Entries.Value, True);
+      Added.Value.Add(sFont);
+    end;
+    Result := Added.Value.Count > 0;
+    if Result then
+      DebugLog('EnsureWineCjkFallback: added a CJK fallback to ' +
+        Added.Value.CommaText)
+    else
+      DebugLog('EnsureWineCjkFallback: every font already has one');
+    if Assigned(AChanged) then AChanged.Assign(Added.Value);
+  except
+    on E: Exception do
+    begin
+      if IsProgrammingError(E) then raise;
+      LogError('EnsureWineCjkFallback', E);
+    end;
   end;
 end;
 
