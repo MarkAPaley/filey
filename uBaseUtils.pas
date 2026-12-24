@@ -543,8 +543,11 @@ end;
 // String here is AnsiString ({$mode objfpc}{$H+}; UTF-8 under Lazarus), so
 // it is reference-counted: nothing to Free, unlike a TStringBuilder, and
 // when Accum is the only reference the append resizes it in place rather
-// than copying. For a genuinely large accumulation loop, use a local
-// TStringBuilder instead, as StripNonAlphaNum does.
+// than copying. So long loops are fine here too: the time grows linearly
+// with the length, and a TStringBuilder is no faster in general (measured
+// on FPC 3.3.1, Linux x86_64: slower one character at a time, a little
+// faster for whole lines). For a very hot character loop, SetLength the
+// result once and write by index; that beats both.
 procedure sb(var Accum: String; const s: String);
 begin
   Accum := Accum + s;

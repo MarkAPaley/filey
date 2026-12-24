@@ -97,6 +97,9 @@ type
   end;
 
   // For an initial capacity: SetValue(TStringBuilder.Create(Capacity)).
+  // Capacity must not be 0: FPC's builder grows by doubling, so the first
+  // Append to a Create(0) builder loops forever (seen on FPC 3.3.1). Where
+  // it comes from a Length that can be 0, add something: Length(s) + 16.
   TSmartStringBuilder = specialize TSmart<TStringBuilder>;
   TSmartStrings = specialize TSmart<TStringList>;
 
