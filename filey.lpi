@@ -52,7 +52,7 @@
       <RevisionNr Value="8"/>
       <StringTable CompanyName="Mark A Paley Software" FileDescription="Rename TV episode files consistently" LegalCopyright="Copyright (C) 2026 Mark A. Paley. GNU GPL version 2 or later." ProductName="filey"/>
     </VersionInfo>
-    <BuildModes Active="Linux Release">
+    <BuildModes Active="Linux Debug">
       <Item Name="Linux Release" Default="True"/>
       <Item Name="Linux Debug">
         <CompilerOptions>
@@ -99,7 +99,9 @@
             </CompilerMessages>
             <CustomOptions Value="-dDEBUG
 -gw -godwarfsets
--O-"/>
+-O-
+-vh
+-vw"/>
             <OtherDefines Count="3">
               <Define0 Value="{$mode objfpc}"/>
               <Define1 Value="{$H+}"/>
@@ -685,7 +687,7 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
         <UsageCount Value="82"/>
         <IsVisibleTab Value="True"/>
         <TopLine Value="10"/>
-        <CursorPos X="32" Y="20"/>
+        <CursorPos Y="20"/>
       </Unit>
       <Unit>
         <Filename Value="uMain.pas"/>
@@ -891,6 +893,11 @@ CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
         <CursorPos X="-1" Y="-1"/>
       </Unit>
     </Units>
+    <OtherDefines Count="3">
+      <Define0 Value="{$mode objfpc}"/>
+      <Define1 Value="{$H+}"/>
+      <Define2 Value="{$LONGSTRINGS ON}"/>
+    </OtherDefines>
   </ProjectOptions>
   <CompilerOptions>
     <Version Value="11"/>
