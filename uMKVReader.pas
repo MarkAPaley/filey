@@ -219,6 +219,77 @@ end;
 
 { Tracks }
 
+function MKVTracksToProbe(const ATracks: TMKVTracks;
+  out AProbe: String): Boolean;
+const
+  KINDS: array[TMKVTrackKind] of String = ('video', 'audio', 'subtitle');
+var
+  Kind: TMKVTrackKind;
+  sProbe: String;
+  Track: TMKVTrack;
+
+  procedure Line(const AText: String);
+  begin
+    sProbe := sProbe + AText + LineEnding;
+  end;
+
+begin
+  AProbe := '';
+  Result := False;
+  if Length(ATracks) = 0 then Exit;
+  sProbe := '';
+  for Kind in TMKVTrackKind do
+  for Track in ATracks do
+  begin
+    if Track.Kind <> Kind then Continue;
+    // An unknown subtitle format still counts as subtitles.
+    if (Track.Codec = '') and (Track.Kind <> tkSubtitle) then Exit;
+    if (Track.Kind = tkVideo) and
+      ((Track.Width <= 0) or (Track.Height <= 0)) then Exit;
+    if (Track.Kind = tkAudio) and (Track.Channels <= 0) then Exit;
+    Line('[STREAM]');
+    if Track.Codec = '' then Line('codec_name=unknown')
+    else Line('codec_name=' + Track.Codec);
+    Line('codec_type=' + KINDS[Track.Kind]);
+    case Track.Kind of
+      tkVideo:
+        begin
+          Line('width=' + IntToStr(Track.Width));
+          Line('height=' + IntToStr(Track.Height));
+        end;
+      tkAudio: Line('channels=' + IntToStr(Track.Channels));
+      tkSubtitle: ; // nothing more
+    end;
+    // ffprobe leaves out 'und' (undetermined) too.
+    if (Track.Language <> '') and (Track.Language <> 'und') then
+      Line('TAG:language=' + Track.Language);
+    Line('[/STREAM]');
+  end;
+  AProbe := sProbe;
+  Result := True;
+end;
+
+function ProbeMKV(const AFileName: String; out AProbe: String): Boolean;
+var
+  Stream: TSmartFileStream;
+  Tracks: TMKVTracks;
+begin
+  AProbe := '';
+  Result := False;
+  try
+    Stream.Open(AFileName, fmOpenRead or fmShareDenyNone);
+    Result := ReadMKVTracks(Stream.Value, Tracks) and
+      MKVTracksToProbe(Tracks, AProbe);
+  except
+    // Can't be opened or read: ffprobe gets its chance.
+    on E: Exception do
+    begin
+      AProbe := '';
+      Result := False;
+    end;
+  end;
+end;
+
 // One TrackEntry. AWanted is False for a track that isn't video, audio or
 // subtitles (a menu's buttons, say).
 function ReadTrack(ACursor: TEBMLCursor; out ATrack: TMKVTrack;
@@ -310,77 +381,6 @@ begin
   end;
   Result := AtEnd(Cursor);
   if not Result then ATracks := nil;
-end;
-
-function MKVTracksToProbe(const ATracks: TMKVTracks;
-  out AProbe: String): Boolean;
-const
-  KINDS: array[TMKVTrackKind] of String = ('video', 'audio', 'subtitle');
-var
-  Kind: TMKVTrackKind;
-  sProbe: String;
-  Track: TMKVTrack;
-
-  procedure Line(const AText: String);
-  begin
-    sProbe := sProbe + AText + LineEnding;
-  end;
-
-begin
-  AProbe := '';
-  Result := False;
-  if Length(ATracks) = 0 then Exit;
-  sProbe := '';
-  for Kind in TMKVTrackKind do
-  for Track in ATracks do
-  begin
-    if Track.Kind <> Kind then Continue;
-    // An unknown subtitle format still counts as subtitles.
-    if (Track.Codec = '') and (Track.Kind <> tkSubtitle) then Exit;
-    if (Track.Kind = tkVideo) and
-      ((Track.Width <= 0) or (Track.Height <= 0)) then Exit;
-    if (Track.Kind = tkAudio) and (Track.Channels <= 0) then Exit;
-    Line('[STREAM]');
-    if Track.Codec = '' then Line('codec_name=unknown')
-    else Line('codec_name=' + Track.Codec);
-    Line('codec_type=' + KINDS[Track.Kind]);
-    case Track.Kind of
-      tkVideo:
-        begin
-          Line('width=' + IntToStr(Track.Width));
-          Line('height=' + IntToStr(Track.Height));
-        end;
-      tkAudio: Line('channels=' + IntToStr(Track.Channels));
-      tkSubtitle: ; // nothing more
-    end;
-    // ffprobe leaves out 'und' (undetermined) too.
-    if (Track.Language <> '') and (Track.Language <> 'und') then
-      Line('TAG:language=' + Track.Language);
-    Line('[/STREAM]');
-  end;
-  AProbe := sProbe;
-  Result := True;
-end;
-
-function ProbeMKV(const AFileName: String; out AProbe: String): Boolean;
-var
-  Stream: TSmartFileStream;
-  Tracks: TMKVTracks;
-begin
-  AProbe := '';
-  Result := False;
-  try
-    Stream.Open(AFileName, fmOpenRead or fmShareDenyNone);
-    Result := ReadMKVTracks(Stream.Value, Tracks) and
-      MKVTracksToProbe(Tracks, AProbe);
-  except
-    // Can't be opened or read: ffprobe gets its chance.
-    on E: Exception do
-    begin
-      AProbe := '';
-      Result := False;
-    end;
-  end;
 end;
 
 end.

@@ -227,12 +227,12 @@ type
   public
     class operator Finalize(var aRecord: TCursorGuard);
     class operator Initialize(var aRecord: TCursorGuard);
-    // Pumps messages, so the cursor changes at once.
-    procedure Start(ACursor: TCursor = crHourGlass);
     // Puts the old cursor back before the end of the scope. Doesn't pump
     // messages: it also runs while an exception is on its way out. Safe to
     // call twice.
     procedure Finish;
+    // Pumps messages, so the cursor changes at once.
+    procedure Start(ACursor: TCursor = crHourGlass);
   end;
 
   { TDataLayoutGuard }

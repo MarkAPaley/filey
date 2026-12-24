@@ -91,6 +91,15 @@ type
 
 { Reading }
 
+// AC-3's and E-AC-3's channels, from their channel mode and whether there
+// is a low-frequency one.
+function DolbyChannels(AMode, ALFE: Cardinal): Integer;
+const
+  CHANNELS: array[0..7] of Integer = (2, 1, 2, 3, 3, 4, 4, 5);
+begin
+  Result := CHANNELS[AMode and 7] + Integer(ALFE);
+end;
+
 function ReadData(AStream: TStream; APos: Int64; ACount: Integer): TBytes;
 begin
   Result := nil;
@@ -100,31 +109,17 @@ begin
   AStream.ReadBuffer(Result[0], ACount);
 end;
 
-// ACount bytes at APos inside ABox as a number, high byte first. False if
-// they aren't all in it.
-function ReadUInt(AStream: TStream; const ABox: TBox; APos, ACount: Integer;
-  out AValue: Int64): Boolean;
-var
-  b: Byte;
-  Data: TBytes;
-begin
-  AValue := 0;
-  Result := ABox.Start + APos + ACount <= ABox.Stop;
-  if not Result then Exit;
-  Data := ReadData(AStream, ABox.Start + APos, ACount);
-  Result := Length(Data) = ACount;
-  for b in Data do AValue := (AValue shl 8) or b;
-end;
+{ Codec settings }
 
-function ReadType(AStream: TStream; const ABox: TBox; APos: Integer): TBoxType;
-var
-  Data: TBytes;
+function BitsOf(AStream: TStream; const ABox: TBox;
+  ASkip: Integer = 0): TBitReader;
 begin
-  Result := '';
-  if ABox.Start + APos + 4 > ABox.Stop then Exit;
-  Data := ReadData(AStream, ABox.Start + APos, 4);
-  if Length(Data) = 4 then
-    Result := Chr(Data[0]) + Chr(Data[1]) + Chr(Data[2]) + Chr(Data[3]);
+  Result.Data := nil;
+  if ABox.Stop - ABox.Start - ASkip <= MAX_SETTINGS_BYTES then
+    Result.Data := ReadData(AStream, ABox.Start + ASkip,
+      ABox.Stop - ABox.Start - ASkip);
+  Result.Pos := 0;
+  Result.Overrun := False;
 end;
 
 // The box at APos, which must end by AStop.
@@ -213,17 +208,31 @@ begin
   end;
 end;
 
-{ Codec settings }
-
-function BitsOf(AStream: TStream; const ABox: TBox;
-  ASkip: Integer = 0): TBitReader;
+function ReadType(AStream: TStream; const ABox: TBox; APos: Integer): TBoxType;
+var
+  Data: TBytes;
 begin
-  Result.Data := nil;
-  if ABox.Stop - ABox.Start - ASkip <= MAX_SETTINGS_BYTES then
-    Result.Data := ReadData(AStream, ABox.Start + ASkip,
-      ABox.Stop - ABox.Start - ASkip);
-  Result.Pos := 0;
-  Result.Overrun := False;
+  Result := '';
+  if ABox.Start + APos + 4 > ABox.Stop then Exit;
+  Data := ReadData(AStream, ABox.Start + APos, 4);
+  if Length(Data) = 4 then
+    Result := Chr(Data[0]) + Chr(Data[1]) + Chr(Data[2]) + Chr(Data[3]);
+end;
+
+// ACount bytes at APos inside ABox as a number, high byte first. False if
+// they aren't all in it.
+function ReadUInt(AStream: TStream; const ABox: TBox; APos, ACount: Integer;
+  out AValue: Int64): Boolean;
+var
+  b: Byte;
+  Data: TBytes;
+begin
+  AValue := 0;
+  Result := ABox.Start + APos + ACount <= ABox.Stop;
+  if not Result then Exit;
+  Data := ReadData(AStream, ABox.Start + APos, ACount);
+  Result := Length(Data) = ACount;
+  for b in Data do AValue := (AValue shl 8) or b;
 end;
 
 function TakeBits(var ABits: TBitReader; ACount: Integer): Cardinal;
@@ -241,6 +250,35 @@ begin
         ((ABits.Data[ABits.Pos div 8] shr (7 - ABits.Pos mod 8)) and 1);
       Inc(ABits.Pos);
     end;
+  end;
+end;
+
+// The channels of an AAC track, from its AudioSpecificConfig (ISO/IEC
+// 14496-3). 0 if that doesn't say.
+function AACChannels(ABits: TBitReader): Integer;
+const
+  PARAMETRIC_STEREO = 29;
+var
+  iConfig, iRate, iType: Cardinal;
+begin
+  iType := TakeBits(ABits, 5);
+  if iType = 31 then iType := 32 + TakeBits(ABits, 6);
+  iRate := TakeBits(ABits, 4);
+  if iRate = 15 then TakeBits(ABits, 24);
+  iConfig := TakeBits(ABits, 4);
+  if ABits.Overrun then Exit(0);
+  case iConfig of
+    1:
+      // One channel that decodes to two. At 24 kHz and below, that can be
+      // so without its being said here.
+      if iType = PARAMETRIC_STEREO then Result := 2
+      else if iRate >= 6 then Result := 0
+      else Result := 1;
+    2..6: Result := iConfig;
+    7, 12, 14: Result := 8;
+    11: Result := 7;
+  else
+    Result := 0; // 0: described in the sound itself
   end;
 end;
 
@@ -279,69 +317,26 @@ begin
   AHasSettings := TakeDescriptor(ABits, 5);
 end;
 
-// The channels of an AAC track, from its AudioSpecificConfig (ISO/IEC
-// 14496-3). 0 if that doesn't say.
-function AACChannels(ABits: TBitReader): Integer;
-const
-  PARAMETRIC_STEREO = 29;
-var
-  iConfig, iRate, iType: Cardinal;
-begin
-  iType := TakeBits(ABits, 5);
-  if iType = 31 then iType := 32 + TakeBits(ABits, 6);
-  iRate := TakeBits(ABits, 4);
-  if iRate = 15 then TakeBits(ABits, 24);
-  iConfig := TakeBits(ABits, 4);
-  if ABits.Overrun then Exit(0);
-  case iConfig of
-    1:
-      // One channel that decodes to two. At 24 kHz and below, that can be
-      // so without its being said here.
-      if iType = PARAMETRIC_STEREO then Result := 2
-      else if iRate >= 6 then Result := 0
-      else Result := 1;
-    2..6: Result := iConfig;
-    7, 12, 14: Result := 8;
-    11: Result := 7;
-  else
-    Result := 0; // 0: described in the sound itself
-  end;
-end;
-
-// AC-3's and E-AC-3's channels, from their channel mode and whether there
-// is a low-frequency one.
-function DolbyChannels(AMode, ALFE: Cardinal): Integer;
-const
-  CHANNELS: array[0..7] of Integer = (2, 1, 2, 3, 3, 4, 4, 5);
-begin
-  Result := CHANNELS[AMode and 7] + Integer(ALFE);
-end;
-
 { Tracks }
 
-procedure ReadVideoFormat(AStream: TStream; const AFormat: TBox;
-  var ATrack: TMKVTrack);
-const
-  FIELDS_BYTES = 78; // before the boxes in it
+function ProbeMP4(const AFileName: String; out AProbe: String): Boolean;
 var
-  bSettings: Boolean;
-  Bits: TBitReader;
-  Box: TBox;
+  Stream: TSmartFileStream;
+  Tracks: TMKVTracks;
 begin
-  if not (ReadUInt(AStream, AFormat, 24, 2, ATrack.Width) and
-    ReadUInt(AStream, AFormat, 26, 2, ATrack.Height)) then Exit;
-  case AFormat.Kind of
-    'avc1', 'avc2', 'avc3', 'avc4', 'dva1', 'dvav': ATrack.Codec := 'h264';
-    'hvc1', 'hev1', 'dvh1', 'dvhe': ATrack.Codec := 'hevc';
-    'vvc1', 'vvi1': ATrack.Codec := 'vvc';
-    'av01': ATrack.Codec := 'av1';
-    'vp08': ATrack.Codec := 'vp8';
-    'vp09': ATrack.Codec := 'vp9';
-    'apch', 'apcn', 'apcs', 'apco', 'ap4h', 'ap4x': ATrack.Codec := 'prores';
-    'mp4v':
-      if FindBox(AStream, AFormat, 'esds', Box, FIELDS_BYTES) and
-        (ReadEsds(AStream, Box, Bits, bSettings) = $20) then
-        ATrack.Codec := 'mpeg4';
+  AProbe := '';
+  Result := False;
+  try
+    Stream.Open(AFileName, fmOpenRead or fmShareDenyNone);
+    Result := ReadMP4Tracks(Stream.Value, Tracks) and
+      MKVTracksToProbe(Tracks, AProbe);
+  except
+    // Can't be opened or read: ffprobe gets its chance.
+    on E: Exception do
+    begin
+      AProbe := '';
+      Result := False;
+    end;
   end;
 end;
 
@@ -409,18 +404,6 @@ begin
   end;
 end;
 
-function SubtitleCodec(const AKind: TBoxType): String;
-begin
-  case AKind of
-    'tx3g', 'text': Result := 'mov_text';
-    'c608': Result := 'eia_608';
-    'wvtt': Result := 'webvtt';
-    'stpp': Result := 'ttml';
-  else
-    Result := '';
-  end;
-end;
-
 // The language in an mdhd box: three letters of five bits each, or an old
 // Macintosh code, of which only English's matters here.
 function ReadLanguage(AStream: TStream; const AMdhd: TBox): String;
@@ -436,6 +419,44 @@ begin
   else if (iCode >= $400) and (iCode < $7FFF) then
     Result := Chr($60 + ((iCode shr 10) and 31)) +
       Chr($60 + ((iCode shr 5) and 31)) + Chr($60 + (iCode and 31));
+end;
+
+procedure ReadVideoFormat(AStream: TStream; const AFormat: TBox;
+  var ATrack: TMKVTrack);
+const
+  FIELDS_BYTES = 78; // before the boxes in it
+var
+  bSettings: Boolean;
+  Bits: TBitReader;
+  Box: TBox;
+begin
+  if not (ReadUInt(AStream, AFormat, 24, 2, ATrack.Width) and
+    ReadUInt(AStream, AFormat, 26, 2, ATrack.Height)) then Exit;
+  case AFormat.Kind of
+    'avc1', 'avc2', 'avc3', 'avc4', 'dva1', 'dvav': ATrack.Codec := 'h264';
+    'hvc1', 'hev1', 'dvh1', 'dvhe': ATrack.Codec := 'hevc';
+    'vvc1', 'vvi1': ATrack.Codec := 'vvc';
+    'av01': ATrack.Codec := 'av1';
+    'vp08': ATrack.Codec := 'vp8';
+    'vp09': ATrack.Codec := 'vp9';
+    'apch', 'apcn', 'apcs', 'apco', 'ap4h', 'ap4x': ATrack.Codec := 'prores';
+    'mp4v':
+      if FindBox(AStream, AFormat, 'esds', Box, FIELDS_BYTES) and
+        (ReadEsds(AStream, Box, Bits, bSettings) = $20) then
+        ATrack.Codec := 'mpeg4';
+  end;
+end;
+
+function SubtitleCodec(const AKind: TBoxType): String;
+begin
+  case AKind of
+    'tx3g', 'text': Result := 'mov_text';
+    'c608': Result := 'eia_608';
+    'wvtt': Result := 'webvtt';
+    'stpp': Result := 'ttml';
+  else
+    Result := '';
+  end;
 end;
 
 // One trak. The tracks its chapters are in are added to AChapters.
@@ -533,27 +554,6 @@ begin
     ATracks[High(ATracks)] := Trak.Track;
   end;
   Result := True;
-end;
-
-function ProbeMP4(const AFileName: String; out AProbe: String): Boolean;
-var
-  Stream: TSmartFileStream;
-  Tracks: TMKVTracks;
-begin
-  AProbe := '';
-  Result := False;
-  try
-    Stream.Open(AFileName, fmOpenRead or fmShareDenyNone);
-    Result := ReadMP4Tracks(Stream.Value, Tracks) and
-      MKVTracksToProbe(Tracks, AProbe);
-  except
-    // Can't be opened or read: ffprobe gets its chance.
-    on E: Exception do
-    begin
-      AProbe := '';
-      Result := False;
-    end;
-  end;
 end;
 
 end.

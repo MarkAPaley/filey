@@ -6269,6 +6269,12 @@ begin
   Application.ProcessMessages;
 end;
 
+procedure TForm1.ShowRejectedMKVMerge(const APath: String);
+begin
+  if APath = '' then Exit;
+  StatusBar.Panels[0].Text := Format(rsMKVMergeNotFound, [APath]);
+end;
+
 // The broom: shows the whole list again. While a show is being picked,
 // that is all it does - only Cancel ends the pick. (It used to run the
 // Cancel action itself; with these empty-box handlers below that meant
@@ -6315,12 +6321,6 @@ end;
 procedure TForm1.ShowsFilterEditMouseLeave(Sender: TObject);
 begin
   if ShowsFilterEdit.Text = '' then ClearShowsFilter;
-end;
-
-procedure TForm1.ShowRejectedMKVMerge(const APath: String);
-begin
-  if APath = '' then Exit;
-  StatusBar.Panels[0].Text := Format(rsMKVMergeNotFound, [APath]);
 end;
 
 procedure TForm1.ShowStatusBrowser;

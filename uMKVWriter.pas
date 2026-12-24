@@ -109,6 +109,71 @@ end;
 
 { The new contents }
 
+// Whether a Tag's Targets say it is about the file as a whole, not one
+// track, chapter, edition or attachment. (An UID of 0 means all of them.)
+function IsGlobalTag(const ATag: TEBMLCursor): Boolean;
+var
+  Cursor, Inner: TEBMLCursor;
+  Element, Field: TEBMLElement;
+begin
+  Result := True;
+  Cursor := ATag;
+  while NextElement(Cursor, Element) do
+  begin
+    if Element.ID <> ID_TARGETS then Continue;
+    Inner := CursorIn(Cursor, Element);
+    while NextElement(Inner, Field) do
+      case Field.ID of
+        ID_TAGTRACKUID, ID_TAGEDITIONUID, ID_TAGCHAPTERUID,
+        ID_TAGATTACHMENTUID:
+          if ElementUInt(Inner, Field) <> 0 then Exit(False);
+      end;
+  end;
+end;
+
+{ The layout }
+
+function ReadSeekHead(const AData: TBytes): TSeekEntries;
+var
+  Entry, Field: TEBMLElement;
+  Inner, Outer: TEBMLCursor;
+  Seek: TSeekEntry;
+begin
+  Result := nil;
+  Outer := CursorOver(AData);
+  while NextElement(Outer, Entry) do
+  begin
+    if Entry.ID <> ID_SEEK then Continue;
+    Seek.ID := 0;
+    Seek.Pos := -1;
+    Inner := CursorIn(Outer, Entry);
+    while NextElement(Inner, Field) do
+      case Field.ID of
+        ID_SEEKID: Seek.ID := Cardinal(ElementUInt(Inner, Field));
+        ID_SEEKPOSITION: Seek.Pos := ElementUInt(Inner, Field);
+      end;
+    if (Seek.ID = 0) or (Seek.Pos < 0) or not AtEnd(Inner) then
+      LeaveAlone('a damaged SeekHead');
+    SetLength(Result, Length(Result) + 1);
+    Result[High(Result)] := Seek;
+  end;
+  if not AtEnd(Outer) then LeaveAlone('a damaged SeekHead');
+end;
+
+// The name and value of a SimpleTag.
+procedure ReadSimpleTag(ATag: TEBMLCursor; out AName, AValue: String);
+var
+  Field: TEBMLElement;
+begin
+  AName := '';
+  AValue := '';
+  while NextElement(ATag, Field) do
+    case Field.ID of
+      ID_TAGNAME: AName := ElementText(ATag, Field);
+      ID_TAGSTRING: AValue := ElementText(ATag, Field);
+    end;
+end;
+
 // AData's elements without those in ADrop, and then AAdd. Unused space
 // inside goes too, and a checksum is worked out again.
 function Remake(const AData: TBytes; const ADrop: array of Cardinal;
@@ -135,6 +200,25 @@ begin
   if bCRC then Result := WithCRC32(Result);
 end;
 
+// Every position takes APosBytes, so the length doesn't depend on them.
+function MakeSeekHead(const AOld: TBytes; const AEntries: TSeekEntries;
+  APosBytes: Integer): TBytes;
+var
+  Entries, Entry: TBytes;
+  Seek: TSeekEntry;
+begin
+  Entries := nil;
+  for Seek in AEntries do
+  begin
+    // All the IDs a SeekHead lists are four bytes long.
+    if Seek.ID <= $FFFFFF then LeaveAlone('an unusual SeekHead');
+    Entry := MakeUInt(ID_SEEKID, Seek.ID, 4);
+    Append(Entry, MakeUInt(ID_SEEKPOSITION, Seek.Pos, APosBytes));
+    Append(Entries, MakeElement(ID_SEEK, Entry));
+  end;
+  Result := Remake(AOld, [ID_SEEK], Entries);
+end;
+
 function NewInfo(const AData: TBytes; const ATitle: String): TBytes;
 var
   Cursor: TEBMLCursor;
@@ -156,6 +240,67 @@ begin
     Result := AData
   else
     Result := Remake(AData, [ID_TITLE], MakeText(ID_TITLE, ATitle));
+end;
+
+// The Tags with AGroup as the file's release group, and no other.
+function NewTags(const AData: TBytes; const AGroup: String): TBytes;
+var
+  Cursor, Inner: TEBMLCursor;
+  Element, Field: TEBMLElement;
+  iFound, iSimple: Integer;
+  Kept, Tag, Tags: TBytes;
+  sName, sValue, sWas: String;
+begin
+  if AGroup = '' then Exit(AData);
+  iFound := 0;
+  sWas := '';
+  Tags := nil;
+  Cursor := CursorOver(AData);
+  while NextElement(Cursor, Element) do
+  begin
+    if Element.ID <> ID_TAG then Continue;
+    Tag := ElementBytes(Cursor, Element, True);
+    Inner := CursorIn(Cursor, Element);
+    if IsGlobalTag(Inner) then
+    begin
+      Kept := nil;
+      iSimple := 0;
+      sName := '';
+      while NextElement(Inner, Field) do
+      begin
+        if Field.ID <> ID_SIMPLETAG then Continue;
+        ReadSimpleTag(CursorIn(Inner, Field), sName, sValue);
+        if SameText(sName, RELEASE_GROUP_DEFAULT_TAG) then
+        begin
+          Inc(iFound);
+          sWas := sValue;
+        end
+        else
+        begin
+          Inc(iSimple);
+          Append(Kept, ElementBytes(Inner, Field, True));
+        end;
+      end;
+      if not AtEnd(Inner) then LeaveAlone('a damaged tag');
+      // Nothing else in it: it goes. A Tag must hold something.
+      if iSimple = 0 then Tag := nil
+      else
+        Tag := MakeElement(ID_TAG,
+          Remake(ElementBytes(Cursor, Element), [ID_SIMPLETAG], Kept));
+    end;
+    Append(Tags, Tag);
+  end;
+  if not AtEnd(Cursor) then LeaveAlone('damaged Tags');
+  if (iFound = 1) and (sWas = AGroup) then Exit(AData);
+  // As uReleaseGroup.BuildReleaseGroupTagsXml has it: 50 is the film, or
+  // the episode.
+  Tag := MakeText(ID_TAGNAME, RELEASE_GROUP_DEFAULT_TAG);
+  Append(Tag, MakeText(ID_TAGSTRING, AGroup));
+  Tag := MakeElement(ID_SIMPLETAG, Tag);
+  Kept := MakeElement(ID_TARGETS, MakeUInt(ID_TARGETTYPEVALUE, 50));
+  Append(Kept, Tag);
+  Append(Tags, MakeElement(ID_TAG, Kept));
+  Result := Remake(AData, [ID_TAG], Tags);
 end;
 
 // One TrackEntry with its flags as they should be. ATurnOn is still True
@@ -226,151 +371,6 @@ begin
   else Result := AData;
 end;
 
-// Whether a Tag's Targets say it is about the file as a whole, not one
-// track, chapter, edition or attachment. (An UID of 0 means all of them.)
-function IsGlobalTag(const ATag: TEBMLCursor): Boolean;
-var
-  Cursor, Inner: TEBMLCursor;
-  Element, Field: TEBMLElement;
-begin
-  Result := True;
-  Cursor := ATag;
-  while NextElement(Cursor, Element) do
-  begin
-    if Element.ID <> ID_TARGETS then Continue;
-    Inner := CursorIn(Cursor, Element);
-    while NextElement(Inner, Field) do
-      case Field.ID of
-        ID_TAGTRACKUID, ID_TAGEDITIONUID, ID_TAGCHAPTERUID,
-        ID_TAGATTACHMENTUID:
-          if ElementUInt(Inner, Field) <> 0 then Exit(False);
-      end;
-  end;
-end;
-
-// The name and value of a SimpleTag.
-procedure ReadSimpleTag(ATag: TEBMLCursor; out AName, AValue: String);
-var
-  Field: TEBMLElement;
-begin
-  AName := '';
-  AValue := '';
-  while NextElement(ATag, Field) do
-    case Field.ID of
-      ID_TAGNAME: AName := ElementText(ATag, Field);
-      ID_TAGSTRING: AValue := ElementText(ATag, Field);
-    end;
-end;
-
-// The Tags with AGroup as the file's release group, and no other.
-function NewTags(const AData: TBytes; const AGroup: String): TBytes;
-var
-  Cursor, Inner: TEBMLCursor;
-  Element, Field: TEBMLElement;
-  iFound, iSimple: Integer;
-  Kept, Tag, Tags: TBytes;
-  sName, sValue, sWas: String;
-begin
-  if AGroup = '' then Exit(AData);
-  iFound := 0;
-  sWas := '';
-  Tags := nil;
-  Cursor := CursorOver(AData);
-  while NextElement(Cursor, Element) do
-  begin
-    if Element.ID <> ID_TAG then Continue;
-    Tag := ElementBytes(Cursor, Element, True);
-    Inner := CursorIn(Cursor, Element);
-    if IsGlobalTag(Inner) then
-    begin
-      Kept := nil;
-      iSimple := 0;
-      sName := '';
-      while NextElement(Inner, Field) do
-      begin
-        if Field.ID <> ID_SIMPLETAG then Continue;
-        ReadSimpleTag(CursorIn(Inner, Field), sName, sValue);
-        if SameText(sName, RELEASE_GROUP_DEFAULT_TAG) then
-        begin
-          Inc(iFound);
-          sWas := sValue;
-        end
-        else
-        begin
-          Inc(iSimple);
-          Append(Kept, ElementBytes(Inner, Field, True));
-        end;
-      end;
-      if not AtEnd(Inner) then LeaveAlone('a damaged tag');
-      // Nothing else in it: it goes. A Tag must hold something.
-      if iSimple = 0 then Tag := nil
-      else
-        Tag := MakeElement(ID_TAG,
-          Remake(ElementBytes(Cursor, Element), [ID_SIMPLETAG], Kept));
-    end;
-    Append(Tags, Tag);
-  end;
-  if not AtEnd(Cursor) then LeaveAlone('damaged Tags');
-  if (iFound = 1) and (sWas = AGroup) then Exit(AData);
-  // As uReleaseGroup.BuildReleaseGroupTagsXml has it: 50 is the film, or
-  // the episode.
-  Tag := MakeText(ID_TAGNAME, RELEASE_GROUP_DEFAULT_TAG);
-  Append(Tag, MakeText(ID_TAGSTRING, AGroup));
-  Tag := MakeElement(ID_SIMPLETAG, Tag);
-  Kept := MakeElement(ID_TARGETS, MakeUInt(ID_TARGETTYPEVALUE, 50));
-  Append(Kept, Tag);
-  Append(Tags, MakeElement(ID_TAG, Kept));
-  Result := Remake(AData, [ID_TAG], Tags);
-end;
-
-{ The layout }
-
-function ReadSeekHead(const AData: TBytes): TSeekEntries;
-var
-  Entry, Field: TEBMLElement;
-  Inner, Outer: TEBMLCursor;
-  Seek: TSeekEntry;
-begin
-  Result := nil;
-  Outer := CursorOver(AData);
-  while NextElement(Outer, Entry) do
-  begin
-    if Entry.ID <> ID_SEEK then Continue;
-    Seek.ID := 0;
-    Seek.Pos := -1;
-    Inner := CursorIn(Outer, Entry);
-    while NextElement(Inner, Field) do
-      case Field.ID of
-        ID_SEEKID: Seek.ID := Cardinal(ElementUInt(Inner, Field));
-        ID_SEEKPOSITION: Seek.Pos := ElementUInt(Inner, Field);
-      end;
-    if (Seek.ID = 0) or (Seek.Pos < 0) or not AtEnd(Inner) then
-      LeaveAlone('a damaged SeekHead');
-    SetLength(Result, Length(Result) + 1);
-    Result[High(Result)] := Seek;
-  end;
-  if not AtEnd(Outer) then LeaveAlone('a damaged SeekHead');
-end;
-
-// Every position takes APosBytes, so the length doesn't depend on them.
-function MakeSeekHead(const AOld: TBytes; const AEntries: TSeekEntries;
-  APosBytes: Integer): TBytes;
-var
-  Entries, Entry: TBytes;
-  Seek: TSeekEntry;
-begin
-  Entries := nil;
-  for Seek in AEntries do
-  begin
-    // All the IDs a SeekHead lists are four bytes long.
-    if Seek.ID <= $FFFFFF then LeaveAlone('an unusual SeekHead');
-    Entry := MakeUInt(ID_SEEKID, Seek.ID, 4);
-    Append(Entry, MakeUInt(ID_SEEKPOSITION, Seek.Pos, APosBytes));
-    Append(Entries, MakeElement(ID_SEEK, Entry));
-  end;
-  Result := Remake(AOld, [ID_SEEK], Entries);
-end;
-
 type
   // One file being planned.
   TPlanner = class
@@ -385,8 +385,8 @@ type
     FSegment: TEBMLElement;
     FSize: Int64;
     FStream: TStream;
-    procedure AddPatch(APos: Int64; const AData: TBytes);
     procedure AddOutside(APos: Int64);
+    procedure AddPatch(APos: Int64; const AData: TBytes);
     // Puts a part at the end of the file, and says so in the SeekHead.
     procedure AppendPart(AID: Cardinal; const AData: TBytes);
     procedure CheckSeekEntries;
@@ -416,14 +416,6 @@ begin
   FSize := AStream.Size;
 end;
 
-procedure TPlanner.AddPatch(APos: Int64; const AData: TBytes);
-begin
-  if Length(AData) = 0 then Exit;
-  SetLength(FPatches, Length(FPatches) + 1);
-  FPatches[High(FPatches)].Pos := APos;
-  FPatches[High(FPatches)].Data := AData;
-end;
-
 procedure TPlanner.AddOutside(APos: Int64);
 var
   Element: TEBMLElement;
@@ -440,6 +432,14 @@ begin
     LeaveAlone('two of a part there should be one of');
   SetLength(FOutside, Length(FOutside) + 1);
   FOutside[High(FOutside)] := LoadPart(Element);
+end;
+
+procedure TPlanner.AddPatch(APos: Int64; const AData: TBytes);
+begin
+  if Length(AData) = 0 then Exit;
+  SetLength(FPatches, Length(FPatches) + 1);
+  FPatches[High(FPatches)].Pos := APos;
+  FPatches[High(FPatches)].Data := AData;
 end;
 
 procedure TPlanner.AppendPart(AID: Cardinal; const AData: TBytes);
@@ -610,6 +610,80 @@ begin
   Delete(FBlock, i, 1);
 end;
 
+procedure TPlanner.Plan(const ATitle, AGroup: String);
+var
+  bChanged, bOutsideChanged: Boolean;
+  Block, Size: TBytes;
+  i, iSizeBytes: Integer;
+  Later: TMKVPatches;
+  Patch: TMKVPatch;
+
+  procedure Change(var APart: TPart; var AChanged: Boolean);
+  begin
+    case APart.Element.ID of
+      ID_INFO: APart.NewData := NewInfo(APart.Data, ATitle);
+      ID_TAGS: APart.NewData := NewTags(APart.Data, AGroup);
+      ID_TRACKS: APart.NewData := NewTracks(APart.Data);
+    end;
+    if not SameBytes(APart.Data, APart.NewData) then AChanged := True;
+  end;
+
+begin
+  ReadFront;
+  i := IndexIn(FBlock, ID_SEEKHEAD);
+  if i >= 0 then FSeek := ReadSeekHead(FBlock[i].Data);
+  CheckSeekEntries;
+  CheckTail;
+  if IndexIn(FBlock, ID_TRACKS) < 0 then
+    LeaveAlone('Tracks isn''t at the front');
+  if (IndexIn(FBlock, ID_INFO) < 0) and (IndexIn(FOutside, ID_INFO) < 0) then
+    LeaveAlone('no Info');
+  bChanged := False;
+  bOutsideChanged := False;
+  for i := 0 to High(FBlock) do Change(FBlock[i], bChanged);
+  for i := 0 to High(FOutside) do Change(FOutside[i], bOutsideChanged);
+  if (AGroup <> '') and (IndexIn(FBlock, ID_TAGS) < 0) and
+    (IndexIn(FOutside, ID_TAGS) < 0) then
+  begin
+    // No Tags at all: at the end of the block, if there is room.
+    SetLength(FBlock, Length(FBlock) + 1);
+    FBlock[High(FBlock)] := Default(TPart);
+    FBlock[High(FBlock)].Element.ID := ID_TAGS;
+    FBlock[High(FBlock)].NewData := NewTags(nil, AGroup);
+    // It isn't in the file yet. This only has to be no other part's.
+    FBlock[High(FBlock)].Element.First := -1;
+    if IndexIn(FBlock, ID_SEEKHEAD) >= 0 then SetSeek(ID_TAGS, -1);
+    bChanged := True;
+  end;
+  if not (bChanged or bOutsideChanged) then Exit;
+  PlanOutside;
+  if bChanged or (FAppended <> nil) then
+  begin
+    // The tags are the first to go: players need Info sooner.
+    if not MakeBlock(Block) then
+      if not (MoveOut(ID_TAGS) and MakeBlock(Block)) then
+        if not (MoveOut(ID_INFO) and MakeBlock(Block)) then
+          LeaveAlone('no room at the front');
+    AddPatch(FSegment.Start, Block);
+  end;
+  if FAppended = nil then Exit;
+  // What is new goes in before anything points to it, so a power cut at any
+  // point leaves a file that plays.
+  Later := FPatches;
+  FPatches := nil;
+  AddPatch(FSize, FAppended);
+  iSizeBytes := FSegment.Start - FSegment.First - 4;
+  Size := MakeSize(FSegment.Size + Length(FAppended), iSizeBytes);
+  if Size = nil then LeaveAlone('no room for its new length');
+  AddPatch(FSegment.Start - iSizeBytes, Size);
+  // The front block, planned last, before the old places are cleared.
+  for i := High(Later) downto 0 do
+  begin
+    Patch := Later[i];
+    AddPatch(Patch.Pos, Patch.Data);
+  end;
+end;
+
 // The changed parts outside the block: each where it is, if it fits there
 // with its unused space; otherwise at the end, its old place made unused.
 procedure TPlanner.PlanOutside;
@@ -727,78 +801,28 @@ begin
   FSeek[i].Pos := APos - FSegment.Start;
 end;
 
-procedure TPlanner.Plan(const ATitle, AGroup: String);
+function EditMKV(const AFileName, ATitle, AGroup: String;
+  out AWhy: String): Boolean;
 var
-  bChanged, bOutsideChanged: Boolean;
-  Block, Size: TBytes;
-  i, iSizeBytes: Integer;
-  Later: TMKVPatches;
-  Patch: TMKVPatch;
-
-  procedure Change(var APart: TPart; var AChanged: Boolean);
-  begin
-    case APart.Element.ID of
-      ID_INFO: APart.NewData := NewInfo(APart.Data, ATitle);
-      ID_TAGS: APart.NewData := NewTags(APart.Data, AGroup);
-      ID_TRACKS: APart.NewData := NewTracks(APart.Data);
-    end;
-    if not SameBytes(APart.Data, APart.NewData) then AChanged := True;
-  end;
-
+  Stream: TSmartFileStream;
 begin
-  ReadFront;
-  i := IndexIn(FBlock, ID_SEEKHEAD);
-  if i >= 0 then FSeek := ReadSeekHead(FBlock[i].Data);
-  CheckSeekEntries;
-  CheckTail;
-  if IndexIn(FBlock, ID_TRACKS) < 0 then
-    LeaveAlone('Tracks isn''t at the front');
-  if (IndexIn(FBlock, ID_INFO) < 0) and (IndexIn(FOutside, ID_INFO) < 0) then
-    LeaveAlone('no Info');
-  bChanged := False;
-  bOutsideChanged := False;
-  for i := 0 to High(FBlock) do Change(FBlock[i], bChanged);
-  for i := 0 to High(FOutside) do Change(FOutside[i], bOutsideChanged);
-  if (AGroup <> '') and (IndexIn(FBlock, ID_TAGS) < 0) and
-    (IndexIn(FOutside, ID_TAGS) < 0) then
-  begin
-    // No Tags at all: at the end of the block, if there is room.
-    SetLength(FBlock, Length(FBlock) + 1);
-    FBlock[High(FBlock)] := Default(TPart);
-    FBlock[High(FBlock)].Element.ID := ID_TAGS;
-    FBlock[High(FBlock)].NewData := NewTags(nil, AGroup);
-    // It isn't in the file yet. This only has to be no other part's.
-    FBlock[High(FBlock)].Element.First := -1;
-    if IndexIn(FBlock, ID_SEEKHEAD) >= 0 then SetSeek(ID_TAGS, -1);
-    bChanged := True;
+  Result := False;
+  AWhy := '';
+  try
+    Stream.Open(AFileName, fmOpenReadWrite or fmShareDenyWrite);
+    Result := EditMKVStream(Stream.Value, ATitle, AGroup, AWhy);
+  except
+    on E: Exception do
+    begin
+      Result := False;
+      AWhy := E.Message;
+    end;
   end;
-  if not (bChanged or bOutsideChanged) then Exit;
-  PlanOutside;
-  if bChanged or (FAppended <> nil) then
-  begin
-    // The tags are the first to go: players need Info sooner.
-    if not MakeBlock(Block) then
-      if not (MoveOut(ID_TAGS) and MakeBlock(Block)) then
-        if not (MoveOut(ID_INFO) and MakeBlock(Block)) then
-          LeaveAlone('no room at the front');
-    AddPatch(FSegment.Start, Block);
-  end;
-  if FAppended = nil then Exit;
-  // What is new goes in before anything points to it, so a power cut at any
-  // point leaves a file that plays.
-  Later := FPatches;
-  FPatches := nil;
-  AddPatch(FSize, FAppended);
-  iSizeBytes := FSegment.Start - FSegment.First - 4;
-  Size := MakeSize(FSegment.Size + Length(FAppended), iSizeBytes);
-  if Size = nil then LeaveAlone('no room for its new length');
-  AddPatch(FSegment.Start - iSizeBytes, Size);
-  // The front block, planned last, before the old places are cleared.
-  for i := High(Later) downto 0 do
-  begin
-    Patch := Later[i];
-    AddPatch(Patch.Pos, Patch.Data);
-  end;
+end;
+
+procedure Flush(AStream: TStream);
+begin
+  if AStream is THandleStream then FileFlush(THandleStream(AStream).Handle);
 end;
 
 function ReadBytes(AStream: TStream; APos: Int64; ACount: Integer): TBytes;
@@ -807,6 +831,19 @@ begin
   SetLength(Result, ACount);
   AStream.Position := APos;
   if ACount > 0 then AStream.ReadBuffer(Result[0], ACount);
+end;
+
+function SameTracks(const A, B: TMKVTracks): Boolean;
+var
+  i: Integer;
+begin
+  Result := Length(A) = Length(B);
+  if Result then
+    for i := 0 to High(A) do
+      if (A[i].Kind <> B[i].Kind) or (A[i].Codec <> B[i].Codec) or
+        (A[i].Width <> B[i].Width) or (A[i].Height <> B[i].Height) or
+        (A[i].Channels <> B[i].Channels) or
+        (A[i].Language <> B[i].Language) then Exit(False);
 end;
 
 // APatches without the bytes that are already in the file.
@@ -860,28 +897,10 @@ begin
   end;
 end;
 
-procedure Flush(AStream: TStream);
-begin
-  if AStream is THandleStream then FileFlush(THandleStream(AStream).Handle);
-end;
-
 procedure WritePatch(AStream: TStream; const APatch: TMKVPatch);
 begin
   AStream.Position := APatch.Pos;
   AStream.WriteBuffer(APatch.Data[0], Length(APatch.Data));
-end;
-
-function SameTracks(const A, B: TMKVTracks): Boolean;
-var
-  i: Integer;
-begin
-  Result := Length(A) = Length(B);
-  if Result then
-    for i := 0 to High(A) do
-      if (A[i].Kind <> B[i].Kind) or (A[i].Codec <> B[i].Codec) or
-        (A[i].Width <> B[i].Width) or (A[i].Height <> B[i].Height) or
-        (A[i].Channels <> B[i].Channels) or
-        (A[i].Language <> B[i].Language) then Exit(False);
 end;
 
 function EditMKVStream(AStream: TStream; const ATitle, AGroup: String;
@@ -956,25 +975,6 @@ begin
     begin
       AWhy := E.Message;
       PutBack;
-    end;
-  end;
-end;
-
-function EditMKV(const AFileName, ATitle, AGroup: String;
-  out AWhy: String): Boolean;
-var
-  Stream: TSmartFileStream;
-begin
-  Result := False;
-  AWhy := '';
-  try
-    Stream.Open(AFileName, fmOpenReadWrite or fmShareDenyWrite);
-    Result := EditMKVStream(Stream.Value, ATitle, AGroup, AWhy);
-  except
-    on E: Exception do
-    begin
-      Result := False;
-      AWhy := E.Message;
     end;
   end;
 end;

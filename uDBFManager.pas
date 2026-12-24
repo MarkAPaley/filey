@@ -215,27 +215,15 @@ type
   public
     class operator Finalize(var aRecord: TExclusiveAccess);
     class operator Initialize(var aRecord: TExclusiveAccess);
-    // Raises, holding nothing, if the lock can't be had.
-    procedure Start(aDB: TDbf; const AOperation: String);
     // Lets go before the end of the scope. Safe to call twice.
     procedure Finish;
+    // Raises, holding nothing, if the lock can't be had.
+    procedure Start(aDB: TDbf; const AOperation: String);
   end;
-
-class operator TExclusiveAccess.Initialize(var aRecord: TExclusiveAccess);
-begin
-  aRecord.FDB := nil;
-end;
 
 class operator TExclusiveAccess.Finalize(var aRecord: TExclusiveAccess);
 begin
   aRecord.Finish;
-end;
-
-procedure TExclusiveAccess.Start(aDB: TDbf; const AOperation: String);
-begin
-  Finish;
-  FWasReadOnly := AcquireExclusive(aDB, AOperation);
-  FDB := aDB;
 end;
 
 procedure TExclusiveAccess.Finish;
@@ -246,6 +234,27 @@ begin
   aDB := FDB;
   FDB := nil;
   ReleaseExclusive(aDB, FWasReadOnly);
+end;
+
+class operator TExclusiveAccess.Initialize(var aRecord: TExclusiveAccess);
+begin
+  aRecord.FDB := nil;
+end;
+
+procedure TExclusiveAccess.Start(aDB: TDbf; const AOperation: String);
+begin
+  Finish;
+  FWasReadOnly := AcquireExclusive(aDB, AOperation);
+  FDB := aDB;
+end;
+
+procedure AddIndexExclusive(const aDB: TDbf;
+  const AIndexName, AFields: String; AOptions: TIndexOptions);
+var
+  Access: TExclusiveAccess;
+begin
+  Access.Start(aDB, Format(rsOpCreateIndex, [AIndexName]));
+  aDB.AddIndex(AIndexName, AFields, AOptions);
 end;
 
 procedure AssignDBFDataSource(const aDB: TDbf; var ADataSource: TDataSource;
@@ -413,6 +422,23 @@ begin
   Result := True;
 end;
 
+procedure DeleteIndexIfPresentExclusive(const aDB: TDbf;
+  const AIndexName: String);
+var
+  Access: TExclusiveAccess;
+begin
+  // Before anything else - including clearing IndexName below, which
+  // would otherwise leave a read-only table unsorted for nothing.
+  RequireWritable(aDB, Format(rsOpDropIndex, [AIndexName]));
+  if not DbfHasIndex(aDB, AIndexName) then Exit;
+  // aDB.IndexName can't still point at the index we're about to drop -
+  // clearing it first also means we're not left navigating by a
+  // now-nonexistent index afterward.
+  if SameText(aDB.IndexName, AIndexName) then aDB.IndexName := '';
+  Access.Start(aDB, Format(rsOpDropIndex, [AIndexName]));
+  aDB.DeleteIndex(AIndexName);
+end;
+
 // Copies ATableName and every companion file sharing its base name
 // (.MDX index, .DBT memo, ...) from ASourceDir into a new private temp
 // folder, returned in ACopyDir. Returns False - having removed any
@@ -483,6 +509,28 @@ begin
       DeleteDirectory(ACopyDir, False);
       ACopyDir := '';
     end;
+  end;
+end;
+
+procedure PackThisTable(const aDB: TDbf);
+var
+  Access: TExclusiveAccess;
+begin
+  if aDB.PhysicalRecordCount <= 0 then Exit; // nothing to pack
+  // TDbf packs by writing the table to a new FILE named after the table's
+  // own file plus "_1" (dbf_common.FindNextName) and renaming it back. An
+  // in-memory table (ABOUT, LIST, TEMPEPS) has no file name, so that copy
+  // was created as "_1", "_2", ... in the current directory and left
+  // there. Its deleted records are hidden anyway (ShowDeleted is False),
+  // and the memory is freed when the table closes.
+  if aDB.Storage = stoMemory then Exit;
+
+  Access.Start(aDB, rsOpPackTable);
+  try
+    aDB.PackTable;
+  finally
+    Access.Finish;
+    aDB.First;
   end;
 end;
 
@@ -751,54 +799,6 @@ begin
   if AReadOnlyMediaPolicy = rmWorkingCopy then PurgeStaleWorkingCopies;
   // array D of DBFs allows easy/consistent DBF creation/iteration
   for t := Low(TDbType) to High(TDbType) do CreateAndOpen(t);
-end;
-
-procedure AddIndexExclusive(const aDB: TDbf;
-  const AIndexName, AFields: String; AOptions: TIndexOptions);
-var
-  Access: TExclusiveAccess;
-begin
-  Access.Start(aDB, Format(rsOpCreateIndex, [AIndexName]));
-  aDB.AddIndex(AIndexName, AFields, AOptions);
-end;
-
-procedure DeleteIndexIfPresentExclusive(const aDB: TDbf;
-  const AIndexName: String);
-var
-  Access: TExclusiveAccess;
-begin
-  // Before anything else - including clearing IndexName below, which
-  // would otherwise leave a read-only table unsorted for nothing.
-  RequireWritable(aDB, Format(rsOpDropIndex, [AIndexName]));
-  if not DbfHasIndex(aDB, AIndexName) then Exit;
-  // aDB.IndexName can't still point at the index we're about to drop -
-  // clearing it first also means we're not left navigating by a
-  // now-nonexistent index afterward.
-  if SameText(aDB.IndexName, AIndexName) then aDB.IndexName := '';
-  Access.Start(aDB, Format(rsOpDropIndex, [AIndexName]));
-  aDB.DeleteIndex(AIndexName);
-end;
-
-procedure PackThisTable(const aDB: TDbf);
-var
-  Access: TExclusiveAccess;
-begin
-  if aDB.PhysicalRecordCount <= 0 then Exit; // nothing to pack
-  // TDbf packs by writing the table to a new FILE named after the table's
-  // own file plus "_1" (dbf_common.FindNextName) and renaming it back. An
-  // in-memory table (ABOUT, LIST, TEMPEPS) has no file name, so that copy
-  // was created as "_1", "_2", ... in the current directory and left
-  // there. Its deleted records are hidden anyway (ShowDeleted is False),
-  // and the memory is freed when the table closes.
-  if aDB.Storage = stoMemory then Exit;
-
-  Access.Start(aDB, rsOpPackTable);
-  try
-    aDB.PackTable;
-  finally
-    Access.Finish;
-    aDB.First;
-  end;
 end;
 
 procedure ZapPackTable(const aDB: TDbf; AOnStatus: TDBFStatusEvent);

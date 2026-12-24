@@ -159,12 +159,6 @@ implementation
 uses
   uStrings;
 
-class operator TSmart.Initialize(var aRecord: TSmart);
-begin
-  aRecord.FInstance := nil;
-  aRecord.FOwner := nil;
-end;
-
 class operator TSmart.Finalize(var aRecord: TSmart);
 begin
   if Assigned(aRecord.FInstance) then
@@ -203,10 +197,10 @@ begin
   Result := FInstance;
 end;
 
-procedure TSmart.SetValue(AValue: T);
+class operator TSmart.Initialize(var aRecord: TSmart);
 begin
-  if Assigned(FInstance) and (FInstance <> AValue) then FInstance.Free;
-  FInstance := AValue;
+  aRecord.FInstance := nil;
+  aRecord.FOwner := nil;
 end;
 
 procedure TSmart.Setup(AOwner: TComponent);
@@ -215,15 +209,16 @@ begin
   if Assigned(FInstance) then FreeAndNil(FInstance);
 end;
 
+procedure TSmart.SetValue(AValue: T);
+begin
+  if Assigned(FInstance) and (FInstance <> AValue) then FInstance.Free;
+  FInstance := AValue;
+end;
+
 function TSmart.TakeValue: T;
 begin
   Result := FInstance;
   FInstance := nil;
-end;
-
-class operator TSmartFileStream.Initialize(var aRecord: TSmartFileStream);
-begin
-  aRecord.FInstance := nil;
 end;
 
 class operator TSmartFileStream.Finalize(var aRecord: TSmartFileStream);
@@ -247,6 +242,11 @@ begin
   Result := FInstance;
 end;
 
+class operator TSmartFileStream.Initialize(var aRecord: TSmartFileStream);
+begin
+  aRecord.FInstance := nil;
+end;
+
 procedure TSmartFileStream.Open(const AFileName: String; Mode: word);
 begin
   if FInstance <> nil then FreeAndNil(FInstance);
@@ -260,11 +260,6 @@ begin
   if Assigned(FInstance) then FreeAndNil(FInstance);
 end;
 
-class operator TOwned.Initialize(var aRecord: TOwned);
-begin
-  aRecord.FInstance := nil;
-end;
-
 class operator TOwned.Finalize(var aRecord: TOwned);
 begin
   aRecord.FreeInstance;
@@ -275,6 +270,11 @@ begin
   FreeAndNil(FInstance);
 end;
 
+class operator TOwned.Initialize(var aRecord: TOwned);
+begin
+  aRecord.FInstance := nil;
+end;
+
 function TOwned.Own(AValue: T): T;
 begin
   if FInstance <> AValue then FreeInstance;
@@ -282,9 +282,11 @@ begin
   Result := AValue;
 end;
 
-class operator TLockGuard.Initialize(var aRecord: TLockGuard);
+procedure TLockGuard.Enter(var ALock: System.TRTLCriticalSection);
 begin
-  aRecord.FLock := nil;
+  Leave;
+  System.EnterCriticalSection(ALock);
+  FLock := @ALock;
 end;
 
 class operator TLockGuard.Finalize(var aRecord: TLockGuard);
@@ -292,11 +294,9 @@ begin
   aRecord.Leave;
 end;
 
-procedure TLockGuard.Enter(var ALock: System.TRTLCriticalSection);
+class operator TLockGuard.Initialize(var aRecord: TLockGuard);
 begin
-  Leave;
-  System.EnterCriticalSection(ALock);
-  FLock := @ALock;
+  aRecord.FLock := nil;
 end;
 
 procedure TLockGuard.Leave;

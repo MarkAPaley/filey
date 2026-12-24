@@ -145,6 +145,55 @@ function SameBytes(const A, B: TBytes): Boolean;
 
 implementation
 
+// Whether the elements were all read, not cut short by a bad one.
+function AtEnd(const ACursor: TEBMLCursor): Boolean;
+begin
+  Result := ACursor.Pos = ACursor.Stop;
+end;
+
+// The elements inside AElement.
+function CursorIn(const ACursor: TEBMLCursor;
+  const AElement: TEBMLElement): TEBMLCursor;
+begin
+  Result.Data := ACursor.Data;
+  Result.Pos := AElement.Start;
+  Result.Stop := AElement.Start + AElement.Size;
+end;
+
+{ In memory }
+
+function CursorOver(const AData: TBytes): TEBMLCursor;
+begin
+  Result.Data := AData;
+  Result.Pos := 0;
+  Result.Stop := Length(AData);
+end;
+
+// A string element's text. It may be padded with zero bytes.
+function ElementText(const ACursor: TEBMLCursor;
+  const AElement: TEBMLElement): String;
+var
+  i: Integer;
+begin
+  Result := '';
+  SetLength(Result, AElement.Size);
+  if AElement.Size > 0 then
+    Move(ACursor.Data[AElement.Start], Result[1], AElement.Size);
+  i := Pos(#0, Result);
+  if i > 0 then SetLength(Result, i - 1);
+end;
+
+function ElementUInt(const ACursor: TEBMLCursor;
+  const AElement: TEBMLElement): Int64;
+var
+  i: Integer;
+begin
+  Result := 0;
+  if AElement.Size > 8 then Exit;
+  for i := 0 to AElement.Size - 1 do
+    Result := (Result shl 8) or ACursor.Data[AElement.Start + i];
+end;
+
 // The length of the variable-length number whose first byte is AFirst: 1
 // plus its leading zero bits. 9 for a zero byte, which is never valid.
 function VIntLength(AFirst: Byte): Integer;
@@ -185,24 +234,6 @@ begin
   Result := True;
 end;
 
-{ In memory }
-
-function CursorOver(const AData: TBytes): TEBMLCursor;
-begin
-  Result.Data := AData;
-  Result.Pos := 0;
-  Result.Stop := Length(AData);
-end;
-
-// The elements inside AElement.
-function CursorIn(const ACursor: TEBMLCursor;
-  const AElement: TEBMLElement): TEBMLCursor;
-begin
-  Result.Data := ACursor.Data;
-  Result.Pos := AElement.Start;
-  Result.Stop := AElement.Start + AElement.Size;
-end;
-
 // The next element, moving past it. False at the end, and at anything that
 // doesn't fit: ACursor.Pos is short of ACursor.Stop then.
 function NextElement(var ACursor: TEBMLCursor;
@@ -221,69 +252,18 @@ begin
   if Result then ACursor.Pos := AElement.Start + AElement.Size;
 end;
 
-// Whether the elements were all read, not cut short by a bad one.
-function AtEnd(const ACursor: TEBMLCursor): Boolean;
-begin
-  Result := ACursor.Pos = ACursor.Stop;
-end;
-
-function ElementUInt(const ACursor: TEBMLCursor;
-  const AElement: TEBMLElement): Int64;
-var
-  i: Integer;
-begin
-  Result := 0;
-  if AElement.Size > 8 then Exit;
-  for i := 0 to AElement.Size - 1 do
-    Result := (Result shl 8) or ACursor.Data[AElement.Start + i];
-end;
-
-// A string element's text. It may be padded with zero bytes.
-function ElementText(const ACursor: TEBMLCursor;
-  const AElement: TEBMLElement): String;
-var
-  i: Integer;
-begin
-  Result := '';
-  SetLength(Result, AElement.Size);
-  if AElement.Size > 0 then
-    Move(ACursor.Data[AElement.Start], Result[1], AElement.Size);
-  i := Pos(#0, Result);
-  if i > 0 then SetLength(Result, i - 1);
-end;
-
 { In the file }
 
-// The element header at APos in the file.
-function ReadElementAt(AStream: TStream; APos: Int64;
-  out AElement: TEBMLElement): Boolean;
-var
-  Buf: TBytes;
-  iLen, iRead: Integer;
-begin
-  AElement := Default(TEBMLElement);
-  Result := False;
-  if (APos < 0) or (APos >= AStream.Size) then Exit;
-  Buf := nil;
-  SetLength(Buf, 12); // the longest header: an ID of 4, a size of 8
-  AStream.Position := APos;
-  iRead := AStream.Read(Buf[0], Length(Buf));
-  if iRead <= 0 then Exit;
-  Result := ParseHeader(Buf, 0, iRead, AElement.ID, AElement.Size, iLen);
-  AElement.First := APos;
-  AElement.Start := APos + iLen;
-end;
+{ Making them }
 
-function LoadElement(AStream: TStream; const AElement: TEBMLElement;
-  out AData: TBytes): Boolean;
+procedure Append(var ATo: TBytes; const AData: TBytes);
+var
+  i: Integer;
 begin
-  AData := nil;
-  Result := (AElement.Size >= 0) and (AElement.Size <= MAX_ELEMENT_BYTES) and
-    (AElement.Size <= AStream.Size - AElement.Start);
-  if not Result or (AElement.Size = 0) then Exit;
-  SetLength(AData, AElement.Size);
-  AStream.Position := AElement.Start;
-  AStream.ReadBuffer(AData[0], AElement.Size);
+  if Length(AData) = 0 then Exit;
+  i := Length(ATo);
+  SetLength(ATo, i + Length(AData));
+  Move(AData[0], ATo[i], Length(AData));
 end;
 
 function ElementBytes(const ACursor: TEBMLCursor;
@@ -329,41 +309,16 @@ begin
   end;
 end;
 
-{ Making them }
-
-procedure Append(var ATo: TBytes; const AData: TBytes);
-var
-  i: Integer;
+function LoadElement(AStream: TStream; const AElement: TEBMLElement;
+  out AData: TBytes): Boolean;
 begin
-  if Length(AData) = 0 then Exit;
-  i := Length(ATo);
-  SetLength(ATo, i + Length(AData));
-  Move(AData[0], ATo[i], Length(AData));
-end;
-
-function SameBytes(const A, B: TBytes): Boolean;
-begin
-  Result := (Length(A) = Length(B)) and
-    ((Length(A) = 0) or CompareMem(@A[0], @B[0], Length(A)));
-end;
-
-function MakeSize(ASize: Int64; ASizeBytes: Integer): TBytes;
-var
-  i: Integer;
-  iMax: Int64;
-begin
-  Result := nil;
-  if (ASize < 0) or (ASizeBytes < 1) or (ASizeBytes > 8) then Exit;
-  // All ones means "unknown", so the largest size is one less.
-  iMax := (Int64(1) shl (7 * ASizeBytes)) - 2;
-  if ASize > iMax then Exit;
-  SetLength(Result, ASizeBytes);
-  for i := ASizeBytes - 1 downto 0 do
-  begin
-    Result[i] := ASize and $FF;
-    ASize := ASize shr 8;
-  end;
-  Result[0] := Result[0] or ($100 shr ASizeBytes);
+  AData := nil;
+  Result := (AElement.Size >= 0) and (AElement.Size <= MAX_ELEMENT_BYTES) and
+    (AElement.Size <= AStream.Size - AElement.Start);
+  if not Result or (AElement.Size = 0) then Exit;
+  SetLength(AData, AElement.Size);
+  AStream.Position := AElement.Start;
+  AStream.ReadBuffer(AData[0], AElement.Size);
 end;
 
 function MakeElement(AID: Cardinal; const AData: TBytes;
@@ -388,6 +343,50 @@ begin
   Append(Result, AData);
 end;
 
+function MakeSize(ASize: Int64; ASizeBytes: Integer): TBytes;
+var
+  i: Integer;
+  iMax: Int64;
+begin
+  Result := nil;
+  if (ASize < 0) or (ASizeBytes < 1) or (ASizeBytes > 8) then Exit;
+  // All ones means "unknown", so the largest size is one less.
+  iMax := (Int64(1) shl (7 * ASizeBytes)) - 2;
+  if ASize > iMax then Exit;
+  SetLength(Result, ASizeBytes);
+  for i := ASizeBytes - 1 downto 0 do
+  begin
+    Result[i] := ASize and $FF;
+    ASize := ASize shr 8;
+  end;
+  Result[0] := Result[0] or ($100 shr ASizeBytes);
+end;
+
+function MakeText(AID: Cardinal; const AText: String): TBytes;
+var
+  Data: TBytes;
+begin
+  Data := nil;
+  SetLength(Data, Length(AText));
+  if AText <> '' then Move(AText[1], Data[0], Length(AText));
+  Result := MakeElement(AID, Data);
+end;
+
+function MakeUInt(AID: Cardinal; AValue: Int64; ABytes: Integer): TBytes;
+var
+  Data: TBytes;
+  i: Integer;
+begin
+  Data := nil;
+  SetLength(Data, ABytes);
+  for i := ABytes - 1 downto 0 do
+  begin
+    Data[i] := AValue and $FF;
+    AValue := AValue shr 8;
+  end;
+  Result := MakeElement(AID, Data);
+end;
+
 function MakeVoid(ABytes: Integer): TBytes;
 var
   Data: TBytes;
@@ -408,29 +407,30 @@ begin
   end;
 end;
 
-function MakeUInt(AID: Cardinal; AValue: Int64; ABytes: Integer): TBytes;
+// The element header at APos in the file.
+function ReadElementAt(AStream: TStream; APos: Int64;
+  out AElement: TEBMLElement): Boolean;
 var
-  Data: TBytes;
-  i: Integer;
+  Buf: TBytes;
+  iLen, iRead: Integer;
 begin
-  Data := nil;
-  SetLength(Data, ABytes);
-  for i := ABytes - 1 downto 0 do
-  begin
-    Data[i] := AValue and $FF;
-    AValue := AValue shr 8;
-  end;
-  Result := MakeElement(AID, Data);
+  AElement := Default(TEBMLElement);
+  Result := False;
+  if (APos < 0) or (APos >= AStream.Size) then Exit;
+  Buf := nil;
+  SetLength(Buf, 12); // the longest header: an ID of 4, a size of 8
+  AStream.Position := APos;
+  iRead := AStream.Read(Buf[0], Length(Buf));
+  if iRead <= 0 then Exit;
+  Result := ParseHeader(Buf, 0, iRead, AElement.ID, AElement.Size, iLen);
+  AElement.First := APos;
+  AElement.Start := APos + iLen;
 end;
 
-function MakeText(AID: Cardinal; const AText: String): TBytes;
-var
-  Data: TBytes;
+function SameBytes(const A, B: TBytes): Boolean;
 begin
-  Data := nil;
-  SetLength(Data, Length(AText));
-  if AText <> '' then Move(AText[1], Data[0], Length(AText));
-  Result := MakeElement(AID, Data);
+  Result := (Length(A) = Length(B)) and
+    ((Length(A) = 0) or CompareMem(@A[0], @B[0], Length(A)));
 end;
 
 function WithCRC32(const AData: TBytes): TBytes;
