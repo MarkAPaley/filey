@@ -55,6 +55,9 @@ function ProbeMP4(const AFileName: String; out AProbe: String): Boolean;
 
 implementation
 
+uses
+  uSmart;
+
 const
   // More boxes than any real file has side by side, before its moov ends.
   MAX_BOXES = 10000;
@@ -534,19 +537,15 @@ end;
 
 function ProbeMP4(const AFileName: String; out AProbe: String): Boolean;
 var
-  Stream: TFileStream;
+  Stream: TSmartFileStream;
   Tracks: TMKVTracks;
 begin
   AProbe := '';
   Result := False;
   try
-    Stream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
-    try
-      Result := ReadMP4Tracks(Stream, Tracks) and
-        MKVTracksToProbe(Tracks, AProbe);
-    finally
-      Stream.Free;
-    end;
+    Stream.Open(AFileName, fmOpenRead or fmShareDenyNone);
+    Result := ReadMP4Tracks(Stream.Value, Tracks) and
+      MKVTracksToProbe(Tracks, AProbe);
   except
     // Can't be opened or read: ffprobe gets its chance.
     on E: Exception do

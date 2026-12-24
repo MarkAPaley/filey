@@ -78,7 +78,7 @@ function EditMKV(const AFileName, ATitle, AGroup: String;
 implementation
 
 uses
-  uMKVEdit, uMKVReader, uMatroska, uReleaseGroup;
+  uMKVEdit, uMKVReader, uMatroska, uReleaseGroup, uSmart;
 
 const
   // Unused space left after a part put at the end of the file, so that the
@@ -966,18 +966,13 @@ end;
 function EditMKV(const AFileName, ATitle, AGroup: String;
   out AWhy: String): Boolean;
 var
-  Stream: TFileStream;
+  Stream: TSmartFileStream;
 begin
   Result := False;
   AWhy := '';
   try
-    Stream := TFileStream.Create(AFileName,
-      fmOpenReadWrite or fmShareDenyWrite);
-    try
-      Result := EditMKVStream(Stream, ATitle, AGroup, AWhy);
-    finally
-      Stream.Free;
-    end;
+    Stream.Open(AFileName, fmOpenReadWrite or fmShareDenyWrite);
+    Result := EditMKVStream(Stream.Value, ATitle, AGroup, AWhy);
   except
     on E: Exception do
     begin

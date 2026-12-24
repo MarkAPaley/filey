@@ -72,7 +72,7 @@ function ProbeMKV(const AFileName: String; out AProbe: String): Boolean;
 implementation
 
 uses
-  uMatroska;
+  uMatroska, uSmart;
 
 // Where a SeekHead says Tracks is, counted from the start of the Segment's
 // data; -1 if it doesn't.
@@ -364,19 +364,15 @@ end;
 
 function ProbeMKV(const AFileName: String; out AProbe: String): Boolean;
 var
-  Stream: TFileStream;
+  Stream: TSmartFileStream;
   Tracks: TMKVTracks;
 begin
   AProbe := '';
   Result := False;
   try
-    Stream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
-    try
-      Result := ReadMKVTracks(Stream, Tracks) and
-        MKVTracksToProbe(Tracks, AProbe);
-    finally
-      Stream.Free;
-    end;
+    Stream.Open(AFileName, fmOpenRead or fmShareDenyNone);
+    Result := ReadMKVTracks(Stream.Value, Tracks) and
+      MKVTracksToProbe(Tracks, AProbe);
   except
     // Can't be opened or read: ffprobe gets its chance.
     on E: Exception do

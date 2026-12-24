@@ -127,6 +127,9 @@ function WriteReleaseGroupTagsFile(const AGroup, AXmlFileName: String;
 
 implementation
 
+uses
+  uSmart;
+
 const
   // Separators between tokens in a release name.
   TOKEN_DELIMS: TSysCharSet = [' ', '.', '_', '-', '[', ']', '(', ')',
@@ -345,7 +348,7 @@ end;
 
 function TReleaseGroupGuesser.Guess(const AFileName: String): String;
 var
-  Brackets: TStringList;
+  Brackets: TSmartStrings;
   Core, Name: String;
 begin
   Result := '';
@@ -353,22 +356,17 @@ begin
   // Windows path handed over from a Wine-side dialog still works on Linux.
   Name := ExtractFileName(AFileName);
   if Trim(Name) = '' then Exit;
-  Brackets := TStringList.Create;
-  try
-    Core := StripTail(Name, Brackets);
-    if Core = '' then
-    begin
-      Result := BracketFallback(Brackets);
-      Exit;
-    end;
-    Result := TryDashGroup(Core);
-    if Result <> '' then Exit;
-    Result := TryLeadingBracket(Core);
-    if Result <> '' then Exit;
-    Result := BracketFallback(Brackets);
-  finally
-    Brackets.Free;
+  Core := StripTail(Name, Brackets.Value);
+  if Core = '' then
+  begin
+    Result := BracketFallback(Brackets.Value);
+    Exit;
   end;
+  Result := TryDashGroup(Core);
+  if Result <> '' then Exit;
+  Result := TryLeadingBracket(Core);
+  if Result <> '' then Exit;
+  Result := BracketFallback(Brackets.Value);
 end;
 
 function TReleaseGroupGuesser.IsTechnicalToken(const AToken: String): Boolean;
@@ -382,7 +380,7 @@ function TReleaseGroupGuesser.IsValidGroup(const ACandidate: String;
 var
   Cand, Left, Right: String;
   DotPos, Len, i: Integer;
-  Words: TStringList;
+  Words: TSmartStrings;
 begin
   Result := False;
   Cand := Trim(ACandidate);
@@ -398,14 +396,10 @@ begin
     if not AAllowSpaces then Exit;
     // A multi-word bracket such as "[Anime Time]" is fine, but one made
     // purely of technical words ("[Multi Subs]", "[1080p HEVC]") is not.
-    Words := SplitWords(Cand);
-    try
-      for i := 0 to Words.Count - 1 do
-        if (Words[i] <> '') and not IsTechnicalToken(Words[i]) then
-          Exit(True);
-    finally
-      Words.Free;
-    end;
+    Words.SetValue(SplitWords(Cand));
+    for i := 0 to Words.Value.Count - 1 do
+      if (Words.Value[i] <> '') and not IsTechnicalToken(Words.Value[i]) then
+        Exit(True);
     Exit(False);
   end;
 
@@ -435,24 +429,21 @@ function TReleaseGroupGuesser.LastWordOfTechnicalPhrase(
   const APhrase: String): String;
 var
   i, Last: Integer;
-  Words: TStringList;
+  Words: TSmartStrings;
 begin
   // "(1080p BluRay x265 HEVC 10bit AAC 5.1 Tigole)" -> "Tigole": the last
   // word is a plausible group and every word before it is technical.
   Result := '';
-  Words := SplitWords(APhrase);
-  try
-    for i := Words.Count - 1 downto 0 do
-      if Trim(Words[i]) = '' then Words.Delete(i);
-    if Words.Count < 2 then Exit;
-    Last := Words.Count - 1;
-    for i := 0 to Last - 1 do
-      if not IsTechnicalToken(Words[i]) then Exit;
-    if IsValidGroup(Words[Last], False) and not IsCRC32(Words[Last]) then
-      Result := Words[Last];
-  finally
-    Words.Free;
-  end;
+  Words.SetValue(SplitWords(APhrase));
+  for i := Words.Value.Count - 1 downto 0 do
+    if Trim(Words.Value[i]) = '' then Words.Value.Delete(i);
+  if Words.Value.Count < 2 then Exit;
+  Last := Words.Value.Count - 1;
+  for i := 0 to Last - 1 do
+    if not IsTechnicalToken(Words.Value[i]) then Exit;
+  if IsValidGroup(Words.Value[Last], False) and
+    not IsCRC32(Words.Value[Last]) then
+    Result := Words.Value[Last];
 end;
 
 function TReleaseGroupGuesser.StripTail(const AName: String;
@@ -583,31 +574,28 @@ end;
 function BuildReleaseGroupTagsXml(const AGroup: String;
   const ATagName: String): String;
 var
-  Builder: TStringBuilder;
+  Builder: TSmartStringBuilder;
 begin
   Result := '';
   if (Trim(AGroup) = '') or (Trim(ATagName) = '') then Exit;
-  Builder := TStringBuilder.Create(512);
-  try
-    Builder.Append('<?xml version="1.0" encoding="UTF-8"?>').Append(#10);
-    Builder.Append('<!DOCTYPE Tags SYSTEM "matroskatags.dtd">').Append(#10);
-    Builder.Append('<Tags>').Append(#10);
-    Builder.Append('  <Tag>').Append(#10);
-    Builder.Append('    <Targets>').Append(#10);
-    Builder.Append('      <TargetTypeValue>50</TargetTypeValue>').Append(#10);
-    Builder.Append('    </Targets>').Append(#10);
-    Builder.Append('    <Simple>').Append(#10);
-    Builder.Append('      <Name>').Append(XmlEscape(Trim(ATagName)))
-      .Append('</Name>').Append(#10);
-    Builder.Append('      <String>').Append(XmlEscape(Trim(AGroup)))
-      .Append('</String>').Append(#10);
-    Builder.Append('    </Simple>').Append(#10);
-    Builder.Append('  </Tag>').Append(#10);
-    Builder.Append('</Tags>').Append(#10);
-    Result := Builder.ToString;
-  finally
-    Builder.Free;
-  end;
+  Builder.SetValue(TStringBuilder.Create(512));
+  Builder.Value.Append('<?xml version="1.0" encoding="UTF-8"?>').Append(#10);
+  Builder.Value.Append('<!DOCTYPE Tags SYSTEM "matroskatags.dtd">').Append(#10);
+  Builder.Value.Append('<Tags>').Append(#10);
+  Builder.Value.Append('  <Tag>').Append(#10);
+  Builder.Value.Append('    <Targets>').Append(#10);
+  Builder.Value.Append('      <TargetTypeValue>50</TargetTypeValue>')
+    .Append(#10);
+  Builder.Value.Append('    </Targets>').Append(#10);
+  Builder.Value.Append('    <Simple>').Append(#10);
+  Builder.Value.Append('      <Name>').Append(XmlEscape(Trim(ATagName)))
+    .Append('</Name>').Append(#10);
+  Builder.Value.Append('      <String>').Append(XmlEscape(Trim(AGroup)))
+    .Append('</String>').Append(#10);
+  Builder.Value.Append('    </Simple>').Append(#10);
+  Builder.Value.Append('  </Tag>').Append(#10);
+  Builder.Value.Append('</Tags>').Append(#10);
+  Result := Builder.Value.ToString;
 end;
 
 function GuessReleaseGroup(const AFileName: String; AStrict: Boolean): String;
@@ -620,20 +608,16 @@ end;
 function WriteReleaseGroupTagsFile(const AGroup, AXmlFileName: String;
   const ATagName: String): Boolean;
 var
-  Stream: TFileStream;
+  Stream: TSmartFileStream;
   Xml: String;
 begin
   Result := False;
   Xml := BuildReleaseGroupTagsXml(AGroup, ATagName);
   if (Xml = '') or (AXmlFileName = '') then Exit;
   try
-    Stream := TFileStream.Create(AXmlFileName, fmCreate);
-    try
-      // String is UTF-8 throughout a Lazarus app, so its bytes are the file.
-      Stream.WriteBuffer(Pointer(Xml)^, Length(Xml));
-    finally
-      Stream.Free;
-    end;
+    Stream.Open(AXmlFileName, fmCreate);
+    // String is UTF-8 throughout a Lazarus app, so its bytes are the file.
+    Stream.Value.WriteBuffer(Pointer(Xml)^, Length(Xml));
     Result := True;
   except
     on E: Exception do Result := False;
@@ -643,27 +627,23 @@ end;
 function XmlEscape(const s: String): String;
 var
   c: Char;
-  Builder: TStringBuilder;
+  Builder: TSmartStringBuilder;
 begin
   if LastDelimiter('&<>"''', s) = 0 then Exit(s);
-  Builder := TStringBuilder.Create(Length(s) + 16);
-  try
-    // Byte-wise is UTF-8 safe: none of the five escaped characters can
-    // appear inside a multi-byte sequence, and the rest pass through in
-    // order and reassemble exactly.
-    for c in s do
-      case c of
-        '&': Builder.Append('&amp;');
-        '<': Builder.Append('&lt;');
-        '>': Builder.Append('&gt;');
-        '"': Builder.Append('&quot;');
-        '''': Builder.Append('&apos;');
-        else Builder.Append(c);
-      end;
-    Result := Builder.ToString;
-  finally
-    Builder.Free;
-  end;
+  Builder.SetValue(TStringBuilder.Create(Length(s) + 16));
+  // Byte-wise is UTF-8 safe: none of the five escaped characters can
+  // appear inside a multi-byte sequence, and the rest pass through in
+  // order and reassemble exactly.
+  for c in s do
+    case c of
+      '&': Builder.Value.Append('&amp;');
+      '<': Builder.Value.Append('&lt;');
+      '>': Builder.Value.Append('&gt;');
+      '"': Builder.Value.Append('&quot;');
+      '''': Builder.Value.Append('&apos;');
+      else Builder.Value.Append(c);
+    end;
+  Result := Builder.Value.ToString;
 end;
 
 {$ENDREGION}
