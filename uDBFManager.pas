@@ -800,8 +800,11 @@ begin
     // its record count to 0, so there is nothing left to reclaim.
     if aDB.Storage <> stoMemory then aDB.PackTable;
   finally
-    aDB.Close;
     // for safety, after packing, close then reopen
+    aDB.Close;
+    // Or Open would open the file itself exclusively, which EndExclusive
+    // can't undo: it only ends TryExclusive's escalation.
+    aDB.Exclusive := False;
     aDB.Open;
     aDB.EnableControls;
     aDB.ShowDeleted := False;
