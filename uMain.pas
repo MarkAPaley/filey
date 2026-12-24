@@ -1235,7 +1235,7 @@ end;
 
 procedure TForm1.actDeleteIniFileExecute(Sender: TObject);
 var
-  Marker: TStringList;
+  Marker: TSmartStrings;
 begin
   // Through AppIni, so the settings it still holds in memory can't write
   // the file straight back: its own clean-up on exit used to do exactly
@@ -1249,18 +1249,13 @@ begin
     // still keeps everything beside the program.
     if uUtils.IsPortable then
     begin
-      Marker := TStringList.Create;
       try
-        try
-          Marker.Add('; filey is portable while this file is beside it.');
-          Marker.SaveToFile(g.IniFileName);
-        except
-          on E: Exception do
-            LogError(sb(['Could not put back the portable ',
-              PORTABLE_INI_NAME, ': ', g.IniFileName]), E);
-        end;
-      finally
-        Marker.Free;
+        Marker.Value.Add('; filey is portable while this file is beside it.');
+        Marker.Value.SaveToFile(g.IniFileName);
+      except
+        on E: Exception do
+          LogError(sb(['Could not put back the portable ',
+            PORTABLE_INI_NAME, ': ', g.IniFileName]), E);
       end;
     end;
   end
@@ -2581,7 +2576,7 @@ end;
 
 procedure TForm1.CleanUpStrayFiles;
 var
-  Dirs, Found: TStringList;
+  Dirs, Found: TSmartStrings;
   sDir, sFile: String;
 
   procedure AddDir(const ADir: String);
@@ -2592,7 +2587,7 @@ var
     // OpPath is filey's own folder: nothing there is a stray.
     if (sD = '') or (sD = ExcludeTrailingPathDelimiter(g.OpPath.Value)) or
       not DirectoryExists(sD) then Exit;
-    if Dirs.IndexOf(sD) < 0 then Dirs.Add(sD);
+    if Dirs.Value.IndexOf(sD) < 0 then Dirs.Value.Add(sD);
   end;
 
   // Collected first and deleted afterwards, so the directory listing is
@@ -2610,7 +2605,7 @@ var
         // Cheap name tests come first inside both checks, so a big folder
         // costs one string compare per file.
         if IsFileyTableLeftover(sPath) or IsStrayManifestFile(sPath) then
-          Found.Add(sPath);
+          Found.Value.Add(sPath);
       until FindNext(SR) <> 0;
     finally
       FindClose(SR);
@@ -2618,27 +2613,20 @@ var
   end;
 
 begin
-  Dirs := TStringList.Create;
-  Found := TStringList.Create;
-  try
-    // Where filey was started (a file manager's current folder, for an
-    // AppImage opened from Downloads), what the AppImage runtime recorded
-    // as that, and $HOME, where a desktop launcher usually starts it.
-    AddDir(uUtils.LaunchDir);
-    {$IFDEF UNIX}
-    AddDir(GetEnvironmentVariable('OWD'));
-    {$ENDIF}
-    AddDir(GetUserDir);
-    for sDir in Dirs do ScanDir(sDir);
-    for sFile in Found do
-      if DeleteFile(sFile) then
-        DebugLog('CleanUpStrayFiles: removed ' + sFile)
-      else
-        DebugLog('CleanUpStrayFiles: could not remove ' + sFile);
-  finally
-    Found.Free;
-    Dirs.Free;
-  end;
+  // Where filey was started (a file manager's current folder, for an
+  // AppImage opened from Downloads), what the AppImage runtime recorded
+  // as that, and $HOME, where a desktop launcher usually starts it.
+  AddDir(uUtils.LaunchDir);
+  {$IFDEF UNIX}
+  AddDir(GetEnvironmentVariable('OWD'));
+  {$ENDIF}
+  AddDir(GetUserDir);
+  for sDir in Dirs.Value do ScanDir(sDir);
+  for sFile in Found.Value do
+    if DeleteFile(sFile) then
+      DebugLog('CleanUpStrayFiles: removed ' + sFile)
+    else
+      DebugLog('CleanUpStrayFiles: could not remove ' + sFile);
 end;
 
 procedure TForm1.ClearShowsFilter;
@@ -4074,25 +4062,16 @@ end;
 
 function TForm1.LoadResourceToString(const ResourceName: String): String;
 var
-  RS: TResourceStream;
-  ss: TStringStream;
+  RS: TSmartResourceStream;
+  ss: TSmartStringStream;
 begin
   Result := '';
   try
     // 1. Create a stream targeting the compiled-in resource
     // RT_RCDATA is the standard type for arbitrary data files
-    RS := TResourceStream.Create(HInstance, ResourceName, RT_RCDATA);
-    try
-      ss := TStringStream.Create('');
-      try
-        ss.CopyFrom(RS, RS.Size);
-        Result := ss.DataString;
-      finally
-        ss.Free;
-      end;
-    finally
-      RS.Free;
-    end;
+    RS.Setup(HInstance, ResourceName, RT_RCDATA);
+    ss.Value.CopyFrom(RS.Value, RS.Value.Size);
+    Result := ss.Value.DataString;
   except
     on E: Exception do
     begin
