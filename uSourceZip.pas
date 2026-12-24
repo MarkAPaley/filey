@@ -115,7 +115,7 @@ procedure FindUnlistedSourceFiles(const ASourceFiles: array of String;
 implementation
 
 uses
-  FileUtil, LazFileUtils, ZStream, uStrings, uUtils;
+  FileUtil, LazFileUtils, ZStream, uManagedUtils, uStrings, uUtils;
 
 procedure FindMissingSourceFiles(const ASourceFiles,
   AResourceFiles: array of String; const ASourceDir, AResourceDir: String;
@@ -133,7 +133,7 @@ end;
 procedure FindUnlistedSourceFiles(const ASourceFiles: array of String;
   const ASourceDir: String; AUnlisted: TStrings);
 var
-  Found: TStringList;
+  Found: TSmartStrings;
   sFile, sName: String;
 
   function IsListed(const AFileName: String): Boolean;
@@ -146,16 +146,11 @@ var
   end;
 
 begin
-  Found := TStringList.Create;
-  try
-    FindAllFiles(Found, ASourceDir, SOURCE_MASKS, False);
-    for sFile in Found do
-    begin
-      sName := ExtractFileName(sFile);
-      if not IsListed(sName) then AUnlisted.Add(sName);
-    end;
-  finally
-    Found.Free;
+  FindAllFiles(Found.Value, ASourceDir, SOURCE_MASKS, False);
+  for sFile in Found.Value do
+  begin
+    sName := ExtractFileName(sFile);
+    if not IsListed(sName) then AUnlisted.Add(sName);
   end;
 end;
 
@@ -186,7 +181,7 @@ end;
 function TSourceZipBuilder.Build(AZipped: TStrings;
   out AError: String): TSourceZipResult;
 var
-  Languages: TStringList;
+  Languages: TSmartStrings;
   s, sPart, TempShowsDBF, TempShowsDir: String;
 begin
   Result := szFailed;
@@ -195,7 +190,6 @@ begin
   TempShowsDir := IncludeTrailingPathDelimiter(GetTempDir(False)) +
     'filey-zipsrc-' + IntToStr(GetTickCount64);
   TempShowsDBF := IncludeTrailingPathDelimiter(TempShowsDir) + 'SHOWS.DBF';
-  Languages := TStringList.Create;
   FZipper := TZipper.Create;
   try
     try
@@ -216,9 +210,9 @@ begin
       // The translations keep their folder in the archive: filey.lpi
       // embeds them from languages/, so a build from the zip needs them
       // there.
-      FindAllFiles(Languages, CombinePath(FSourceDir, 'languages'),
+      FindAllFiles(Languages.Value, CombinePath(FSourceDir, 'languages'),
         '*.po;*.pot', False);
-      for s in Languages do AddEntry(s, 'languages/' + efn(s), AZipped);
+      for s in Languages.Value do AddEntry(s, 'languages/' + efn(s), AZipped);
       FZipper.ZipAllFiles;
       if Canceled then
       begin
@@ -246,7 +240,6 @@ begin
     end;
   finally
     FreeAndNil(FZipper);
-    Languages.Free;
     DeleteIfExists(TempShowsDBF);
     if DirectoryExists(TempShowsDir) then RemoveDir(TempShowsDir);
   end;

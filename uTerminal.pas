@@ -131,7 +131,7 @@ procedure BuildCleanEnvironment(const AAppDir: String; AEnv: TStrings);
 implementation
 
 uses
-  FileUtil, LazFileUtils, uBaseUtils, uStrings, uUtils;
+  FileUtil, LazFileUtils, uBaseUtils, uManagedUtils, uStrings, uUtils;
 
 type
   TKnownTerminal = record
@@ -176,49 +176,46 @@ const
 // never has to quote the path a second time.
 function BuildScript(const ACommand, AMarker: String): String;
 var
-  SB: TStringBuilder;
+  SB: TSmartStringBuilder;
 begin
-  SB := TStringBuilder.Create(512);
-  try
-    SB.Append('m=').Append(ShellQuote(AMarker)).Append(#10);
-    // Closing the window (SIGHUP) or a kill (SIGTERM) still leaves a
-    // marker, so filey isn't left waiting for a window that is gone.
-    SB.Append('trap ''printf %s 129 > "$m"; exit 129'' HUP TERM').Append(#10);
-    // Ctrl+C at the prompt cancels: marker 130, and the window closes.
-    // (With a trap that doesn't exit, bash's readline just carries on
-    // reading, so Ctrl+C would appear to do nothing.)
-    SB.Append('trap ''printf %s 130 > "$m"; exit 130'' INT').Append(#10);
-    SB.Append('printf ''%s\n%s\n\n'' ')
-      .Append(ShellQuote(rsTermPressEnter))
-      .Append(' ')
-      .Append(ShellQuote(rsTermEditFirst))
-      .Append(#10);
-    SB.Append('rc=130').Append(#10);
-    SB.Append('if IFS= read -r -e -i ').Append(ShellQuote(ACommand))
-      .Append(' -p ''$ '' c; then').Append(#10);
-    // Ctrl+C while the command runs stops the command, not this script,
-    // so its result is still shown and recorded.
-    SB.Append('  trap ''rc=130'' INT').Append(#10);
-    SB.Append('  rc=0').Append(#10);
-    SB.Append('  if [ -n "$c" ]; then eval "$c"; rc=$?; fi').Append(#10);
-    SB.Append('fi').Append(#10);
-    SB.Append('printf %s "$rc" > "$m"').Append(#10);
-    SB.Append('if [ "$rc" = 0 ]; then').Append(#10);
-    SB.Append('  printf ''\n%s\n'' ')
-      .Append(ShellQuote(rsTermDone))
-      .Append(#10);
-    SB.Append('else').Append(#10);
-    SB.Append('  printf ''\n%s %s\n'' ')
-      .Append(ShellQuote(rsTermExitCode))
-      .Append(' "$rc."').Append(#10);
-    SB.Append('fi').Append(#10);
-    SB.Append('printf ''%s'' ')
-      .Append(ShellQuote(rsTermPressEnterToClose)).Append(#10);
-    SB.Append('IFS= read -r _').Append(#10);
-    Result := SB.ToString;
-  finally
-    SB.Free;
-  end;
+  SB.SetValue(TStringBuilder.Create(512));
+  SB.Value.Append('m=').Append(ShellQuote(AMarker)).Append(#10);
+  // Closing the window (SIGHUP) or a kill (SIGTERM) still leaves a
+  // marker, so filey isn't left waiting for a window that is gone.
+  SB.Value.Append('trap ''printf %s 129 > "$m"; exit 129'' HUP TERM')
+    .Append(#10);
+  // Ctrl+C at the prompt cancels: marker 130, and the window closes.
+  // (With a trap that doesn't exit, bash's readline just carries on
+  // reading, so Ctrl+C would appear to do nothing.)
+  SB.Value.Append('trap ''printf %s 130 > "$m"; exit 130'' INT').Append(#10);
+  SB.Value.Append('printf ''%s\n%s\n\n'' ')
+    .Append(ShellQuote(rsTermPressEnter))
+    .Append(' ')
+    .Append(ShellQuote(rsTermEditFirst))
+    .Append(#10);
+  SB.Value.Append('rc=130').Append(#10);
+  SB.Value.Append('if IFS= read -r -e -i ').Append(ShellQuote(ACommand))
+    .Append(' -p ''$ '' c; then').Append(#10);
+  // Ctrl+C while the command runs stops the command, not this script,
+  // so its result is still shown and recorded.
+  SB.Value.Append('  trap ''rc=130'' INT').Append(#10);
+  SB.Value.Append('  rc=0').Append(#10);
+  SB.Value.Append('  if [ -n "$c" ]; then eval "$c"; rc=$?; fi').Append(#10);
+  SB.Value.Append('fi').Append(#10);
+  SB.Value.Append('printf %s "$rc" > "$m"').Append(#10);
+  SB.Value.Append('if [ "$rc" = 0 ]; then').Append(#10);
+  SB.Value.Append('  printf ''\n%s\n'' ')
+    .Append(ShellQuote(rsTermDone))
+    .Append(#10);
+  SB.Value.Append('else').Append(#10);
+  SB.Value.Append('  printf ''\n%s %s\n'' ')
+    .Append(ShellQuote(rsTermExitCode))
+    .Append(' "$rc."').Append(#10);
+  SB.Value.Append('fi').Append(#10);
+  SB.Value.Append('printf ''%s'' ')
+    .Append(ShellQuote(rsTermPressEnterToClose)).Append(#10);
+  SB.Value.Append('IFS= read -r _').Append(#10);
+  Result := SB.Value.ToString;
 end;
 
 // Fills AParams with what AInfo's terminal needs to run ABash with AScript.
@@ -314,22 +311,18 @@ end;
 function ShellQuote(const s: String): String;
 var
   c: Char;
-  SB: TStringBuilder;
+  SB: TSmartStringBuilder;
 begin
-  SB := TStringBuilder.Create(Length(s) + 8);
-  try
-    SB.Append('''');
-    // Byte-wise is UTF-8 safe: the quote is ASCII, and no byte of a
-    // multi-byte UTF-8 sequence can equal it.
-    for c in s do
-      if c = '''' then SB.Append('''\''''')
-      else
-        SB.Append(c);
-    SB.Append('''');
-    Result := SB.ToString;
-  finally
-    SB.Free;
-  end;
+  SB.SetValue(TStringBuilder.Create(Length(s) + 8));
+  SB.Value.Append('''');
+  // Byte-wise is UTF-8 safe: the quote is ASCII, and no byte of a
+  // multi-byte UTF-8 sequence can equal it.
+  for c in s do
+    if c = '''' then SB.Value.Append('''\''''')
+    else
+      SB.Value.Append(c);
+  SB.Value.Append('''');
+  Result := SB.Value.ToString;
 end;
 
 // AValue with every ':'-separated entry inside AAppDir removed. '' if that
@@ -338,24 +331,20 @@ function StripAppDirEntries(const AValue, AAppDir: String): String;
 var
   Parts: TStringArray;
   sPart: String;
-  SB: TStringBuilder;
+  SB: TSmartStringBuilder;
 begin
   Parts := AValue.Split([':']);
-  SB := TStringBuilder.Create(Length(AValue));
-  try
-    for sPart in Parts do
-    begin
-      // Byte prefix match is right: Linux paths are case-sensitive, and a
-      // UTF-8 prefix is a byte prefix.
-      if (sPart = '') or (Copy(sPart, 1, Length(AAppDir)) = AAppDir) or
-        (sPart + '/' = AAppDir) then Continue;
-      if SB.Length > 0 then SB.Append(':');
-      SB.Append(sPart);
-    end;
-    Result := SB.ToString;
-  finally
-    SB.Free;
+  SB.SetValue(TStringBuilder.Create(Length(AValue)));
+  for sPart in Parts do
+  begin
+    // Byte prefix match is right: Linux paths are case-sensitive, and a
+    // UTF-8 prefix is a byte prefix.
+    if (sPart = '') or (Copy(sPart, 1, Length(AAppDir)) = AAppDir) or
+      (sPart + '/' = AAppDir) then Continue;
+    if SB.Value.Length > 0 then SB.Value.Append(':');
+    SB.Value.Append(sPart);
   end;
+  Result := SB.Value.ToString;
 end;
 
 procedure BuildCleanEnvironment(const AAppDir: String; AEnv: TStrings);
@@ -458,30 +447,25 @@ end;
 
 function FindTerminal(out AInfo: TTerminalInfo): Boolean;
 var
-  Candidates: TStringList;
+  Candidates: TSmartStrings;
   i: Integer;
   sUser: String;
 begin
   AInfo := Default(TTerminalInfo);
   Result := False;
   if not TerminalSupported then Exit;
-  Candidates := TStringList.Create;
-  try
-    // $TERMINAL may carry options ("kitty --single-instance"); only its
-    // first word is a program name.
-    sUser := Trim(GetEnvironmentVariable('TERMINAL'));
-    if Pos(' ', sUser) > 0 then SetLength(sUser, Pos(' ', sUser) - 1);
-    if sUser <> '' then Candidates.Add(sUser);
-    DesktopTerminals(Candidates);
-    Candidates.Add('xdg-terminal-exec');
-    Candidates.Add('x-terminal-emulator');
-    for i := Low(KNOWN_TERMINALS) to High(KNOWN_TERMINALS) do
-      Candidates.Add(KNOWN_TERMINALS[i].Name);
-    for i := 0 to Candidates.Count - 1 do
-      if TryTerminal(Candidates[i], AInfo) then Exit(True);
-  finally
-    Candidates.Free;
-  end;
+  // $TERMINAL may carry options ("kitty --single-instance"); only its
+  // first word is a program name.
+  sUser := Trim(GetEnvironmentVariable('TERMINAL'));
+  if Pos(' ', sUser) > 0 then SetLength(sUser, Pos(' ', sUser) - 1);
+  if sUser <> '' then Candidates.Value.Add(sUser);
+  DesktopTerminals(Candidates.Value);
+  Candidates.Value.Add('xdg-terminal-exec');
+  Candidates.Value.Add('x-terminal-emulator');
+  for i := Low(KNOWN_TERMINALS) to High(KNOWN_TERMINALS) do
+    Candidates.Value.Add(KNOWN_TERMINALS[i].Name);
+  for i := 0 to Candidates.Value.Count - 1 do
+    if TryTerminal(Candidates.Value[i], AInfo) then Exit(True);
 end;
 
 { TTerminalLaunch }
@@ -520,23 +504,18 @@ end;
 
 function TTerminalLaunch.ReadMarker(out AExitCode: Integer): Boolean;
 var
-  SL: TStringList;
+  SL: TSmartStrings;
 begin
   AExitCode := -1;
   Result := (FMarkerFile <> '') and FileExists(FMarkerFile);
   if not Result then Exit;
-  SL := TStringList.Create;
   try
-    try
-      SL.LoadFromFile(FMarkerFile);
-      // bash may still be writing it; an empty file is read again next time.
-      if (SL.Count = 0) or (Trim(SL[0]) = '') then Exit(False);
-      AExitCode := StrToIntDef(Trim(SL[0]), -1);
-    except
-      Result := False;
-    end;
-  finally
-    SL.Free;
+    SL.Value.LoadFromFile(FMarkerFile);
+    // bash may still be writing it; an empty file is read again next time.
+    if (SL.Value.Count = 0) or (Trim(SL.Value[0]) = '') then Exit(False);
+    AExitCode := StrToIntDef(Trim(SL.Value[0]), -1);
+  except
+    Result := False;
   end;
 end;
 

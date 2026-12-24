@@ -128,19 +128,17 @@ const
 procedure DownloadAllShows(const AFileName: String);
 var
   Client: TFPHTTPClient;
-  RawText: TStringList;
+  RawText: TSmartStrings;
 begin
-  RawText := TStringList.Create;
   // An instance rather than TFPHTTPClient.SimpleGet, which makes its own
   // client and so could not be told to check the certificate.
   Client := TFPHTTPClient.Create(nil);
   try
     SecureHTTPClient(Client);
-    RawText.Text := Client.Get(ALLSHOWS_URL);
-    RawText.SaveToFile(AFileName);
+    RawText.Value.Text := Client.Get(ALLSHOWS_URL);
+    RawText.Value.SaveToFile(AFileName);
   finally
     Client.Free;
-    RawText.Free;
   end;
 end;
 
@@ -248,31 +246,26 @@ end;
 // and ShowsSearchKey only work on the strings they're given.
 procedure TShowsImport.ParseJob(AIndex: Integer);
 var
-  Fields: TStringList;
+  Fields: TSmartStrings;
   iFirst, iLast, iLine: Integer;
   sLine, sTitle: String;
 begin
   // Line 0 is the header.
   iFirst := 1 + AIndex * IMPORT_PARSE_CHUNK;
   iLast := Min(FLines.Count - 1, iFirst + IMPORT_PARSE_CHUNK - 1);
-  Fields := TStringList.Create;
-  try
-    Fields.StrictDelimiter := True;
-    Fields.Delimiter := ',';
-    for iLine := iFirst to iLast do
-    begin
-      sLine := FLines[iLine];
-      if not sLine.IsNotBlank then Continue;
-      Fields.DelimitedText := sLine;
-      if (Fields.Count < 3) or IsEmptyRecord(Fields) then Continue;
-      sTitle := DecodeHTMLEntities(Fields[0].Trim).Replace(#10, '');
-      FTitles[iLine] := sTitle;
-      FDirs[iLine] := Fields[1].Trim;
-      FKeys[iLine] := ShowsSearchKey(sTitle, FDirs[iLine]);
-      FUse[iLine] := True;
-    end;
-  finally
-    Fields.Free;
+  Fields.Value.StrictDelimiter := True;
+  Fields.Value.Delimiter := ',';
+  for iLine := iFirst to iLast do
+  begin
+    sLine := FLines[iLine];
+    if not sLine.IsNotBlank then Continue;
+    Fields.Value.DelimitedText := sLine;
+    if (Fields.Value.Count < 3) or IsEmptyRecord(Fields.Value) then Continue;
+    sTitle := DecodeHTMLEntities(Fields.Value[0].Trim).Replace(#10, '');
+    FTitles[iLine] := sTitle;
+    FDirs[iLine] := Fields.Value[1].Trim;
+    FKeys[iLine] := ShowsSearchKey(sTitle, FDirs[iLine]);
+    FUse[iLine] := True;
   end;
 end;
 

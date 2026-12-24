@@ -22,7 +22,7 @@ interface
 uses
   SysUtils, Classes
   {$IFDEF WINDOWS}
-  , Windows, Registry, JwaWinNT {for TOSVersionInfoEx}
+  , Windows, JwaWinNT {for TOSVersionInfoEx}
   {$ENDIF}
   {$IFDEF UNIX}
   , BaseUnix
@@ -153,35 +153,30 @@ implementation
 
 uses
   {$IFDEF UNIX}FileUtil,{$ENDIF}
-  uStrings, uUtils;
+  uManagedUtils, uStrings, uUtils;
 
 {$IFDEF LINUX}
 function GetOSReleaseValue(const Key: String): String;
 var
-  List: TStringList;
+  List: TSmartStrings;
   i: Integer;
   Line, SearchKey: String;
 begin
   Result := '';
   if not FileExists('/etc/os-release') then Exit;
 
-  List := TStringList.Create;
-  try
-    List.LoadFromFile('/etc/os-release');
-    SearchKey := Key + '=';
-    for i := 0 to List.Count - 1 do
+  List.Value.LoadFromFile('/etc/os-release');
+  SearchKey := Key + '=';
+  for i := 0 to List.Value.Count - 1 do
+  begin
+    Line := List.Value[i];
+    if Pos(SearchKey, Line) = 1 then
     begin
-      Line := List[i];
-      if Pos(SearchKey, Line) = 1 then
-      begin
-        Result := Copy(Line, Length(SearchKey) + 1, MaxInt);
-        Result := StringReplace(Result, '"', '', [rfReplaceAll]);
-        Result := StringReplace(Result, '''', '', [rfReplaceAll]);
-        Break;
-      end;
+      Result := Copy(Line, Length(SearchKey) + 1, MaxInt);
+      Result := StringReplace(Result, '"', '', [rfReplaceAll]);
+      Result := StringReplace(Result, '''', '', [rfReplaceAll]);
+      Break;
     end;
-  finally
-    List.Free;
   end;
 end;
 
@@ -244,7 +239,7 @@ var
   WineVerFunc: TWineVerFunc;
   pSysName, pRelease: PAnsiChar;
   ver: TOSVERSIONINFOEXW;
-  reg: TRegistry;
+  reg: TSmartRegistry;
   {$ENDIF}
   {$IFDEF LINUX}
   UName: UTSName;
@@ -303,22 +298,18 @@ begin
     end;
   end;
 
-  reg := TRegistry.Create(KEY_READ);
-  try
-    reg.RootKey := HKEY_LOCAL_MACHINE;
-    if reg.OpenKeyReadOnly('SOFTWARE\Microsoft\Windows NT\CurrentVersion') then
-    begin
-      Result.MarketingName := reg.ReadString('ProductName');
-      Result.DisplayVersion := reg.ReadString('DisplayVersion');
+  reg.Value.RootKey := HKEY_LOCAL_MACHINE;
+  if reg.Value.OpenKeyReadOnly(
+    'SOFTWARE\Microsoft\Windows NT\CurrentVersion') then
+  begin
+    Result.MarketingName := reg.Value.ReadString('ProductName');
+    Result.DisplayVersion := reg.Value.ReadString('DisplayVersion');
 
-      // Fix for Windows 11 reporting as Windows 10 in registry
-      if (ver.dwMajorVersion = 10) and (ver.dwBuildNumber >= 22000) and
-        (Pos('Windows 10', Result.MarketingName) > 0) then
-        Result.MarketingName := StringReplace(Result.MarketingName,
-          'Windows 10', 'Windows 11', []);
-    end;
-  finally
-    reg.Free;
+    // Fix for Windows 11 reporting as Windows 10 in registry
+    if (ver.dwMajorVersion = 10) and (ver.dwBuildNumber >= 22000) and
+      (Pos('Windows 10', Result.MarketingName) > 0) then
+      Result.MarketingName := StringReplace(Result.MarketingName,
+        'Windows 10', 'Windows 11', []);
   end;
   {$ENDIF}
 
@@ -475,7 +466,7 @@ function XdgDownloadDir: String;
 var
   i: Integer;
   sConfig, sHome, sLine, sValue: String;
-  SL: TStringList;
+  SL: TSmartStrings;
 begin
   sHome := ExcludeTrailingPathDelimiter(GetUserDir);
   Result := CombinePath(sHome, 'Downloads');
@@ -483,31 +474,26 @@ begin
   if sConfig = '' then sConfig := CombinePath(sHome, '.config');
   sConfig := CombinePath(sConfig, 'user-dirs.dirs');
   if not FileExists(sConfig) then Exit;
-  SL := TStringList.Create;
   try
-    try
-      SL.LoadFromFile(sConfig);
-    except
-      Exit;
-    end;
-    for i := 0 to SL.Count - 1 do
-    begin
-      sLine := Trim(SL[i]);
-      if Pos('XDG_DOWNLOAD_DIR=', sLine) <> 1 then Continue;
-      // XDG_DOWNLOAD_DIR="$HOME/Downloads" - always quoted, $HOME-relative
-      // or absolute, per the xdg-user-dirs format.
-      sValue := Copy(sLine, Length('XDG_DOWNLOAD_DIR=') + 1, MaxInt);
-      sValue := StringReplace(sValue, '"', '', [rfReplaceAll]);
-      sValue := StringReplace(sValue, '$HOME', sHome, []);
-      // "$HOME/" alone means the home folder itself: downloads go
-      // straight there, and the home folder is not "transient".
-      if (sValue <> '') and (sValue[1] = '/') and
-        (ExcludeTrailingPathDelimiter(sValue) <> sHome) then
-        Result := ExcludeTrailingPathDelimiter(sValue);
-      Break;
-    end;
-  finally
-    SL.Free;
+    SL.Value.LoadFromFile(sConfig);
+  except
+    Exit;
+  end;
+  for i := 0 to SL.Value.Count - 1 do
+  begin
+    sLine := Trim(SL.Value[i]);
+    if Pos('XDG_DOWNLOAD_DIR=', sLine) <> 1 then Continue;
+    // XDG_DOWNLOAD_DIR="$HOME/Downloads" - always quoted, $HOME-relative
+    // or absolute, per the xdg-user-dirs format.
+    sValue := Copy(sLine, Length('XDG_DOWNLOAD_DIR=') + 1, MaxInt);
+    sValue := StringReplace(sValue, '"', '', [rfReplaceAll]);
+    sValue := StringReplace(sValue, '$HOME', sHome, []);
+    // "$HOME/" alone means the home folder itself: downloads go
+    // straight there, and the home folder is not "transient".
+    if (sValue <> '') and (sValue[1] = '/') and
+      (ExcludeTrailingPathDelimiter(sValue) <> sHome) then
+      Result := ExcludeTrailingPathDelimiter(sValue);
+    Break;
   end;
 end;
 

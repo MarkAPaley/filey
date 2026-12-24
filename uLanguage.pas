@@ -97,7 +97,7 @@ implementation
 uses
   // Windows: RT_RCDATA comes from here, not from the RTL (see uCmdLine).
   {$IFDEF WINDOWS}Windows,{$ENDIF}
-  Classes, SysUtils, Translations, uUtils;
+  Classes, SysUtils, Translations, uManagedUtils, uUtils;
 
 var
   FCurrentLanguage: String = LANGUAGE_ENGLISH;
@@ -161,16 +161,12 @@ end;
 // The embedded .po AName, or nil if this executable doesn't carry it.
 function LoadEmbeddedPO(const AName: String): TPOFile;
 var
-  Stream: TResourceStream;
+  Stream: TSmartResourceStream;
 begin
   Result := nil;
   if not ResourceExists(AName) then Exit;
-  Stream := TResourceStream.Create(HInstance, AName, RT_RCDATA);
-  try
-    Result := TPOFile.Create(Stream);
-  finally
-    Stream.Free;
-  end;
+  Stream.Setup(HInstance, AName, RT_RCDATA);
+  Result := TPOFile.Create(Stream.Value);
 end;
 
 // 'FILEY.PT_BR.PO': the ResourceName filey.lpi gives languages/filey.pt_BR.po.

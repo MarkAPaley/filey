@@ -126,7 +126,7 @@ end;
 function VersionText(out AText: String): Boolean;
 var
   Ver: String;
-  SB: TStringBuilder;
+  SB: TSmartStringBuilder;
 begin
   Ver := GetAppVersion;
   Result := Ver <> '';
@@ -134,16 +134,11 @@ begin
   // version number, so bundleme.sh stops with a clear message instead of
   // naming the AppImage after a made-up one.
   if not Result then Ver := rsCmdVersionUnknown;
-  SB := TStringBuilder.Create;
-  try
-    SB.Append(APP_NAME).Append(' ').Append(Ver).Append(LineEnding);
-    SB.Append(GetCopyright).Append(LineEnding);
-    SB.Append(rsCmdLicenseSummary).Append(LineEnding);
-    SB.Append(rsCmdNoWarranty).Append(LineEnding);
-    AText := SB.ToString;
-  finally
-    SB.Free;
-  end;
+  SB.Value.Append(APP_NAME).Append(' ').Append(Ver).Append(LineEnding);
+  SB.Value.Append(GetCopyright).Append(LineEnding);
+  SB.Value.Append(rsCmdLicenseSummary).Append(LineEnding);
+  SB.Value.Append(rsCmdNoWarranty).Append(LineEnding);
+  AText := SB.Value.ToString;
 end;
 
 // license.txt as stored in the embedded FILEY-SRC.ZIP: the same copy the

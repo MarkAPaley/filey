@@ -112,7 +112,7 @@ end;
 function TEpsPrefetch.PagesToFetch(const AToday, ABaseURL: String):
   TStringList;
 var
-  Keys: TStringList;
+  Keys: TSmartStrings;
   Plan: TEpsPagePlan;
 
   // The distinct title keys still to be looked up: LIST's video files
@@ -132,7 +132,7 @@ var
       if (FFields.ListTreeLevel = '0') and FFields.ListTo.IsEmpty then
       begin
         sKey := FFields.ListTitle.Key;
-        if sKey.IsNotEmpty then Keys.Add(sKey);
+        if sKey.IsNotEmpty then Keys.Value.Add(sKey);
       end;
       Tbl.Next;
     end;
@@ -175,21 +175,19 @@ var
   end;
 
 begin
-  Keys := TStringList.Create;
   Plan := nil;
   try
-    Keys.Sorted := True;
-    Keys.Duplicates := dupIgnore;
-    Keys.CaseSensitive := True;
+    Keys.Value.Sorted := True;
+    Keys.Value.Duplicates := dupIgnore;
+    Keys.Value.CaseSensitive := True;
     CollectTitleKeys;
     // One show (the usual case): nothing to overlap.
-    if (Keys.Count < 2) or Stopping then Exit(TStringList.Create);
-    Plan := TEpsPagePlan.Create(Keys);
+    if (Keys.Value.Count < 2) or Stopping then Exit(TStringList.Create);
+    Plan := TEpsPagePlan.Create(Keys.Value);
     ScanShows;
     if Stopping then Exit(TStringList.Create);
     Result := Plan.PagesToFetch(AToday, ABaseURL);
   finally
-    Keys.Free;
     Plan.Free;
   end;
 end;

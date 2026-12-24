@@ -1283,7 +1283,7 @@ var
   i, ULen: Integer;
   CP: cardinal;
   Trimmed: String;
-  sb: TStringBuilder;
+  sb: TSmartStringBuilder;
 begin
   // Walks codepoints, not bytes - same reasoning as FastRemovePunctuation
   // and NormalizeTitleAndYear, both of which were already converted. A byte
@@ -1295,31 +1295,27 @@ begin
   Result := '';
   Trimmed := Trim(s);
   if Trimmed = '' then Exit;
-  sb := TStringBuilder.Create(Length(Trimmed));
-  try
-    i := 1;
-    while i <= Length(Trimmed) do
+  sb.SetValue(TStringBuilder.Create(Length(Trimmed)));
+  i := 1;
+  while i <= Length(Trimmed) do
+  begin
+    ULen := UTF8CodepointSize(@Trimmed[i]);
+    if ULen = 1 then
     begin
-      ULen := UTF8CodepointSize(@Trimmed[i]);
-      if ULen = 1 then
-      begin
-        if Trimmed[i] in ['0'..'9', 'A'..'Z', 'a'..'z'] then
-          sb.Append(Trimmed[i]);
-      end
-      else
-      begin
-        CP := UTF8CodepointToUnicode(@Trimmed[i], ULen);
-        // TCharacter classifies the Basic Multilingual Plane (WideChar);
-        // codepoints above it are dropped, same as punctuation always was.
-        if (CP <= $FFFF) and TCharacter.IsLetterOrDigit(widechar(CP)) then
-          sb.Append(Copy(Trimmed, i, ULen));
-      end;
-      Inc(i, ULen);
+      if Trimmed[i] in ['0'..'9', 'A'..'Z', 'a'..'z'] then
+        sb.Value.Append(Trimmed[i]);
+    end
+    else
+    begin
+      CP := UTF8CodepointToUnicode(@Trimmed[i], ULen);
+      // TCharacter classifies the Basic Multilingual Plane (WideChar);
+      // codepoints above it are dropped, same as punctuation always was.
+      if (CP <= $FFFF) and TCharacter.IsLetterOrDigit(widechar(CP)) then
+        sb.Value.Append(Copy(Trimmed, i, ULen));
     end;
-    Result := sb.ToString;
-  finally
-    sb.Free;
+    Inc(i, ULen);
   end;
+  Result := sb.Value.ToString;
 end;
 
 procedure SwapString(var a, b: String);

@@ -103,42 +103,38 @@ var
   bReplaced: Boolean;
   c: Char;
   i, j: Integer;
-  SB: TStringBuilder;
+  SB: TSmartStringBuilder;
 begin
   // rcsUnderscore: FixWinFileName turns them into '_', as before.
   if AStyle <> rcsLookalike then Exit(AText);
   // Byte by byte: every character replaced is ASCII, and an ASCII byte is
   // never part of a multi-byte UTF-8 character, so the rest pass through
   // untouched.
-  SB := TStringBuilder.Create(Length(AText) + 16);
-  try
-    for i := 1 to Length(AText) do
+  SB.SetValue(TStringBuilder.Create(Length(AText) + 16));
+  for i := 1 to Length(AText) do
+  begin
+    c := AText[i];
+    if c = '"' then
     begin
-      c := AText[i];
-      if c = '"' then
-      begin
-        // Opening quote at the start or after a space or an opening
-        // bracket; closing quote everywhere else.
-        if (i = 1) or (AText[i - 1] in [' ', #9, '(', '[', '{']) then
-          SB.Append(QUOTE_OPEN_LOOKALIKE)
-        else
-          SB.Append(QUOTE_CLOSE_LOOKALIKE);
-        Continue;
-      end;
-      bReplaced := False;
-      for j := Low(RESERVED_LOOKALIKES) to High(RESERVED_LOOKALIKES) do
-        if RESERVED_LOOKALIKES[j].Reserved = c then
-        begin
-          SB.Append(RESERVED_LOOKALIKES[j].Lookalike);
-          bReplaced := True;
-          Break;
-        end;
-      if not bReplaced then SB.Append(c);
+      // Opening quote at the start or after a space or an opening
+      // bracket; closing quote everywhere else.
+      if (i = 1) or (AText[i - 1] in [' ', #9, '(', '[', '{']) then
+        SB.Value.Append(QUOTE_OPEN_LOOKALIKE)
+      else
+        SB.Value.Append(QUOTE_CLOSE_LOOKALIKE);
+      Continue;
     end;
-    Result := SB.ToString;
-  finally
-    SB.Free;
+    bReplaced := False;
+    for j := Low(RESERVED_LOOKALIKES) to High(RESERVED_LOOKALIKES) do
+      if RESERVED_LOOKALIKES[j].Reserved = c then
+      begin
+        SB.Value.Append(RESERVED_LOOKALIKES[j].Lookalike);
+        bReplaced := True;
+        Break;
+      end;
+    if not bReplaced then SB.Value.Append(c);
   end;
+  Result := SB.Value.ToString;
 end;
 
 function ComposeNewName(const AParts: TNameParts;
@@ -147,7 +143,7 @@ function ComposeNewName(const AParts: TNameParts;
 var
   Parts: array[0..6] of String;
   i: Integer;
-  SB: TStringBuilder;
+  SB: TSmartStringBuilder;
   sJoined, sPart, sSep: String;
 
   // A title or episode name parsed from a scene-style file name has its
@@ -200,35 +196,30 @@ begin
   if ASeparator = wsDot then sSep := '.'
   else
     sSep := ' ';
-  SB := TStringBuilder.Create;
-  try
-    for i := 0 to High(Parts) do
+  for i := 0 to High(Parts) do
+  begin
+    sPart := Trim(Parts[i]);
+    if sPart = '' then Continue;
+    if i = 3 then sPart := sPart + 'p'; // Height: '1080' -> '1080p'
+    sPart := ApplyReservedCharStyle(sPart, AStyle);
+    // With underscores, any '/' or '\' is still here, and FixWinFileName
+    // would take everything before it for a folder ("Face/Off" ->
+    // "Off"); so they become '_' now, as the other characters will.
+    sPart := StringReplace(sPart, '/', '_', [rfReplaceAll]);
+    sPart := StringReplace(sPart, '\', '_', [rfReplaceAll]);
+    if ASeparator = wsDot then
+      sPart := Tidy(StringReplace(sPart, ' ', '.', [rfReplaceAll]), '.')
+    else
     begin
-      sPart := Trim(Parts[i]);
-      if sPart = '' then Continue;
-      if i = 3 then sPart := sPart + 'p'; // Height: '1080' -> '1080p'
-      sPart := ApplyReservedCharStyle(sPart, AStyle);
-      // With underscores, any '/' or '\' is still here, and FixWinFileName
-      // would take everything before it for a folder ("Face/Off" ->
-      // "Off"); so they become '_' now, as the other characters will.
-      sPart := StringReplace(sPart, '/', '_', [rfReplaceAll]);
-      sPart := StringReplace(sPart, '\', '_', [rfReplaceAll]);
-      if ASeparator = wsDot then
-        sPart := Tidy(StringReplace(sPart, ' ', '.', [rfReplaceAll]), '.')
-      else
-      begin
-        // Title and episode name.
-        if AFromFileName and (i in [0, 2]) then sPart := DotsToSpaces(sPart);
-        sPart := Tidy(sPart, ' ');
-      end;
-      if sPart = '' then Continue;
-      if SB.Length > 0 then SB.Append(sSep);
-      SB.Append(sPart);
+      // Title and episode name.
+      if AFromFileName and (i in [0, 2]) then sPart := DotsToSpaces(sPart);
+      sPart := Tidy(sPart, ' ');
     end;
-    sJoined := SB.ToString;
-  finally
-    SB.Free;
+    if sPart = '' then Continue;
+    if SB.Value.Length > 0 then SB.Value.Append(sSep);
+    SB.Value.Append(sPart);
   end;
+  sJoined := SB.Value.ToString;
   // EXTENSION already starts with its dot (".mkv").
   Result := FixWinFileName(sJoined + Trim(AParts.Extension));
 end;

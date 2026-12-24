@@ -815,16 +815,16 @@ const
   cMaxWords = 6;
 var
   Words: TStringArray;
-  Seen: TStringList;
-  RE: TRegExpr;
+  Seen: TSmartStrings;
+  RE: TSmartRegEx;
   sSource, sWord, sClean: String;
   i: Integer;
 
   procedure AddCandidate(const ACandidate: String);
   begin
-    if (ACandidate = '') or (Seen.IndexOf(UTF8LowerCase(ACandidate)) >= 0) then
-      Exit;
-    Seen.Add(UTF8LowerCase(ACandidate));
+    if (ACandidate = '') or
+      (Seen.Value.IndexOf(UTF8LowerCase(ACandidate)) >= 0) then Exit;
+    Seen.Value.Add(UTF8LowerCase(ACandidate));
     SetLength(Result, Length(Result) + 1);
     Result[High(Result)] := ACandidate;
   end;
@@ -861,39 +861,32 @@ var
 
 begin
   Result := nil;
-  Seen := TStringList.Create;
-  RE := TRegExpr.Create;
-  try
-    RE.ModifierI := True;
-    for sSource in ASources do
+  RE.Value.ModifierI := True;
+  for sSource in ASources do
+  begin
+    // Every ASCII character that isn't a letter or digit separates words
+    // (dots, dashes, underscores, brackets); UTF-8 letters are kept whole.
+    sClean := sSource;
+    for i := 1 to Length(sClean) do
+      if (Ord(sClean[i]) < 128) and
+        not (sClean[i] in ['0'..'9', 'A'..'Z', 'a'..'z']) then
+        sClean[i] := ' ';
+    Words := nil;
+    for sWord in sClean.Split([' '], TStringSplitOptions.ExcludeEmpty) do
     begin
-      // Every ASCII character that isn't a letter or digit separates words
-      // (dots, dashes, underscores, brackets); UTF-8 letters are kept whole.
-      sClean := sSource;
-      for i := 1 to Length(sClean) do
-        if (Ord(sClean[i]) < 128) and
-          not (sClean[i] in ['0'..'9', 'A'..'Z', 'a'..'z']) then
-          sClean[i] := ' ';
-      Words := nil;
-      for sWord in sClean.Split([' '], TStringSplitOptions.ExcludeEmpty) do
-      begin
-        RE.Expression := '^(S\d{1,2}(E\d{1,3})?|E\d{1,3}|\d{1,2}x\d{1,3}|\d{3,4}[pi])$';
-        if RE.Exec(sWord) then Break;
-        RE.Expression := '^(19|20)\d\d$';
-        if (Length(Words) > 0) and RE.Exec(sWord) then Break;
-        SetLength(Words, Length(Words) + 1);
-        Words[High(Words)] := sWord;
-        if Length(Words) = cMaxWords then Break;
-      end;
-      if Length(Words) = 0 then Continue;
-      AddFrom(0);
-      // "The Institute" also as "Institute": the article alone is useless,
-      // and some shows are listed without it.
-      if IsFillerWord(Words[0]) and (Length(Words) > 1) then AddFrom(1);
+      RE.Value.Expression := '^(S\d{1,2}(E\d{1,3})?|E\d{1,3}|\d{1,2}x\d{1,3}|\d{3,4}[pi])$';
+      if RE.Value.Exec(sWord) then Break;
+      RE.Value.Expression := '^(19|20)\d\d$';
+      if (Length(Words) > 0) and RE.Value.Exec(sWord) then Break;
+      SetLength(Words, Length(Words) + 1);
+      Words[High(Words)] := sWord;
+      if Length(Words) = cMaxWords then Break;
     end;
-  finally
-    RE.Free;
-    Seen.Free;
+    if Length(Words) = 0 then Continue;
+    AddFrom(0);
+    // "The Institute" also as "Institute": the article alone is useless,
+    // and some shows are listed without it.
+    if IsFillerWord(Words[0]) and (Length(Words) > 1) then AddFrom(1);
   end;
 end;
 

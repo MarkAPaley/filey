@@ -824,6 +824,8 @@ type
   // =============================================================================
   //  TYPE ALIASES  (specialisations of TSmart<T>)
   // =============================================================================
+  // For an initial capacity: SetValue(TStringBuilder.Create(Capacity)).
+  TSmartStringBuilder = specialize TSmart<TStringBuilder>;
   TSmartStrings = specialize TSmart<TStringList>;
 
   // =============================================================================
@@ -1824,21 +1826,16 @@ end;
 procedure TSmartDialogForm.AdjustWidthToContent(Padding: Integer;
   MaxWidth: Integer);
 var
-  Bmp: TBitmap;
+  Bmp: TSmartBitmap;
   Line: String = '';
   Widest: Integer = 0;
 begin
   // Measured on a bitmap, as ShowMessage does, not on the form's own
   // canvas: the form isn't on screen yet, and on GTK2 measuring with the
   // canvas of a form not yet shown hung or crashed Zip Sources' report.
-  Bmp := TBitmap.Create;
-  try
-    Bmp.Canvas.Font.Assign(Value.DialogMemo.Font);
-    for Line in Value.DialogMemo.Lines do
-      Widest := Max(Widest, Bmp.Canvas.TextWidth(Line));
-  finally
-    Bmp.Free;
-  end;
+  Bmp.Value.Canvas.Font.Assign(Value.DialogMemo.Font);
+  for Line in Value.DialogMemo.Lines do
+    Widest := Max(Widest, Bmp.Value.Canvas.TextWidth(Line));
   Widest := Widest + Padding;
   if Widest > MaxWidth then Widest := MaxWidth;
   if Widest < 450 then Widest := 450;

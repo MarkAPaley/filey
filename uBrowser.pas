@@ -266,7 +266,8 @@ procedure WaitForBrowserThreads(ATimeoutMs: QWord);
 implementation
 
 uses
-  base64, Math, sockets, ssockets, StrUtils, URIParser, uHTTPTrust, uStrings;
+  base64, Math, sockets, ssockets, StrUtils, URIParser, uHTTPTrust,
+  uManagedUtils, uStrings;
 
 const
   HTML_NAME_CHARS = ['A'..'Z', 'a'..'z', '0'..'9', '-', ':', '_', '.'];
@@ -525,39 +526,35 @@ end;
 function PlainTextAsHtml(const AText: String): String;
 var
   i: SizeInt;
-  SB: TStringBuilder;
+  SB: TSmartStringBuilder;
 begin
   // A fixed-width font, with line breaks and runs of spaces kept - but not
   // <pre>: IPro doesn't decode entities inside <pre>, so a '<' in the text
   // couldn't be shown there at all.
-  SB := TStringBuilder.Create(Length(AText) + Length(AText) div 4 + 64);
-  try
-    SB.Append('<html><body><tt>');
-    i := 1;
-    while i <= Length(AText) do
-    begin
-      case AText[i] of
-        '&': SB.Append('&amp;');
-        '<': SB.Append('&lt;');
-        '>': SB.Append('&gt;');
-        ' ': SB.Append('&nbsp;');
-        #9: SB.Append('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;');
-        #13:
-          begin
-            SB.Append('<br>'#10);
-            if (i < Length(AText)) and (AText[i + 1] = #10) then Inc(i);
-          end;
-        #10: SB.Append('<br>'#10);
-        else
-          SB.Append(AText[i]);
-      end;
-      Inc(i);
+  SB.SetValue(TStringBuilder.Create(Length(AText) + Length(AText) div 4 + 64));
+  SB.Value.Append('<html><body><tt>');
+  i := 1;
+  while i <= Length(AText) do
+  begin
+    case AText[i] of
+      '&': SB.Value.Append('&amp;');
+      '<': SB.Value.Append('&lt;');
+      '>': SB.Value.Append('&gt;');
+      ' ': SB.Value.Append('&nbsp;');
+      #9: SB.Value.Append('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;');
+      #13:
+        begin
+          SB.Value.Append('<br>'#10);
+          if (i < Length(AText)) and (AText[i + 1] = #10) then Inc(i);
+        end;
+      #10: SB.Value.Append('<br>'#10);
+      else
+        SB.Value.Append(AText[i]);
     end;
-    SB.Append('</tt></body></html>');
-    Result := SB.ToString;
-  finally
-    SB.Free;
+    Inc(i);
   end;
+  SB.Value.Append('</tt></body></html>');
+  Result := SB.Value.ToString;
 end;
 
 // AText split at its site name: AScheme ("https://", or '' when none was
@@ -1355,7 +1352,7 @@ end;
 
 procedure TBrowserFetcher.Fetch(AItem: TBrowserDownload);
 var
-  Body: TMemoryStream;
+  Body: TSmartMemoryStream;
   Code: Integer;
 begin
   FItem := AItem;
@@ -1363,7 +1360,6 @@ begin
   // Replaced below if the server redirects; set now so a download that
   // fails part way still has an address.
   AItem.FinalURL := AItem.URL;
-  Body := TMemoryStream.Create;
   try
     try
       FClient.ResetAbort;
@@ -1376,7 +1372,7 @@ begin
           Exit;
         end;
         // [] accepts any status; it is checked below.
-        FClient.HTTPMethod('GET', AItem.URL, Body, []);
+        FClient.HTTPMethod('GET', AItem.URL, Body.Value, []);
       finally
         FBatch.ClientStopped(FClient);
       end;
@@ -1397,14 +1393,14 @@ begin
           [Code, FClient.ResponseStatusText]));
         Exit;
       end;
-      SetLength(AItem.Data, Body.Size);
-      if Body.Size > 0 then Move(Body.Memory^, AItem.Data[1], Body.Size);
+      SetLength(AItem.Data, Body.Value.Size);
+      if Body.Value.Size > 0 then
+        Move(Body.Value.Memory^, AItem.Data[1], Body.Value.Size);
     except
       on E: Exception do
         if AItem.ErrorText = '' then AItem.ErrorText := E.Message;
     end;
   finally
-    Body.Free;
     FItem := nil;
   end;
 end;
@@ -1487,15 +1483,10 @@ function DownloadNow(const AURL: String): TBrowserDownload;
 var
   Batch: TBrowserDownloadBatch;
   Fetcher: TBrowserFetcher;
-  URLs: TStringList;
+  URLs: TSmartStrings;
 begin
-  URLs := TStringList.Create;
-  try
-    URLs.Add(AURL);
-    Batch := TBrowserDownloadBatch.Create(URLs, True);
-  finally
-    URLs.Free;
-  end;
+  URLs.Value.Add(AURL);
+  Batch := TBrowserDownloadBatch.Create(URLs.Value, True);
   try
     Batch.ConnectTimeoutMs := BROWSER_FALLBACK_CONNECT_MS;
     Batch.IOTimeoutMs := BROWSER_FALLBACK_TIMEOUT_MS;
@@ -1680,7 +1671,7 @@ procedure TFileyHttpDataProvider.GetImage(ASender: TIpHtmlNode;
 var
   i: Integer;
   sData: RawByteString;
-  Stream: TMemoryStream;
+  Stream: TSmartMemoryStream;
 begin
   APicture := nil;
   if StartsText('data:', AUrl) then sData := DecodeDataImage(AUrl)
@@ -1690,19 +1681,14 @@ begin
     // Not fetched in time, or it failed: IPro shows its placeholder.
     Exit;
   if sData = '' then Exit;
-  Stream := TMemoryStream.Create;
+  Stream.Value.WriteBuffer(sData[1], Length(sData));
+  Stream.Value.Position := 0;
+  APicture := TPicture.Create;
   try
-    Stream.WriteBuffer(sData[1], Length(sData));
-    Stream.Position := 0;
-    APicture := TPicture.Create;
-    try
-      APicture.LoadFromStream(Stream);
-    except
-      // A format the LCL can't read (WebP, SVG, ...) or a damaged file.
-      FreeAndNil(APicture);
-    end;
-  finally
-    Stream.Free;
+    APicture.LoadFromStream(Stream.Value);
+  except
+    // A format the LCL can't read (WebP, SVG, ...) or a damaged file.
+    FreeAndNil(APicture);
   end;
 end;
 

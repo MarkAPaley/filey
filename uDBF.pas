@@ -1131,7 +1131,7 @@ var
   Descriptor: TRawFieldDescriptor;
   ExpectedCount, FieldDescSize, FieldDescStart, i: Integer;
   HeaderLen: Word;
-  Stream: TFileStream;
+  Stream: TSmartFileStream;
   VersionByte: Byte;
 
   // Compares Descriptor against the Nth entry of whichever EXPECTED_*
@@ -1164,83 +1164,79 @@ begin
   end;
   // fmOpenRead (not ReadWrite) - this also has to work on read-only
   // media, and it's only ever reading anyway.
-  Stream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
+  Stream.Open(AFileName, fmOpenRead or fmShareDenyNone);
   try
-    try
-      // Header is at least 68 bytes before the field descriptor array even
-      // starts for a Level 7 file (see below) - anything shorter can't be
-      // a valid file in the format this app actually writes.
-      if Stream.Size < 69 then Exit;
-      VersionByte := Stream.ReadByte;
-      // 0x03 = dBase III/IV, no memo; 0x83 = dBase III + .DBT memo; 0x04 =
-      // dBase Level 7 (Visual FoxPro-style), no memo. TDbf is configured
-      // for Version:='7.0'/TableLevel:=7 (see ConfigureDbfDefaults), which
-      // is what actually gets written to disk - confirmed against a real
-      // SHOWS.DBF header: version byte 0x04, a 36-byte language-driver-ID
-      // block ("DBWINWE0"/"DB850US0" etc, e.g. codepage) at offset 32-67,
-      // and field descriptors starting at offset 68, not 32. The previous
-      // 0x03/0x83-only check rejected every file this app itself writes -
-      // on every platform, not just Wine - triggering a needless
-      // quarantine-and-recreate on every launch. A byte outside all three
-      // values means this file wasn't written by this program's current
-      // schema.
-      if not (VersionByte in [$03, $83, $04]) then Exit;
-      // Classic dBase III/IV puts field descriptors right after the
-      // 32-byte fixed header, in 32-byte descriptors; Level 7 (0x04)
-      // inserts a 36-byte language-driver-ID block first and uses
-      // 48-byte descriptors instead (see TRawFieldDescriptor's banner
-      // comment) - confirmed against a real header, where "TITLE" (the
-      // first field name) starts at byte 68, and "DIRECTORY" (the
-      // second) at byte 116, i.e. 48 bytes later.
-      FieldDescSize := FieldDescriptorSize(VersionByte);
-      if VersionByte = $04 then FieldDescStart := 68
-      else FieldDescStart := 32;
-      Stream.Position := 8;
-      // Bytes 8-9: 16-bit header length, little-endian - TStream.ReadWord
-      // matches the FPC RTL's default (LE) which is correct for dBase's
-      // on-disk byte order on every platform this app targets.
-      HeaderLen := Stream.ReadWord;
-      // Header length must be big enough for the fixed header up to
-      // FieldDescStart plus at least one field descriptor of the right
-      // size plus the 0x0D terminator, and must fit inside the file
-      // itself.
-      if (HeaderLen < FieldDescStart + FieldDescSize + 1) or
-        (HeaderLen > Stream.Size) then Exit;
-      Stream.Position := FieldDescStart;
-      for i := 0 to ExpectedCount - 1 do
-      begin
-        if not ReadFieldDescriptor(Stream, FieldDescSize, Descriptor) then
-          Exit;
-        case ADbType of
-          dbAbout: if not Matches(EXPECTED_ABOUT[i]) then Exit;
-          dbEps, dbTempEps: if not Matches(EXPECTED_EPS[i]) then Exit;
-          dbList:
-            if i < Length(EXPECTED_LIST) then
-            begin
-              if not Matches(EXPECTED_LIST[i]) then Exit;
-            end
-            else if not Matches(EXPECTED_LIST_TREELEVEL) then Exit;
-          dbLog: if not Matches(EXPECTED_LOG[i]) then Exit;
-          dbShows: if not Matches(EXPECTED_SHOWS[i]) then Exit;
-        end;
+    // Header is at least 68 bytes before the field descriptor array even
+    // starts for a Level 7 file (see below) - anything shorter can't be
+    // a valid file in the format this app actually writes.
+    if Stream.Value.Size < 69 then Exit;
+    VersionByte := Stream.Value.ReadByte;
+    // 0x03 = dBase III/IV, no memo; 0x83 = dBase III + .DBT memo; 0x04 =
+    // dBase Level 7 (Visual FoxPro-style), no memo. TDbf is configured
+    // for Version:='7.0'/TableLevel:=7 (see ConfigureDbfDefaults), which
+    // is what actually gets written to disk - confirmed against a real
+    // SHOWS.DBF header: version byte 0x04, a 36-byte language-driver-ID
+    // block ("DBWINWE0"/"DB850US0" etc, e.g. codepage) at offset 32-67,
+    // and field descriptors starting at offset 68, not 32. The previous
+    // 0x03/0x83-only check rejected every file this app itself writes -
+    // on every platform, not just Wine - triggering a needless
+    // quarantine-and-recreate on every launch. A byte outside all three
+    // values means this file wasn't written by this program's current
+    // schema.
+    if not (VersionByte in [$03, $83, $04]) then Exit;
+    // Classic dBase III/IV puts field descriptors right after the
+    // 32-byte fixed header, in 32-byte descriptors; Level 7 (0x04)
+    // inserts a 36-byte language-driver-ID block first and uses
+    // 48-byte descriptors instead (see TRawFieldDescriptor's banner
+    // comment) - confirmed against a real header, where "TITLE" (the
+    // first field name) starts at byte 68, and "DIRECTORY" (the
+    // second) at byte 116, i.e. 48 bytes later.
+    FieldDescSize := FieldDescriptorSize(VersionByte);
+    if VersionByte = $04 then FieldDescStart := 68
+    else FieldDescStart := 32;
+    Stream.Value.Position := 8;
+    // Bytes 8-9: 16-bit header length, little-endian - TStream.ReadWord
+    // matches the FPC RTL's default (LE) which is correct for dBase's
+    // on-disk byte order on every platform this app targets.
+    HeaderLen := Stream.Value.ReadWord;
+    // Header length must be big enough for the fixed header up to
+    // FieldDescStart plus at least one field descriptor of the right
+    // size plus the 0x0D terminator, and must fit inside the file
+    // itself.
+    if (HeaderLen < FieldDescStart + FieldDescSize + 1) or
+      (HeaderLen > Stream.Value.Size) then Exit;
+    Stream.Value.Position := FieldDescStart;
+    for i := 0 to ExpectedCount - 1 do
+    begin
+      if not ReadFieldDescriptor(Stream.Value, FieldDescSize, Descriptor) then
+        Exit;
+      case ADbType of
+        dbAbout: if not Matches(EXPECTED_ABOUT[i]) then Exit;
+        dbEps, dbTempEps: if not Matches(EXPECTED_EPS[i]) then Exit;
+        dbList:
+          if i < Length(EXPECTED_LIST) then
+          begin
+            if not Matches(EXPECTED_LIST[i]) then Exit;
+          end
+          else if not Matches(EXPECTED_LIST_TREELEVEL) then Exit;
+        dbLog: if not Matches(EXPECTED_LOG[i]) then Exit;
+        dbShows: if not Matches(EXPECTED_SHOWS[i]) then Exit;
       end;
-      // Field descriptor array must end exactly here - a $0D terminator
-      // immediately after the last expected field. An extra field (from
-      // an old schema that added a column since removed, for example)
-      // would otherwise pass every check above while still being a
-      // mismatch.
-      Result := Stream.ReadByte = $0D;
-    except
-      // Belt-and-braces: every path above is bounds-checked before it
-      // reads, so this should be unreachable, but DbfMatchesSchema's
-      // whole contract is "never raises, fails toward False" - if a
-      // bounds check here is ever wrong, a caught EStreamError and a
-      // False result is what that contract requires, not a propagated
-      // exception three callers away from this file.
-      Result := False;
     end;
-  finally
-    Stream.Free;
+    // Field descriptor array must end exactly here - a $0D terminator
+    // immediately after the last expected field. An extra field (from
+    // an old schema that added a column since removed, for example)
+    // would otherwise pass every check above while still being a
+    // mismatch.
+    Result := Stream.Value.ReadByte = $0D;
+  except
+    // Belt-and-braces: every path above is bounds-checked before it
+    // reads, so this should be unreachable, but DbfMatchesSchema's
+    // whole contract is "never raises, fails toward False" - if a
+    // bounds check here is ever wrong, a caught EStreamError and a
+    // False result is what that contract requires, not a propagated
+    // exception three callers away from this file.
+    Result := False;
   end;
 end;
 

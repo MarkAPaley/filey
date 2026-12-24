@@ -356,7 +356,7 @@ function TrySubtitleFlagArgsFromSubTracks(const ASubTracks: String;
   out AArgs: String): Boolean;
 var
   i, iCount, iEnglish, k: Integer;
-  SB: TStringBuilder;
+  SB: TSmartStringBuilder;
 begin
   AArgs := '';
   k := Pos(':', ASubTracks);
@@ -364,20 +364,15 @@ begin
     TryStrToInt(Copy(ASubTracks, k + 1, MaxInt), iEnglish) and
     (iCount >= 0) and (iEnglish >= 0) and (iEnglish <= iCount);
   if not Result then Exit;
-  SB := TStringBuilder.Create;
-  try
-    for i := 1 to iCount do
-    begin
-      SB.Append(' --edit track:s').Append(i);
-      if i = iEnglish then
-        SB.Append(' --set flag-default=1 --set flag-forced=1')
-      else
-        SB.Append(' --set flag-default=0 --set flag-forced=0');
-    end;
-    AArgs := SB.ToString;
-  finally
-    SB.Free;
+  for i := 1 to iCount do
+  begin
+    SB.Value.Append(' --edit track:s').Append(i);
+    if i = iEnglish then
+      SB.Value.Append(' --set flag-default=1 --set flag-forced=1')
+    else
+      SB.Value.Append(' --set flag-default=0 --set flag-forced=0');
   end;
+  AArgs := SB.Value.ToString;
 end;
 
 end.
