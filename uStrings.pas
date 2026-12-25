@@ -56,6 +56,8 @@ resourcestring
     'Delete %s configuration file';
   rsDropFilesHint =
     'Drop here files to be renamed';
+  rsNoFilesInFolder =
+    'No video or subtitle files found in %s';
   rsCouldNotDelete =
     'Could not delete %s';
   rsChangeMainFonts =

@@ -999,6 +999,11 @@ msgstr "Nee"
 msgid "Could not get exclusive access to \"%s\" to %s. Close any other running program that has this table open, then try again."
 msgstr "Kon geen exclusieve toegang tot \"%s\" krijgen om %s. Sluit elk ander programma dat deze tabel geopend heeft en probeer het opnieuw."
 
+#: ustrings.rsnofilesinfolder
+#, object-pascal-format
+msgid "No video or subtitle files found in %s"
+msgstr "Geen video- of ondertitelbestanden gevonden in %s"
+
 #: ustrings.rsnointernetcannotshow
 #, object-pascal-format
 msgid "No internet connection, so %s cannot be shown."

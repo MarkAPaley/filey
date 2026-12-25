@@ -999,6 +999,11 @@ msgstr "否"
 msgid "Could not get exclusive access to \"%s\" to %s. Close any other running program that has this table open, then try again."
 msgstr "无法获得对“%s”的独占访问权以%s。请关闭打开此表的其他程序，然后重试。"
 
+#: ustrings.rsnofilesinfolder
+#, object-pascal-format
+msgid "No video or subtitle files found in %s"
+msgstr "在 %s 中未找到视频或字幕文件"
+
 #: ustrings.rsnointernetcannotshow
 #, object-pascal-format
 msgid "No internet connection, so %s cannot be shown."

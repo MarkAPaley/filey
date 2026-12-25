@@ -167,6 +167,20 @@ function CopyFileForceDir(const aSource, aDest: String): Boolean;
 procedure DebugLog(const Msg: String);
 function DecodeHTMLEntities(const s: String): String;
 function DeleteIfExists(const AFileName: String): Boolean;
+// Which video a subtitle or .nfo file belongs to: its index in AVideos, or
+// -1. Every name is a full path without its extension, in lower case. The
+// video has the same name, or the same up to a dot ("ep1.en" goes with
+// "ep1"), and is in the same folder or one above it (Subs/ep1.srt). The
+// longest name wins, then the nearest folder.
+function FindVideoFor(AVideos: TStrings; const AFile: String): Integer;
+// Adds APath to AList, or, when APath is a folder, every file in it and
+// its subfolders whose extension is in AExtensions ('.MKV', in any letter
+// case), sorted by path. A file that is itself APath is always added. Hidden and system files and subfolders
+// (.DS_Store, Thumbs.db, .Trash-1000) are left out, and so are subfolders
+// that are links: one that points back up would never end. The folder
+// itself is always read, hidden or a link or not.
+procedure ExpandDroppedPath(const APath: String;
+  AList, AExtensions: TStrings);
 function efn(const fn: String): String;
 function efnOnly(const fn: String): String;
 function ExpandPathName(const Dir: String): String;
@@ -707,6 +721,74 @@ end;
 function FileExists(const Path: String): Boolean;
 begin
   Result := uBaseUtils.FileExists(Path);
+end;
+
+function FindVideoFor(AVideos: TStrings; const AFile: String): Integer;
+var
+  i, BestDir, BestName: Integer;
+  sDir, sFileDir, sFileName, sName: String;
+begin
+  Result := -1;
+  BestDir := 0;
+  BestName := 0;
+  sFileDir := ExtractFilePath(AFile);
+  sFileName := ExtractFileName(AFile);
+  for i := 0 to AVideos.Count - 1 do
+  begin
+    sName := ExtractFileName(AVideos[i]);
+    if (sName = '') or ((sFileName <> sName) and
+      not sFileName.StartsWith(sName + '.')) then Continue;
+    sDir := ExtractFilePath(AVideos[i]);
+    if not sFileDir.StartsWith(sDir) then Continue;
+    if (Length(sName) > BestName) or
+      ((Length(sName) = BestName) and (Length(sDir) > BestDir)) then
+    begin
+      Result := i;
+      BestName := Length(sName);
+      BestDir := Length(sDir);
+    end;
+  end;
+end;
+
+procedure ExpandDroppedPath(const APath: String;
+  AList, AExtensions: TStrings);
+var
+  Found: TSmartStrings;
+
+  procedure ScanDir(const ADir: String);
+  var
+    SR: TSearchRec;
+  begin
+    // faSymLink isn't part of faAnyFile. On Linux, links are only reported
+    // as links when it is asked for.
+    if SysUtils.FindFirst(CombinePath(ADir, '*'), faAnyFile or faSymLink,
+      SR) = 0 then
+    try
+      repeat
+        if (SR.Name = '.') or (SR.Name = '..') or
+          ((SR.Attr and (faHidden or faSysFile)) <> 0) then Continue;
+        if (SR.Attr and faDirectory) = 0 then
+        begin
+          if AExtensions.IndexOf(ExtractFileExt(SR.Name)) >= 0 then
+            Found.Value.Add(CombinePath(ADir, SR.Name));
+        end
+        else if (SR.Attr and faSymLink) = 0 then
+          ScanDir(CombinePath(ADir, SR.Name));
+      until SysUtils.FindNext(SR) <> 0;
+    finally
+      SysUtils.FindClose(SR);
+    end;
+  end;
+
+begin
+  if not DirectoryExists(APath) then
+  begin
+    AList.Add(APath);
+    Exit;
+  end;
+  ScanDir(APath);
+  Found.Value.Sort;
+  AList.AddStrings(Found.Value);
 end;
 
 procedure FindFilesWithMaskList(AList: TStrings; const APath: String;

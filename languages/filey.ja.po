@@ -999,6 +999,11 @@ msgstr "いいえ"
 msgid "Could not get exclusive access to \"%s\" to %s. Close any other running program that has this table open, then try again."
 msgstr "\"%s\" への排他アクセスを取得できなかったため、%s を実行できません。このテーブルを開いている他のプログラムを閉じてから、もう一度お試しください。"
 
+#: ustrings.rsnofilesinfolder
+#, object-pascal-format
+msgid "No video or subtitle files found in %s"
+msgstr "%s に動画ファイルも字幕ファイルも見つかりません"
+
 #: ustrings.rsnointernetcannotshow
 #, object-pascal-format
 msgid "No internet connection, so %s cannot be shown."

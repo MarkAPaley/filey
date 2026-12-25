@@ -20,7 +20,7 @@ interface
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  Classes, DB, SysUtils, fpcunit, testregistry, uUtils, uRunEx;
+  Classes, DB, FileUtil, SysUtils, fpcunit, testregistry, uUtils, uRunEx;
 
 type
   TRenameWouldReplaceTests = class(TTestCase)
@@ -37,6 +37,42 @@ type
     procedure FolderTargetIsReplaced;
     {$IFDEF UNIX}
     procedure BrokenLinkTargetIsReplaced;
+    {$ENDIF}
+  end;
+
+  // FindVideoFor: the video a subtitle or .nfo file is named after.
+  TFindVideoForTests = class(TTestCase)
+  private
+    function Find(const AVideos: array of String;
+      const AFile: String): Integer;
+  published
+    procedure ByNameWhateverTheOrder;
+    procedure LanguageSuffix;
+    procedure LongestNameWins;
+    procedure SubsFolder;
+    procedure OtherFoldersDoNotMatch;
+  end;
+
+  // ExpandDroppedPath: a folder dropped on the list becomes its files.
+  TExpandDroppedPathTests = class(TTestCase)
+  private
+    FDir: String;
+    FExts, FList: TStringList;
+    procedure MakeFile(const AName: String);
+  protected
+    procedure SetUp; override;
+    procedure TearDown; override;
+  published
+    procedure FileStaysItself;
+    procedure FolderBecomesItsFiles;
+    procedure EmptyFolderAddsNothing;
+    procedure OtherExtensionsAreSkipped;
+    procedure OtherFileByItselfIsKept;
+    {$IFDEF UNIX}
+    procedure HiddenIsSkipped;
+    procedure LinkedFolderIsNotFollowed;
+    procedure LinkedFileIsListed;
+    procedure DroppedLinkToFolderIsRead;
     {$ENDIF}
   end;
 
@@ -288,8 +324,180 @@ begin
   AssertTrue('a nil dereference counts', bCaught);
 end;
 
+// Paths are written with '/' here and changed to the platform's own.
+function TFindVideoForTests.Find(const AVideos: array of String;
+  const AFile: String): Integer;
+var
+  s: String;
+  SL: TStringList;
+begin
+  SL := TStringList.Create;
+  try
+    for s in AVideos do SL.Add(SetDirSeparators(s));
+    Result := FindVideoFor(SL, SetDirSeparators(AFile));
+  finally
+    SL.Free;
+  end;
+end;
+
+procedure TFindVideoForTests.ByNameWhateverTheOrder;
+begin
+  AssertEquals(0, Find(['/tv/ep1', '/tv/ep2'], '/tv/ep1'));
+  AssertEquals(1, Find(['/tv/ep1', '/tv/ep2'], '/tv/ep2'));
+  AssertEquals(-1, Find(['/tv/ep1', '/tv/ep2'], '/tv/tvshow'));
+  AssertEquals(-1, Find([], '/tv/ep1'));
+end;
+
+procedure TFindVideoForTests.LanguageSuffix;
+begin
+  AssertEquals(0, Find(['/tv/ep1', '/tv/ep2'], '/tv/ep1.en'));
+  AssertEquals('ep10 is not ep1', -1, Find(['/tv/ep1'], '/tv/ep10'));
+end;
+
+procedure TFindVideoForTests.LongestNameWins;
+begin
+  AssertEquals(1, Find(['/tv/show', '/tv/show.s01e01'],
+    '/tv/show.s01e01.en'));
+end;
+
+procedure TFindVideoForTests.SubsFolder;
+begin
+  AssertEquals(0, Find(['/tv/ep1', '/tv/ep2'], '/tv/subs/ep1'));
+  AssertEquals('nearest', 1, Find(['/tv/ep1', '/tv/s2/ep1'],
+    '/tv/s2/subs/ep1'));
+end;
+
+procedure TFindVideoForTests.OtherFoldersDoNotMatch;
+begin
+  AssertEquals(1, Find(['/tv/s1/ep1', '/tv/s2/ep1'], '/tv/s2/ep1'));
+  AssertEquals(-1, Find(['/tv/s1/ep1'], '/tv/s2/ep1'));
+  AssertEquals(-1, Find(['/tv/s1/ep1'], '/tv/s10/ep1'));
+end;
+
+procedure TExpandDroppedPathTests.MakeFile(const AName: String);
+begin
+  ForceDirectories(ExtractFileDir(FDir + AName));
+  with TStringList.Create do
+  try
+    SaveToFile(FDir + AName);
+  finally
+    Free;
+  end;
+end;
+
+procedure TExpandDroppedPathTests.SetUp;
+begin
+  FDir := IncludeTrailingPathDelimiter(GetTempDir(False)) +
+    'fileytests-drop-' + IntToStr(GetProcessID) + '-' +
+    IntToStr(GetTickCount64) + PathDelim;
+  ForceDirectories(FDir);
+  FList := TStringList.Create;
+  FExts := TStringList.Create;
+  FExts.Add('.MKV');
+  FExts.Add('.SRT');
+end;
+
+procedure TExpandDroppedPathTests.TearDown;
+begin
+  FreeAndNil(FList);
+  FreeAndNil(FExts);
+  // Removes links themselves, not what they point to.
+  DeleteDirectory(ExcludeTrailingPathDelimiter(FDir), False);
+end;
+
+procedure TExpandDroppedPathTests.FileStaysItself;
+begin
+  MakeFile('a.mkv');
+  ExpandDroppedPath(FDir + 'a.mkv', FList, FExts);
+  AssertEquals(1, FList.Count);
+  AssertEquals(FDir + 'a.mkv', FList[0]);
+end;
+
+procedure TExpandDroppedPathTests.FolderBecomesItsFiles;
+var
+  sSub: String;
+begin
+  sSub := 'Season 1' + PathDelim;
+  MakeFile(sSub + 'b.mkv');
+  MakeFile(sSub + 'a.srt');
+  MakeFile('c.mkv');
+  // With and without the trailing delimiter: no doubled one in the paths.
+  ExpandDroppedPath(FDir, FList, FExts);
+  ExpandDroppedPath(ExcludeTrailingPathDelimiter(FDir), FList, FExts);
+  AssertEquals(6, FList.Count);
+  AssertTrue('c', FList.IndexOf(FDir + 'c.mkv') >= 0);
+  AssertTrue('a before b', FList.IndexOf(FDir + sSub + 'b.mkv') =
+    FList.IndexOf(FDir + sSub + 'a.srt') + 1);
+  AssertEquals(FList[0], FList[3]);
+end;
+
+procedure TExpandDroppedPathTests.OtherExtensionsAreSkipped;
+begin
+  MakeFile('cover.jpg');
+  MakeFile('README');
+  MakeFile('RARBG.txt');
+  MakeFile('a.mkv');
+  MakeFile('b.Mkv');
+  ExpandDroppedPath(FDir, FList, FExts);
+  AssertEquals(2, FList.Count);
+  AssertEquals(FDir + 'a.mkv', FList[0]);
+  AssertEquals(FDir + 'b.Mkv', FList[1]);
+end;
+
+procedure TExpandDroppedPathTests.OtherFileByItselfIsKept;
+begin
+  MakeFile('cover.jpg');
+  ExpandDroppedPath(FDir + 'cover.jpg', FList, FExts);
+  AssertEquals(1, FList.Count);
+end;
+
+procedure TExpandDroppedPathTests.EmptyFolderAddsNothing;
+begin
+  ExpandDroppedPath(FDir, FList, FExts);
+  AssertEquals(0, FList.Count);
+end;
+
+{$IFDEF UNIX}
+procedure TExpandDroppedPathTests.HiddenIsSkipped;
+begin
+  MakeFile('.hidden.mkv');
+  MakeFile('.Trash-1000/old.mkv');
+  MakeFile('a.mkv');
+  ExpandDroppedPath(FDir, FList, FExts);
+  AssertEquals(1, FList.Count);
+  AssertEquals(FDir + 'a.mkv', FList[0]);
+end;
+
+procedure TExpandDroppedPathTests.LinkedFolderIsNotFollowed;
+begin
+  MakeFile('a.mkv');
+  AssertEquals(0, fpSymlink(PChar(FDir), PChar(FDir + 'loop')));
+  ExpandDroppedPath(FDir, FList, FExts);
+  AssertEquals(1, FList.Count);
+end;
+
+procedure TExpandDroppedPathTests.LinkedFileIsListed;
+begin
+  MakeFile('a.mkv');
+  AssertEquals(0, fpSymlink(PChar(FDir + 'a.mkv'), PChar(FDir + 'b.mkv')));
+  ExpandDroppedPath(FDir, FList, FExts);
+  AssertEquals(2, FList.Count);
+end;
+
+procedure TExpandDroppedPathTests.DroppedLinkToFolderIsRead;
+begin
+  MakeFile('real/a.mkv');
+  AssertEquals(0, fpSymlink(PChar(FDir + 'real'), PChar(FDir + 'link')));
+  ExpandDroppedPath(FDir + 'link', FList, FExts);
+  AssertEquals(1, FList.Count);
+  AssertEquals(FDir + 'link/a.mkv', FList[0]);
+end;
+{$ENDIF}
+
 initialization
   RegisterTest(TRenameWouldReplaceTests);
+  RegisterTest(TFindVideoForTests);
+  RegisterTest(TExpandDroppedPathTests);
   RegisterTest(TRunExCommandTests);
   RegisterTest(TVideoResolutionTests);
   RegisterTest(TProgrammingErrorTests);

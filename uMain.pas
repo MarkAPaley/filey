@@ -2231,20 +2231,50 @@ begin
     FDbf[dbList].aDB.FieldByName(sFieldName).AsString := sValue;
 end;
 
+// A subtitle or .nfo file is named after its video: the one FindVideoFor
+// finds by name or, failing that, the one listed before it if that is in
+// the same folder. With neither, TO stays empty and it isn't renamed.
 procedure TForm1.AssignRootNameToAssociatedFiles;
 var
-  RootTo: String = '';
+  Roots, Videos: TSmartStrings; // same index: new name, and FileKey
   db: TDbf;
+  i, iBefore: Integer;
+  sKey: String;
+
+  function FileKey: String;
+  begin
+    Result := UTF8LowerCase(FFields.ListFromPath + efnOnly(FFields.ListFrom));
+  end;
+
 begin
   db := FDbf[dbList].aDB;
   db.IndexName := 'SORTORDER';
+  // All the videos first: a file can be listed ahead of its video.
   db.First;
   while not db.EOF do
   begin
-    if FFields.ListTreeLevel = '0' then RootTo := efnOnly(FFields.ListTo);
+    if FFields.ListTreeLevel = '0' then
+    begin
+      Videos.Value.Add(FileKey);
+      Roots.Value.Add(efnOnly(FFields.ListTo));
+    end;
+    db.Next;
+  end;
+  iBefore := -1;
+  db.First;
+  while not db.EOF do
+  begin
+    if FFields.ListTreeLevel = '0' then Inc(iBefore);
     if FFields.ListTreeLevel = '1' then
-      FFields.ListTo := FixWinFileName(RootTo +
-        FFields.GetValue(dbList, 'EXTENSION'));
+    begin
+      sKey := FileKey;
+      i := FindVideoFor(Videos.Value, sKey);
+      if (i < 0) and (iBefore >= 0) and (ExtractFilePath(sKey) =
+        ExtractFilePath(Videos.Value[iBefore])) then i := iBefore;
+      if (i >= 0) and (Roots.Value[i] <> '') then
+        FFields.ListTo := FixWinFileName(Roots.Value[i] +
+          FFields.GetValue(dbList, 'EXTENSION'));
+    end;
     db.Next;
   end;
 end;
@@ -3695,17 +3725,30 @@ end;
 procedure TForm1.FormDropFiles(Sender: TObject;
   const FileNames: array of String);
 var
-  Files: TSmartStrings; // Managed record - no .Create/.Free required!
+  // Managed records - no .Create/.Free required!
+  Extensions, Files: TSmartStrings;
   i: Integer;
+  s: String;
 begin
 
   // Drops reach the form even while TSmartBusyState has every control
   // disabled, and AddFiles needs LIST.DBF, which isn't open until
   // DeferredStartup finishes.
   if FIsStartingUp then Exit;
-  for i := Low(FileNames) to High(FileNames) do Files.Value.Add(FileNames[i]);
+  // A folder stands for the files in it that filey can rename. Others
+  // (cover.jpg, RARBG.txt) would only sit in the list, and could bring up
+  // the select-a-show panel. A file dropped by itself is always added.
+  Extensions.Value.AddStrings(Video_File_Extensions.Value);
+  for s in Subtitle_Extensions do Extensions.Value.Add(s);
+  for i := Low(FileNames) to High(FileNames) do
+    ExpandDroppedPath(FileNames[i], Files.Value, Extensions.Value);
 
-  if Files.Value.Count <= 0 then Exit;
+  if Files.Value.Count <= 0 then
+  begin
+    if Length(FileNames) > 0 then StatusBar.Panels[0].Text :=
+        Format(rsNoFilesInFolder, [FileNames[High(FileNames)]]);
+    Exit;
+  end;
   AddFiles(Files.Value);
 end;
 
