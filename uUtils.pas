@@ -167,7 +167,7 @@ function CopyFileForceDir(const aSource, aDest: String): Boolean;
 procedure DebugLog(const Msg: String);
 function DecodeHTMLEntities(const s: String): String;
 function DeleteIfExists(const AFileName: String): Boolean;
-// Which video a subtitle or .nfo file belongs to: its index in AVideos, or
+// Which video a sidecar (subtitles, .nfo) belongs to: its index in AVideos, or
 // -1. Every name is a full path without its extension, in lower case. The
 // video has the same name, or the same up to a dot ("ep1.en" goes with
 // "ep1"), and is in the same folder or one above it (Subs/ep1.srt). The

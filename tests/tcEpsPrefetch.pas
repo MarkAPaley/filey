@@ -186,7 +186,7 @@ begin
   AddShow('GAMMA', 'Gamma', '');
   AddFile('Alpha', '');
   AddFile('Beta', 'Beta S01E01 Pilot.mkv'); // already named
-  AddFile('Gamma', '', fkCompanion); // not a video file: a subtitle row
+  AddFile('Gamma', '', fkSidecar); // not a video file: its sidecar
   AssertEquals('', Pages);
   AddFile('Gamma', '');
   AssertEquals(BASE + 'Alpha/,' + BASE + 'Gamma/', Pages);

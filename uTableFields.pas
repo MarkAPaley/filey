@@ -39,9 +39,10 @@ uses
   Classes, SysUtils, uDBF;
 
 type
-  // What a file in the list is: a video, a file that goes with a video and
-  // is named after it (subtitles, .nfo), or anything else, never renamed.
-  TFileKind = (fkVideo, fkCompanion, fkOther);
+  // What a file in the list is: a video; a sidecar, the usual term for a
+  // file that sits beside another, shares its base name and is renamed with
+  // it (here a video's subtitles or .nfo); or anything else, never renamed.
+  TFileKind = (fkVideo, fkSidecar, fkOther);
 
 const
   // How LIST's TREELEVEL field stores each kind.

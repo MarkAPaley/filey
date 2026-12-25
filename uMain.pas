@@ -44,7 +44,8 @@ uses
   uTableFields, uUndoLogGrid, uVideoProbe, uZipExtract, Zipper;
 
 const
-  Subtitle_Extensions: array[1..4] of String =
+  // Files that go with a video and are named after it (fkSidecar).
+  Sidecar_Extensions: array[1..4] of String =
     ('.IDX', '.SUB', '.NFO', '.SRT');
 
   // Buffer sizes
@@ -333,7 +334,7 @@ type
     procedure AskToMoveAppImage(Data: PtrInt);
     procedure AssignFoundEp;
     procedure AssignListFieldIfEmpty(const sFieldName, sValue: String);
-    procedure AssignRootNameToAssociatedFiles;
+    procedure AssignRootNameToSidecars;
     procedure AttributionLinkClick(Sender: TObject; const SRC: ThtString;
       var Handled: Boolean);
     procedure BrowserStatusChange(Sender: TObject);
@@ -2231,10 +2232,10 @@ begin
     FDbf[dbList].aDB.FieldByName(sFieldName).AsString := sValue;
 end;
 
-// A subtitle or .nfo file is named after its video: the one FindVideoFor
+// A sidecar (subtitles, .nfo) is named after its video: the one FindVideoFor
 // finds by name or, failing that, the one listed before it if that is in
 // the same folder. With neither, TO stays empty and it isn't renamed.
-procedure TForm1.AssignRootNameToAssociatedFiles;
+procedure TForm1.AssignRootNameToSidecars;
 var
   Roots, Videos: TSmartStrings; // same index: new name, and FileKey
   db: TDbf;
@@ -2265,7 +2266,7 @@ begin
   while not db.EOF do
   begin
     if FFields.ListFileKind = fkVideo then Inc(iBefore);
-    if FFields.ListFileKind = fkCompanion then
+    if FFields.ListFileKind = fkSidecar then
     begin
       sKey := FileKey;
       i := FindVideoFor(Videos.Value, sKey);
@@ -3739,7 +3740,7 @@ begin
   // (cover.jpg, RARBG.txt) would only sit in the list, and could bring up
   // the select-a-show panel. A file dropped by itself is always added.
   Extensions.Value.AddStrings(Video_File_Extensions.Value);
-  for s in Subtitle_Extensions do Extensions.Value.Add(s);
+  for s in Sidecar_Extensions do Extensions.Value.Add(s);
   for i := Low(FileNames) to High(FileNames) do
     ExpandDroppedPath(FileNames[i], Files.Value, Extensions.Value);
 
@@ -4565,7 +4566,7 @@ begin
   actLookupEpsExecute(Form1);
   // Clear was pressed: AddFiles clears the list as soon as this returns.
   if FStopScan then Exit;
-  AssignRootNameToAssociatedFiles;
+  AssignRootNameToSidecars;
   SetListTextWidth;
   db.IndexName := 'SORTORDER';
   db.RegenerateIndexes;
@@ -4630,18 +4631,18 @@ begin
   // project. IndexStr accepts the static array directly as an open array
   // and does the same case-sensitive linear match on every version.
   if Video_File_Extensions.Value.Find(sUpExt, IndexOf) then Kind := fkVideo
-  else if IndexStr(sUpExt, Subtitle_Extensions) > -1 then Kind := fkCompanion
+  else if IndexStr(sUpExt, Sidecar_Extensions) > -1 then Kind := fkSidecar
   else
     Kind := fkOther;
   FFields.ListFileKind := Kind;
-  // Video files only: an associated file's name comes from its video
-  // file's (AssignRootNameToAssociatedFiles), so what ffprobe says about a
+  // Video files only: a sidecar's name comes from its video
+  // file's (AssignRootNameToSidecars), so what ffprobe says about a
   // subtitle file was never used - it only cost a process start (through
   // Wine, for the bundled ffprobe.exe on Linux).
   if Kind = fkVideo then GetMKVAttributes(sGiven);
   // FROM as it now reads: the name alone, entities decoded.
   Parts := FEpisodeMatcher.ReadFileName(sGiven, FFields.ListFrom,
-    Kind in [fkVideo, fkCompanion]);
+    Kind in [fkVideo, fkSidecar]);
   if Parts.BadEpNum <> '' then
     LogError(sb(['Invalid episode number format: ', Parts.BadEpNum,
       ' from file: ', Copy(sGiven, 1, 50)]));
@@ -4773,8 +4774,8 @@ end;
 // Only the ffprobe processes run in the background. LIST is read here and
 // written by GetMKVAttributes on the main thread, as before.
 //
-// Subtitle and other associated files aren't probed: their names come
-// from their video file's (AssignRootNameToAssociatedFiles), so nothing
+// Sidecars (subtitles, .nfo) aren't probed: their names come
+// from their video file's (AssignRootNameToSidecars), so nothing
 // ffprobe could say about them is used. ParseListRow skips them too.
 procedure TForm1.PrefetchProbes;
 var
@@ -6457,7 +6458,7 @@ begin
   // AfterScroll, DBGridShowsBeforeScroll, and LogBeforeScroll/AfterScroll
   // did not, so any loop that disables controls and then navigates
   // dbList/dbShows/dbLog record-by-record (ParseFilesList, RenameThisList,
-  // actLookupEpsExecute, AssignRootNameToAssociatedFiles,
+  // actLookupEpsExecute, AssignRootNameToSidecars,
   // ShowEpisodeParsingStats, the shows sync, undo, etc.) was doing this
   // work on every single row. Guarding it once here, rather than in each
   // handler, protects every existing and future caller without relying on

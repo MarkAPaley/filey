@@ -40,7 +40,7 @@ type
     {$ENDIF}
   end;
 
-  // FindVideoFor: the video a subtitle or .nfo file is named after.
+  // FindVideoFor: the video a sidecar (subtitles, .nfo) is named after.
   TFindVideoForTests = class(TTestCase)
   private
     function Find(const AVideos: array of String;
