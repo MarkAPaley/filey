@@ -2641,6 +2641,7 @@ begin
   if DbfHasIndex(FDbf[dbShows].aDB, 'TITLE') then
     FDbf[dbShows].aDB.IndexName := 'TITLE';
   AdjustColumns(DBGridShows);
+  UpdateStatusBar; // the unfiltered record count
 end;
 
 procedure TForm1.CloseGrid(var aGrid: TDBGrid);
@@ -6290,6 +6291,9 @@ begin
   FShowsFilter.Find(ShowsFilterEdit.Text, False);
   ShowsFilterEdit.Button.Enabled := ShowsFilterEdit.Text <> '';
   SmartAutoAdjustColumns(DBGridShows, FShowsColumnsThrottle);
+  // Find moves through the table with its controls disabled, when
+  // ShowStatusDBF does nothing, so the new record count is shown here.
+  UpdateStatusBar;
 end;
 
 procedure TForm1.ShowsFilterEditEditingDone(Sender: TObject);
