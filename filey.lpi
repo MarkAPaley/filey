@@ -94,7 +94,7 @@
               <ShowHintsForSenderNotUsed Value="True"/>
             </Verbosity>
             <CompilerMessages>
-              <IgnoredMessages idx3124="True" idx3123="True"/>
+              <IgnoredMessages idx5024="True" idx3124="True" idx3123="True"/>
             </CompilerMessages>
             <CustomOptions Value="-dDEBUG
 -gw -godwarfsets
@@ -215,7 +215,7 @@
               <ShowHintsForSenderNotUsed Value="True"/>
             </Verbosity>
             <CompilerMessages>
-              <IgnoredMessages idx3124="True" idx3123="True"/>
+              <IgnoredMessages idx5024="True" idx3124="True" idx3123="True"/>
             </CompilerMessages>
             <CustomOptions Value="-dDEBUG"/>
           </Other>
