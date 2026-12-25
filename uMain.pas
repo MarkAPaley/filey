@@ -2221,7 +2221,7 @@ begin
   // Note: do NOT set db.Exclusive := True here — it has no matching
   // restore and would lock the dataset for all subsequent lookups in
   // the same batch (causing S02E01, S03E01, etc. to be skipped).
-  if FFields.ListTreeLevel = '0' then
+  if FFields.ListFileKind = fkVideo then
     FFields.ListTo := AppendReleaseGroup(sFinalResult, FFields.ListFrom);
 end;
 
@@ -2253,7 +2253,7 @@ begin
   db.First;
   while not db.EOF do
   begin
-    if FFields.ListTreeLevel = '0' then
+    if FFields.ListFileKind = fkVideo then
     begin
       Videos.Value.Add(FileKey);
       Roots.Value.Add(efnOnly(FFields.ListTo));
@@ -2264,8 +2264,8 @@ begin
   db.First;
   while not db.EOF do
   begin
-    if FFields.ListTreeLevel = '0' then Inc(iBefore);
-    if FFields.ListTreeLevel = '1' then
+    if FFields.ListFileKind = fkVideo then Inc(iBefore);
+    if FFields.ListFileKind = fkCompanion then
     begin
       sKey := FileKey;
       i := FindVideoFor(Videos.Value, sKey);
@@ -4606,8 +4606,8 @@ end;
 
 procedure TForm1.ParseListRow;
 var
-  bEpisodeFile: Boolean;
   IndexOf: Integer = 0;
+  Kind: TFileKind;
   Parts: TFileNameParts;
   sGiven, sUpExt: String;
 begin
@@ -4623,28 +4623,25 @@ begin
   FFields.ListFromPath := ExtractFilePath(sGiven);
   FFields.ListToPath := ExtractFilePath(sGiven);
   sUpExt := UTF8UpperCase(FFields.ListExt);
-  // assign video file 0, associated file 1, anything else 9
-  if Video_File_Extensions.Value.Find(sUpExt, IndexOf) then
-    FFields.ListTreeLevel := '0'
+  // IndexStr (StrUtils) instead of "in". The in-operator over an
+  // array-of-String is not available in any RELEASED FPC - it fails to
+  // compile on 3.2.2 in both objfpc and delphi modes ("Operator is not
+  // overloaded"), and there is no operator overload for it in this
+  // project. IndexStr accepts the static array directly as an open array
+  // and does the same case-sensitive linear match on every version.
+  if Video_File_Extensions.Value.Find(sUpExt, IndexOf) then Kind := fkVideo
+  else if IndexStr(sUpExt, Subtitle_Extensions) > -1 then Kind := fkCompanion
   else
-    // IndexStr (StrUtils) instead of "in". The in-operator over an
-    // array-of-String is not available in any RELEASED FPC - it fails to
-    // compile on 3.2.2 in both objfpc and delphi modes ("Operator is not
-    // overloaded"), and there is no operator overload for it in this
-    // project. IndexStr accepts the static array directly as an open array
-    // and does the same case-sensitive linear match on every version.
-    FFields.ListTreeLevel := IfThen(IndexStr(sUpExt, Subtitle_Extensions) >
-      -1, '1', '9');
-  bEpisodeFile := Video_File_Extensions.Value.Find(sUpExt, IndexOf) or
-    (IndexStr(sUpExt, Subtitle_Extensions) > -1);
+    Kind := fkOther;
+  FFields.ListFileKind := Kind;
   // Video files only: an associated file's name comes from its video
   // file's (AssignRootNameToAssociatedFiles), so what ffprobe says about a
   // subtitle file was never used - it only cost a process start (through
   // Wine, for the bundled ffprobe.exe on Linux).
-  if FFields.ListTreeLevel = '0' then GetMKVAttributes(sGiven);
+  if Kind = fkVideo then GetMKVAttributes(sGiven);
   // FROM as it now reads: the name alone, entities decoded.
   Parts := FEpisodeMatcher.ReadFileName(sGiven, FFields.ListFrom,
-    bEpisodeFile);
+    Kind in [fkVideo, fkCompanion]);
   if Parts.BadEpNum <> '' then
     LogError(sb(['Invalid episode number format: ', Parts.BadEpNum,
       ' from file: ', Copy(sGiven, 1, 50)]));

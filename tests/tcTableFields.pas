@@ -45,6 +45,7 @@ type
     procedure PathWrittenOnlyWhileBlank;
     procedure ReadOnlyMediaIsReportedNotWritten;
     procedure LogUndoIsSet;
+    procedure FileKindIsStored;
   end;
 
 implementation
@@ -66,6 +67,7 @@ begin
   try
     Defs.Add('TITLE', ftString, 40);
     Defs.Add('FROMPATH', ftString, 60);
+    Defs.Add('TREELEVEL', ftString, 1);
     FTables[dbList].aDB := NewTable('list.dbf', Defs);
     Defs.Clear;
     Defs.Add('UNDO', ftBoolean);
@@ -195,6 +197,22 @@ begin
   AssertTrue(Log.FieldByName('UNDO').AsBoolean);
   FFields.SetLogUndo(False);
   AssertFalse(Log.FieldByName('UNDO').AsBoolean);
+end;
+
+procedure TTableFieldsTests.FileKindIsStored;
+var
+  Kind: TFileKind;
+begin
+  FTables[dbList].aDB.Append;
+  FTables[dbList].aDB.Post;
+  AssertTrue('blank', FFields.ListFileKind = fkOther);
+  for Kind in TFileKind do
+  begin
+    FFields.ListFileKind := Kind;
+    AssertTrue(FFields.ListFileKind = Kind);
+    AssertEquals(FILE_KIND_CODES[Kind], FFields.GetValue(dbList,
+      'TREELEVEL'));
+  end;
 end;
 
 initialization

@@ -131,7 +131,7 @@ var
     Tbl.First;
     while not Tbl.EOF do
     begin
-      if (FFields.ListTreeLevel = '0') and FFields.ListTo.IsEmpty then
+      if (FFields.ListFileKind = fkVideo) and FFields.ListTo.IsEmpty then
       begin
         sKey := FFields.ListTitle.Key;
         if sKey.IsNotEmpty then Keys.Value.Add(sKey);

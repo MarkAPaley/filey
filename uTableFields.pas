@@ -39,6 +39,15 @@ uses
   Classes, SysUtils, uDBF;
 
 type
+  // What a file in the list is: a video, a file that goes with a video and
+  // is named after it (subtitles, .nfo), or anything else, never renamed.
+  TFileKind = (fkVideo, fkCompanion, fkOther);
+
+const
+  // How LIST's TREELEVEL field stores each kind.
+  FILE_KIND_CODES: array[TFileKind] of String = ('0', '1', '9');
+
+type
   PDBFArray = ^TDBFArray;
 
   TTableMessageEvent = procedure(const AMessage: String) of object;
@@ -52,8 +61,10 @@ type
     function CanUse(ADbType: TDbType): Boolean;
     function GetEps(AIndex: Integer): String;
     function GetList(AIndex: Integer): String;
+    function GetListFileKind: TFileKind;
     function GetShows(AIndex: Integer): String;
     procedure SetList(AIndex: Integer; const AValue: String);
+    procedure SetListFileKind(AValue: TFileKind);
     procedure SetListIfBlank(AIndex: Integer; const AValue: String);
     procedure Store(ADbType: TDbType; const AField, AValue: String);
 
@@ -79,14 +90,16 @@ type
     property ListEpName: String index 1 read GetList write SetList;
     property ListEpNum: String index 2 read GetList write SetList;
     property ListExt: String index 3 read GetList write SetList;
+    // TREELEVEL; fkOther while it is blank.
+    property ListFileKind: TFileKind read GetListFileKind
+      write SetListFileKind;
     property ListFrom: String index 4 read GetList write SetList;
     // Written only while blank: the first path a file is given stays.
-    property ListFromPath: String index 9 read GetList write SetListIfBlank;
+    property ListFromPath: String index 8 read GetList write SetListIfBlank;
     property ListNameNPath: String index 5 read GetList write SetList;
     property ListTitle: String index 6 read GetList write SetList;
     property ListTo: String index 7 read GetList write SetList;
-    property ListToPath: String index 10 read GetList write SetListIfBlank;
-    property ListTreeLevel: String index 8 read GetList write SetList;
+    property ListToPath: String index 9 read GetList write SetListIfBlank;
     property OnReadOnly: TTableMessageEvent read FOnReadOnly write FOnReadOnly;
     property ShowsDirectory: String index 0 read GetShows;
     property ShowsLookUpDate: String index 1 read GetShows;
@@ -100,9 +113,9 @@ uses
 
 const
   EPS_FIELDS: array[0..2] of String = ('EPNAME', 'SORTORDER', 'TITLE');
-  LIST_FIELDS: array[0..10] of String = ('DIRECTORY', 'EPNAME', 'EPNUM',
-    'EXTENSION', 'FROM', 'NAMENPATH', 'TITLE', 'TO', 'TREELEVEL',
-    'FROMPATH', 'TOPATH');
+  LIST_FIELDS: array[0..9] of String = ('DIRECTORY', 'EPNAME', 'EPNUM',
+    'EXTENSION', 'FROM', 'NAMENPATH', 'TITLE', 'TO', 'FROMPATH', 'TOPATH');
+  FILE_KIND_FIELD = 'TREELEVEL';
   SHOWS_FIELDS: array[0..2] of String = ('DIRECTORY', 'LOOKUPDATE', 'TITLE');
 
 constructor TTableFields.Create(ATables: PDBFArray; AShuttingDown: PBoolean);
@@ -125,6 +138,16 @@ end;
 function TTableFields.GetList(AIndex: Integer): String;
 begin
   Result := GetValue(dbList, LIST_FIELDS[AIndex]);
+end;
+
+function TTableFields.GetListFileKind: TFileKind;
+var
+  sCode: String;
+begin
+  sCode := GetValue(dbList, FILE_KIND_FIELD);
+  for Result := Low(TFileKind) to High(TFileKind) do
+    if FILE_KIND_CODES[Result] = sCode then Exit;
+  Result := fkOther;
 end;
 
 function TTableFields.GetShows(AIndex: Integer): String;
@@ -157,6 +180,11 @@ end;
 procedure TTableFields.SetList(AIndex: Integer; const AValue: String);
 begin
   SetValue(dbList, LIST_FIELDS[AIndex], AValue);
+end;
+
+procedure TTableFields.SetListFileKind(AValue: TFileKind);
+begin
+  SetValue(dbList, FILE_KIND_FIELD, FILE_KIND_CODES[AValue]);
 end;
 
 procedure TTableFields.SetListIfBlank(AIndex: Integer; const AValue: String);

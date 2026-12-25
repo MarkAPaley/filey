@@ -39,7 +39,7 @@ type
     FPrefetch: TEpsPrefetch;
     FShuttingDown: Boolean;
     FTables: TDBFArray;
-    procedure AddFile(const ATitle, ATo: String; const ALevel: String = '0');
+    procedure AddFile(const ATitle, ATo: String; AKind: TFileKind = fkVideo);
     procedure AddShow(const ASearchThis, ADirectory, ALookUpDate: String);
     function NewTable(const AName: String; AList: Boolean): TAccessDbf;
     function Pages: String;
@@ -105,10 +105,10 @@ begin
   Result.Open;
 end;
 
-// A LIST.DBF row: a video file (tree level 0) with ATitle parsed from its
-// name, and ATo its new name ('' while it has none).
+// A LIST.DBF row: a video file (unless AKind says otherwise) with ATitle
+// parsed from its name, and ATo its new name ('' while it has none).
 procedure TEpsPrefetchTests.AddFile(const ATitle, ATo: String;
-  const ALevel: String);
+  AKind: TFileKind);
 var
   Tbl: TDbf;
 begin
@@ -116,7 +116,7 @@ begin
   Tbl.Append;
   Tbl.FieldByName('TITLE').AsString := ATitle;
   Tbl.FieldByName('TO').AsString := ATo;
-  Tbl.FieldByName('TREELEVEL').AsString := ALevel;
+  Tbl.FieldByName('TREELEVEL').AsString := FILE_KIND_CODES[AKind];
   Tbl.Post;
 end;
 
@@ -186,7 +186,7 @@ begin
   AddShow('GAMMA', 'Gamma', '');
   AddFile('Alpha', '');
   AddFile('Beta', 'Beta S01E01 Pilot.mkv'); // already named
-  AddFile('Gamma', '', '1'); // not a video file: a subtitle or folder row
+  AddFile('Gamma', '', fkCompanion); // not a video file: a subtitle row
   AssertEquals('', Pages);
   AddFile('Gamma', '');
   AssertEquals(BASE + 'Alpha/,' + BASE + 'Gamma/', Pages);
