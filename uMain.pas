@@ -271,6 +271,9 @@ type
     FShowsColumnsThrottle: TThrottledUI;
     // Finding a show by filtering SHOWS.DBF (uShowsFilter).
     FShowsFilter: TShowsFilter;
+    // Runs once typing in ShowsFilterEdit pauses (SHOWS_FILTER_DELAY_MS).
+    // Enabled = the box has text the grid isn't filtered on yet.
+    FShowsFilterTimer: TTimer;
     // About > Source Code's tabs, find boxes and file drop-down.
     FSourceTab: TSourceCodeTab;
     FStartupQueued: Boolean;
@@ -316,6 +319,8 @@ type
     // Application.OnActivate: looks for missing tools again after the user
     // has copied or run an install command (see FToolRecheckUntil).
     procedure AppActivate(Sender: TObject);
+    // Filters DBGridShows on ShowsFilterEdit's text now, not after a pause.
+    procedure ApplyShowsFilter;
     procedure ApplySpringColumn(const Grid: TDBGrid;
       const AIndex: Integer = -1);
     // Right to left while the language is written that way (Hebrew), left
@@ -483,6 +488,9 @@ type
       ALeft, ATop, AWidth, AHeight: Integer); overload;
     procedure SetFilterEpsOnTitle;
     procedure SetListTextWidth;
+    // Puts AText in ShowsFilterEdit and filters at once: for code, which
+    // may go on to use the filtered table. Typing waits for the timer.
+    procedure SetShowsFilterText(const AText: String);
     procedure SetTabSheetListButtons;
     procedure SetupBrowser;
     procedure SetupDbAbout;
@@ -508,6 +516,7 @@ type
     procedure ShowStatusBrowser;
     procedure ShowStatusDBF(aDbType: TDbType);
     procedure ShowStatusSourceCode;
+    procedure ShowsFilterTimerTimer(Sender: TObject);
     procedure SmartAutoAdjustColumns(aGrid: TDBGrid;
       var AThrottle: TThrottledUI);
     procedure SourceTabStatusChange(Sender: TObject);
@@ -949,6 +958,9 @@ end;
 
 const
 
+  // How long typing in ShowsFilterEdit must pause before it filters.
+  SHOWS_FILTER_DELAY_MS = 150;
+
   // About > Info install commands (RunInstallInTerminal, AppActivate).
   // How often the open terminal is checked on, and for how long.
   INSTALL_POLL_MS = 1000;
@@ -1220,7 +1232,7 @@ begin
   DBGridList.Enabled := False;
   ZapPackTable(FDbf[dbList].aDB);
   FDbf[dbList].aRecCountDirty := True;
-  ShowsFilterEdit.Text := '';
+  SetShowsFilterText('');
   SetTabSheetListButtons;
   DBGridList.Hint := rsDropFilesHint;
   DBGridList.Enabled := True;
@@ -1643,6 +1655,9 @@ procedure TForm1.actSelectExecute(Sender: TObject);
   end;
 
 begin
+  // Selected before the typing pause was up: filter first, so the show
+  // picked is one that matches what was typed.
+  if FShowsFilterTimer.Enabled then ShowsFilterTimerTimer(nil);
   RefreshSelection;
   pcMain.ActivePage := tsEps;
   AdjustColumns(DBGridEps);
@@ -2030,6 +2045,17 @@ begin
   Application.QueueAsyncCall(@DeferredToolRecheck, 0);
 end;
 
+procedure TForm1.ApplyShowsFilter;
+begin
+  FShowsFilterTimer.Enabled := False;
+  // Only the grid's filter is wanted here: no whole-key pass (see Find).
+  FShowsFilter.Find(ShowsFilterEdit.Text, False);
+  SmartAutoAdjustColumns(DBGridShows, FShowsColumnsThrottle);
+  // Find moves through the table with its controls disabled, when
+  // ShowStatusDBF does nothing, so the new record count is shown here.
+  UpdateStatusBar;
+end;
+
 procedure TForm1.ApplySpringColumn(const Grid: TDBGrid;
   const AIndex: Integer = -1);
 var
@@ -2152,7 +2178,7 @@ var
   Parts: TNameParts;
 begin
   g.LastTitleFound := FFields.ListTitle;
-  ShowsFilterEdit.Text := g.FoundTitle;
+  SetShowsFilterText(g.FoundTitle);
   s1 := Trim(g.FoundTitle);
   s2 := FFields.ListEpNum;
   MyVarArray := VarArrayOf([s1, s2]);
@@ -2247,6 +2273,7 @@ end;
 procedure TForm1.BitBtnCancelClick(Sender: TObject);
 begin
   ShowsFilterEdit.Text := '';
+  FShowsFilterTimer.Enabled := False; // the filter is lifted below
   FDbf[dbEps].aFilterText := '';
   FDbf[dbEps].aFilterDescription := '';
   FDbf[dbEps].aDB.Filtered := False;
@@ -2627,9 +2654,9 @@ end;
 procedure TForm1.ClearShowsFilter;
 begin
   if not Assigned(FDbf[dbEps].aDB) then Exit;
-  // First: emptying the box runs FShowsFilter.Find(''), which filters on
-  // nothing; the lines below then lift the filter.
   ShowsFilterEdit.Text := '';
+  // Emptying the box started the timer; the lines below lift the filter.
+  FShowsFilterTimer.Enabled := False;
   FDbf[dbEps].aFilterDescription := '';
   FDbf[dbEps].aFilterText := '';
   FDbf[dbEps].aDB.Filtered := False;
@@ -3595,6 +3622,10 @@ begin
   // under normal inter-keystroke typing speed, so a deliberate second
   // keystroke still gets its own column refresh.
   FShowsColumnsThrottle := TThrottledUI.Create(150);
+  FShowsFilterTimer := TTimer.Create(Self);
+  FShowsFilterTimer.Enabled := False;
+  FShowsFilterTimer.Interval := SHOWS_FILTER_DELAY_MS;
+  FShowsFilterTimer.OnTimer := @ShowsFilterTimerTimer;
   Application.AddOnActivateHandler(@AppActivate);
   // InitializeDBFs no longer runs here. It needs CheckResourceFiles to have
   // extracted SHOWS.DBF on a first run, and SetupDbShows -> SyncShowsDatabase
@@ -3620,6 +3651,7 @@ begin
   // A terminal opened for an install command stays open; only filey's
   // wait for it ends here.
   if Assigned(FInstallTimer) then FInstallTimer.Enabled := False;
+  if Assigned(FShowsFilterTimer) then FShowsFilterTimer.Enabled := False;
   FreeAndNil(FInstallTerminal);
   // A Browser tab download that was stopped may still be finishing a
   // request (a connection attempt can't be interrupted). Give it a moment
@@ -5451,7 +5483,7 @@ begin
   else
   begin
     ShowsFilterEdit.Text := sStart;
-    // In case the box already held sStart; as the box's own change does.
+    FShowsFilterTimer.Enabled := False; // filtered here instead
     FShowsFilter.Find(sStart, False);
   end;
   FDbf[dbShows].aRecCountDirty := True;
@@ -5586,6 +5618,13 @@ begin
   if Widest * 2 > Form1.Width then Form1.Width := Widest * 2;
   DBGridList.Width := Widest;
   db.RecNo := curRec;
+end;
+
+procedure TForm1.SetShowsFilterText(const AText: String);
+begin
+  ShowsFilterEdit.Text := AText;
+  // Still off if the box already held AText: nothing to do, as before.
+  if FShowsFilterTimer.Enabled then ApplyShowsFilter;
 end;
 
 procedure TForm1.SetTabSheetListButtons;
@@ -6287,13 +6326,11 @@ end;
 
 procedure TForm1.ShowsFilterEditChange(Sender: TObject);
 begin
-  // Only the grid's filter is wanted here: no whole-key pass (see Find).
-  FShowsFilter.Find(ShowsFilterEdit.Text, False);
   ShowsFilterEdit.Button.Enabled := ShowsFilterEdit.Text <> '';
-  SmartAutoAdjustColumns(DBGridShows, FShowsColumnsThrottle);
-  // Find moves through the table with its controls disabled, when
-  // ShowStatusDBF does nothing, so the new record count is shown here.
-  UpdateStatusBar;
+  // Filter once typing pauses, not on every keystroke: filtering and
+  // counting SHOWS.DBF can take over half a second. Off and on restarts it.
+  FShowsFilterTimer.Enabled := False;
+  FShowsFilterTimer.Enabled := True;
 end;
 
 procedure TForm1.ShowsFilterEditEditingDone(Sender: TObject);
@@ -6325,6 +6362,20 @@ end;
 procedure TForm1.ShowsFilterEditMouseLeave(Sender: TObject);
 begin
   if ShowsFilterEdit.Text = '' then ClearShowsFilter;
+end;
+
+procedure TForm1.ShowsFilterTimerTimer(Sender: TObject);
+begin
+  if not FIsShuttingDown and IsDbOpen(dbShows) then
+  begin
+    // Something is working through SHOWS: leave the timer on, try again.
+    if FDbf[dbShows].aDB.ControlsDisabled then Exit;
+    // An empty box means every show; Find('') would match none.
+    if ShowsFilterEdit.Text = '' then ClearShowsFilter
+    else
+      ApplyShowsFilter;
+  end;
+  FShowsFilterTimer.Enabled := False;
 end;
 
 procedure TForm1.ShowStatusBrowser;
@@ -6399,8 +6450,8 @@ begin
 end;
 
 // Exception: while ShowsFilterEdit has focus, the person is actively
-// typing and watching results update per keystroke, so the debounce is
-// skipped entirely - every keystroke gets its own immediate refresh.
+// typing and watching the results, so the debounce is skipped entirely
+// (the filter itself waits for a pause in typing: FShowsFilterTimer).
 // The debounce still protects the tab-show burst (tsShowsShow + its
 // queued AfterShowsShow) and any Button.Click-triggered path that
 // fires while the edit does NOT have focus (e.g. MouseLeave).

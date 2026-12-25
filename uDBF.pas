@@ -477,6 +477,7 @@ var
   aDB: TDbf;
   Badge: String;
   IsUnique: Boolean = False;
+  StartTick: QWord;
 begin
   aDB := AEntry.aDB;
   if (aDB.Indexes.Count > 0) then
@@ -484,8 +485,12 @@ begin
       aDB.IndexName.IsNotEmpty;
   if AEntry.aRecCountDirty then
   begin
+    StartTick := GetTickCount64;
     AEntry.aCachedRecCount := aDB.ExactRecordCount;
     AEntry.aRecCountDirty := False;
+    DebugLog(sb(['GetDBStatus: ', aDB.TableName, ' recount: ',
+      AEntry.aCachedRecCount, ' of ', aDB.PhysicalRecordCount, ' in ',
+      GetTickCount64 - StartTick, ' ms']));
   end;
   // Badge goes FIRST - see uStrings' rsStatusLocked for why.
   Badge := DbfStatusBadge(aDB);
