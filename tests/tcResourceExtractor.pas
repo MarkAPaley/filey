@@ -33,7 +33,7 @@ type
     FData: String;
     FDir: String;
     FExtractor: TResourceExtractor;
-    FSavedOpPath: UnicodeString;
+    FSavedOpPath: String;
     FStarted: TStringList;
     FZip: String;
     function DataFile(const AName: String): String;
@@ -89,7 +89,7 @@ begin
     for i := 0 to High(Streams) do Streams[i].Free;
   end;
   FSavedOpPath := uBaseUtils.OpPath;
-  uBaseUtils.OpPath := UTF8Decode(ExcludeTrailingPathDelimiter(FData));
+  uBaseUtils.OpPath := ExcludeTrailingPathDelimiter(FData);
   FStarted := TStringList.Create;
   FExtractor := TResourceExtractor.Create(nil,
     ExcludeTrailingPathDelimiter(FData), FZip);

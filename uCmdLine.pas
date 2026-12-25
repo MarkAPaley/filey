@@ -201,7 +201,8 @@ end;
 // (a file or a pipe).
 function WriteToHandle(H: THandle; const AText: String): Boolean;
 var
-  Mode, Written: DWORD;
+  Mode: DWORD = 0;
+  Written: DWORD;
   W: UnicodeString;
   P: PWideChar;
   Remaining, Chunk: DWORD;

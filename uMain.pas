@@ -5198,7 +5198,7 @@ var
   fFrom, fFromPath, fTo, fToPath: TField;
   i: Integer;
   Op: TRenameOperationState;
-  PendingDeletes: array of TBookmark;
+  PendingDeletes: array of TBookmark = nil;
   bMKVBatchOpen: Boolean;
 begin
   // Guard against re-entrancy: MessageDlgEx pumps the message queue while

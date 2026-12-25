@@ -543,7 +543,7 @@ var
   function ToUnix(const ADosName: String): String;
   var
     p: PAnsiChar;
-    r: RawByteString;
+    r: RawByteString = '';
     ws: UnicodeString;
   begin
     Result := '';

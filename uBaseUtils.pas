@@ -61,8 +61,9 @@ var
   // everywhere a TFilePath's own operators/methods are wanted) derives
   // from this value at startup rather than independently recomputing it -
   // see TForm1.Create. Other units read it as uUtils.OpPath (an alias).
-  OpPath: UnicodeString;
-  CnfgFilePath: UnicodeString; // resolved once, early, like OpPath
+  // A UTF-8 String, like every path filey builds from it.
+  OpPath: String;
+  CnfgFilePath: String; // resolved once, early, like OpPath
   // Portable mode: a filey.ini (PORTABLE_INI_NAME) beside the program -
   // beside the AppImage file, for an AppImage - makes filey keep everything
   // in that folder, for running from a USB stick: the ini itself is the
@@ -521,7 +522,8 @@ begin
     vtChar: Result := Arg.VChar;
     vtInt64: Result := IntToStr(Arg.VInt64^);
     vtInteger: Result := IntToStr(Arg.VInteger);
-    vtUnicodeString: Result := UnicodeString(Arg.VUnicodeString);
+    vtUnicodeString: Result :=
+        UTF8Encode(UnicodeString(Arg.VUnicodeString));
     else
       Result := VarToStr(VarRecToVariant(Arg));
   end;
@@ -645,7 +647,7 @@ end;
 // =============================================================================
 initialization
   InitCriticalSection(LogLock);
-  OpPath := UTF8Decode(ResolveDataFolder);
+  OpPath := ResolveDataFolder;
   // Both loggers below open files inside OpPath. On a first run that
   // directory does not exist yet, and TForm1.Create's ForceDirectories call
   // is far too late - this unit's initialization is guaranteed to run
@@ -660,7 +662,7 @@ initialization
   // ParamStr(0). RenameListItem changes the directory for a moment and
   // puts back whatever it found.
   LaunchDir := GetCurrentDir;
-  SetCurrentDir(UTF8Encode(OpPath));
+  SetCurrentDir(OpPath);
   // The same folder: in portable mode too (filey.ini itself, the settings
   // file, is then in PortableFolder - see TForm1.Create).
   CnfgFilePath := OpPath;

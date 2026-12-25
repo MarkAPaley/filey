@@ -246,7 +246,7 @@ function CopyStreamWithProgress(aSource, aDest: TStream;
 const
   CHUNK_SIZE = 1024 * 1024;
 var
-  Buffer: TBytes;
+  Buffer: TBytes = nil;
   Chunk: LongInt;
   LastPct, Pct: Integer;
   Total: int64;
@@ -291,9 +291,7 @@ begin
   // With no OpPath there is nowhere it belongs, so '' (callers skip it)
   // rather than a relative name.
   if OpPath = '' then Exit('');
-  // OpPath is a UnicodeString; UTF8Encode says how to make it a String,
-  // rather than leaving that to the default code page.
-  Result := CombinePath(UTF8Encode(OpPath), EXTRACT_MANIFEST_NAME);
+  Result := CombinePath(OpPath, EXTRACT_MANIFEST_NAME);
 end;
 
 // CRC-32 of AFileName's contents - the same checksum a zip records for
@@ -302,7 +300,7 @@ function FileCRC32(const AFileName: String; out ACRC: longword): Boolean;
 const
   CHUNK_SIZE = 1024 * 1024;
 var
-  Buffer: TBytes;
+  Buffer: TBytes = nil;
   fs: TSmartFileStream;
   n: LongInt;
 begin
@@ -442,7 +440,8 @@ function SameStreamRange(AStream1, AStream2: TStream;
 const
   CHUNK_SIZE = 64 * 1024;
 var
-  Buffer1, Buffer2: TBytes;
+  Buffer1: TBytes = nil;
+  Buffer2: TBytes = nil;
   n: Integer;
 begin
   Result := True;
@@ -466,10 +465,11 @@ const
   EOCD_SIZE = 22; // that record, without its trailing comment
   MAX_COMMENT_SIZE = $FFFF;
 var
-  DirOffset, Signature: longword;
+  DirOffset: longword = 0;
+  Signature: longword = 0;
   DirStart, Size, TailStart: int64;
   i, TailLen: Integer;
-  Tail: TBytes;
+  Tail: TBytes = nil;
 begin
   Result := False;
   if not (Assigned(AZip1) and Assigned(AZip2)) then Exit;

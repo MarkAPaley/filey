@@ -2218,7 +2218,7 @@ var
   bWasCaching: Boolean;
   i: Integer;
   Keys, Remaining: TSmartStrings;
-  Masks: array of UnicodeString;
+  Masks: array of UnicodeString = nil;
   sKey: String;
   uKey: UnicodeString;
 begin
@@ -3266,6 +3266,7 @@ begin
     for sLookalike in OTHER_LOOKALIKES do
       s := StringReplace(s, sLookalike, ' ', [rfReplaceAll]);
   end;
+  Result := ''; // only now: it may be the string Self is
   SetLength(Result, System.Length(s));
   for i := 1 to System.Length(s) do case s[i] of
       'A'..'Z', '0'..'9', #$80..#$FF: // letters, digits, untouched UTF-8

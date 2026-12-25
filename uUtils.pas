@@ -133,8 +133,8 @@ var
   // Declared here too, as aliases (absolute), so the many existing
   // "uUtils.OpPath" references keep working unchanged. See uBaseUtils for
   // what each one means.
-  OpPath: UnicodeString absolute uBaseUtils.OpPath;
-  CnfgFilePath: UnicodeString absolute uBaseUtils.CnfgFilePath;
+  OpPath: String absolute uBaseUtils.OpPath;
+  CnfgFilePath: String absolute uBaseUtils.CnfgFilePath;
   LaunchDir: String absolute uBaseUtils.LaunchDir;
   IsPortable: Boolean absolute uBaseUtils.IsPortable;
   PortableFolder: UnicodeString absolute uBaseUtils.PortableFolder;
