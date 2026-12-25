@@ -513,10 +513,10 @@ type
     procedure ShowExtractProgress(const AFileName: String);
     // Says that the mkvmerge at APath would not run; nothing if it is ''.
     procedure ShowRejectedMKVMerge(const APath: String);
+    procedure ShowsFilterTimerTimer(Sender: TObject);
     procedure ShowStatusBrowser;
     procedure ShowStatusDBF(aDbType: TDbType);
     procedure ShowStatusSourceCode;
-    procedure ShowsFilterTimerTimer(Sender: TObject);
     procedure SmartAutoAdjustColumns(aGrid: TDBGrid;
       var AThrottle: TThrottledUI);
     procedure SourceTabStatusChange(Sender: TObject);
