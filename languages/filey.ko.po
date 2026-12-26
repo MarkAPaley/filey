@@ -646,8 +646,8 @@ msgid "Stopped"
 msgstr "중지됨"
 
 #: ustrings.rsdropfileshint
-msgid "Drop here files to be renamed"
-msgstr "이름을 바꿀 파일을 여기에 놓으세요"
+msgid "Drop here files to be renamed, or a folder containing them"
+msgstr "이름을 바꿀 파일이나 그 파일이 들어 있는 폴더를 여기에 놓으세요"
 
 #: ustrings.rsenvironmentvariables
 msgid "Environment Variables:"

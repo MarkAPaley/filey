@@ -646,8 +646,8 @@ msgid "Stopped"
 msgstr "Angehalten"
 
 #: ustrings.rsdropfileshint
-msgid "Drop here files to be renamed"
-msgstr "Dateien zum Umbenennen hier ablegen"
+msgid "Drop here files to be renamed, or a folder containing them"
+msgstr "Dateien zum Umbenennen oder einen Ordner mit solchen Dateien hier ablegen"
 
 #: ustrings.rsenvironmentvariables
 msgid "Environment Variables:"

@@ -55,7 +55,7 @@ resourcestring
   rsDeleteIniFileCaption =
     'Delete %s configuration file';
   rsDropFilesHint =
-    'Drop here files to be renamed';
+    'Drop here files to be renamed, or a folder containing them';
   rsNoFilesInFolder =
     'No video or subtitle files found in %s';
   rsCouldNotDelete =

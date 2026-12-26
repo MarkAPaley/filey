@@ -646,8 +646,8 @@ msgid "Stopped"
 msgstr "已停止"
 
 #: ustrings.rsdropfileshint
-msgid "Drop here files to be renamed"
-msgstr "将要重命名的文件拖放到这里"
+msgid "Drop here files to be renamed, or a folder containing them"
+msgstr "将要重命名的文件或包含这些文件的文件夹拖放到这里"
 
 #: ustrings.rsenvironmentvariables
 msgid "Environment Variables:"

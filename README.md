@@ -52,7 +52,7 @@ The Office S03E01 Gay Witch Hunt.mp4
 
 ### Basic Usage
 
-1. **Add Files**: Drag and drop your TV episode files into Filey
+1. **Add Files**: Drag and drop your TV episode files, or a folder containing them, into Filey
 2. **Select Show**: Choose the TV show from the database or add a new one
 3. **Review**: Preview the new file names in the list
 4. **Rename**: Click "Rename Matched Files" to apply changes

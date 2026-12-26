@@ -90,7 +90,7 @@ After Zapping the database,"Getting TV Show Names" will appear, and a fresh SHOW
 
 ![ ](./screenshots/filey_demo_01-many_files_with_differing_styles_of_filenames_at_once.gif)
 
-Watch video:  Drag-Drop (or File-Open) files from a file manager onto this program's "FROM" column.  Include any corresponding .idx, .nfo, or .sub files, to rename those as well.
+Watch video:  Drag-Drop (or File-Open) files from a file manager onto this program's "FROM" column.  Include any corresponding .idx, .nfo, or .sub files, to rename those as well. You can also drop a whole folder: the videos in it and its subfolders are added, together with their .idx, .nfo, .srt, and .sub files, and any other files are left out.
 
 ![ ](./screenshots/Windows_7_-_02_-_Files_dropped_into_filey.png)
 
