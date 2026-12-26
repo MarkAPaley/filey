@@ -101,16 +101,16 @@ function ApplyReservedCharStyle(const AText: String;
   AStyle: TReservedCharStyle): String;
 var
   bReplaced: Boolean;
-  c: Char;
+  c: char;
   i, j: Integer;
-  SB: TSmartStringBuilder;
+  sb: TSmartStringBuilder;
 begin
   // rcsUnderscore: FixWinFileName turns them into '_', as before.
   if AStyle <> rcsLookalike then Exit(AText);
   // Byte by byte: every character replaced is ASCII, and an ASCII byte is
   // never part of a multi-byte UTF-8 character, so the rest pass through
   // untouched.
-  SB.SetValue(TStringBuilder.Create(Length(AText) + 16));
+  sb.SetValue(TStringBuilder.Create(Length(AText) + 16));
   for i := 1 to Length(AText) do
   begin
     c := AText[i];
@@ -119,22 +119,22 @@ begin
       // Opening quote at the start or after a space or an opening
       // bracket; closing quote everywhere else.
       if (i = 1) or (AText[i - 1] in [' ', #9, '(', '[', '{']) then
-        SB.Value.Append(QUOTE_OPEN_LOOKALIKE)
+        sb.Value.Append(QUOTE_OPEN_LOOKALIKE)
       else
-        SB.Value.Append(QUOTE_CLOSE_LOOKALIKE);
+        sb.Value.Append(QUOTE_CLOSE_LOOKALIKE);
       Continue;
     end;
     bReplaced := False;
     for j := Low(RESERVED_LOOKALIKES) to High(RESERVED_LOOKALIKES) do
       if RESERVED_LOOKALIKES[j].Reserved = c then
       begin
-        SB.Value.Append(RESERVED_LOOKALIKES[j].Lookalike);
+        sb.Value.Append(RESERVED_LOOKALIKES[j].Lookalike);
         bReplaced := True;
         Break;
       end;
-    if not bReplaced then SB.Value.Append(c);
+    if not bReplaced then sb.Value.Append(c);
   end;
-  Result := SB.Value.ToString;
+  Result := sb.Value.ToString;
 end;
 
 function ComposeNewName(const AParts: TNameParts;
@@ -143,15 +143,15 @@ function ComposeNewName(const AParts: TNameParts;
 var
   Parts: array[0..6] of String;
   i: Integer;
-  SB: TSmartStringBuilder;
+  sb: TSmartStringBuilder;
   sJoined, sPart, sSep: String;
 
-  // A title or episode name parsed from a scene-style file name has its
-  // words joined by dots ("Valles.Marineris", "Part.1"). For the spaces
-  // style those dots become spaces - but not a dot between two digits
-  // ("5.1"), and not in what looks like an abbreviation, where every piece
-  // is a single character ("S.W.A.T."), nor in a name that already has
-  // spaces. '.' is ASCII, so byte-wise is UTF-8 safe.
+// A title or episode name parsed from a scene-style file name has its
+// words joined by dots ("Valles.Marineris", "Part.1"). For the spaces
+// style those dots become spaces - but not a dot between two digits
+// ("5.1"), and not in what looks like an abbreviation, where every piece
+// is a single character ("S.W.A.T."), nor in a name that already has
+// spaces. '.' is ASCII, so byte-wise is UTF-8 safe.
   function DotsToSpaces(const AText: String): String;
   var
     bLongPiece: Boolean;
@@ -161,8 +161,7 @@ var
     if (Pos(' ', AText) > 0) or (Pos('.', AText) = 0) then Exit;
     bLongPiece := False;
     iPieceLen := 0;
-    for j := 1 to Length(AText) do
-      if AText[j] = '.' then iPieceLen := 0
+    for j := 1 to Length(AText) do if AText[j] = '.' then iPieceLen := 0
       else
       begin
         Inc(iPieceLen);
@@ -176,7 +175,7 @@ var
   end;
 
   // Runs of ASep (' ' or '.') collapsed to one, and trimmed off both ends.
-  function Tidy(const AText: String; ASep: Char): String;
+  function Tidy(const AText: String; ASep: char): String;
   begin
     Result := AText;
     while Pos(ASep + ASep, Result) > 0 do
@@ -216,10 +215,10 @@ begin
       sPart := Tidy(sPart, ' ');
     end;
     if sPart = '' then Continue;
-    if SB.Value.Length > 0 then SB.Value.Append(sSep);
-    SB.Value.Append(sPart);
+    if sb.Value.Length > 0 then sb.Value.Append(sSep);
+    sb.Value.Append(sPart);
   end;
-  sJoined := SB.Value.ToString;
+  sJoined := sb.Value.ToString;
   // EXTENSION already starts with its dot (".mkv").
   Result := FixWinFileName(sJoined + Trim(AParts.Extension));
 end;

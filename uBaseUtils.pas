@@ -74,7 +74,7 @@ var
   IsPortable: Boolean;
   // The folder that holds filey.ini in portable mode, with a trailing
   // delimiter; '' otherwise.
-  PortableFolder: UnicodeString;
+  PortableFolder: unicodestring;
   // The current directory filey was started in, before this unit's
   // initialization made OpPath the current directory instead. Launched
   // from a file manager that is the folder being shown (~/Downloads, for
@@ -130,7 +130,7 @@ uses
 var
   // Serializes DebugLog and LogError (see DebugLog), so worker threads can
   // log. Set up first thing in this unit's initialization.
-  //
+
   // System.TRTLCriticalSection is qualified on purpose: on Windows the
   // Windows and JwaWindows units declare their own TRTLCriticalSection
   // (= _RTL_CRITICAL_SECTION), which would otherwise win, while TLockGuard,
@@ -288,7 +288,7 @@ begin
   {$ELSE}
   sAppImage := '';
   sAppDir := '';
-  {$ENDIF}
+{$ENDIF}
 end;
 
 // Sets IsPortable, PortableFolder and the data folder (returned, with a
@@ -438,7 +438,7 @@ begin
     // which is immaterial at this log's actual volume, in exchange for
     // every line being durably on disk the instant it's written.
     DebugLogger.CloseLogFileBetweenWrites := True;
-  {$ELSE}
+{$ELSE}
   // Release still has to give LazLogger somewhere to write. With LogName
   // empty it falls back to the std handles, and a -WG build has none, so it
   // allocates the console that ends up sitting behind the form.

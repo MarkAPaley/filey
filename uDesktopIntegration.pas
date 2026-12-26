@@ -101,16 +101,15 @@ end;
 // where \ is itself escaped, and a literal % must be written %%.
 function DesktopExecQuote(const AArg: String): String;
 const
-  RESERVED = [' ', #9, #10, '"', '''', '\', '>', '<', '~', '|', '&', ';',
-    '$', '*', '?', '#', '(', ')', '`'];
+  RESERVED = [' ', #9, #10, '"', '''', '\', '>', '<', '~', '|',
+    '&', ';', '$', '*', '?', '#', '(', ')', '`'];
 var
-  c: Char;
+  c: char;
   bQuote: Boolean = False;
 begin
   // Byte-wise is safe for UTF-8: every reserved character is ASCII, and no
   // byte of a multi-byte character is below $80.
-  for c in AArg do
-    if c in RESERVED then
+  for c in AArg do if c in RESERVED then
     begin
       bQuote := True;
       Break;
@@ -253,7 +252,7 @@ procedure CreateLinuxShortcut(const Opt: TDesktopIntegrationOptions);
 var
   IconName, sExe, SourceIcon: String;
 
-  // The Desktop Entry for sExe, as lines.
+// The Desktop Entry for sExe, as lines.
   procedure BuildEntry(st: TStrings);
   var
     sExeEsc: String;
@@ -305,13 +304,13 @@ var
     except
       on E: Exception do
       begin
-        LogError(sb(['CreateLinuxShortcut: could not write ', AWhat, ' ',
-          ATarget]), E);
+        LogError(sb(['CreateLinuxShortcut: could not write ',
+          AWhat, ' ', ATarget]), E);
         Exit;
       end;
     end;
-    DebugLog(sb(['CreateLinuxShortcut: wrote ', AWhat, ' ', ATarget, ' -> ',
-      sExe]));
+    DebugLog(sb(['CreateLinuxShortcut: wrote ', AWhat, ' ',
+      ATarget, ' -> ', sExe]));
     Result := True;
   end;
 
@@ -328,8 +327,8 @@ var
       DebugLog('CreateLinuxShortcut: no desktop folder at ' + DesktopDir);
       Exit;
     end;
-    TargetName := CombinePath(DesktopDir,
-      efnOnly(Application.ExeName) + '.desktop');
+    TargetName := CombinePath(DesktopDir, efnOnly(Application.ExeName) +
+      '.desktop');
     if not WriteEntry(TargetName, 'desktop launcher') then Exit;
     // Desktop icons, unlike menu entries, must be executable and (on GNOME
     // and others using gio) marked trusted before they will launch.
@@ -383,8 +382,8 @@ end;
 {$IFDEF WINDOWS}
 type
   // kernel32 GetCurrentPackageFullName (Windows 8 and later).
-  TGetCurrentPackageFullName = function(var ALength: UINT32;
-    AName: PWideChar): LONG; stdcall;
+  TGetCurrentPackageFullName = function(var ALength: uint32;
+    AName: pwidechar): LONG; stdcall;
 {$ENDIF}
 
 function RunningAsStoreApp: Boolean;
@@ -393,7 +392,7 @@ const
   APPMODEL_ERROR_NO_PACKAGE = 15700;
 var
   GetName: TGetCurrentPackageFullName;
-  Len: UINT32;
+  Len: uint32;
 begin
   // Asked with no buffer: a packaged process gets ERROR_INSUFFICIENT_BUFFER
   // and the length, any other APPMODEL_ERROR_NO_PACKAGE (Wine too). Windows
@@ -523,8 +522,8 @@ type
   // Wine's own exports from kernel32.dll: both return strings allocated on
   // the process heap, which the caller frees with HeapFree. Unix paths are
   // UTF-8.
-  TWineGetUnixFileName = function(ADosName: PWideChar): PAnsiChar; cdecl;
-  TWineGetDosFileName = function(AUnixName: PAnsiChar): PWideChar; cdecl;
+  TWineGetUnixFileName = function(ADosName: pwidechar): pansichar; cdecl;
+  TWineGetDosFileName = function(AUnixName: pansichar): pwidechar; cdecl;
 const
   LAUNCHER_FILE_NAME = 'Filey-Wine.desktop';
   // The About > Info row names written to AStatus.
@@ -539,16 +538,16 @@ var
   UnixToWine: TWineGetDosFileName;
   Wanted: TSmartStrings;
 
-  // The Unix path Wine maps ADosName to, or ''.
+// The Unix path Wine maps ADosName to, or ''.
   function ToUnix(const ADosName: String): String;
   var
-    p: PAnsiChar;
-    r: RawByteString = '';
-    ws: UnicodeString;
+    p: pansichar;
+    r: rawbytestring = '';
+    ws: unicodestring;
   begin
     Result := '';
     ws := UTF8Decode(ADosName);
-    p := WineToUnix(PWideChar(ws));
+    p := WineToUnix(pwidechar(ws));
     if p = nil then Exit;
     try
       SetLength(r, StrLen(p));
@@ -563,16 +562,16 @@ var
   // The Windows path (e.g. Z:\home\...) for the Unix path AUnixName, or ''.
   function ToDos(const AUnixName: String): String;
   var
-    p: PWideChar;
-    u: UTF8String;
+    p: pwidechar;
+    u: utf8string;
   begin
     Result := '';
     if AUnixName = '' then Exit;
     u := AUnixName;
-    p := UnixToWine(PAnsiChar(u));
+    p := UnixToWine(pansichar(u));
     if p = nil then Exit;
     try
-      Result := UTF8Encode(UnicodeString(p));
+      Result := UTF8Encode(unicodestring(p));
     finally
       HeapFree(GetProcessHeap, 0, p);
     end;
@@ -739,8 +738,7 @@ var
     if (sConfig = '') or (sConfig[1] <> '/') then
       sConfig := UnixPathJoin(sHome, '.config');
     sFile := ToDos(UnixPathJoin(sConfig, 'user-dirs.dirs'));
-    if (sFile <> '') and FileExists(sFile) then
-    try
+    if (sFile <> '') and FileExists(sFile) then try
       SL.Value.LoadFromFile(sFile);
       for i := 0 to SL.Value.Count - 1 do
       begin
@@ -757,9 +755,8 @@ var
         Break;
       end;
     except
-      on E: Exception do
-        DebugLog('CreateWineLinuxLaunchers: could not read ' + sFile +
-          ': ' + E.Message);
+      on E: Exception do DebugLog('CreateWineLinuxLaunchers: could not read ' +
+          sFile + ': ' + E.Message);
     end;
     if UnixTrimSlash(Result) = UnixTrimSlash(sHome) then Result := '';
   end;
@@ -790,7 +787,8 @@ var
       ' wine ', DesktopExecQuote(sExeUnix)]));
     st.Add('Terminal=false');
     // Lets the desktop group filey's window under this launcher.
-    st.Add('StartupWMClass=' + LowerCase(ExtractFileName(Application.ExeName)));
+    st.Add('StartupWMClass=' +
+      LowerCase(ExtractFileName(Application.ExeName)));
     st.Add('Categories=Utility;FileTools;');
     st.Add('Keywords=rename;TV;episode;series;video;mkv;wine;');
   end;
@@ -802,8 +800,8 @@ var
   procedure Note(const AWhat, AText: String; AIsError: Boolean);
   begin
     AStatus.Add(AWhat + '=' + AText);
-    if AIsError then
-      LogError(sb(['CreateWineLinuxLaunchers: ', AWhat, ': ', AText]))
+    if AIsError then LogError(
+        sb(['CreateWineLinuxLaunchers: ', AWhat, ': ', AText]))
     else
       DebugLog(sb(['CreateWineLinuxLaunchers: ', AWhat, ': ', AText]));
   end;
@@ -821,8 +819,7 @@ var
         True);
       Exit;
     end;
-    if FileExists(sDos) then
-    try
+    if FileExists(sDos) then try
       Existing.Value.LineBreak := #10;
       Existing.Value.LoadFromFile(sDos);
       if Existing.Value.Text = Wanted.Value.Text then
@@ -831,23 +828,21 @@ var
         Exit;
       end;
     except
-      on E: Exception do
-        DebugLog('CreateWineLinuxLaunchers: could not read ' + AUnixFile +
-          ': ' + E.Message);
+      on E: Exception do DebugLog('CreateWineLinuxLaunchers: could not read ' +
+          AUnixFile + ': ' + E.Message);
     end;
     try
       Wanted.Value.SaveToFile(sDos);
       // Read back, so "written" is only ever reported for a file that is
       // really there.
-      if FileExists(sDos) then
-        Note(AWhat, 'written: ' + AUnixFile, False)
+      if FileExists(sDos) then Note(AWhat, 'written: ' + AUnixFile, False)
       else
         Note(AWhat, sb(['NOT written (no error, but ', sDos,
           ' is not there afterwards)']), True);
     except
       on E: Exception do
-        Note(AWhat, sb(['NOT written: ', E.Message, ' (', AUnixFile, ' = ',
-          sDos, ')']), True);
+        Note(AWhat, sb(['NOT written: ', E.Message, ' (', AUnixFile,
+          ' = ', sDos, ')']), True);
     end;
   end;
 
@@ -883,9 +878,9 @@ begin
   sHome := TidyUnixPath(FindLinuxHome);
   if (sExeUnix = '') or (sPrefix = '') or (sPrefix = '/') or (sHome = '') then
   begin
-    Note(WHAT_ALL, sb(['none made: Linux paths unknown (home="', sHome,
-      '", prefix="', sPrefix, '", exe="', sExeUnix, '", WINEHOMEDIR="',
-      GetEnvironmentVariable('WINEHOMEDIR'), '")']), True);
+    Note(WHAT_ALL, sb(['none made: Linux paths unknown (home="',
+      sHome, '", prefix="', sPrefix, '", exe="', sExeUnix,
+      '", WINEHOMEDIR="', GetEnvironmentVariable('WINEHOMEDIR'), '")']), True);
     Exit;
   end;
 

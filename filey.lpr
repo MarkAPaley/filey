@@ -38,8 +38,7 @@ uses
   // external-DLL-function pattern uOSDetector.pas already uses for
   // ntdll.dll's wine_get_version/RtlGetVersion. See the call site below
   // for why this is being tried.
-  procedure SetThemeAppProperties(dwFlags: DWORD); stdcall;
-    external 'uxtheme.dll' name 'SetThemeAppProperties';
+  procedure SetThemeAppProperties(dwFlags: DWORD); stdcall; external 'uxtheme.dll' name 'SetThemeAppProperties';
   {$ENDIF}
 
   procedure MainProc;
@@ -77,8 +76,7 @@ uses
       try
         SetThemeAppProperties(0);
       except
-        on E: Exception do
-          LogError('SetThemeAppProperties(0) failed', E);
+        on E: Exception do LogError('SetThemeAppProperties(0) failed', E);
       end;
     end;
     {$ENDIF}

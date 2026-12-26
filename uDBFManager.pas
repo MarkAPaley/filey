@@ -165,14 +165,14 @@ uses
   FileUtil, LazFileUtils, LazUTF8, StrUtils, TypInfo, uManagedUtils,
   uSmart, uStrings, uUtils;
 
-// Escalates aDB (already open) to exclusive access in place - no
-// Close/Open cycle needed. TryExclusive attempts the lock without raising;
-// if another running instance (or anything else) already has the table
-// open, aDB.Exclusive comes back False here, and we must refuse rather
-// than push ahead. Shared by PackThisTable, ZapPackTable,
-// AddIndexExclusive and DeleteIndexIfPresentExclusive so all of them fail
-// the same way when the lock can't be had.
-//
+  // Escalates aDB (already open) to exclusive access in place - no
+  // Close/Open cycle needed. TryExclusive attempts the lock without raising;
+  // if another running instance (or anything else) already has the table
+  // open, aDB.Exclusive comes back False here, and we must refuse rather
+  // than push ahead. Shared by PackThisTable, ZapPackTable,
+  // AddIndexExclusive and DeleteIndexIfPresentExclusive so all of them fail
+  // the same way when the lock can't be had.
+
 // Returns aDB.ReadOnly as it was on entry; pass it to ReleaseExclusive.
 // TDbf.TryExclusive and TDbf.EndExclusive both overwrite ReadOnly from the
 // file's actual open mode (dbf.pas: "FReadOnly := FDbfFile.Mode =
@@ -190,8 +190,7 @@ begin
   if not aDB.Exclusive then
   begin
     aDB.ReadOnly := Result;
-    raise EDatabaseError.CreateFmt(
-      rsNoExclusiveAccess,
+    raise EDatabaseError.CreateFmt(rsNoExclusiveAccess,
       [aDB.TableName, AOperation]);
   end;
 end;
@@ -323,8 +322,8 @@ var
   F: TField;
   i: Integer;
 
-  // Every index file named after ABase in ADir (the .MDX TDbf writes, in
-  // whatever letter case it came back with), so it can be deleted.
+// Every index file named after ABase in ADir (the .MDX TDbf writes, in
+// whatever letter case it came back with), so it can be deleted.
   procedure DeleteIndexFiles(const ABase: String);
   var
     Found: TSearchRec;
@@ -387,8 +386,8 @@ begin
   except
     on E: Exception do
     begin
-      LogError('ConvertShowsAddSortKey: could not convert "' + OldFile +
-        '"', E);
+      LogError('ConvertShowsAddSortKey: could not convert "' +
+        OldFile + '"', E);
       Src.Close;
       Dst.Close;
       DeleteFile(NewFile);
@@ -403,22 +402,24 @@ begin
   // under its name.
   if not QuarantineFile(OldFile) then
   begin
-    LogError('ConvertShowsAddSortKey: could not move "' + OldFile +
-      '" to the backup folder; it is left as it was.');
+    LogError('ConvertShowsAddSortKey: could not move "' +
+      OldFile + '" to the backup folder; it is left as it was.');
     DeleteFile(NewFile);
     Exit;
   end;
   DeleteIndexFiles(BaseName);
   if not RenameFile(NewFile, OldFile) then
   begin
-    LogError('ConvertShowsAddSortKey: could not rename "' + NewFile +
-      '" to "' + OldFile + '"; the old table is in the backup folder.');
+    LogError('ConvertShowsAddSortKey: could not rename "' +
+      NewFile + '" to "' + OldFile +
+      '"; the old table is in the backup folder.');
     Exit;
   end;
   // An index file of the new name, if TDbf made one (none is defined).
   DeleteIndexFiles(BaseName + '_SORTKEY');
-  DebugLog(sb(['ConvertShowsAddSortKey: ', ATableName, ' converted (',
-    Copied, ' rows); the old table is in the backup folder.']));
+  DebugLog(sb(['ConvertShowsAddSortKey: ', ATableName,
+    ' converted (', Copied,
+    ' rows); the old table is in the backup folder.']));
   Result := True;
 end;
 
@@ -453,8 +454,8 @@ begin
   Result := False;
   BaseName := ExtractFileNameOnly(ATableName);
   ACopyDir := TFilePath.Combine(GetTempDir(False),
-    sb([WORKCOPY_DIR_PREFIX, ExtractFileNameOnly(ParamStr(0)), '-',
-    BaseName, '-', IntToStr(GetProcessID), '-',
+    sb([WORKCOPY_DIR_PREFIX, ExtractFileNameOnly(ParamStr(0)),
+    '-', BaseName, '-', IntToStr(GetProcessID), '-',
     IntToStr(GetTickCount64)])).Value;
   if not ForceDirectories(ACopyDir) then
   begin
@@ -466,9 +467,8 @@ begin
     // Walk the folder rather than guessing extensions, and match the base
     // name case-insensitively: files burned to optical media often come
     // back with a different letter case than they were written with.
-    if FindFirst(TFilePath.Combine(ASourceDir, '*').Value, faAnyFile,
-      SR) = 0 then
-    try
+    if FindFirst(TFilePath.Combine(ASourceDir, '*').Value,
+      faAnyFile, SR) = 0 then try
       repeat
         if (SR.Attr and faDirectory) <> 0 then Continue;
         if not SameText(ExtractFileNameOnly(SR.Name), BaseName) then Continue;
@@ -500,9 +500,8 @@ begin
       FindClose(SR);
     end;
     Result := FoundTable;
-    if not Result then
-      LogError('MakeWorkingCopy: "' + ATableName + '" not found in "' +
-        ASourceDir + '"');
+    if not Result then LogError('MakeWorkingCopy: "' + ATableName +
+        '" not found in "' + ASourceDir + '"');
   finally
     if not Result then
     begin
@@ -569,15 +568,16 @@ begin
       Exit(False);
     end;
     dfaReadOnly:
-      if (APolicy = rmWorkingCopy) and
-        MakeWorkingCopy(ATablePath, aDB.TableName, CopyDir) then
+      if (APolicy = rmWorkingCopy) and MakeWorkingCopy(
+        ATablePath, aDB.TableName, CopyDir) then
       begin
         aDB.FilePathFull := CopyDir;
         aDB.FilePath := CopyDir;
         aDB.MarkWorkingCopy(ATablePath, CopyDir, Reason);
         ATableFile := TFilePath.Combine(CopyDir, aDB.TableName);
-        DebugLog('CreateAndOpenDBFs: ' + aDB.TableName + ' is read-only (' +
-          Reason + '); opened a working copy in "' + CopyDir + '"');
+        DebugLog('CreateAndOpenDBFs: ' + aDB.TableName +
+          ' is read-only (' + Reason + '); opened a working copy in "' +
+          CopyDir + '"');
       end
       else
       begin
@@ -602,8 +602,8 @@ var
 begin
   TempDir := GetTempDir(False);
   Prefix := sb([WORKCOPY_DIR_PREFIX, ExtractFileNameOnly(ParamStr(0)), '-']);
-  if FindFirst(TFilePath.Combine(TempDir, Prefix + '*').Value, faDirectory,
-    SR) <> 0 then
+  if FindFirst(TFilePath.Combine(TempDir, Prefix + '*').Value,
+    faDirectory, SR) <> 0 then
   begin
     FindClose(SR);
     Exit;
@@ -614,8 +614,7 @@ begin
         (Pos(Prefix, SR.Name) = 1) and
         (FileDateToDateTime(SR.Time) < Now - 1) then
         if not DeleteDirectory(TFilePath.Combine(TempDir, SR.Name).Value,
-          False) then
-          DebugLog('PurgeStaleWorkingCopies: could not delete "' +
+          False) then DebugLog('PurgeStaleWorkingCopies: could not delete "' +
             SR.Name + '"');
     until FindNext(SR) <> 0;
   finally
@@ -628,11 +627,10 @@ procedure CreateAndOpenDBFs(var ADbfArray: TDBFArray;
   const ADefaultAfterScroll, ADefaultBeforeScroll,
   ADefaultRecordCountChanged: TDataSetNotifyEvent;
   AOnConfigureDataSource: TDBFConfigureDataSourceEvent;
-  AOnAccessChange: TNotifyEvent;
-  AReadOnlyMediaPolicy: TReadOnlyMediaPolicy);
+  AOnAccessChange: TNotifyEvent; AReadOnlyMediaPolicy: TReadOnlyMediaPolicy);
 
-  // One table. Its own procedure so that Guard is released once per table,
-  // however this one is left.
+// One table. Its own procedure so that Guard is released once per table,
+// however this one is left.
   procedure CreateAndOpen(DbIndex: TDbType);
   var
     db: TDbf;
@@ -676,8 +674,8 @@ procedure CreateAndOpenDBFs(var ADbfArray: TDBFArray;
 
     // Probe the file BEFORE anything else opens it for writing. May mark
     // db read-only, or redirect it (and TableFile) to a working copy.
-    if (db.Storage = stoFile) and not PrepareFileAccess(TAccessDbf(db),
-      ATablePath, TableFile, AReadOnlyMediaPolicy) then Exit;
+    if (db.Storage = stoFile) and not PrepareFileAccess(
+      TAccessDbf(db), ATablePath, TableFile, AReadOnlyMediaPolicy) then Exit;
 
     // Validate the on-disk file's actual field layout against what
     // SetupSchemaXxx expects TODAY, before TDbf ever touches it. Only
@@ -685,7 +683,7 @@ procedure CreateAndOpenDBFs(var ADbfArray: TDBFArray;
     // ABOUT/LIST/TEMPEPS are stoMemory (see ConfigureDbfDefaults) and
     // never persist across runs regardless of what TableFile.Exists
     // reports, so there's nothing on disk for a mismatch to mean here.
-    //
+
     // This exists because a stale or corrupted .DBF's field layout can
     // make the Dbf package's OWN field-construction code raise a hard
     // access violation from inside db.Open below - not a catchable
@@ -699,19 +697,20 @@ procedure CreateAndOpenDBFs(var ADbfArray: TDBFArray;
     // quarantined like a table that doesn't match at all. A working copy
     // is converted too - it is ours - but not a read-only original, which
     // the mismatch handling below then leaves out for this run.
-    if (DbIndex = dbShows) and (db.Storage = stoFile) and TableFile.Exists and
-      not IsPhysicallyReadOnly(db) and IsShowsWithoutSortKey(TableFile) and
-      not ConvertShowsAddSortKey(ExtractFileDir(TableFile.Value),
+    if (DbIndex = dbShows) and (db.Storage = stoFile) and
+      TableFile.Exists and not IsPhysicallyReadOnly(db) and
+      IsShowsWithoutSortKey(TableFile) and not
+      ConvertShowsAddSortKey(ExtractFileDir(TableFile.Value),
       ExtractFileName(TableFile.Value)) then
     begin
-      LogError('CreateAndOpenDBFs: "' + TableFile.Value + '" could not be ' +
-        'converted to the layout with SORTKEY - skipping ' + db.TableName +
-        ' for this run (the table is unchanged).');
+      LogError('CreateAndOpenDBFs: "' + TableFile.Value +
+        '" could not be ' + 'converted to the layout with SORTKEY - skipping '
+        + db.TableName + ' for this run (the table is unchanged).');
       Exit;
     end;
 
-    if (db.Storage = stoFile) and TableFile.Exists and
-      not DbfMatchesSchema(TableFile, DbIndex) then
+    if (db.Storage = stoFile) and TableFile.Exists and not
+      DbfMatchesSchema(TableFile, DbIndex) then
     begin
       // A read-only original can't be quarantined, and quarantining a
       // working copy would just replace it with a new EMPTY table that
@@ -721,8 +720,8 @@ procedure CreateAndOpenDBFs(var ADbfArray: TDBFArray;
       begin
         LogError('CreateAndOpenDBFs: "' + TableFile.Value +
           '" does not match the current schema and is on read-only ' +
-          'media, so it cannot be repaired - skipping ' + db.TableName +
-          ' for this run.');
+          'media, so it cannot be repaired - skipping ' +
+          db.TableName + ' for this run.');
         Exit;
       end;
       LogError('CreateAndOpenDBFs: "' + TableFile.Value +
@@ -733,8 +732,8 @@ procedure CreateAndOpenDBFs(var ADbfArray: TDBFArray;
         // Couldn't even get the bad file out of the way - opening it
         // would still risk the AV this check exists to prevent, so this
         // table has to sit out the run rather than gamble on db.Open.
-        LogError('CreateAndOpenDBFs: could not quarantine "' + TableFile.Value +
-          '" - skipping ' + db.TableName + ' for this run.');
+        LogError('CreateAndOpenDBFs: could not quarantine "' +
+          TableFile.Value + '" - skipping ' + db.TableName + ' for this run.');
         Exit;
       end;
     end;

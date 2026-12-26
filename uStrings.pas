@@ -89,17 +89,22 @@ resourcestring
   rsChangeStatusBarFont =
     'Change StatusBar Font';
   rsZapConfirm =
-    'Zap?' + LineEnding + 'Delete, Re-Download, and then re-create the Shows and Episodes databases?';
+    'Zap?' + LineEnding +
+    'Delete, Re-Download, and then re-create the Shows and Episodes databases?';
   rsZapCouldNotProceed =
     'Zap could not proceed:' + LineEnding + LineEnding + '%s';
   rsZipMissingFiles =
-    'Nothing was zipped. These files are listed in actZipSourcesExecute, but are not in "%s":' + LineEnding + LineEnding + '%s';
+    'Nothing was zipped. These files are listed in actZipSourcesExecute, but are not in "%s":'
+    + LineEnding + LineEnding + '%s';
   rsZipUnlistedFiles =
-    'These files in "%s" are not in actZipSourcesExecute''s cSourceFiles, so the zip would leave them out:' + LineEnding + LineEnding + '%s' + LineEnding + LineEnding + 'Zip anyway?';
+    'These files in "%s" are not in actZipSourcesExecute''s cSourceFiles, so the zip would leave them out:'
+    + LineEnding + LineEnding + '%s' + LineEnding + LineEnding +
+    'Zip anyway?';
   rsZipCancelled =
     'Zip Sources cancelled: no zip was made, the previous one is unchanged.';
   rsZipShowsNotRebuilt =
-    'Nothing was zipped: SHOWS.DBF could not be rebuilt.' + LineEnding + LineEnding + '%s';
+    'Nothing was zipped: SHOWS.DBF could not be rebuilt.' +
+    LineEnding + LineEnding + '%s';
   rsZippingSourceFiles =
     'Zipping Source Files...';
   rsZipSnapshotFailed =
@@ -115,7 +120,10 @@ resourcestring
   rsMoveAppImageTitle =
     'Keep filey somewhere it will stay?';
   rsMoveAppImageQuestion =
-    'filey is running from' + LineEnding + '  %s' + LineEnding + LineEnding + 'Files there are often cleaned out. Move filey to' + LineEnding + '  %s' + LineEnding + LineEnding + 'filey keeps running, and its desktop launcher and menu entry will start it from the new place.';
+    'filey is running from' + LineEnding + '  %s' + LineEnding +
+    LineEnding + 'Files there are often cleaned out. Move filey to' +
+    LineEnding + '  %s' + LineEnding + LineEnding +
+    'filey keeps running, and its desktop launcher and menu entry will start it from the new place.';
   rsMoveItButton =
     'Move it';
   rsNotNowButton =
@@ -125,7 +133,8 @@ resourcestring
   rsAppImageMoveFailed =
     'filey could not be moved to %s.' + LineEnding + LineEnding + '%s';
   rsAppImageMoved =
-    'filey is now in' + LineEnding + '  %s' + LineEnding + LineEnding + 'Start it from there, from the application menu or from its desktop launcher from now on. This copy keeps running until you close it.';
+    'filey is now in' + LineEnding + '  %s' + LineEnding +
+    LineEnding + 'Start it from there, from the application menu or from its desktop launcher from now on. This copy keeps running until you close it.';
   rsInstallMenuCopy =
     'Copy';
   rsInstallMenuTerminal =
@@ -337,7 +346,12 @@ resourcestring
   rsNewFileNamesStatus =
     'New file names: %s, words separated by %s. Names already in the list keep their style; Clear and add the files again to restyle them.';
   rsRenameFolderConfirm =
-    'Rename this folder to match "%s"?' + LineEnding + LineEnding + 'From:' + LineEnding + '%s' + LineEnding + 'To:' + LineEnding + '%s' + LineEnding + LineEnding + 'This renames the folder on disk so future episodes inside it are found automatically, without asking again.' + LineEnding + LineEnding + 'Only agree if every file in this folder belongs to "%s". Choose No if the folder mixes episodes from more than one show.';
+    'Rename this folder to match "%s"?' + LineEnding + LineEnding +
+    'From:' + LineEnding + '%s' + LineEnding + 'To:' + LineEnding +
+    '%s' + LineEnding + LineEnding +
+    'This renames the folder on disk so future episodes inside it are found automatically, without asking again.' +
+    LineEnding + LineEnding +
+    'Only agree if every file in this folder belongs to "%s". Choose No if the folder mixes episodes from more than one show.';
   rsCouldNotRenameFolder =
     'Could not rename folder: %s';
   rsRenamedFolder =
@@ -357,7 +371,8 @@ resourcestring
   rsReadingFileDetails =
     'Reading file details: %d of %d...';
   rsRenameConfirm =
-    'Rename?' + LineEnding + LineEnding + 'From:' + LineEnding + '%s' + LineEnding + 'To:' + LineEnding + '%s';
+    'Rename?' + LineEnding + LineEnding + 'From:' + LineEnding +
+    '%s' + LineEnding + 'To:' + LineEnding + '%s';
   rsSourceFileMissing =
     'Error: Source file missing - %s';
   rsSourceFilesComboHint =
@@ -365,17 +380,21 @@ resourcestring
   rsDestinationInvalid =
     'Error: Destination path invalid - %s';
   rsRenameTargetExists =
-    'Not renamed:' + LineEnding + '%s' + LineEnding + LineEnding + 'This file is already there, and would have been replaced:' + LineEnding + '%s';
+    'Not renamed:' + LineEnding + '%s' + LineEnding + LineEnding +
+    'This file is already there, and would have been replaced:' +
+    LineEnding + '%s';
   rsSkippedTargetExists =
     'Skipped: %s already exists';
   rsAttemptRenameTo =
     'Attempt rename to: %s';
   rsRenameFailed =
-    'Failed to rename.' + LineEnding + 'Reason: %s (Code %d)' + LineEnding + LineEnding + 'From: %s' + LineEnding + 'To: %s';
+    'Failed to rename.' + LineEnding + 'Reason: %s (Code %d)' +
+    LineEnding + LineEnding + 'From: %s' + LineEnding + 'To: %s';
   rsSystemErrorCouldNotRename =
     'System Error: Could not rename %s';
   rsRenameEpisodeConfirm =
-    'Rename this episode?' + LineEnding + LineEnding + 'From:' + LineEnding + '%s' + LineEnding + 'To:' + LineEnding + '%s';
+    'Rename this episode?' + LineEnding + LineEnding + 'From:' +
+    LineEnding + '%s' + LineEnding + 'To:' + LineEnding + '%s';
   rsImportProgress =
     '%d/%d (%d sec)';
   rsBatchProgress =
@@ -387,7 +406,9 @@ resourcestring
   rsUnexpectedSafeSetDbField =
     'Unexpected error in SafeSetDbField: %s';
   rsSelectAShow =
-    'Did not match Series Name' + LineEnding + 'based upon Title or Episode Names.' + LineEnding + LineEnding + 'Select series, or Cancel.';
+    'Did not match Series Name' + LineEnding +
+    'based upon Title or Episode Names.' + LineEnding + LineEnding +
+    'Select series, or Cancel.';
   rsUpdatingSearchKeys =
     'Updating search keys in %s...';
   rsSearchKeysUpdatedOne =
@@ -825,13 +846,20 @@ resourcestring
 
   // --- uCmdLine --------------------------------------------------------------
   rsCmdLicenseSummary =
-    'License GPLv2+: GNU GPL version 2 or later <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,' + LineEnding + 'with an exception for OpenSSL (see filey --license).';
+    'License GPLv2+: GNU GPL version 2 or later <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>,'
+    + LineEnding + 'with an exception for OpenSSL (see filey --license).';
   rsCmdNoWarranty =
-    'This is free software: you are free to change and redistribute it.' + LineEnding + 'There is NO WARRANTY, to the extent permitted by law.';
+    'This is free software: you are free to change and redistribute it.' +
+    LineEnding + 'There is NO WARRANTY, to the extent permitted by law.';
   rsCmdVersionUnknown =
     '(version unknown)';
   rsCmdHelp =
-    'Usage: %0:s [option]' + LineEnding + LineEnding + 'With no option, the %0:s window opens.' + LineEnding + LineEnding + 'Options:' + LineEnding + '  --version   show the version and licence summary, then exit' + LineEnding + '  --license   show the full licence text, then exit' + LineEnding + '  --help      show this help, then exit' + LineEnding;
+    'Usage: %0:s [option]' + LineEnding + LineEnding +
+    'With no option, the %0:s window opens.' + LineEnding +
+    LineEnding + 'Options:' + LineEnding +
+    '  --version   show the version and licence summary, then exit' +
+    LineEnding + '  --license   show the full licence text, then exit' +
+    LineEnding + '  --help      show this help, then exit' + LineEnding;
   rsCmdLicenseUnreadable =
     '%s: the licence text could not be read from this executable.';
 

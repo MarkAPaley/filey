@@ -70,8 +70,8 @@ type
     const ADoc: String): Boolean of object;
   // Opens ADoc (a README_EXTERNAL_DOCS name) outside Filey, or failing
   // that AFallbackURL.
-  TOpenDocExternallyEvent = procedure(const ADoc, AFallbackURL: String)
-    of object;
+  TOpenDocExternallyEvent = procedure(const ADoc, AFallbackURL: String) of
+    object;
   // True once the program has started closing.
   TReadmeQueryEvent = function: Boolean of object;
 
@@ -108,8 +108,8 @@ type
     // tab's Back arrow) so the two look alike. All of them are TForm1's and
     // outlive this (AOwner is the form).
     constructor Create(AOwner: TComponent; AContainer: TWinControl;
-      AToolBar: TToolBar; ABesideButton: TControl;
-      ABackGlyph: TBitmap); reintroduce;
+      AToolBar: TToolBar; ABesideButton: TControl; ABackGlyph: TBitmap);
+      reintroduce;
     // The tab's OnHide: remembers where the reader was, so Show reopens the
     // same document there (and Back keeps working), and empties the viewer.
     procedure Hide;
@@ -189,10 +189,10 @@ begin
   sName := Copy(sLink, LastDelimiter('/\', sLink) + 1, MaxInt);
   if UTF8CompareText(ExtractFileExt(sName), '.md') = 0 then
     sName := ChangeFileExt(sName, '.html');
-  for sDoc in README_DOCS do
-    if UTF8CompareText(sDoc, sName) = 0 then Exit(sDoc);
-  for sDoc in README_EXTERNAL_DOCS do
-    if UTF8CompareText(sDoc, sName) = 0 then Exit(sDoc);
+  for sDoc in README_DOCS do if UTF8CompareText(sDoc, sName) = 0 then
+      Exit(sDoc);
+  for sDoc in README_EXTERNAL_DOCS do if UTF8CompareText(sDoc, sName) = 0 then
+      Exit(sDoc);
 end;
 
 function LocalizedDocName(const ADoc, ALanguage: String): String;
@@ -206,7 +206,7 @@ end;
 function TagAttribute(const ATag, AName: String): String;
 var
   iPos, iEnd: Integer;
-  cQuote: Char;
+  cQuote: char;
   sLower: String;
 begin
   Result := '';
@@ -274,14 +274,14 @@ begin
     begin
       // The marker off, in the item's own style if it has one.
       iStyle := Pos(' style="', LowerCase(sTag));
-      if iStyle > 0 then
-        Insert(NO_MARKER + ';', sTag, iStyle + Length(' style="'))
+      if iStyle > 0 then Insert(NO_MARKER + ';', sTag, iStyle +
+          Length(' style="'))
       else if sTag.EndsWith('/>') then
         Insert(' style="' + NO_MARKER + '"', sTag, Length(sTag) - 1)
       else
         Insert(' style="' + NO_MARKER + '"', sTag, Length(sTag));
-      Result := Result + Copy(AHtml, iLast, iPos - iLast) + sTag +
-        IntToStr(Stack[iTop]) + '.&nbsp;';
+      Result := Result + Copy(AHtml, iLast, iPos - iLast) +
+        sTag + IntToStr(Stack[iTop]) + '.&nbsp;';
       Inc(Stack[iTop]);
       iLast := iEnd + 1;
     end;
@@ -290,8 +290,9 @@ begin
   Result := Result + Copy(AHtml, iLast, MaxInt);
 end;
 
-constructor TReadmeTab.Create(AOwner: TComponent; AContainer: TWinControl;
-  AToolBar: TToolBar; ABesideButton: TControl; ABackGlyph: TBitmap);
+constructor TReadmeTab.Create(AOwner: TComponent;
+  AContainer: TWinControl; AToolBar: TToolBar; ABesideButton: TControl;
+  ABackGlyph: TBitmap);
 begin
   inherited Create(AOwner);
   FContainer := AContainer;
@@ -339,10 +340,9 @@ begin
     Exit;
   end;
   // Where the reader was, for Back to return to.
-  if iLast >= 0 then
-    FHistory.Value.ValueFromIndex[iLast] := IntToStr(FViewer.Value.Position);
-  if ShowDoc(sDoc, 0, sAnchor) then
-    FHistory.Value.Add(sDoc + '=0')
+  if iLast >= 0 then FHistory.Value.ValueFromIndex[iLast] :=
+      IntToStr(FViewer.Value.Position);
+  if ShowDoc(sDoc, 0, sAnchor) then FHistory.Value.Add(sDoc + '=0')
   else if sLink.StartsWith('http', True) then
     // This build doesn't carry it after all (OnLoadDoc logged that), so the
     // web copy will have to do.
@@ -462,8 +462,8 @@ end;
 
 procedure TReadmeTab.UpdateBackButton;
 begin
-  if Assigned(FBackButton) then
-    FBackButton.Enabled := FHistory.Value.Count > 1;
+  if Assigned(FBackButton) then FBackButton.Enabled :=
+      FHistory.Value.Count > 1;
 end;
 
 destructor TReadmeTab.Destroy;

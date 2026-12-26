@@ -127,11 +127,10 @@ function RunExBatchAndWait(const ACommandLines, ACurrentDirs: array of String;
 // The same for commands kept as program and arguments (TRunExCommand):
 // what a file name goes into, so it reaches the program unchanged.
 function RunExBatchAndWait(const ACommands: array of TRunExCommand;
-  const ACurrentDirs: array of String;
-  out AOutputs: TStringArray; out AExitCodes: TIntegerArray;
-  AMaxConcurrency: Integer = 4; bRedirectErr: Boolean = False;
-  AOnProgress: TParallelProgress = nil; AStallMs: QWord = 120000): Boolean;
-  overload;
+  const ACurrentDirs: array of String; out AOutputs: TStringArray;
+  out AExitCodes: TIntegerArray; AMaxConcurrency: Integer = 4;
+  bRedirectErr: Boolean = False; AOnProgress: TParallelProgress = nil;
+  AStallMs: QWord = 120000): Boolean; overload;
 // Runs AJob(0) .. AJob(ACount - 1) on up to AMaxThreads worker threads
 // and waits for all of them, keeping the window responsive (Application.
 // ProcessMessages). AOnProgress, if given, is told as jobs finish;
@@ -307,8 +306,8 @@ begin
   Proc.Value.Executable := ACommand.Executable;
   for s in ACommand.Params do Proc.Value.Parameters.Add(s);
   if ACurrentDir <> '' then Proc.Value.CurrentDirectory := ACurrentDir;
-  Result := RunExDrain(Proc, RunExCommandText(ACommand), bRedirectErr,
-    AExitCode, AStartError);
+  Result := RunExDrain(Proc, RunExCommandText(ACommand),
+    bRedirectErr, AExitCode, AStartError);
 end;
 
 type
@@ -335,9 +334,9 @@ type
     procedure Execute; override;
 
   public
-    constructor Create(const ACommand: TRunExCommand; ARedirectErr: Boolean;
-      ACallback: TRunExCallback; ABatchIndex: Integer = -1;
-      const ACurrentDir: String = '');
+    constructor Create(const ACommand: TRunExCommand;
+      ARedirectErr: Boolean; ACallback: TRunExCallback;
+      ABatchIndex: Integer = -1; const ACurrentDir: String = '');
     function CommandLine: String; // for logs and callbacks
     property BatchIndex: Integer read FBatchIndex;
     property ExitCode: Integer read FExitCode;
@@ -437,8 +436,8 @@ end;
 
 procedure TRunExThread.Execute;
 begin
-  FOutput := RunExCoreCommand(FCommand, FRedirectErr, FExitCode, @FStartError,
-    FCurrentDir);
+  FOutput := RunExCoreCommand(FCommand, FRedirectErr, FExitCode,
+    @FStartError, FCurrentDir);
 end;
 
 // Fire-and-forget async version of RunEx: launches the command on a
@@ -455,8 +454,7 @@ end;
 
 constructor TRunExBatchCoordinator.Create(
   const ACommands: array of TRunExCommand;
-  const ACurrentDirs: array of String;
-  AItemCallback: TRunExBatchItemCallback;
+  const ACurrentDirs: array of String; AItemCallback: TRunExBatchItemCallback;
   ACompleteCallback: TRunExBatchCompleteCallback; AMaxConcurrency: Integer;
   ARedirectErr: Boolean);
 var
@@ -608,7 +606,7 @@ end;
 
 function ParallelThreadCount(AMax: Integer): Integer;
 begin
-  Result := Max(2, Min(AMax, Integer(TThread.ProcessorCount)));
+  Result := Max(2, Min(AMax, integer(TThread.ProcessorCount)));
 end;
 
 function RunExBatchAndWait(const ACommandLines, ACurrentDirs: array of String;
@@ -616,16 +614,16 @@ function RunExBatchAndWait(const ACommandLines, ACurrentDirs: array of String;
   AMaxConcurrency: Integer; bRedirectErr: Boolean;
   AOnProgress: TParallelProgress; AStallMs: QWord): Boolean;
 begin
-  Result := RunExBatchAndWait(CommandsFromLines(ACommandLines), ACurrentDirs,
-    AOutputs, AExitCodes, AMaxConcurrency, bRedirectErr, AOnProgress,
-    AStallMs);
+  Result := RunExBatchAndWait(CommandsFromLines(ACommandLines),
+    ACurrentDirs, AOutputs, AExitCodes, AMaxConcurrency,
+    bRedirectErr, AOnProgress, AStallMs);
 end;
 
 function RunExBatchAndWait(const ACommands: array of TRunExCommand;
-  const ACurrentDirs: array of String;
-  out AOutputs: TStringArray; out AExitCodes: TIntegerArray;
-  AMaxConcurrency: Integer; bRedirectErr: Boolean;
-  AOnProgress: TParallelProgress; AStallMs: QWord): Boolean;
+  const ACurrentDirs: array of String; out AOutputs: TStringArray;
+  out AExitCodes: TIntegerArray; AMaxConcurrency: Integer;
+  bRedirectErr: Boolean; AOnProgress: TParallelProgress;
+  AStallMs: QWord): Boolean;
 var
   i, iCount, iLastDone: Integer;
   LastProgress: QWord;
@@ -644,8 +642,9 @@ begin
   SetLength(Waiter.ExitCodes, iCount);
   for i := 0 to iCount - 1 do Waiter.ExitCodes[i] := -1;
   try
-    TRunExBatchCoordinator.Create(ACommands, ACurrentDirs, @Waiter.ItemDone,
-      @Waiter.BatchDone, AMaxConcurrency, bRedirectErr).Start;
+    TRunExBatchCoordinator.Create(ACommands, ACurrentDirs,
+      @Waiter.ItemDone, @Waiter.BatchDone, AMaxConcurrency,
+      bRedirectErr).Start;
   except
     on E: Exception do
     begin
@@ -787,8 +786,7 @@ var
   var
     w: TParallelWorker;
   begin
-    for w in Workers do
-      if not w.Finished then Exit(False);
+    for w in Workers do if not w.Finished then Exit(False);
     Result := True;
   end;
 
@@ -805,9 +803,7 @@ begin
     // Start the workers. One that can't be created (no thread support, out
     // of resources) just means fewer; with none at all, the loop below
     // does every job here.
-    if iThreads > 1 then
-      for i := 1 to iThreads do
-      try
+    if iThreads > 1 then for i := 1 to iThreads do try
         SetLength(Workers, System.Length(Workers) + 1);
         Workers[High(Workers)] := TParallelWorker.Create(Run);
         Workers[High(Workers)].Start;
@@ -857,8 +853,7 @@ begin
         AOnProgress(Run.Done, ACount);
     end;
     Result := Run.Done;
-    for i := 0 to ACount - 1 do
-      if Run.Errors[i] <> '' then
+    for i := 0 to ACount - 1 do if Run.Errors[i] <> '' then
       begin
         Dec(Result);
         LogError(sb(['RunParallel: job ', i, ' failed - ', Run.Errors[i]]));
@@ -866,8 +861,7 @@ begin
   finally
     // Workers are only ever left here if an exception escaped the loop
     // above; they still hold Run, so wait for them before freeing it.
-    for i := 0 to High(Workers) do
-      if Assigned(Workers[i]) then
+    for i := 0 to High(Workers) do if Assigned(Workers[i]) then
       begin
         Run.Aborted := True;
         Workers[i].WaitFor;

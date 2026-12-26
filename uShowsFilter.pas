@@ -116,9 +116,10 @@ begin
   // holds '|', so '|' + key + '|' is one of SEARCHTHIS's keys, whole. An
   // empty key matches nothing either way (Pos('', s) is 0; and '||' would
   // be a show with no folder key).
-  if FExactWhole then
-    Accept := (FExactFind <> '') and (Pos(FExactNeedle, Field(DataSet,
-      FSearchIdx, 'SEARCHTHIS').AsString) > 0)
+  if FExactWhole then Accept :=
+      (FExactFind <> '') and
+      (Pos(FExactNeedle, Field(DataSet, FSearchIdx,
+      'SEARCHTHIS').AsString) > 0)
   else
     Accept := Pos(FExactFind, Field(DataSet, FSearchIdx,
       'SEARCHTHIS').AsString) > 0;

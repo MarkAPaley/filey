@@ -49,7 +49,7 @@ type
   TRtlGetVersion = function(var info: TOSVERSIONINFOEXW): LongInt; stdcall;
   TWineVerFunc = function: PChar; cdecl;
   // void wine_get_host_version(const char **sysname, const char **release)
-  TWineHostVerProc = procedure(var sysname, release: PAnsiChar); cdecl;
+  TWineHostVerProc = procedure(var sysname, Release: pansichar); cdecl;
   {$ENDIF}
 
   // Which package manager this Linux distribution uses, so filey can tell
@@ -82,8 +82,8 @@ type
     WineVersion: String;
   end;
 
-// InstallHint starts with uStrings.rsInstallHintPrefix when it has an exact
-// command; ExtractInstallCommand looks for it.
+  // InstallHint starts with uStrings.rsInstallHintPrefix when it has an exact
+  // command; ExtractInstallCommand looks for it.
 
 function GetPreciseOSInfo: TOSReport;
 
@@ -210,7 +210,8 @@ var
 begin
   Result := FamilyFromWord(LowerCase(Trim(AID)));
   if Result <> lpfUnknown then Exit;
-  Words := LowerCase(AIDLike).Split([' ', #9], TStringSplitOptions.ExcludeEmpty);
+  Words := LowerCase(AIDLike).Split([' ', #9],
+    TStringSplitOptions.ExcludeEmpty);
   for w in Words do
   begin
     Result := FamilyFromWord(w);
@@ -237,7 +238,7 @@ var
   RtlGetVersion: TRtlGetVersion;
   WineHostProc: TWineHostVerProc;
   WineVerFunc: TWineVerFunc;
-  pSysName, pRelease: PAnsiChar;
+  pSysName, pRelease: pansichar;
   ver: TOSVERSIONINFOEXW;
   reg: TSmartRegistry;
   {$ENDIF}
@@ -369,8 +370,9 @@ begin
   begin
     Result := AReport.DisplayName;
     // '0.0.0' is GetPreciseOSInfo's "RtlGetVersion didn't answer".
-    if (AReport.KernelVersion <> '') and (AReport.KernelVersion <> '0.0.0') then
-      Result := Result + ' (build ' + AReport.KernelVersion + ')';
+    if (AReport.KernelVersion <> '') and (AReport.KernelVersion <>
+      '0.0.0') then Result :=
+        Result + ' (build ' + AReport.KernelVersion + ')';
   end
   else if AReport.IsLinux then
   begin
@@ -380,8 +382,9 @@ begin
       Result := AReport.DisplayName
     else
       Result := 'Linux: ' + AReport.DisplayName;
-    if (AReport.KernelVersion <> '') and (AReport.KernelVersion <> '0.0.0') then
-      Result := Result + ' (kernel ' + AReport.KernelVersion + ')';
+    if (AReport.KernelVersion <> '') and (AReport.KernelVersion <>
+      '0.0.0') then Result :=
+        Result + ' (kernel ' + AReport.KernelVersion + ')';
   end
   else
     Result := AReport.DisplayName;
@@ -433,8 +436,7 @@ var
   sCmd: String;
 begin
   sCmd := InstallCommand(AFamily, AWhat);
-  if sCmd <> '' then
-    Result := rsInstallHintPrefix + sCmd
+  if sCmd <> '' then Result := rsInstallHintPrefix + sCmd
   else
     Result := Format(rsInstallPackageHint, [PackageNames[AWhat]]);
 end;
@@ -537,13 +539,11 @@ begin
   Result := '';
   if (FindDefaultExecutablePath('AppImageLauncher') <> '') or
     (FindDefaultExecutablePath('appimagelauncherd') <> '') or
-    (FindDefaultExecutablePath('ail-cli') <> '') then
-    Exit('AppImageLauncher');
+    (FindDefaultExecutablePath('ail-cli') <> '') then Exit('AppImageLauncher');
   if (FindDefaultExecutablePath('gearlever') <> '') or
     DirectoryExists(CombinePath('/var/lib', FLATPAK_GEARLEVER)) or
     DirectoryExists(CombinePath(CombinePath(GetUserDir, '.local/share'),
-    FLATPAK_GEARLEVER)) then
-    Exit('Gear Lever');
+    FLATPAK_GEARLEVER)) then Exit('Gear Lever');
 end;
 {$ELSE}
 begin
@@ -555,7 +555,7 @@ function MoveAppImage(const ASource, ADestDir: String;
   out ADest, AError: String): Boolean;
 {$IFDEF UNIX}
 var
-  Info: Stat;
+  info: Stat;
   sTemp: String;
 begin
   Result := False;
@@ -613,9 +613,9 @@ begin
   end;
   // A copy may not keep the executable bits; a rename does, but setting
   // them again costs nothing.
-  Info := Default(Stat);
-  if fpStat(ADest, Info) = 0 then
-    fpChmod(ADest, (Info.st_mode and &7777) or &0111);
+  info := Default(Stat);
+  if fpStat(ADest, info) = 0 then
+    fpChmod(ADest, (info.st_mode and &7777) or &0111);
 end;
 {$ELSE}
 begin

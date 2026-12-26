@@ -146,8 +146,7 @@ begin
     if FileExists(Result) then Exit;
   end;
   {$IFDEF UNIX}
-  for s in SYSTEM_CA_FILES do
-    if FileExists(s) then Exit(s);
+  for s in SYSTEM_CA_FILES do if FileExists(s) then Exit(s);
   {$ENDIF}
   Result := '';
 end;
@@ -206,9 +205,8 @@ begin
   try
     InitSSLInterface;
   except
-    on E: Exception do
-      if UTF8ContainsText(E.Message, 'Could not initialize OpenSSL') and
-        EnsureOpenSSLDlls then
+    on E: Exception do if UTF8ContainsText(E.Message,
+        'Could not initialize OpenSSL') and EnsureOpenSSLDlls then
         InitSSLInterface // retry once, now that the DLLs are in place
       else
         raise;
@@ -228,8 +226,7 @@ begin
     Info.FileName := ParamStr(0);
     Info.ReadFileInfo;
     Result := Info.VersionStrings.Values['FileVersion'];
-    if Result = '' then
-      Result := Info.VersionStrings.Values['ProductVersion'];
+    if Result = '' then Result := Info.VersionStrings.Values['ProductVersion'];
   except
     Result := '';
   end;
@@ -290,8 +287,8 @@ procedure PreloadOpenSSLLibs(const ACryptoPath, ASSLPath: String);
     aHandle: TLibHandle;
     LLastError: DWord;
   begin
-    DebugLog('PreloadOpenSSLLibs: ' + AName + '=' + APath + ' exists=' +
-      BoolToStr(FileExists(APath), True));
+    DebugLog('PreloadOpenSSLLibs: ' + AName + '=' + APath +
+      ' exists=' + BoolToStr(FileExists(APath), True));
     if not FileExists(APath) then Exit;
     aHandle := DynLibs.LoadLibrary(APath);
     if aHandle = DynLibs.NilHandle then
@@ -301,9 +298,9 @@ procedure PreloadOpenSSLLibs(const ACryptoPath, ASSLPath: String);
       // last-error value.
       LLastError := GetLastOSError;
       LogError('Could not pre-load ' + APath);
-      DebugLog('PreloadOpenSSLLibs: LoadLibrary(' + AName + ') failed. ' +
-        'Reason: ' + SysErrorMessage(LLastError) + ' (Code ' +
-        IntToStr(LLastError) + ')');
+      DebugLog('PreloadOpenSSLLibs: LoadLibrary(' + AName +
+        ') failed. ' + 'Reason: ' + SysErrorMessage(LLastError) +
+        ' (Code ' + IntToStr(LLastError) + ')');
     end
     else
       DebugLog('PreloadOpenSSLLibs: ' + AName + ' loaded OK, handle=' +

@@ -85,7 +85,7 @@ const
     (FileName: 'NotoSansCJK-Regular.ttc'; Family: 'Noto Sans Mono CJK JP'),
     (FileName: 'NotoSansMonoCJK-VF.ttc'; Family: 'Noto Sans Mono CJK JP'),
     (FileName: 'NotoSansMonoCJKjp-Regular.otf';
-      Family: 'Noto Sans Mono CJK JP'));
+    Family: 'Noto Sans Mono CJK JP'));
 
   // What Wine draws menus, dialogs and message boxes with.
   WINE_UI_FONTS: array[0..3] of String = (
@@ -133,8 +133,7 @@ var
   f: TCjkFont;
   s: String;
 begin
-  for f in AFonts do
-    if IsInstalled(f.Family) then
+  for f in AFonts do if IsInstalled(f.Family) then
     begin
       s := f.FileName + ',' + f.Family;
       if AList.IndexOf(s) < 0 then AList.Add(s);
@@ -154,12 +153,9 @@ begin
     i := Pos(',', sEntry);
     if i = 0 then Continue;
     sFamily := Trim(Copy(sEntry, i + 1, MaxInt));
-    for f in CJK_SANS do
-      if SameText(sFamily, f.Family) then Exit(True);
-    for f in CJK_SERIF do
-      if SameText(sFamily, f.Family) then Exit(True);
-    for f in CJK_MONO do
-      if SameText(sFamily, f.Family) then Exit(True);
+    for f in CJK_SANS do if SameText(sFamily, f.Family) then Exit(True);
+    for f in CJK_SERIF do if SameText(sFamily, f.Family) then Exit(True);
+    for f in CJK_MONO do if SameText(sFamily, f.Family) then Exit(True);
     for sCjk in WINDOWS_CJK_FAMILIES do
       if SameText(sFamily, sCjk) and IsInstalled(sCjk) then Exit(True);
   end;
@@ -188,8 +184,8 @@ var
   var
     s: String;
   begin
-    for s in AFrom do
-      if Entries.Value.IndexOf(s) < 0 then Entries.Value.Add(s);
+    for s in AFrom do if Entries.Value.IndexOf(s) < 0 then
+        Entries.Value.Add(s);
   end;
 
 begin
@@ -225,7 +221,7 @@ begin
       begin
         // Anything but a list of "file,family" isn't ours to rewrite.
         if Reg.Value.GetDataType(sFont) <> rdMultiString then Continue;
-        Reg.Value.ReadStringList(UnicodeString(sFont), Entries.Value, True);
+        Reg.Value.ReadStringList(unicodestring(sFont), Entries.Value, True);
       end;
       if HasWorkingCjkEntry(Entries.Value) then Continue;
       // After the existing entries: Wine passes over those whose font
@@ -233,12 +229,11 @@ begin
       if IsMonoName(sFont) then AppendNew(Mono.Value)
       else if IsSerifName(sFont) then AppendNew(Serif.Value);
       AppendNew(Sans.Value);
-      Reg.Value.WriteStringList(UnicodeString(sFont), Entries.Value, True);
+      Reg.Value.WriteStringList(unicodestring(sFont), Entries.Value, True);
       Added.Value.Add(sFont);
     end;
     Result := Added.Value.Count > 0;
-    if Result then
-      DebugLog('EnsureWineCjkFallback: added a CJK fallback to ' +
+    if Result then DebugLog('EnsureWineCjkFallback: added a CJK fallback to ' +
         Added.Value.CommaText)
     else
       DebugLog('EnsureWineCjkFallback: every font already has one');

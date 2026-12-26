@@ -110,15 +110,15 @@ begin
   FFields := AFields;
 end;
 
-function TEpsPrefetch.PagesToFetch(const AToday, ABaseURL: String):
-  TStringList;
+function TEpsPrefetch.PagesToFetch(
+  const AToday, ABaseURL: String): TStringList;
 var
   Keys: TSmartStrings;
   Plan: TEpsPagePlan;
   PlanOwner: specialize TOwned<TEpsPagePlan>;
 
-  // The distinct title keys still to be looked up: LIST's video files
-  // without a new name yet.
+// The distinct title keys still to be looked up: LIST's video files
+// without a new name yet.
   procedure CollectTitleKeys;
   var
     Tbl: TDbf;

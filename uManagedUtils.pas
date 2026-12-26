@@ -113,8 +113,8 @@ type
   public
     procedure LinkClick(Sender: TObject; const SRC: ThtString;
       var Handled: Boolean);
-    procedure TargetClick(Sender: TObject; const {%H-}Target,
-      URL: ThtString; var Handled: Boolean);
+    procedure TargetClick(Sender: TObject;
+      const {%H-}Target, URL: ThtString; var Handled: Boolean);
     property UserClick: ThtLinkClickEvent read FUserClick write FUserClick;
   end;
 
@@ -808,7 +808,7 @@ type
   // One character Windows forbids in file names, and the look-alike filey
   // writes in its place (UTF-8) when new names use look-alikes.
   TReservedLookalike = record
-    Reserved: Char;
+    Reserved: char;
     Lookalike: String;
   end;
 
@@ -820,13 +820,17 @@ const
   // character; '?' has none, so it gets the fullwidth form yt-dlp uses.
   RESERVED_LOOKALIKES: array[0..7] of TReservedLookalike = (
     (Reserved: ':'; Lookalike: #$EA#$9E#$89),  // U+A789 MODIFIER LETTER COLON
-    (Reserved: '?'; Lookalike: #$EF#$BC#$9F),  // U+FF1F FULLWIDTH QUESTION MARK
+    (Reserved: '?'; Lookalike: #$EF#$BC#$9F),
+    // U+FF1F FULLWIDTH QUESTION MARK
     (Reserved: '*'; Lookalike: #$E2#$88#$97),  // U+2217 ASTERISK OPERATOR
     (Reserved: '/'; Lookalike: #$E2#$88#$95),  // U+2215 DIVISION SLASH
     (Reserved: '\'; Lookalike: #$E2#$88#$96), // U+2216 SET MINUS
-    (Reserved: '|'; Lookalike: #$C7#$80),      // U+01C0 LATIN LETTER DENTAL CLICK
-    (Reserved: '<'; Lookalike: #$E2#$80#$B9),  // U+2039 SINGLE LEFT-POINTING ANGLE QUOTATION MARK
-    (Reserved: '>'; Lookalike: #$E2#$80#$BA)); // U+203A SINGLE RIGHT-POINTING ANGLE QUOTATION MARK
+    (Reserved: '|'; Lookalike: #$C7#$80),
+    // U+01C0 LATIN LETTER DENTAL CLICK
+    (Reserved: '<'; Lookalike: #$E2#$80#$B9),
+    // U+2039 SINGLE LEFT-POINTING ANGLE QUOTATION MARK
+    (Reserved: '>'; Lookalike: #$E2#$80#$BA));
+  // U+203A SINGLE RIGHT-POINTING ANGLE QUOTATION MARK
   QUOTE_OPEN_LOOKALIKE = #$E2#$80#$9C;  // U+201C LEFT DOUBLE QUOTATION MARK
   QUOTE_CLOSE_LOOKALIKE = #$E2#$80#$9D; // U+201D RIGHT DOUBLE QUOTATION MARK
   // What other programs write in place of those characters (yt-dlp and
@@ -1331,8 +1335,8 @@ begin
   Result := TDataLayoutGuard.Create(ADataSet, nil, nil);
 end;
 
-class function TDataLayoutGuard.CreateLayout(ALayoutControl: TWinControl):
-TDataLayoutGuard;
+class function TDataLayoutGuard.CreateLayout(ALayoutControl:
+  TWinControl): TDataLayoutGuard;
 begin
   Result := TDataLayoutGuard.Create(nil, nil, ALayoutControl);
 end;
@@ -1632,8 +1636,8 @@ begin
   Result := FInstance;
 end;
 
-procedure TSmartBitBtn.Setup(AParent: TWinControl;
-  const ACaption: String; AKind: TBitBtnKind);
+procedure TSmartBitBtn.Setup(AParent: TWinControl; const ACaption: String;
+  AKind: TBitBtnKind);
 begin
   if Assigned(FInstance) then FInstance.Free;
   FInstance := TBitBtn.Create(AParent);
@@ -1672,8 +1676,7 @@ begin
   if Assigned(FForm) then
   begin
     SetState(crDefault, False);
-    if Assigned(FStatusControl) then
-      UpdateStatusText(FOriginalStatus);
+    if Assigned(FStatusControl) then UpdateStatusText(FOriginalStatus);
     if Assigned(FDisabledComponents) then
       for i := 0 to FDisabledComponents.Count - 1 do
       begin
@@ -2100,7 +2103,7 @@ end;
 procedure TSmartHtmlViewer.LoadFromFile(const AFileName: String);
 begin
   if Assigned(FInstance) then
-    THtmlViewer(FInstance).LoadFromFile(UnicodeString(AFileName));
+    THtmlViewer(FInstance).LoadFromFile(unicodestring(AFileName));
 end;
 
 procedure TSmartHtmlViewer.LoadFromString(const AHtml: String;
@@ -2109,11 +2112,11 @@ begin
   if Assigned(FInstance) then
   begin
     if ABasePath <> '' then THtmlViewer(FInstance).LoadFromString(
-        UnicodeString(AHtml), UnicodeString(ABasePath))
+        unicodestring(AHtml), unicodestring(ABasePath))
     else
       THtmlViewer(FInstance).LoadFromString(
-        UnicodeString(AHtml),
-        ExtractFilePath(UnicodeString(ParamStr(0))));
+        unicodestring(AHtml),
+        ExtractFilePath(unicodestring(ParamStr(0))));
   end;
 end;
 
@@ -2175,7 +2178,7 @@ end;
 // (none included) and '?' for exactly one. Both are expected already
 // upper-cased. Works on UTF-16 code units, which is exact for everything
 // outside the rare characters beyond the Basic Multilingual Plane.
-function IniKeyMatches(const AText, AMask: UnicodeString): Boolean;
+function IniKeyMatches(const AText, AMask: unicodestring): Boolean;
 var
   iMask, iMaskStar, iText, iTextStar: Integer;
 begin
@@ -2218,9 +2221,9 @@ var
   bWasCaching: Boolean;
   i: Integer;
   Keys, Remaining: TSmartStrings;
-  Masks: array of UnicodeString = nil;
+  Masks: array of unicodestring = nil;
   sKey: String;
-  uKey: UnicodeString;
+  uKey: unicodestring;
 begin
   Result := 0;
   if (Length(AMasks) = 0) or not Exists then Exit;
@@ -2237,8 +2240,7 @@ begin
     for sKey in Keys.Value do
     begin
       uKey := UTF8Decode(UTF8UpperCase(sKey));
-      for i := 0 to High(Masks) do
-        if IniKeyMatches(uKey, Masks[i]) then
+      for i := 0 to High(Masks) do if IniKeyMatches(uKey, Masks[i]) then
         begin
           Value.DeleteKey(ASection, sKey);
           Inc(Result);
@@ -3241,8 +3243,7 @@ var
 begin
   s := UTF8UpperCase(ASCIIFold(Self.Clean));
   s := StringReplace(s, '&', ' AND ', [rfReplaceAll]);
-  for i := 1 to System.Length(s) do
-    if s[i] >= #$80 then
+  for i := 1 to System.Length(s) do if s[i] >= #$80 then
     begin
       bNonASCII := True;
       Break;

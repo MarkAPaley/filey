@@ -93,14 +93,14 @@ type
   // step: nothing in the file is trusted.
   TEBMLCursor = record
     Data: TBytes;
-    Pos, Stop: Int64;
+    Pos, Stop: int64;
   end;
 
   TEBMLElement = record
-    ID: Cardinal;
+    ID: cardinal;
     // Where its header starts, and its data (in the cursor's Data, or the
     // stream), and how many bytes of data there are.
-    First, Start, Size: Int64;
+    First, Start, Size: int64;
   end;
 
 // The elements of a block of memory, and those inside one of them.
@@ -111,7 +111,7 @@ function NextElement(var ACursor: TEBMLCursor;
   out AElement: TEBMLElement): Boolean;
 function AtEnd(const ACursor: TEBMLCursor): Boolean;
 function ElementUInt(const ACursor: TEBMLCursor;
-  const AElement: TEBMLElement): Int64;
+  const AElement: TEBMLElement): int64;
 function ElementText(const ACursor: TEBMLCursor;
   const AElement: TEBMLElement): String;
 // An element's data; or, with AWithHeader, all of it.
@@ -119,7 +119,7 @@ function ElementBytes(const ACursor: TEBMLCursor;
   const AElement: TEBMLElement; AWithHeader: Boolean = False): TBytes;
 
 // The same, from the file.
-function ReadElementAt(AStream: TStream; APos: Int64;
+function ReadElementAt(AStream: TStream; APos: int64;
   out AElement: TEBMLElement): Boolean;
 function LoadElement(AStream: TStream; const AElement: TEBMLElement;
   out AData: TBytes): Boolean;
@@ -129,15 +129,15 @@ function FindSegment(AStream: TStream; out ASegment: TEBMLElement): Boolean;
 
 // An element holding AData. Its size takes ASizeBytes bytes, or as few as
 // it can if that is 0 (or too few).
-function MakeElement(AID: Cardinal; const AData: TBytes;
+function MakeElement(AID: cardinal; const AData: TBytes;
   ASizeBytes: Integer = 0): TBytes;
 // A size on its own, in exactly ASizeBytes bytes. nil if it doesn't fit.
-function MakeSize(ASize: Int64; ASizeBytes: Integer): TBytes;
+function MakeSize(ASize: int64; ASizeBytes: Integer): TBytes;
 // ABytes of unused space: a Void element, header and all. There is no Void
 // of one byte.
 function MakeVoid(ABytes: Integer): TBytes;
-function MakeUInt(AID: Cardinal; AValue: Int64; ABytes: Integer = 1): TBytes;
-function MakeText(AID: Cardinal; const AText: String): TBytes;
+function MakeUInt(AID: cardinal; AValue: int64; ABytes: Integer = 1): TBytes;
+function MakeText(AID: cardinal; const AText: String): TBytes;
 // AData with a CRC-32 element of it in front.
 function WithCRC32(const AData: TBytes): TBytes;
 procedure Append(var ATo: TBytes; const AData: TBytes);
@@ -184,7 +184,7 @@ begin
 end;
 
 function ElementUInt(const ACursor: TEBMLCursor;
-  const AElement: TEBMLElement): Int64;
+  const AElement: TEBMLElement): int64;
 var
   i: Integer;
 begin
@@ -196,7 +196,7 @@ end;
 
 // The length of the variable-length number whose first byte is AFirst: 1
 // plus its leading zero bits. 9 for a zero byte, which is never valid.
-function VIntLength(AFirst: Byte): Integer;
+function VIntLength(AFirst: byte): Integer;
 begin
   Result := 1;
   while (Result < 9) and ((AFirst and ($100 shr Result)) = 0) do Inc(Result);
@@ -204,8 +204,8 @@ end;
 
 // The element header at AData[APos], of which ALimit is the end. ALength
 // is the header's own length.
-function ParseHeader(const AData: TBytes; APos, ALimit: Int64;
-  out AID: Cardinal; out ASize: Int64; out ALength: Integer): Boolean;
+function ParseHeader(const AData: TBytes; APos, ALimit: int64;
+  out AID: cardinal; out ASize: int64; out ALength: Integer): Boolean;
 var
   bAllOnes: Boolean;
   i, iIDLen, iSizeLen: Integer;
@@ -269,9 +269,9 @@ end;
 function ElementBytes(const ACursor: TEBMLCursor;
   const AElement: TEBMLElement; AWithHeader: Boolean): TBytes;
 begin
-  if AWithHeader then
-    Result := Copy(ACursor.Data, AElement.First,
-      AElement.Start + AElement.Size - AElement.First)
+  if AWithHeader then Result :=
+      Copy(ACursor.Data, AElement.First, AElement.Start +
+      AElement.Size - AElement.First)
   else
     Result := Copy(ACursor.Data, AElement.Start, AElement.Size);
 end;
@@ -282,7 +282,7 @@ var
   Element: TEBMLElement;
   Head: TBytes;
   i: Integer;
-  iPos: Int64;
+  iPos: int64;
   sDocType: String;
 begin
   Result := False;
@@ -292,8 +292,8 @@ begin
   iPos := Element.Start + Element.Size;
   sDocType := '';
   Cursor := CursorOver(Head);
-  while NextElement(Cursor, Element) do
-    if Element.ID = ID_DOCTYPE then sDocType := ElementText(Cursor, Element);
+  while NextElement(Cursor, Element) do if Element.ID = ID_DOCTYPE then
+      sDocType := ElementText(Cursor, Element);
   if (sDocType <> 'matroska') and (sDocType <> 'webm') then Exit;
   // Anything between the two (a Void, say) is stepped over.
   for i := 1 to MAX_TOP_ELEMENTS do
@@ -321,15 +321,14 @@ begin
   AStream.ReadBuffer(AData[0], AElement.Size);
 end;
 
-function MakeElement(AID: Cardinal; const AData: TBytes;
+function MakeElement(AID: cardinal; const AData: TBytes;
   ASizeBytes: Integer): TBytes;
 var
   i: Integer;
   Size: TBytes;
 begin
   Result := nil;
-  for i := 3 downto 0 do
-    if (AID shr (8 * i)) <> 0 then
+  for i := 3 downto 0 do if (AID shr (8 * i)) <> 0 then
     begin
       SetLength(Result, Length(Result) + 1);
       Result[High(Result)] := (AID shr (8 * i)) and $FF;
@@ -343,15 +342,15 @@ begin
   Append(Result, AData);
 end;
 
-function MakeSize(ASize: Int64; ASizeBytes: Integer): TBytes;
+function MakeSize(ASize: int64; ASizeBytes: Integer): TBytes;
 var
   i: Integer;
-  iMax: Int64;
+  iMax: int64;
 begin
   Result := nil;
   if (ASize < 0) or (ASizeBytes < 1) or (ASizeBytes > 8) then Exit;
   // All ones means "unknown", so the largest size is one less.
-  iMax := (Int64(1) shl (7 * ASizeBytes)) - 2;
+  iMax := (int64(1) shl (7 * ASizeBytes)) - 2;
   if ASize > iMax then Exit;
   SetLength(Result, ASizeBytes);
   for i := ASizeBytes - 1 downto 0 do
@@ -362,7 +361,7 @@ begin
   Result[0] := Result[0] or ($100 shr ASizeBytes);
 end;
 
-function MakeText(AID: Cardinal; const AText: String): TBytes;
+function MakeText(AID: cardinal; const AText: String): TBytes;
 var
   Data: TBytes;
 begin
@@ -372,7 +371,7 @@ begin
   Result := MakeElement(AID, Data);
 end;
 
-function MakeUInt(AID: Cardinal; AValue: Int64; ABytes: Integer): TBytes;
+function MakeUInt(AID: cardinal; AValue: int64; ABytes: Integer): TBytes;
 var
   Data: TBytes;
   i: Integer;
@@ -391,8 +390,7 @@ function MakeVoid(ABytes: Integer): TBytes;
 var
   Data: TBytes;
 begin
-  if ABytes < 2 then
-    raise EArgumentException.Create('MakeVoid: too small');
+  if ABytes < 2 then raise EArgumentException.Create('MakeVoid: too small');
   Data := nil;
   // With a size of one byte, then with one of eight.
   if ABytes - 2 <= 126 then
@@ -408,7 +406,7 @@ begin
 end;
 
 // The element header at APos in the file.
-function ReadElementAt(AStream: TStream; APos: Int64;
+function ReadElementAt(AStream: TStream; APos: int64;
   out AElement: TEBMLElement): Boolean;
 var
   Buf: TBytes;
@@ -429,24 +427,24 @@ end;
 
 function SameBytes(const A, B: TBytes): Boolean;
 begin
-  Result := (Length(A) = Length(B)) and
-    ((Length(A) = 0) or CompareMem(@A[0], @B[0], Length(A)));
+  Result := (Length(A) = Length(B)) and ((Length(A) = 0) or
+    CompareMem(@A[0], @B[0], Length(A)));
 end;
 
 function WithCRC32(const AData: TBytes): TBytes;
 var
-  b: Byte;
+  B: byte;
   CRC: TBytes;
   i: Integer;
-  iCRC: Cardinal;
+  iCRC: cardinal;
 begin
   // The usual CRC-32 (as in ZIP), stored low byte first.
   iCRC := $FFFFFFFF;
-  for b in AData do
+  for B in AData do
   begin
-    iCRC := iCRC xor b;
-    for i := 1 to 8 do
-      if (iCRC and 1) <> 0 then iCRC := (iCRC shr 1) xor $EDB88320
+    iCRC := iCRC xor B;
+    for i := 1 to 8 do if (iCRC and 1) <> 0 then
+        iCRC := (iCRC shr 1) xor $EDB88320
       else iCRC := iCRC shr 1;
   end;
   iCRC := not iCRC;

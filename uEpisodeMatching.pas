@@ -670,13 +670,12 @@ begin
   SetLength(FWholeDates, Length(FKeys));
 end;
 
-procedure TEpsPagePlan.AddShow(const ASearchThis, ADirectory,
-  ALookUpDate: String);
+procedure TEpsPagePlan.AddShow(
+  const ASearchThis, ADirectory, ALookUpDate: String);
 var
   k: Integer;
 begin
-  for k := 0 to High(FKeys) do
-    if UTF8ContainsText(ASearchThis, FKeys[k]) then
+  for k := 0 to High(FKeys) do if UTF8ContainsText(ASearchThis, FKeys[k]) then
     begin
       Inc(FCounts[k]);
       if FCounts[k] = 1 then
@@ -697,7 +696,8 @@ begin
     end;
 end;
 
-function TEpsPagePlan.PagesToFetch(const AToday, ABaseURL: String): TStringList;
+function TEpsPagePlan.PagesToFetch(
+  const AToday, ABaseURL: String): TStringList;
 var
   i: Integer;
   sDate, sDir, sURL: String;
@@ -841,15 +841,13 @@ var
   var
     iLast: Integer;
   begin
-    for iLast := High(Words) downto AFirst do
-      if iLast > AFirst then
+    for iLast := High(Words) downto AFirst do if iLast > AFirst then
       begin
         AddCandidate(Joined(AFirst, iLast, ' '));
         AddCandidate(Joined(AFirst, iLast, ''));
       end
-      else if (Length(Words[AFirst]) >= 3) and
-        not IsFillerWord(Words[AFirst]) then
-        AddCandidate(Words[AFirst]);
+      else if (Length(Words[AFirst]) >= 3) and not
+        IsFillerWord(Words[AFirst]) then AddCandidate(Words[AFirst]);
   end;
 
 begin
@@ -861,13 +859,13 @@ begin
     // (dots, dashes, underscores, brackets); UTF-8 letters are kept whole.
     sClean := sSource;
     for i := 1 to Length(sClean) do
-      if (Ord(sClean[i]) < 128) and
-        not (sClean[i] in ['0'..'9', 'A'..'Z', 'a'..'z']) then
-        sClean[i] := ' ';
+      if (Ord(sClean[i]) < 128) and not
+        (sClean[i] in ['0'..'9', 'A'..'Z', 'a'..'z']) then sClean[i] := ' ';
     Words := nil;
     for sWord in sClean.Split([' '], TStringSplitOptions.ExcludeEmpty) do
     begin
-      RE.Value.Expression := '^(S\d{1,2}(E\d{1,3})?|E\d{1,3}|\d{1,2}x\d{1,3}|\d{3,4}[pi])$';
+      RE.Value.Expression :=
+        '^(S\d{1,2}(E\d{1,3})?|E\d{1,3}|\d{1,2}x\d{1,3}|\d{3,4}[pi])$';
       if RE.Value.Exec(sWord) then Break;
       RE.Value.Expression := '^(19|20)\d\d$';
       if (Length(Words) > 0) and RE.Value.Exec(sWord) then Break;

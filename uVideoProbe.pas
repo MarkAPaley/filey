@@ -46,8 +46,8 @@ type
   end;
 
   // The ffprobe command for one file.
-  TProbeCommandFunc = function(const AFileName: String): TRunExCommand
-    of object;
+  TProbeCommandFunc = function(const AFileName: String): TRunExCommand of
+    object;
 
   // ffprobe's output for each of a set of files, or our own readers' in
   // the same form, gathered side by side.
@@ -150,15 +150,15 @@ begin
   Result := FPaths.Count;
 end;
 
-function TVideoProbeCache.ReadDirectly(AOnProgress: TParallelProgress): Integer;
+function TVideoProbeCache.ReadDirectly(AOnProgress:
+  TParallelProgress): Integer;
 var
   s: String;
 begin
   SetLength(FOutputs, FPaths.Count);
   RunParallel(FPaths.Count, @ReadJob, ParallelThreadCount, AOnProgress);
   Result := 0;
-  for s in FOutputs do
-    if s = '' then Inc(Result);
+  for s in FOutputs do if s = '' then Inc(Result);
 end;
 
 // One ReadDirectly file, on a worker thread.
@@ -180,8 +180,7 @@ begin
   SetLength(FOutputs, FPaths.Count);
   Commands := nil;
   ToRun := nil;
-  for i := 0 to FPaths.Count - 1 do
-    if FOutputs[i] = '' then
+  for i := 0 to FPaths.Count - 1 do if FOutputs[i] = '' then
     begin
       SetLength(ToRun, Length(ToRun) + 1);
       ToRun[High(ToRun)] := i;
@@ -191,8 +190,8 @@ begin
   if Length(Commands) = 0 then Exit;
   RunExBatchAndWait(Commands, [], Outputs, ExitCodes,
     ParallelThreadCount, True, AOnProgress);
-  for i := 0 to High(ToRun) do
-    if i <= High(Outputs) then FOutputs[ToRun[i]] := Outputs[i];
+  for i := 0 to High(ToRun) do if i <= High(Outputs) then
+      FOutputs[ToRun[i]] := Outputs[i];
 end;
 
 function TVideoProbeCache.TryGet(const AFileName: String;

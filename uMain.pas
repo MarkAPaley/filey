@@ -523,7 +523,7 @@ type
     procedure SourceTabStatusChange(Sender: TObject);
     // The table whose status the bar shows for the page on view, from
     // pcMain/pcAbout.ActivePage; False when that page shows something else.
-    function StatusBarDbType(out ADbType: TDbType): Boolean;
+    function StatusBarDbType(out aDbType: TDbType): Boolean;
     function StatusBarSampleText: String;
     procedure SwapFromTo(var Op: TRenameOperationState);
     function sYearAndEpNumOnlyNoEpName: String;
@@ -836,7 +836,7 @@ var
   // Set in initialization, for whole-program optimisation: see there.
   LfmOnlyClass: TComponentClass;
 
-{ TDBNavigator }
+  { TDBNavigator }
 
 procedure TDBNavigator.SetButtonHint(AButton: TDBNavButtonType;
   const AHint: String);
@@ -950,10 +950,9 @@ function BestInstalledFont(const ASaved: String;
 var
   sName: String;
 begin
-  if (ASaved <> '') and (Screen.Fonts.IndexOf(ASaved) >= 0) then
-    Exit(ASaved);
-  for sName in ADefaults do
-    if Screen.Fonts.IndexOf(sName) >= 0 then Exit(sName);
+  if (ASaved <> '') and (Screen.Fonts.IndexOf(ASaved) >= 0) then Exit(ASaved);
+  for sName in ADefaults do if Screen.Fonts.IndexOf(sName) >= 0 then
+      Exit(sName);
   Result := AFallback;
 end;
 
@@ -1070,8 +1069,8 @@ begin
     // Linux builds it was. VersionString is '0.0.0.0' only if the version
     // resource couldn't be read, in which case it's left out.
     s := FileVerInfo.VersionString;
-    Caption := sb([Application.Title,
-      IfThen((s <> '') and (s <> '0.0.0.0'), ' ' + s, ''),
+    Caption := sb([Application.Title, IfThen(
+      (s <> '') and (s <> '0.0.0.0'), ' ' + s, ''),
       IfThen(g.IsAppImage, rsCaptionAppImage, ''),
       {$IFDEF DEBUG}' [DEBUG]',{$ENDIF} '']);
     g.ProgramPath := ExtractFilePath(Application.ExeName);
@@ -1484,14 +1483,14 @@ const
 {$ENDIF}
 var
   bOK: Boolean;
-  Err: DWord;
+  Err: DWORD;
   ElapsedMs: QWord;
   sDir, sPrevFileName: String;
 
-  // One attempt at showing the dialog. Also reports how long it was up
-  // and, on Windows, why the common dialog failed (0 = cancelled, or the
-  // Vista-style dialog, which never sets it).
-  function TryExecute(out AErr: DWord; out AElapsedMs: QWord): Boolean;
+// One attempt at showing the dialog. Also reports how long it was up
+// and, on Windows, why the common dialog failed (0 = cancelled, or the
+// Vista-style dialog, which never sets it).
+  function TryExecute(out AErr: DWORD; out AElapsedMs: QWord): Boolean;
   var
     StartTick: QWord;
   begin
@@ -1523,7 +1522,8 @@ begin
   sPrevFileName := OpenDialog.FileName;
   sDir := '';
   if sPrevFileName <> '' then sDir := ExtractFileDir(sPrevFileName);
-  if (sDir = '') or not DirectoryExists(sDir) then sDir := OpenDialog.InitialDir;
+  if (sDir = '') or not DirectoryExists(sDir) then
+    sDir := OpenDialog.InitialDir;
   if (sDir = '') or not DirectoryExists(sDir) then sDir := GetUserDir;
   OpenDialog.InitialDir := sDir;
   OpenDialog.FileName := '';
@@ -1698,8 +1698,7 @@ begin
   // Saved now, not only at exit: leaving the Source Code tab frees these
   // pages (tsSourceCodeExit), so SaveConfiguration usually has none left
   // to save.
-  if not g.IsIniFileDeleted then
-    FSourceTab.SaveActiveFont(AppIni.Value);
+  if not g.IsIniFileDeleted then FSourceTab.SaveActiveFont(AppIni.Value);
 end;
 
 procedure TForm1.actStatusBarFontExecute(Sender: TObject);
@@ -1728,7 +1727,8 @@ begin
   FStatusBarHiddenByUser := not FStatusBarHiddenByUser;
   StatusBar.Align := alBottom;
   FitStatusBarHeight;
-  StatusBar.BringToFront; // win32 sometimes hides it behind the alClient control
+  StatusBar.BringToFront;
+  // win32 sometimes hides it behind the alClient control
   pcMain.Align := alClient;
   if FStatusBarHiddenByUser then StatusBar.Hide
   else
@@ -1753,8 +1753,8 @@ procedure TForm1.actZapExecute(Sender: TObject);
 var
   sFailure: String;
 begin
-  if MessageDlgEx(rsZapConfirm,
-    mtConfirmation, [mbYes, mbCancel]) <> mrYes then Exit;
+  if MessageDlgEx(rsZapConfirm, mtConfirmation, [mbYes, mbCancel]) <>
+    mrYes then Exit;
   // Cancelled: SyncShowsDatabase has already said so in the status bar.
   if not ZapAndRebuildShows(sFailure) and not g.IsProgressCanceled then
     ShowMessage(Format(rsZapCouldNotProceed, [sFailure]),
@@ -1792,17 +1792,17 @@ begin
     Exit;
   end;
   FindUnlistedSourceFiles(cSourceFiles, SP, Unlisted.Value);
-  if (Unlisted.Value.Count > 0) and (MessageDlgEx(Format(rsZipUnlistedFiles,
-    [SP, TrimRight(Unlisted.Value.Text)]), mtWarning,
-    [mbYes, mbCancel]) <> mrYes) then Exit;
+  if (Unlisted.Value.Count > 0) and
+    (MessageDlgEx(Format(rsZipUnlistedFiles,
+    [SP, TrimRight(Unlisted.Value.Text)]), mtWarning, [mbYes, mbCancel]) <>
+    mrYes) then Exit;
   // Always zipped freshly rebuilt - current allshows.txt, every LOOKUPDATE
   // blank - so no "Zap?" question here. If that didn't happen, stop rather
   // than zip the SHOWS.DBF already there.
   if not ZapAndRebuildShows(sFailure) then
   begin
     // Cancel pressed during the import: no message box for that.
-    if g.IsProgressCanceled then
-      StatusBar.Panels[0].Text := rsZipCancelled
+    if g.IsProgressCanceled then StatusBar.Panels[0].Text := rsZipCancelled
     else
       ShowMessage(Format(rsZipShowsNotRebuilt, [sFailure]), False,
         'ZipSourcesZapFailed');
@@ -1867,8 +1867,9 @@ begin
   begin
     DForm.Setup(rsInformation, Self.Canvas.Font);
     DForm.Value.DialogMemo.ScrollBars := ssAutoBoth;
-    DForm.Value.DialogMemo.Text := TrimLeft(sb([sLog, LE, LE,
-      Format(rsFilesZippedTo, [ns(Zipped.Value.Count), sZipFile])]));
+    DForm.Value.DialogMemo.Text :=
+      TrimLeft(sb([sLog, LE, LE, Format(rsFilesZippedTo,
+      [ns(Zipped.Value.Count), sZipFile])]));
     DForm.AdjustWidthToContent;
     DForm.Value.Height := Max(300, Self.Height - 170);
     DForm.ShowModal;
@@ -1992,7 +1993,8 @@ begin
   Grid.Columns[2].SizePriority := 1;
   Grid.Columns[3].Visible := False;
   Grid.AutoAdjustColumns;
-  if (db.ExactRecordCount > 0) or (FFields.ShowsLookUpDate = g.Today) then Exit;
+  if (db.ExactRecordCount > 0) or (FFields.ShowsLookUpDate = g.Today) then
+    Exit;
   DownLoadEps; // re-adjusts DBGridEps' columns itself once done
 end;
 
@@ -2101,8 +2103,7 @@ procedure TForm1.ApplyTextDirection;
 var
   Mode: TBiDiMode;
 begin
-  if IsRightToLeftLanguage(CurrentLanguage) then
-    Mode := bdRightToLeft
+  if IsRightToLeftLanguage(CurrentLanguage) then Mode := bdRightToLeft
   else
     Mode := bdLeftToRight;
   Application.BiDiMode := Mode;
@@ -2135,13 +2136,13 @@ begin
       mrIgnore, rsDontAskAgainButton], 0) of
     mrYes: ;
     mrIgnore:
-      begin
-        g.IsAskMoveAppImage := False;
-        // Now, not only at exit, so a crash doesn't bring the question back.
-        if not g.IsIniFileDeleted then
-          AppIni.Value.WriteBool(INI_MAIN, INI_KEY_ASK_MOVE_APPIMAGE, False);
-        Exit;
-      end;
+    begin
+      g.IsAskMoveAppImage := False;
+      // Now, not only at exit, so a crash doesn't bring the question back.
+      if not g.IsIniFileDeleted then
+        AppIni.Value.WriteBool(INI_MAIN, INI_KEY_ASK_MOVE_APPIMAGE, False);
+      Exit;
+    end;
     else
       Exit;
   end;
@@ -2216,8 +2217,8 @@ begin
   Parts.AudioChan := FFields.GetValue(dbList, 'AUDIOCHAN');
   Parts.Subtitles := FFields.GetValue(dbList, 'SUBTITLES');
   Parts.Extension := FFields.ListExt;
-  sFinalResult := ComposeNewName(Parts, g.WordSeparator, g.ReservedCharStyle,
-    not EpIsFound);
+  sFinalResult := ComposeNewName(Parts, g.WordSeparator,
+    g.ReservedCharStyle, not EpIsFound);
   DebugLog('AssignFoundEp, sFinalResult= ' + sFinalResult);
   // Note: do NOT set db.Exclusive := True here — it has no matching
   // restore and would lock the dataset for all subsequent lookups in
@@ -2373,27 +2374,28 @@ var
   s: String;
   vStrings: TStrings;
 
-  // How many records ADbType's table has, e.g. '12345 records'. Unfiltered,
-  // this is the same count the status bar shows, so its cache
-  // (aCachedRecCount/aRecCountDirty, see GetDBStatus) is shared rather
-  // than walking the table again. A filtered table says so, since then
-  // that count is only the rows the filter lets through.
-  function RecordCountText(ADbType: TDbType): String;
+// How many records ADbType's table has, e.g. '12345 records'. Unfiltered,
+// this is the same count the status bar shows, so its cache
+// (aCachedRecCount/aRecCountDirty, see GetDBStatus) is shared rather
+// than walking the table again. A filtered table says so, since then
+// that count is only the rows the filter lets through.
+  function RecordCountText(aDbType: TDbType): String;
   var
     db: TDbf;
   begin
-    db := FDbf[ADbType].aDB;
+    db := FDbf[aDbType].aDB;
     try
       if db.Filtered then
-        Exit(Format(rsRecordsFiltered,
-          [db.ExactRecordCount, db.PhysicalRecordCount]));
-      if FDbf[ADbType].aRecCountDirty then
+        Exit(Format(rsRecordsFiltered, [db.ExactRecordCount,
+          db.PhysicalRecordCount]));
+      if FDbf[aDbType].aRecCountDirty then
       begin
-        FDbf[ADbType].aCachedRecCount := db.ExactRecordCount;
-        FDbf[ADbType].aRecCountDirty := False;
+        FDbf[aDbType].aCachedRecCount := db.ExactRecordCount;
+        FDbf[aDbType].aRecCountDirty := False;
       end;
-      Result := Format(IfThen(FDbf[ADbType].aCachedRecCount = 1,
-        rsRecordCountOne, rsRecordCountMany), [FDbf[ADbType].aCachedRecCount]);
+      Result := Format(IfThen(FDbf[aDbType].aCachedRecCount =
+        1, rsRecordCountOne, rsRecordCountMany),
+        [FDbf[aDbType].aCachedRecCount]);
     except
       on E: Exception do
       begin
@@ -2407,12 +2409,12 @@ var
   // One row per table. A file-backed table's row keeps its full file path
   // as the value (so right-click > Open still works) and puts the count in
   // the name; a memory table has no file, so its count is the value.
-  procedure AddTableRow(ADbType: TDbType);
+  procedure AddTableRow(aDbType: TDbType);
   var
     db: TDbf;
     sFile: String;
   begin
-    db := FDbf[ADbType].aDB;
+    db := FDbf[aDbType].aDB;
     if not Assigned(db) then Exit;
     sFile := CombinePath(db.FilePathFull, db.TableName);
     if not db.Active then
@@ -2423,10 +2425,10 @@ var
     end;
     if db.Storage = stoMemory then
       Report.Add(db.TableName, Format(rsAboutCountInMemory,
-        [RecordCountText(ADbType)]))
+        [RecordCountText(aDbType)]))
     else
-      Report.Add(sb([db.TableName, ' (', RecordCountText(ADbType), ')',
-        IfThen(IsPhysicallyReadOnly(db), rsAboutReadOnly, ''),
+      Report.Add(sb([db.TableName, ' (', RecordCountText(aDbType),
+        ')', IfThen(IsPhysicallyReadOnly(db), rsAboutReadOnly, ''),
         IfThen(IsWorkingCopy(db), rsAboutWorkingCopy, '')]), sFile);
   end;
 
@@ -2449,7 +2451,7 @@ begin
   // cursor position at best, and silently discard the real "where the
   // user was" value at worst. Restoring is left entirely to the caller
   // (SetupDbAbout), once this rebuild has fully finished.
-  //
+
   // The rows are worked out first (uAboutReport), then written into
   // ABOUT.DBF together at the end.
   Report := ReportOwner.Own(TAboutReport.Create(g.IsLinux, g.PkgFamily));
@@ -2471,10 +2473,9 @@ begin
   // and what Windows version Wine reports - the case where IsWindows and
   // IsWine were both True and easy to misread.
   Report.Add(rsAboutPlatform, g.PlatformText);
-  if g.IsLinux then
-    Report.Add('AppImage', IfThen(g.IsAppImage, g.AppImagePath, rsNo));
-  if g.IsWine then
-    Report.AddWineLauncherRows(FWineLauncherStatus.Value);
+  if g.IsLinux then Report.Add('AppImage', IfThen(g.IsAppImage,
+      g.AppImagePath, rsNo));
+  if g.IsWine then Report.AddWineLauncherRows(FWineLauncherStatus.Value);
   Report.Add(rsAboutThemesEnabled,
     IfThen(ThemeServices.ThemesEnabled, rsYes, rsNo));
   Report.Add(rsAboutConfigFolder, g.CnfgFilePath);
@@ -2583,8 +2584,7 @@ begin
     if not FIsShuttingDown then
     begin
       Present := FExtractor.ExtractFiles(Names, OnlyIfMissing);
-      for i := 0 to High(Names) do
-        if not Present[i] then
+      for i := 0 to High(Names) do if not Present[i] then
           DebugLog('CheckResourceFiles: failed to extract ' + Names[i]);
     end;
     if g.IsWindows then
@@ -2597,8 +2597,8 @@ begin
         if FileExists(CombinePath(g.OpPath.Value, FileName)) and
           not DeleteFile(CombinePath(g.OpPath.Value, FileName)) then
           DebugLog('CheckResourceFiles: could not delete old ' + FileName);
-      g.FilePathLibCrypto := CombinePath(g.OpPath.Value,
-        uUtils.CRYPTO_DLL_NAME);
+      g.FilePathLibCrypto :=
+        CombinePath(g.OpPath.Value, uUtils.CRYPTO_DLL_NAME);
       g.FilePathLibSSL := CombinePath(g.OpPath.Value, uUtils.SSL_DLL_NAME);
       PreloadOpenSSLLibs(g.FilePathLibCrypto.Value, g.FilePathLibSSL.Value);
       SetTrustedCAFolder(g.OpPath.Value);
@@ -2650,8 +2650,7 @@ var
     SR: TSearchRec;
     sPath: String;
   begin
-    if FindFirst(CombinePath(ADir, '*'), faAnyFile, SR) = 0 then
-    try
+    if FindFirst(CombinePath(ADir, '*'), faAnyFile, SR) = 0 then try
       repeat
         if (SR.Attr and faDirectory) <> 0 then Continue;
         sPath := CombinePath(ADir, SR.Name);
@@ -2675,8 +2674,7 @@ begin
   {$ENDIF}
   AddDir(GetUserDir);
   for sDir in Dirs.Value do ScanDir(sDir);
-  for sFile in Found.Value do
-    if DeleteFile(sFile) then
+  for sFile in Found.Value do if DeleteFile(sFile) then
       DebugLog('CleanUpStrayFiles: removed ' + sFile)
     else
       DebugLog('CleanUpStrayFiles: could not remove ' + sFile);
@@ -2742,8 +2740,8 @@ begin
       DbfReadOnlyReason(aDB)]), mtInformation, [mbOK]);
     Exit;
   end;
-  if MessageDlgEx(Format(rsZapTableConfirm, [aDB.TableName]), mtConfirmation,
-    [mbCancel, mbYes]) = mrYes then
+  if MessageDlgEx(Format(rsZapTableConfirm, [aDB.TableName]),
+    mtConfirmation, [mbCancel, mbYes]) = mrYes then
   begin
     // ZapPackTable raises if another copy of filey has the table open.
     CursorGuard.Start(crHourGlass);
@@ -3241,8 +3239,8 @@ begin
           if (FFields.ListTo = '') and
             (UTF8UpperCase(ExtractFileExt(FFields.ListFrom)) = '.NFO') then
           begin
-            sTargetPiece := UsenetNfoTarget(sSpecialName,
-              efnOnly(FFields.ListFrom));
+            sTargetPiece :=
+              UsenetNfoTarget(sSpecialName, efnOnly(FFields.ListFrom));
             if sTargetPiece <> '' then
             begin
               QueryThenRename(sTargetPiece, Op);
@@ -3449,8 +3447,8 @@ end;
 procedure TForm1.EnsureWineCjkFonts;
 begin
   if EnsureWineCjkFallback([Self.Canvas.Font.Name,
-    StatusBar.Canvas.Font.Name]) then
-    FWineCjkRestartNeeded := True;
+    StatusBar.Canvas.Font.Name])
+  then FWineCjkRestartNeeded := True;
 end;
 
 procedure TForm1.EpisodeImportLine(const ALine: String);
@@ -3510,8 +3508,8 @@ begin
   // RefreshShowsSearchKeys has nothing to do.
   SearchKeysAreCurrent;
   StatusBar.Panels[0].Text :=
-    Format(rsSyncedRecords,
-    [ProcessedCount, SecondsBetween(Now, StartTime)]);
+    Format(rsSyncedRecords, [ProcessedCount,
+    SecondsBetween(Now, StartTime)]);
   pcMain.ActivePage := tsShows;
   DebugLog('SyncShowsDatabase completed - end.');
 end;
@@ -3614,8 +3612,7 @@ end;
 procedure TForm1.FormActivate(Sender: TObject);
 begin
   //if First Run, then width = all buttons at current font size
-  if not IniHasSettings then
-    Form1.Width := ToolBarWidthSize(ToolBarFiles);
+  if not IniHasSettings then Form1.Width := ToolBarWidthSize(ToolBarFiles);
 end;
 
 procedure TForm1.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -3808,9 +3805,8 @@ begin
   s := ProbeFile(curFile);
   // Kept for when this file is renamed, so FMKVBatch.Flush can set its
   // subtitle flags without an mkvmerge run of its own.
-  if Assigned(FMKVBatch) and
-    (UTF8UpperCase(ExtractFileExt(curFile)) = '.MKV') then
-    FMKVBatch.RememberProbe(curFile, s);
+  if Assigned(FMKVBatch) and (UTF8UpperCase(ExtractFileExt(curFile)) =
+    '.MKV') then FMKVBatch.RememberProbe(curFile, s);
   db := FDbf[dbList].aDB;
   db.Edit;
   // Not what the new name (TO) already has.
@@ -3848,8 +3844,8 @@ end;
 procedure TForm1.ImportParseProgress(ADone, ATotal: Integer);
 begin
   if ATotal <= 0 then Exit;
-  ProgressLabel.Caption := Format(rsReadingShowsList,
-    [Round(ADone * 100 / ATotal)]);
+  ProgressLabel.Caption :=
+    Format(rsReadingShowsList, [Round(ADone * 100 / ATotal)]);
 end;
 
 procedure TForm1.ImportRowProgress(Sender: TShowsImport;
@@ -3934,8 +3930,8 @@ begin
     Exit;
   end;
   State := FInstallTerminal.Poll(iExit);
-  if (State = tlsWaiting) and
-    (FInstallTerminal.ElapsedMs < INSTALL_WAIT_MAX_MS) then Exit;
+  if (State = tlsWaiting) and (FInstallTerminal.ElapsedMs <
+    INSTALL_WAIT_MAX_MS) then Exit;
   FInstallTimer.Enabled := False;
   sName := FInstallTerminal.Terminal.Name;
   FreeAndNil(FInstallTerminal);
@@ -3949,8 +3945,8 @@ begin
           RecheckExternalTools(Format(rsInstallExitCode, [iExit]));
       end;
     tlsFailed:
-      StatusBar.Panels[0].Text := Format(rsTerminalOpenFailed,
-        [sName, iExit]);
+      StatusBar.Panels[0].Text :=
+        Format(rsTerminalOpenFailed, [sName, iExit]);
     else
       // Still open after INSTALL_WAIT_MAX_MS: stop waiting, look once.
       RecheckExternalTools(rsStoppedWaitingTerminal);
@@ -3967,23 +3963,21 @@ var
   sSetting: String;
 begin
   if not (Sender is TMenuItem) then Exit;
-  if TMenuItem(Sender).Tag < 0 then
-    sSetting := LANGUAGE_AUTO
+  if TMenuItem(Sender).Tag < 0 then sSetting := LANGUAGE_AUTO
   else
     sSetting := FILEY_LANGUAGES[TMenuItem(Sender).Tag].Code;
   if SameText(sSetting, FLanguageSetting) then Exit;
   FLanguageSetting := sSetting;
   // Saved now, not only on exit, like the New file names choice.
-  if not g.IsIniFileDeleted then
-    try
-      AppIni.Value.WriteString(INI_MAIN, INI_KEY_LANGUAGE, FLanguageSetting);
-    except
-      on E: Exception do
-      begin
-        if IsProgrammingError(E) then raise;
-        LogError('LanguageMenuClick: could not save', E);
-      end;
+  if not g.IsIniFileDeleted then try
+    AppIni.Value.WriteString(INI_MAIN, INI_KEY_LANGUAGE, FLanguageSetting);
+  except
+    on E: Exception do
+    begin
+      if IsProgrammingError(E) then raise;
+      LogError('LanguageMenuClick: could not save', E);
     end;
+  end;
   // Every message from here on is in the new language; texts already set
   // (hints, captions, this status bar's older messages) keep theirs until
   // filey is restarted.
@@ -3993,8 +3987,8 @@ begin
   TranslateFormTexts;
   ReloadPrivacyPolicy;
   FitStatusBarHeight;
-  StatusBar.Panels[0].Text := Format(rsLanguageChanged,
-    [LanguageNativeName(CurrentLanguage)]);
+  StatusBar.Panels[0].Text :=
+    Format(rsLanguageChanged, [LanguageNativeName(CurrentLanguage)]);
   TellWineCjkRestart(0);
 end;
 
@@ -4061,9 +4055,9 @@ end;
 
 procedure TForm1.LoadConfiguration(ini: TIniFile);
 
-  // The one place the form and status-bar fonts are set at startup (SetupUI
-  // used to set them too, AFTER this, which threw away whatever the ini
-  // held). The constructor then copies Self.Canvas.Font to every control.
+// The one place the form and status-bar fonts are set at startup (SetupUI
+// used to set them too, AFTER this, which threw away whatever the ini
+// held). The constructor then copies Self.Canvas.Font to every control.
   procedure LoadFonts;
   var
     bUseSavedNames: Boolean = False;
@@ -4103,9 +4097,9 @@ procedure TForm1.LoadConfiguration(ini: TIniFile);
     f.Name := BestInstalledFont(sStatus, DEFAULT_MONO_FONTS, 'Monospace');
     f.Size := iStatus;
     f.Bold := bStatusBold;
-    DebugLog(sb(['LoadConfiguration: fonts "', Self.Canvas.Font.Name, '" ',
-      iMain, 'pt, status bar "', StatusBar.Canvas.Font.Name, '" ', iStatus,
-      'pt', IfThen(bUseSavedNames, '', ' (default names)')]));
+    DebugLog(sb(['LoadConfiguration: fonts "', Self.Canvas.Font.Name,
+      '" ', iMain, 'pt, status bar "', StatusBar.Canvas.Font.Name,
+      '" ', iStatus, 'pt', IfThen(bUseSavedNames, '', ' (default names)')]));
   end;
 
 begin
@@ -4126,7 +4120,8 @@ begin
   // unless asked to, and its AppImage stays where it was put: these start
   // off there (and can still be switched on in the ini file).
   g.IsCreateDesktopShortcut :=
-    ini.ReadBool(INI_MAIN, INI_KEY_CREATE_DESKTOP_SHORTCUT, not uUtils.IsPortable);
+    ini.ReadBool(INI_MAIN, INI_KEY_CREATE_DESKTOP_SHORTCUT, not
+    uUtils.IsPortable);
   g.IsCreateMenuEntry := ini.ReadBool(INI_MAIN, INI_KEY_CREATE_MENU_ENTRY,
     not uUtils.IsPortable);
   g.IsAskMoveAppImage := ini.ReadBool(INI_MAIN, INI_KEY_ASK_MOVE_APPIMAGE,
@@ -4151,9 +4146,8 @@ begin
     begin
       if IsProgrammingError(E) then raise;
       // Return error info so you can see it in the THtmlViewer
-      Result := '<html><body>' +
-        Format(rsErrorLoadingResource, [ResourceName]) + '<br>' + E.Message +
-        '</body></html>';
+      Result := '<html><body>' + Format(rsErrorLoadingResource,
+        [ResourceName]) + '<br>' + E.Message + '</body></html>';
     end;
   end;
 end;
@@ -4194,8 +4188,8 @@ begin
   begin
     // The rename itself succeeded; only the undo record can't be kept.
     StatusBar.Panels[0].Text :=
-      Format(rsRenamedNotLoggedReadOnly, [rsStatusReadOnly, db.TableName,
-      DbfReadOnlyReason(db)]);
+      Format(rsRenamedNotLoggedReadOnly, [rsStatusReadOnly,
+      db.TableName, DbfReadOnlyReason(db)]);
     Exit;
   end;
   Guard := TDataLayoutGuard.Create(db, DBGridLog, nil);
@@ -4276,7 +4270,7 @@ var
   Guard: TDataLayoutGuard;
 begin
   Grid := DBGridShows;
-  Guard := TDataLayoutGuard.CreateLayout(Grid);
+  Guard := TDataLayoutGuard.CreateLayOut(Grid);
   db := FDbf[dbShows].aDB;
   for i := 3 to Grid.Columns.Count - 1 do
     Grid.Columns[i].Visible := not Grid.Columns[i].Visible;
@@ -4408,8 +4402,8 @@ begin
     else
       sSeparator := rsSeparatorDots;
   end;
-  StatusBar.Panels[0].Text := Format(rsNewFileNamesStatus,
-    [sReserved, sSeparator]);
+  StatusBar.Panels[0].Text :=
+    Format(rsNewFileNamesStatus, [sReserved, sSeparator]);
 end;
 
 procedure TForm1.OfferRenameDeepestDir;
@@ -4440,9 +4434,9 @@ begin
   // Nothing to do if we couldn't build a usable name, or the folder is
   // already named after the show.
   if NewDirName.IsEmpty or SameText(OldDirName, NewDirName) then Exit;
-  if MessageDlgEx(Format(rsRenameFolderConfirm, [g.FoundTitle, OldDirName,
-    NewDirName, g.FoundTitle]), mtConfirmation, [mbYes, mbNo]) <> mrYes then
-    Exit;
+  if MessageDlgEx(Format(rsRenameFolderConfirm,
+    [g.FoundTitle, OldDirName, NewDirName, g.FoundTitle]),
+    mtConfirmation, [mbYes, mbNo]) <> mrYes then Exit;
   if not OldFolder.Rename(TFilePath(NewDirName)) then
   begin
     StatusBar.Panels[0].Text := Format(rsCouldNotRenameFolder, [OldDirPath]);
@@ -4770,10 +4764,10 @@ end;
 // ParseFilesList's parse pass, which then finds each result waiting in
 // ProbeFile instead of starting ffprobe itself and waiting for it, one
 // file after another.
-//
+
 // Only the ffprobe processes run in the background. LIST is read here and
 // written by GetMKVAttributes on the main thread, as before.
-//
+
 // Sidecars (subtitles, .nfo) aren't probed: their names come
 // from their video file's (AssignRootNameToSidecars), so nothing
 // ffprobe could say about them is used. ParseListRow skips them too.
@@ -4781,8 +4775,8 @@ procedure TForm1.PrefetchProbes;
 var
   db: TDbf;
 
-  // Its own routine so the guard (which disables LIST's controls and puts
-  // the cursor back) is released before the wait below pumps messages.
+// Its own routine so the guard (which disables LIST's controls and puts
+// the cursor back) is released before the wait below pumps messages.
   procedure CollectVideoFiles;
   var
     Guard: TDataLayoutGuard;
@@ -4878,7 +4872,8 @@ begin
     g.LastTitleFound := g.SelectedTitle;
   end;
   // 2. Lookup if data is missing (PerformTitleLookup handles its own logging)
-  if (g.LastTitleFound.IsEmpty) or (FFields.ListTo.IsEmpty) then PerformTitleLookup;
+  if (g.LastTitleFound.IsEmpty) or (FFields.ListTo.IsEmpty) then
+    PerformTitleLookup;
   DebugLog('ProcessEpisodeLookup, g.FoundTitle= ' + g.FoundTitle);
   // Guard: Final check before updating UI
   if g.FoundTitle.IsEmpty then Exit;
@@ -4914,9 +4909,9 @@ begin
   Op.ToPath := Op.FromPath;
   //{put new in same dir as old}
   if (Op.buttonSelected <> mrAll) then Op.buttonSelected :=
-      MessageDlgEx(Format(rsRenameConfirm, [Op.FromPath.Value + Op.From,
-      Op.ToPath.Value + Op.sTo]),
-      mtConfirmation, [mbYes, mbNo, mbAll, mbCancel]);
+      MessageDlgEx(Format(rsRenameConfirm, [Op.FromPath.Value +
+      Op.From, Op.ToPath.Value + Op.sTo]), mtConfirmation,
+      [mbYes, mbNo, mbAll, mbCancel]);
   // See RenameThisList: mrCancel had no button to produce it and mrNone
   // (window close box) matched nothing. Op.IsCancel lets DealWithSpecialFiles'
   // loops below notice and stop.
@@ -5018,8 +5013,7 @@ begin
     SetupDbAbout;
     AdjustColumns(DBGridAbout);
   end;
-  if sAfter = '' then
-    sMessage := Format(rsToolsAllFound, [AWhy])
+  if sAfter = '' then sMessage := Format(rsToolsAllFound, [AWhy])
   else if sAfter <> sBefore then
     sMessage := Format(rsToolsSomeFound, [AWhy, sAfter])
   else
@@ -5032,7 +5026,7 @@ end;
 // stale whenever Key changes what it returns. While filey.ini's [Main]
 // SearchKeyVersion is older than SEARCH_KEY_VERSION, this recomputes the
 // keys and writes back only the ones that differ.
-//
+
 // Only rows with a non-ASCII character are recomputed: every Key change so
 // far (see SEARCH_KEY_VERSION) is about non-ASCII characters, and that
 // leaves a few dozen Key calls out of some 20,000 rows. A title that fills
@@ -5058,17 +5052,17 @@ var
 
   function HasNonASCII(const s: String): Boolean;
   var
-    c: Char;
+    c: char;
   begin
-    for c in s do
-      if c >= #$80 then Exit(True);
+    for c in s do if c >= #$80 then Exit(True);
     Result := False;
   end;
 
 begin
   if FSearchKeysCurrent then Exit;
-  if Assigned(AppIni.Value) and (AppIni.Value.ReadInteger(INI_MAIN,
-    INI_KEY_SEARCH_KEY_VERSION, 1) >= SEARCH_KEY_VERSION) then
+  if Assigned(AppIni.Value) and
+    (AppIni.Value.ReadInteger(INI_MAIN, INI_KEY_SEARCH_KEY_VERSION, 1) >=
+    SEARCH_KEY_VERSION) then
   begin
     FSearchKeysCurrent := True;
     Exit;
@@ -5129,8 +5123,8 @@ begin
       begin
         if IsProgrammingError(E) then raise;
         if db.State in dsEditModes then db.Cancel;
-        LogError(sb(['RefreshShowsSearchKeys: stopped after ', iChecked,
-          ' rows']), E);
+        LogError(sb(['RefreshShowsSearchKeys: stopped after ',
+          iChecked, ' rows']), E);
       end;
     end;
   finally
@@ -5144,12 +5138,13 @@ begin
     Exit;
   end;
   SearchKeysAreCurrent;
-  DebugLog(sb(['RefreshShowsSearchKeys: ', iChanged, ' of ', iChecked,
-    ' rows given version ', SEARCH_KEY_VERSION, ' search keys']));
+  DebugLog(sb(['RefreshShowsSearchKeys: ', iChanged, ' of ',
+    iChecked, ' rows given version ', SEARCH_KEY_VERSION, ' search keys']));
   if iChanged = 0 then StatusBar.Panels[0].Text := sPrevStatus
   else
-    StatusBar.Panels[0].Text := Format(IfThen(iChanged = 1,
-      rsSearchKeysUpdatedOne, rsSearchKeysUpdatedMany), [iChanged]);
+    StatusBar.Panels[0].Text :=
+      Format(IfThen(iChanged = 1, rsSearchKeysUpdatedOne,
+      rsSearchKeysUpdatedMany), [iChanged]);
 end;
 
 // After a change of language: the Privacy tab's policy again, in its
@@ -5201,8 +5196,8 @@ begin
       // LLastError was captured at the rename itself (RenameEpisodeFile),
       // and is read once here rather than calling GetLastOSError twice in
       // one expression, which could yield two different values.
-      s := Format(rsRenameFailed, [SysErrorMessage(LLastError), LLastError,
-        Op.FromPath.Value + Op.From, Op.ToPath.Value + Op.sTo]);
+      s := Format(rsRenameFailed, [SysErrorMessage(LLastError),
+        LLastError, Op.FromPath.Value + Op.From, Op.ToPath.Value + Op.sTo]);
       ShowMessage(s, g.IsHideBadPath);
       StatusBar.Panels[0].Text :=
         Format(rsSystemErrorCouldNotRename, [Op.From]);
@@ -5368,8 +5363,8 @@ begin
     FInstallTimer.OnTimer := @InstallTimerTimer;
   end;
   FInstallTimer.Enabled := True;
-  StatusBar.Panels[0].Text := Format(rsTerminalOpened,
-    [FInstallTerminal.Terminal.Name, ACommand]);
+  StatusBar.Panels[0].Text :=
+    Format(rsTerminalOpened, [FInstallTerminal.Terminal.Name, ACommand]);
 end;
 
 procedure TForm1.RunPendingClear;
@@ -5519,8 +5514,7 @@ begin
   // show matches - so the grid came up empty.)
   sStart := FShowsFilter.FirstMatching(FFields.ListTitle,
     GetDeepestDir(FFields.ListFromPath));
-  if sStart = '' then
-    ClearShowsFilter
+  if sStart = '' then ClearShowsFilter
   else
   begin
     ShowsFilterEdit.Text := sStart;
@@ -5572,8 +5566,8 @@ begin
   // Use background locate instead of filtering. No local bookmark needed
   // here: QuickLocateInBackground saves and restores the cursor position
   // itself (see its own aBookMark local).
-  BitBtnUndo.Enabled := QuickLocateInBackground(FDbf[dbLog].aDB, 'UNDO',
-    True);
+  BitBtnUndo.Enabled := QuickLocateInBackground(FDbf[dbLog].aDB,
+    'UNDO', True);
 end;
 
 procedure TForm1.SetBounds(aCtrl: TControl;
@@ -5634,7 +5628,7 @@ end;
 
 procedure TForm1.SetListTextWidth;
 var
-  bmp: TSmartBitMap;
+  bmp: TSmartBitmap;
   curRec: Integer = 0;
   curWidth: Integer = 0;
   Widest: Integer = 0;
@@ -5703,8 +5697,8 @@ end;
 // Called once, from SetupUI.
 procedure TForm1.SetupBrowser;
 begin
-  FBrowser := TBrowserTab.Create(Self, IpHtmlPanel1, edUrl, btBack,
-    btForward, btGo);
+  FBrowser := TBrowserTab.Create(Self, IpHtmlPanel1, edUrl,
+    btBack, btForward, btGo);
   FBrowser.OnStatusChange := @BrowserStatusChange;
   FBrowser.OnQueryShuttingDown := @QueryShuttingDown;
 end;
@@ -6123,21 +6117,21 @@ begin
   // The captions show the result, so a menu font without the look-alike
   // shows that straight away.
   // RESERVED_LOOKALIKES[0] is the colon's look-alike.
-  FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE] := AddItem(Sub,
-    Format(rsLookalikesMenu, ['Star Trek' + RESERVED_LOOKALIKES[0].Lookalike +
-    ' Strange New Worlds']),
+  FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE] :=
+    AddItem(Sub, Format(rsLookalikesMenu, ['Star Trek' +
+    RESERVED_LOOKALIKES[0].Lookalike + ' Strange New Worlds']),
     NAME_STYLE_RESERVED_LOOKALIKE, 1);
-  FNameStyleItems[NAME_STYLE_RESERVED_UNDERSCORE] := AddItem(Sub,
-    Format(rsUnderscoresMenu, ['Star Trek_ Strange New Worlds']),
+  FNameStyleItems[NAME_STYLE_RESERVED_UNDERSCORE] :=
+    AddItem(Sub, Format(rsUnderscoresMenu, ['Star Trek_ Strange New Worlds']),
     NAME_STYLE_RESERVED_UNDERSCORE, 1);
   Divider := TMenuItem.Create(Self);
   Divider.Caption := '-';
   Sub.Add(Divider);
-  FNameStyleItems[NAME_STYLE_SPACES] := AddItem(Sub,
-    Format(rsSpacesMenu, ['Show S01E01 Episode Name 1080p.mkv']),
+  FNameStyleItems[NAME_STYLE_SPACES] :=
+    AddItem(Sub, Format(rsSpacesMenu, ['Show S01E01 Episode Name 1080p.mkv']),
     NAME_STYLE_SPACES, 2);
-  FNameStyleItems[NAME_STYLE_DOTS] := AddItem(Sub,
-    Format(rsDotsMenu, ['Show.S01E01.Episode.Name.1080p.mkv']),
+  FNameStyleItems[NAME_STYLE_DOTS] :=
+    AddItem(Sub, Format(rsDotsMenu, ['Show.S01E01.Episode.Name.1080p.mkv']),
     NAME_STYLE_DOTS, 2);
   // LoadConfiguration (ReadNameStyle) ran before SetupUI, so these show
   // what the ini held.
@@ -6153,8 +6147,8 @@ end;
 // button borrows btBack's arrow).
 procedure TForm1.SetupReadme;
 begin
-  FReadme := TReadmeTab.Create(Self, PanelReadmeContainer, ToolBarMemo1,
-    BitBtnOpenReadme, btBack.Glyph);
+  FReadme := TReadmeTab.Create(Self, PanelReadmeContainer,
+    ToolBarMemo1, BitBtnOpenReadme, btBack.Glyph);
   FReadme.OnLoadDoc := @LoadBundledDoc;
   FReadme.OnOpenExternally := @OpenBundledDocExternally;
   FReadme.OnQueryShuttingDown := @QueryShuttingDown;
@@ -6165,9 +6159,9 @@ procedure TForm1.SetupSourceCode;
 begin
   // The editors start with the status bar's font (a saved one replaces it:
   // TSourceCodeTab.Build); the find boxes are half the About tab's width.
-  FSourceTab := TSourceCodeTab.Create(Self, pcSourceCode, ComboBoxSourceFiles,
-    ImageListFiley, SynFreePascalSyn1, MenuSourceCode, StatusBar.Canvas.Font,
-    tsAbout, INI_MAIN);
+  FSourceTab := TSourceCodeTab.Create(Self, pcSourceCode,
+    ComboBoxSourceFiles, ImageListFiley, SynFreePascalSyn1,
+    MenuSourceCode, StatusBar.Canvas.Font, tsAbout, INI_MAIN);
   FSourceTab.OnStatusChange := @SourceTabStatusChange;
 end;
 
@@ -6183,7 +6177,8 @@ begin
   StatusBar.Panels[0].Width := StatusBar.Width - 2;
   StatusBar.Align := alBottom;
   FitStatusBarHeight;
-  StatusBar.BringToFront; // win32 sometimes hides it behind the alClient control
+  StatusBar.BringToFront;
+  // win32 sometimes hides it behind the alClient control
   pcMain.Align := alClient;
   StatusBar.Invalidate;
   // Progress page geometry: anchored once. Anchors keep it right through any
@@ -6509,19 +6504,19 @@ begin
   ShowStatusSourceCode;
 end;
 
-function TForm1.StatusBarDbType(out ADbType: TDbType): Boolean;
+function TForm1.StatusBarDbType(out aDbType: TDbType): Boolean;
 var
   Page: TTabSheet;
 begin
   Result := True;
-  ADbType := dbList;
+  aDbType := dbList;
   Page := pcMain.ActivePage;
-  if Page = tsList then ADbType := dbList
-  else if Page = tsShows then ADbType := dbShows
-  else if Page = tsEps then ADbType := dbEps
-  else if Page = tsLog then ADbType := dbLog
+  if Page = tsList then aDbType := dbList
+  else if Page = tsShows then aDbType := dbShows
+  else if Page = tsEps then aDbType := dbEps
+  else if Page = tsLog then aDbType := dbLog
   else if (Page = tsAbout) and (pcAbout.ActivePage = tsInfo) then
-    ADbType := dbAbout
+    aDbType := dbAbout
   else
     Result := False;
 end;
@@ -6663,23 +6658,21 @@ begin
   // "Sprache (Language)": findable by someone who picked a language they
   // can't read.
   FLanguageMenu.Caption := rsLanguageMenu;
-  if rsLanguageMenu <> 'Language' then
-    FLanguageMenu.Caption := rsLanguageMenu + ' (Language)';
-  FLanguageAutoItem.Caption := Format(rsLanguageAutomatic,
-    [LanguageNativeName(SystemLanguage)]);
+  if rsLanguageMenu <> 'Language' then FLanguageMenu.Caption :=
+      rsLanguageMenu + ' (Language)';
+  FLanguageAutoItem.Caption :=
+    Format(rsLanguageAutomatic, [LanguageNativeName(SystemLanguage)]);
   FLanguageAutoItem.Checked := SameText(FLanguageSetting, LANGUAGE_AUTO);
   for i := Low(FLanguageItems) to High(FLanguageItems) do
-    if Assigned(FLanguageItems[i]) then
-      FLanguageItems[i].Checked :=
+    if Assigned(FLanguageItems[i]) then FLanguageItems[i].Checked :=
         SameText(FLanguageSetting, FILEY_LANGUAGES[i].Code);
   // A setting no item matches (misspelt, or a translation since removed)
   // means what ResolveLanguage makes of it: English, unless it's Automatic.
   if not SameText(FLanguageSetting, LANGUAGE_AUTO) and
     (ResolveLanguage(FLanguageSetting) = LANGUAGE_ENGLISH) then
     for i := Low(FLanguageItems) to High(FLanguageItems) do
-      if Assigned(FLanguageItems[i]) and
-        (FILEY_LANGUAGES[i].Code = LANGUAGE_ENGLISH) then
-        FLanguageItems[i].Checked := True;
+      if Assigned(FLanguageItems[i]) and (FILEY_LANGUAGES[i].Code =
+        LANGUAGE_ENGLISH) then FLanguageItems[i].Checked := True;
 end;
 
 // The submenu's radio items from g. A no-op until SetupNameStyleMenu has
@@ -6848,8 +6841,8 @@ const
     'Wine only uses this from the next start: restart Filey to see that ' +
     'text instead of empty boxes.';
 begin
-  if not FWineCjkRestartNeeded or FWineCjkRestartShown or FIsShuttingDown or
-    not IsCjkLanguage(CurrentLanguage) then Exit;
+  if not FWineCjkRestartNeeded or FWineCjkRestartShown or
+    FIsShuttingDown or not IsCjkLanguage(CurrentLanguage) then Exit;
   FWineCjkRestartShown := True;
   Dialogs.ShowMessage(WINE_CJK_RESTART);
 end;
@@ -6876,17 +6869,16 @@ end;
 
 procedure TForm1.TranslateFormTexts;
 
-  procedure TitleColumns(AGrid: TDBGrid);
+  procedure TitleColumns(aGrid: TDBGrid);
   var
     i: Integer;
   begin
-    for i := 0 to AGrid.Columns.Count - 1 do
-      if Assigned(AGrid.Columns[i].Field) then
-        AGrid.Columns[i].Title.Caption :=
-          FieldCaption(AGrid.Columns[i].Field.FieldName)
-      else if AGrid.Columns[i].FieldName <> '' then
-        AGrid.Columns[i].Title.Caption :=
-          FieldCaption(AGrid.Columns[i].FieldName);
+    for i := 0 to aGrid.Columns.Count - 1 do
+      if Assigned(aGrid.Columns[i].Field) then aGrid.Columns[i].Title.Caption :=
+          FieldCaption(aGrid.Columns[i].Field.FieldName)
+      else if aGrid.Columns[i].FieldName <> '' then
+        aGrid.Columns[i].Title.Caption :=
+          FieldCaption(aGrid.Columns[i].FieldName);
   end;
 
   procedure SetAction(AAction: TAction; const ACaption, AHint: String);
@@ -6978,8 +6970,8 @@ begin
     FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE].Parent.Caption :=
       rsNewFileNamesMenu;
     FNameStyleItems[NAME_STYLE_RESERVED_LOOKALIKE].Caption :=
-      Format(rsLookalikesMenu, ['Star Trek' + RESERVED_LOOKALIKES[0].Lookalike +
-      ' Strange New Worlds']);
+      Format(rsLookalikesMenu, ['Star Trek' +
+      RESERVED_LOOKALIKES[0].Lookalike + ' Strange New Worlds']);
     FNameStyleItems[NAME_STYLE_RESERVED_UNDERSCORE].Caption :=
       Format(rsUnderscoresMenu, ['Star Trek_ Strange New Worlds']);
     FNameStyleItems[NAME_STYLE_SPACES].Caption :=
@@ -7083,8 +7075,7 @@ begin
   s := sb([Format(rsAttributionHtml,
     ['<a href="https://www.flaticon.com/authors/photo3idea-studio" ' +
     'title="photo3idea_studio">photo3idea_studio</a>',
-    '<a href="https://www.flaticon.com/" title="Flaticon">www.flaticon.com</a>']),
-    '<div><a href="https://www.flaticon.com/free-icon/',
+    '<a href="https://www.flaticon.com/" title="Flaticon">www.flaticon.com</a>']), '<div><a href="https://www.flaticon.com/free-icon/',
     'television_926087">https://www.flaticon.com/free-icon',
     '/television_926087</a>']);
   // Guard automatically handles DisableAlign and BeginUpdate for the tab
@@ -7327,12 +7318,13 @@ begin
   if iFound >= INI_VERSION then Exit;
   iRemoved := 0;
   try
-    if iFound < 2 then Inc(iRemoved, AppIni.DeleteKeys(INI_MAIN, RETIRED_IN_2));
+    if iFound < 2 then Inc(iRemoved, AppIni.DeleteKeys(INI_MAIN,
+        RETIRED_IN_2));
     if iFound < 3 then
     begin
       ini := AppIni.Value;
-      if ini.ValueExists(INI_MAIN, INI_KEY_COLON_REPLACEMENT) and not
-        ini.ValueExists(INI_MAIN, INI_KEY_RESERVED_CHARACTERS) then
+      if ini.ValueExists(INI_MAIN, INI_KEY_COLON_REPLACEMENT) and
+        not ini.ValueExists(INI_MAIN, INI_KEY_RESERVED_CHARACTERS) then
         ini.WriteString(INI_MAIN, INI_KEY_RESERVED_CHARACTERS,
           ini.ReadString(INI_MAIN, INI_KEY_COLON_REPLACEMENT, 'lookalike'));
       Inc(iRemoved, AppIni.DeleteKeys(INI_MAIN, RETIRED_IN_3));
@@ -7424,7 +7416,7 @@ begin
       Exit;
     end;
   end;
-  actFilterEditCancelExecute(self);
+  actFilterEditCancelExecute(Self);
   if g.IsInternetConnected then
     DeleteIfExists(CombinePath(g.OpPath, g.AllShowsTxt));
   // Re-initialize and Re-download
@@ -7442,14 +7434,11 @@ begin
   // SyncShowsDatabase leaves SHOWS.DBF empty when allshows.txt couldn't be
   // downloaded or read, and stops part-way if Filey is closing.
   Result := IsDbOpen(dbShows) and not db.IsEmpty and not FIsShuttingDown;
-  if Result then
-    StatusBar.Panels[0].Text := rsReady
+  if Result then StatusBar.Panels[0].Text := rsReady
   else
   begin
-    if FIsShuttingDown then
-      AFailure := rsFileyClosing
-    else if g.IsProgressCanceled then
-      AFailure := rsShowsImportCancelled
+    if FIsShuttingDown then AFailure := rsFileyClosing
+    else if g.IsProgressCanceled then AFailure := rsShowsImportCancelled
     else
       AFailure := Format(rsShowsStillEmpty, [g.AllShowsTxt]);
     // The user's own Cancel isn't an error.

@@ -69,10 +69,10 @@ type
 
   TBox = record
     Kind: TBoxType;
-    Start, Stop: Int64; // its data, in the file
+    Start, Stop: int64; // its data, in the file
   end;
   TBoxes = array of TBox;
-  TTrackIDs = array of Int64;
+  TTrackIDs = array of int64;
 
   // Bits out of a codec's settings, the highest first. Past the end it
   // gives zeros and says so.
@@ -84,23 +84,23 @@ type
 
   // One trak, before it is known what it is for.
   TTrak = record
-    ID: Int64;
+    ID: int64;
     Handler: TBoxType;
     Track: TMKVTrack;
   end;
 
-{ Reading }
+  { Reading }
 
 // AC-3's and E-AC-3's channels, from their channel mode and whether there
 // is a low-frequency one.
-function DolbyChannels(AMode, ALFE: Cardinal): Integer;
+function DolbyChannels(AMode, ALFE: cardinal): Integer;
 const
   CHANNELS: array[0..7] of Integer = (2, 1, 2, 3, 3, 4, 4, 5);
 begin
-  Result := CHANNELS[AMode and 7] + Integer(ALFE);
+  Result := CHANNELS[AMode and 7] + integer(ALFE);
 end;
 
-function ReadData(AStream: TStream; APos: Int64; ACount: Integer): TBytes;
+function ReadData(AStream: TStream; APos: int64; ACount: Integer): TBytes;
 begin
   Result := nil;
   if (APos < 0) or (ACount <= 0) or (ACount > AStream.Size - APos) then Exit;
@@ -116,20 +116,20 @@ function BitsOf(AStream: TStream; const ABox: TBox;
 begin
   Result.Data := nil;
   if ABox.Stop - ABox.Start - ASkip <= MAX_SETTINGS_BYTES then
-    Result.Data := ReadData(AStream, ABox.Start + ASkip,
-      ABox.Stop - ABox.Start - ASkip);
+    Result.Data := ReadData(AStream, ABox.Start + ASkip, ABox.Stop -
+      ABox.Start - ASkip);
   Result.Pos := 0;
   Result.Overrun := False;
 end;
 
 // The box at APos, which must end by AStop.
-function ReadBoxAt(AStream: TStream; APos, AStop: Int64;
+function ReadBoxAt(AStream: TStream; APos, AStop: int64;
   out ABox: TBox): Boolean;
 var
   Data: TBytes;
   i: Integer;
   iHeader: Integer;
-  iSize: Int64;
+  iSize: int64;
 begin
   Result := False;
   ABox := Default(TBox);
@@ -163,12 +163,12 @@ function BoxesIn(AStream: TStream; const AParent: TBox;
   ASkip: Integer = 0): TBoxes;
 var
   Box: TBox;
-  iPos: Int64;
+  iPos: int64;
 begin
   Result := nil;
   iPos := AParent.Start + ASkip;
-  while (Length(Result) < MAX_BOXES) and
-    ReadBoxAt(AStream, iPos, AParent.Stop, Box) do
+  while (Length(Result) < MAX_BOXES) and ReadBoxAt(AStream,
+      iPos, AParent.Stop, Box) do
   begin
     SetLength(Result, Length(Result) + 1);
     Result[High(Result)] := Box;
@@ -180,8 +180,8 @@ end;
 function FindBox(AStream: TStream; const AParent: TBox;
   const AKind: TBoxType; out ABox: TBox; ASkip: Integer = 0): Boolean;
 begin
-  for ABox in BoxesIn(AStream, AParent, ASkip) do
-    if ABox.Kind = AKind then Exit(True);
+  for ABox in BoxesIn(AStream, AParent, ASkip) do if ABox.Kind = AKind then
+      Exit(True);
   ABox := Default(TBox);
   Result := False;
 end;
@@ -189,19 +189,18 @@ end;
 function FindMoov(AStream: TStream; out ABox: TBox): Boolean;
 var
   i: Integer;
-  iPos: Int64;
+  iPos: int64;
 begin
   Result := False;
   iPos := 0;
   for i := 1 to MAX_BOXES do
   begin
     if not ReadBoxAt(AStream, iPos, AStream.Size, ABox) then Exit;
-    if i = 1 then
-      case ABox.Kind of
+    if i = 1 then case ABox.Kind of
         // What these files start with; old QuickTime ones have no ftyp.
         'ftyp', 'moov', 'mdat', 'wide', 'free', 'skip', 'pnot': ;
-      else
-        Exit;
+        else
+          Exit;
       end;
     if ABox.Kind = 'moov' then Exit(True);
     iPos := ABox.Stop;
@@ -215,16 +214,16 @@ begin
   Result := '';
   if ABox.Start + APos + 4 > ABox.Stop then Exit;
   Data := ReadData(AStream, ABox.Start + APos, 4);
-  if Length(Data) = 4 then
-    Result := Chr(Data[0]) + Chr(Data[1]) + Chr(Data[2]) + Chr(Data[3]);
+  if Length(Data) = 4 then Result :=
+      Chr(Data[0]) + Chr(Data[1]) + Chr(Data[2]) + Chr(Data[3]);
 end;
 
 // ACount bytes at APos inside ABox as a number, high byte first. False if
 // they aren't all in it.
-function ReadUInt(AStream: TStream; const ABox: TBox; APos, ACount: Integer;
-  out AValue: Int64): Boolean;
+function ReadUInt(AStream: TStream; const ABox: TBox;
+  APos, ACount: Integer; out AValue: int64): Boolean;
 var
-  b: Byte;
+  b: byte;
   Data: TBytes;
 begin
   AValue := 0;
@@ -235,7 +234,7 @@ begin
   for b in Data do AValue := (AValue shl 8) or b;
 end;
 
-function TakeBits(var ABits: TBitReader; ACount: Integer): Cardinal;
+function TakeBits(var ABits: TBitReader; ACount: Integer): cardinal;
 var
   i: Integer;
 begin
@@ -246,8 +245,8 @@ begin
     if ABits.Pos >= 8 * Length(ABits.Data) then ABits.Overrun := True
     else
     begin
-      Result := Result or
-        ((ABits.Data[ABits.Pos div 8] shr (7 - ABits.Pos mod 8)) and 1);
+      Result := Result or ((ABits.Data[ABits.Pos div 8] shr
+        (7 - ABits.Pos mod 8)) and 1);
       Inc(ABits.Pos);
     end;
   end;
@@ -259,7 +258,7 @@ function AACChannels(ABits: TBitReader): Integer;
 const
   PARAMETRIC_STEREO = 29;
 var
-  iConfig, iRate, iType: Cardinal;
+  iConfig, iRate, iType: cardinal;
 begin
   iType := TakeBits(ABits, 5);
   if iType = 31 then iType := 32 + TakeBits(ABits, 6);
@@ -277,20 +276,19 @@ begin
     2..6: Result := iConfig;
     7, 12, 14: Result := 8;
     11: Result := 7;
-  else
-    Result := 0; // 0: described in the sound itself
+    else
+      Result := 0; // 0: described in the sound itself
   end;
 end;
 
 // The start of an MPEG-4 descriptor in an esds box: its tag, then its
 // length, seven bits to a byte.
-function TakeDescriptor(var ABits: TBitReader; ATag: Cardinal): Boolean;
+function TakeDescriptor(var ABits: TBitReader; ATag: cardinal): Boolean;
 var
   i: Integer;
 begin
   Result := (TakeBits(ABits, 8) = ATag);
-  for i := 1 to 4 do
-    if (TakeBits(ABits, 8) and $80) = 0 then Break;
+  for i := 1 to 4 do if (TakeBits(ABits, 8) and $80) = 0 then Break;
   Result := Result and not ABits.Overrun;
 end;
 
@@ -299,7 +297,7 @@ end;
 function ReadEsds(AStream: TStream; const ABox: TBox;
   out ABits: TBitReader; out AHasSettings: Boolean): Integer;
 var
-  iFlags: Cardinal;
+  iFlags: cardinal;
 begin
   Result := 0;
   AHasSettings := False;
@@ -347,40 +345,40 @@ var
   Bits: TBitReader;
   Box, Wave: TBox;
   iFields: Integer; // bytes before the boxes in it
-  iMode, iMore: Cardinal;
-  iVersion: Int64;
+  iMode, iMore: cardinal;
+  iVersion: int64;
 begin
   // QuickTime has longer versions of this.
   if not ReadUInt(AStream, AFormat, 8, 2, iVersion) then Exit;
   case iVersion of
     0: iFields := 28;
     1: iFields := 28 + 16;
-  else
-    Exit;
+    else
+      Exit;
   end;
   case AFormat.Kind of
     'mp4a':
-      begin
-        // QuickTime puts it one box further in.
-        if not FindBox(AStream, AFormat, 'esds', Box, iFields) and
-          not (FindBox(AStream, AFormat, 'wave', Wave, iFields) and
-            FindBox(AStream, Wave, 'esds', Box)) then Exit;
-        case ReadEsds(AStream, Box, Bits, bSettings) of
-          $40, $66, $67, $68:
-            if bSettings then
-            begin
-              ATrack.Codec := 'aac';
-              ATrack.Channels := AACChannels(Bits);
-            end;
-        end;
+    begin
+      // QuickTime puts it one box further in.
+      if not FindBox(AStream, AFormat, 'esds', Box, iFields) and
+        not (FindBox(AStream, AFormat, 'wave', Wave, iFields) and
+        FindBox(AStream, Wave, 'esds', Box)) then Exit;
+      case ReadEsds(AStream, Box, Bits, bSettings) of
+        $40, $66, $67, $68:
+          if bSettings then
+          begin
+            ATrack.Codec := 'aac';
+            ATrack.CHANNELS := AACChannels(Bits);
+          end;
       end;
+    end;
     'ac-3':
       if FindBox(AStream, AFormat, 'dac3', Box, iFields) then
       begin
         Bits := BitsOf(AStream, Box);
         TakeBits(Bits, 2 + 5 + 3); // rate, version, kind of service
         iMode := TakeBits(Bits, 3);
-        ATrack.Channels := DolbyChannels(iMode, TakeBits(Bits, 1));
+        ATrack.CHANNELS := DolbyChannels(iMode, TakeBits(Bits, 1));
         if not Bits.Overrun then ATrack.Codec := 'ac3';
       end;
     'ec-3':
@@ -391,7 +389,7 @@ begin
         iMore := TakeBits(Bits, 3);
         TakeBits(Bits, 2 + 5 + 1 + 1 + 3);
         iMode := TakeBits(Bits, 3);
-        ATrack.Channels := DolbyChannels(iMode, TakeBits(Bits, 1));
+        ATrack.CHANNELS := DolbyChannels(iMode, TakeBits(Bits, 1));
         TakeBits(Bits, 3);
         // More channels in further streams (7.1): ffprobe can add them up.
         iMore := iMore + TakeBits(Bits, 4);
@@ -399,7 +397,7 @@ begin
       end;
     'Opus':
       if FindBox(AStream, AFormat, 'dOps', Box, iFields) and
-        ReadUInt(AStream, Box, 1, 1, ATrack.Channels) then
+        ReadUInt(AStream, Box, 1, 1, ATrack.CHANNELS) then
         ATrack.Codec := 'opus';
   end;
 end;
@@ -408,7 +406,7 @@ end;
 // Macintosh code, of which only English's matters here.
 function ReadLanguage(AStream: TStream; const AMdhd: TBox): String;
 var
-  iCode, iVersion: Int64;
+  iCode, iVersion: int64;
   iPos: Integer;
 begin
   Result := '';
@@ -454,8 +452,8 @@ begin
     'c608': Result := 'eia_608';
     'wvtt': Result := 'webvtt';
     'stpp': Result := 'ttml';
-  else
-    Result := '';
+    else
+      Result := '';
   end;
 end;
 
@@ -466,12 +464,12 @@ var
   Box, Format, Mdia, Stbl: TBox;
   Formats: TBoxes;
   i: Integer;
-  iID, iVersion: Int64;
+  iID, iVersion: int64;
 begin
   Result := False;
   ATrak := Default(TTrak);
-  if not FindBox(AStream, ABox, 'tkhd', Box) or
-    not ReadUInt(AStream, Box, 0, 1, iVersion) then Exit;
+  if not FindBox(AStream, ABox, 'tkhd', Box) or not
+    ReadUInt(AStream, Box, 0, 1, iVersion) then Exit;
   if iVersion = 1 then i := 20 else i := 12;
   if not ReadUInt(AStream, Box, i, 4, ATrak.ID) then Exit;
   if FindBox(AStream, ABox, 'tref', Box) and
@@ -482,32 +480,32 @@ begin
         SetLength(AChapters, Length(AChapters) + 1);
         AChapters[High(AChapters)] := iID;
       end;
-  if not FindBox(AStream, ABox, 'mdia', Mdia) or
-    not FindBox(AStream, Mdia, 'hdlr', Box) then Exit;
+  if not FindBox(AStream, ABox, 'mdia', Mdia) or not
+    FindBox(AStream, Mdia, 'hdlr', Box) then Exit;
   ATrak.Handler := ReadType(AStream, Box, 8);
   if FindBox(AStream, Mdia, 'mdhd', Box) then
     ATrak.Track.Language := ReadLanguage(AStream, Box);
-  if not FindBox(AStream, Mdia, 'minf', Box) or
-    not FindBox(AStream, Box, 'stbl', Stbl) or
-    not FindBox(AStream, Stbl, 'stsd', Box) then Exit;
+  if not FindBox(AStream, Mdia, 'minf', Box) or not
+    FindBox(AStream, Box, 'stbl', Stbl) or not
+    FindBox(AStream, Stbl, 'stsd', Box) then Exit;
   // After its version and their number.
   Formats := BoxesIn(AStream, Box, 8);
   if Formats = nil then Exit;
   Format := Formats[0];
   case ATrak.Handler of
     'vide':
-      begin
-        ATrak.Track.Kind := tkVideo;
-        ReadVideoFormat(AStream, Format, ATrak.Track);
-      end;
+    begin
+      ATrak.Track.Kind := tkVideo;
+      ReadVideoFormat(AStream, Format, ATrak.Track);
+    end;
     'soun':
-      begin
-        ATrak.Track.Kind := tkAudio;
-        ReadAudioFormat(AStream, Format, ATrak.Track);
-      end;
-  else
-    ATrak.Track.Kind := tkSubtitle;
-    ATrak.Track.Codec := SubtitleCodec(Format.Kind);
+    begin
+      ATrak.Track.Kind := tkAudio;
+      ReadAudioFormat(AStream, Format, ATrak.Track);
+    end;
+    else
+      ATrak.Track.Kind := tkSubtitle;
+      ATrak.Track.Codec := SubtitleCodec(Format.Kind);
   end;
   Result := True;
 end;
@@ -519,12 +517,11 @@ var
   Traks: array of TTrak;
   Trak: TTrak;
 
-  function IsChapters(AID: Int64): Boolean;
+  function IsChapters(AID: int64): Boolean;
   var
-    iID: Int64;
+    iID: int64;
   begin
-    for iID in Chapters do
-      if iID = AID then Exit(True);
+    for iID in Chapters do if iID = AID then Exit(True);
     Result := False;
   end;
 
@@ -545,8 +542,8 @@ begin
   begin
     case Trak.Handler of
       'vide', 'soun', 'sbtl', 'subt', 'subp', 'text', 'clcp': ;
-    else
-      Continue; // time codes and other data
+      else
+        Continue; // time codes and other data
     end;
     // Chapter titles look like subtitles, and their pictures like video.
     if IsChapters(Trak.ID) then Continue;

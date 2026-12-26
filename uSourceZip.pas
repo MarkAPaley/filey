@@ -70,7 +70,7 @@ type
     procedure AddEntry(const AFileName, AArchiveName: String;
       AZipped: TStrings);
     function Canceled: Boolean;
-    procedure ZipperProgress(Sender: TObject; const Pct: Double);
+    procedure ZipperProgress(Sender: TObject; const Pct: double);
     procedure ZipperStartFile(Sender: TObject; const AFileName: String);
   public
     // The zip is made as AZipFileName from cSourceFiles in ASourceDir,
@@ -85,26 +85,27 @@ type
     // AError says why (it is logged too).
     function Build(AZipped: TStrings; out AError: String): TSourceZipResult;
     // Lists other than cSourceFiles and cResourceFiles (for the tests).
-    procedure SetFileLists(const ASourceFiles, AResourceFiles: array of String);
+    procedure SetFileLists(
+      const ASourceFiles, AResourceFiles: array of String);
     // Where the finished zip is copied to as well (filey's data folder).
     property CopyTo: String read FCopyTo write FCopyTo;
     // Each file's progress (0-100) as it is compressed.
-    property OnProgress: Zipper.TProgressEvent read FOnProgress
-      write FOnProgress;
+    property OnProgress: Zipper.TProgressEvent
+      read FOnProgress write FOnProgress;
     // Asked as each file starts and while it is compressed; True stops the
     // zip once the file in hand is done.
-    property OnQueryCancel: TZipCancelCheck read FOnQueryCancel
-      write FOnQueryCancel;
+    property OnQueryCancel: TZipCancelCheck
+      read FOnQueryCancel write FOnQueryCancel;
     // A file is starting to be compressed.
-    property OnStartFile: Zipper.TOnStartFileEvent read FOnStartFile
-      write FOnStartFile;
+    property OnStartFile: Zipper.TOnStartFileEvent
+      read FOnStartFile write FOnStartFile;
   end;
 
 // Adds to AMissing each of ASourceFiles not in ASourceDir and each of
 // AResourceFiles not in AResourceDir (that one as resources/<name>).
-procedure FindMissingSourceFiles(const ASourceFiles,
-  AResourceFiles: array of String; const ASourceDir, AResourceDir: String;
-  AMissing: TStrings);
+procedure FindMissingSourceFiles(
+  const ASourceFiles, AResourceFiles: array of String;
+  const ASourceDir, AResourceDir: String; AMissing: TStrings);
 
 // Adds to AUnlisted the name of each SOURCE_MASKS file in ASourceDir that
 // isn't in ASourceFiles. Compared ignoring case only where the file system
@@ -117,9 +118,9 @@ implementation
 uses
   FileUtil, LazFileUtils, ZStream, uManagedUtils, uStrings, uUtils;
 
-procedure FindMissingSourceFiles(const ASourceFiles,
-  AResourceFiles: array of String; const ASourceDir, AResourceDir: String;
-  AMissing: TStrings);
+procedure FindMissingSourceFiles(
+  const ASourceFiles, AResourceFiles: array of String;
+  const ASourceDir, AResourceDir: String; AMissing: TStrings);
 var
   sName: String;
 begin
@@ -156,8 +157,8 @@ end;
 
 { TSourceZipBuilder }
 
-constructor TSourceZipBuilder.Create(const ASourceDir, AResourceDir,
-  AShowsDBF, AZipFileName: String);
+constructor TSourceZipBuilder.Create(
+  const ASourceDir, AResourceDir, AShowsDBF, AZipFileName: String);
 begin
   inherited Create;
   FSourceDir := ASourceDir;
@@ -197,8 +198,8 @@ begin
       FZipper.OnStartFile := @ZipperStartFile;
       FZipper.FileName := sPart;
       // A snapshot, so the zip has SHOWS.DBF as it was at this moment.
-      if (FShowsDBF <> '') and
-        not CopyFileForceDir(FShowsDBF, TempShowsDBF) then
+      if (FShowsDBF <> '') and not CopyFileForceDir(
+        FShowsDBF, TempShowsDBF) then
         raise Exception.Create(Format(rsZipSnapshotFailed,
           [ExtractFileDir(FShowsDBF), TempShowsDBF]));
       for s in FSourceFiles do
@@ -223,11 +224,11 @@ begin
       DeleteIfExists(FZipFileName);
       if not RenameFile(sPart, FZipFileName) then
         raise Exception.Create(Format(rsRenameFailed,
-          [SysErrorMessage(GetLastOSError), GetLastOSError, sPart,
-          FZipFileName]));
+          [SysErrorMessage(GetLastOSError), GetLastOSError,
+          sPart, FZipFileName]));
       if (FCopyTo <> '') and not CopyFile(FZipFileName, FCopyTo) then
-        LogError('BuildSourceZip: could not copy ' + FZipFileName + ' to ' +
-          FCopyTo);
+        LogError('BuildSourceZip: could not copy ' + FZipFileName +
+          ' to ' + FCopyTo);
       Result := szDone;
     except
       on E: Exception do
@@ -250,8 +251,8 @@ begin
   Result := Assigned(FOnQueryCancel) and FOnQueryCancel();
 end;
 
-procedure TSourceZipBuilder.SetFileLists(const ASourceFiles,
-  AResourceFiles: array of String);
+procedure TSourceZipBuilder.SetFileLists(
+  const ASourceFiles, AResourceFiles: array of String);
 var
   i: Integer;
 begin
@@ -261,7 +262,7 @@ begin
   for i := 0 to High(AResourceFiles) do FResourceFiles[i] := AResourceFiles[i];
 end;
 
-procedure TSourceZipBuilder.ZipperProgress(Sender: TObject; const Pct: Double);
+procedure TSourceZipBuilder.ZipperProgress(Sender: TObject; const Pct: double);
 begin
   // The zip stops once this file is done (see ZipperStartFile).
   if Canceled then FZipper.Terminate;

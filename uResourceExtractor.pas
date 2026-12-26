@@ -73,8 +73,8 @@ type
   public
     // AFolder is where files go (g.OpPath); AZipFileName is filey-src.zip
     // there (g.FilePathSourceZip).
-    constructor Create(AOwner: TComponent; const AFolder,
-      AZipFileName: String); reintroduce;
+    constructor Create(AOwner: TComponent;
+      const AFolder, AZipFileName: String); reintroduce;
     // From here to EndReporting, extractions are reported and counted.
     procedure BeginReporting;
     procedure EndReporting;
@@ -108,10 +108,10 @@ type
     property ExtractedCount: Integer read FExtractedCount;
     property Folder: String read FFolder;
     // These three are called only while Reporting, on the main thread.
-    property OnFilesDone: TParallelProgress read FOnFilesDone
-      write FOnFilesDone;
-    property OnPercent: Zipper.TProgressEvent read FOnPercent
-      write FOnPercent;
+    property OnFilesDone: TParallelProgress
+      read FOnFilesDone write FOnFilesDone;
+    property OnPercent: Zipper.TProgressEvent
+      read FOnPercent write FOnPercent;
     property OnStart: TExtractStartEvent read FOnStart write FOnStart;
     property Reporting: Boolean read FReporting;
     property ZipFileName: String read FZipFileName;
@@ -156,8 +156,8 @@ begin
   if Assigned(Result) then Result.Position := 0;
 end;
 
-constructor TResourceExtractor.Create(AOwner: TComponent; const AFolder,
-  AZipFileName: String);
+constructor TResourceExtractor.Create(AOwner: TComponent;
+  const AFolder, AZipFileName: String);
 begin
   inherited Create(AOwner);
   FFolder := AFolder;
@@ -181,8 +181,8 @@ var
   s: TSmartResourceStream;
   sDiskName, sLookupName, sTempName: String;
 
-  // True if sDiskName already holds exactly the embedded archive. One that
-  // can't be read counts as stale, so it gets rewritten.
+// True if sDiskName already holds exactly the embedded archive. One that
+// can't be read counts as stale, so it gets rewritten.
   function DiskCopyIsCurrent: Boolean;
   var
     fs: TSmartFileStream;
@@ -196,8 +196,8 @@ var
       on E: Exception do
       begin
         if IsProgrammingError(E) then raise;
-        LogError(sb(['ExtractEmbeddedZip: could not compare "', sDiskName,
-          '" with the embedded archive']), E);
+        LogError(sb(['ExtractEmbeddedZip: could not compare "',
+          sDiskName, '" with the embedded archive']), E);
       end;
     end;
   end; // fs is closed here
@@ -274,16 +274,16 @@ begin
     Result := True;
     if IsDebugBuild then
       DebugLog(sb(['ExtractEmbeddedZip: extracted "', AResourceName,
-        '" (looked up as "', sLookupName, '") to "', sDiskName, '", ',
-        s.Value.Size, ' bytes']));
+        '" (looked up as "', sLookupName, '") to "', sDiskName,
+        '", ', s.Value.Size, ' bytes']));
   except
     on E: Exception do
     begin
       if IsProgrammingError(E) then raise;
       Result := False;
       DeleteIfExists(sTempName);
-      LogError(sb(['ExtractEmbeddedZip: could not extract "', AResourceName,
-        '" (looked up as "', sLookupName,
+      LogError(sb(['ExtractEmbeddedZip: could not extract "',
+        AResourceName, '" (looked up as "', sLookupName,
         '") from this executable''s embedded RT_RCDATA resources - ',
         IfThen(FileExists(sDiskName),
         'the copy already in OpPath is used this run.',
@@ -349,8 +349,8 @@ begin
   if Length(Todo) = 1 then
   begin
     i := Todo[0];
-    Result[i] := ExtractFile(ANames[i],
-      (i <= High(AOnlyIfMissing)) and AOnlyIfMissing[i]);
+    Result[i] := ExtractFile(ANames[i], (i <= High(AOnlyIfMissing)) and
+      AOnlyIfMissing[i]);
     Exit;
   end;
   FJobNames := nil;

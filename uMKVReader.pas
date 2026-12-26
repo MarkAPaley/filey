@@ -49,8 +49,8 @@ type
   TMKVTrack = record
     Kind: TMKVTrackKind;
     Codec: String;         // ffprobe's name for it: 'h264'; '' if unknown
-    Width, Height: Int64;  // video only
-    Channels: Int64;       // audio only
+    Width, Height: int64;  // video only
+    Channels: int64;       // audio only
     Language: String;      // 'eng', or a BCP 47 tag ('en-US')
   end;
   TMKVTracks = array of TMKVTrack;
@@ -76,10 +76,10 @@ uses
 
 // Where a SeekHead says Tracks is, counted from the start of the Segment's
 // data; -1 if it doesn't.
-function TracksPosition(const ASeekHead: TBytes): Int64;
+function TracksPosition(const ASeekHead: TBytes): int64;
 var
   Entry, Field: TEBMLElement;
-  iID, iPos: Int64;
+  iID, iPos: int64;
   Inner, Outer: TEBMLCursor;
 begin
   Result := -1;
@@ -90,8 +90,7 @@ begin
     iID := 0;
     iPos := -1;
     Inner := CursorIn(Outer, Entry);
-    while NextElement(Inner, Field) do
-      case Field.ID of
+    while NextElement(Inner, Field) do case Field.ID of
         ID_SEEKID: iID := ElementUInt(Inner, Field);
         ID_SEEKPOSITION: iPos := ElementUInt(Inner, Field);
       end;
@@ -105,7 +104,7 @@ var
   Element, Segment: TEBMLElement;
   Head: TBytes;
   i: Integer;
-  iPos, iTracks: Int64;
+  iPos, iTracks: int64;
 begin
   Result := False;
   AData := nil;
@@ -121,13 +120,13 @@ begin
         if (iTracks < 0) and LoadElement(AStream, Element, Head) then
           iTracks := TracksPosition(Head);
       ID_CLUSTER:
-        begin
-          // No Tracks before the video: only the SeekHead can say where.
-          Result := (iTracks >= 0) and
-            ReadElementAt(AStream, Segment.Start + iTracks, Element) and
-            (Element.ID = ID_TRACKS) and LoadElement(AStream, Element, AData);
-          Exit;
-        end;
+      begin
+        // No Tracks before the video: only the SeekHead can say where.
+        Result := (iTracks >= 0) and ReadElementAt(
+          AStream, Segment.Start + iTracks, Element) and
+          (Element.ID = ID_TRACKS) and LoadElement(AStream, Element, AData);
+        Exit;
+      end;
     end;
     if Element.Size = UNKNOWN_SIZE then Exit;
     iPos := Element.Start + Element.Size;
@@ -148,8 +147,8 @@ begin
     'WMV3': Result := 'wmv3';
     'WVC1': Result := 'vc1';
     'MJPG': Result := 'mjpeg';
-  else
-    Result := '';
+    else
+      Result := '';
   end;
 end;
 
@@ -208,12 +207,12 @@ begin
     'S_HDMV/TEXTST': Result := 'hdmv_text_subtitle';
     'S_VOBSUB': Result := 'dvd_subtitle';
     'S_DVBSUB': Result := 'dvb_subtitle';
-  else
-    // 'A_AAC', and the older 'A_AAC/MPEG4/LC/SBR' and its like.
-    if (ACodecID = 'A_AAC') or (Copy(ACodecID, 1, 6) = 'A_AAC/') then
-      Result := 'aac'
     else
-      Result := '';
+      // 'A_AAC', and the older 'A_AAC/MPEG4/LC/SBR' and its like.
+      if (ACodecID = 'A_AAC') or (Copy(ACodecID, 1, 6) = 'A_AAC/') then
+        Result := 'aac'
+      else
+        Result := '';
   end;
 end;
 
@@ -238,33 +237,32 @@ begin
   Result := False;
   if Length(ATracks) = 0 then Exit;
   sProbe := '';
-  for Kind in TMKVTrackKind do
-  for Track in ATracks do
-  begin
-    if Track.Kind <> Kind then Continue;
-    // An unknown subtitle format still counts as subtitles.
-    if (Track.Codec = '') and (Track.Kind <> tkSubtitle) then Exit;
-    if (Track.Kind = tkVideo) and
-      ((Track.Width <= 0) or (Track.Height <= 0)) then Exit;
-    if (Track.Kind = tkAudio) and (Track.Channels <= 0) then Exit;
-    Line('[STREAM]');
-    if Track.Codec = '' then Line('codec_name=unknown')
-    else Line('codec_name=' + Track.Codec);
-    Line('codec_type=' + KINDS[Track.Kind]);
-    case Track.Kind of
-      tkVideo:
+  for Kind in TMKVTrackKind do for Track in ATracks do
+    begin
+      if Track.Kind <> Kind then Continue;
+      // An unknown subtitle format still counts as subtitles.
+      if (Track.Codec = '') and (Track.Kind <> tkSubtitle) then Exit;
+      if (Track.Kind = tkVideo) and ((Track.Width <= 0) or
+        (Track.Height <= 0)) then Exit;
+      if (Track.Kind = tkAudio) and (Track.Channels <= 0) then Exit;
+      Line('[STREAM]');
+      if Track.Codec = '' then Line('codec_name=unknown')
+      else Line('codec_name=' + Track.Codec);
+      Line('codec_type=' + KINDS[Track.Kind]);
+      case Track.Kind of
+        tkVideo:
         begin
           Line('width=' + IntToStr(Track.Width));
           Line('height=' + IntToStr(Track.Height));
         end;
-      tkAudio: Line('channels=' + IntToStr(Track.Channels));
-      tkSubtitle: ; // nothing more
+        tkAudio: Line('channels=' + IntToStr(Track.Channels));
+        tkSubtitle: ; // nothing more
+      end;
+      // ffprobe leaves out 'und' (undetermined) too.
+      if (Track.Language <> '') and (Track.Language <> 'und') then
+        Line('TAG:language=' + Track.Language);
+      Line('[/STREAM]');
     end;
-    // ffprobe leaves out 'und' (undetermined) too.
-    if (Track.Language <> '') and (Track.Language <> 'und') then
-      Line('TAG:language=' + Track.Language);
-    Line('[/STREAM]');
-  end;
   AProbe := sProbe;
   Result := True;
 end;
@@ -296,7 +294,7 @@ function ReadTrack(ACursor: TEBMLCursor; out ATrack: TMKVTrack;
   out AWanted: Boolean): Boolean;
 var
   Element, Field: TEBMLElement;
-  iType: Int64;
+  iType: int64;
   Inner: TEBMLCursor;
   sBCP47, sCodecID, sPrivate: String;
 begin
@@ -307,39 +305,36 @@ begin
   sBCP47 := '';
   sCodecID := '';
   sPrivate := '';
-  while NextElement(ACursor, Element) do
-    case Element.ID of
+  while NextElement(ACursor, Element) do case Element.ID of
       ID_TRACKTYPE: iType := ElementUInt(ACursor, Element);
       ID_CODECID: sCodecID := Trim(ElementText(ACursor, Element));
       ID_CODECPRIVATE:
-        begin
-          // Not ElementText: this is binary, zero bytes and all.
-          SetLength(sPrivate, Element.Size);
-          if Element.Size > 0 then
-            Move(ACursor.Data[Element.Start], sPrivate[1], Element.Size);
-        end;
+      begin
+        // Not ElementText: this is binary, zero bytes and all.
+        SetLength(sPrivate, Element.Size);
+        if Element.Size > 0 then
+          Move(ACursor.Data[Element.Start], sPrivate[1], Element.Size);
+      end;
       ID_LANGUAGE: ATrack.Language := Trim(ElementText(ACursor, Element));
       ID_LANGUAGEBCP47: sBCP47 := Trim(ElementText(ACursor, Element));
       ID_VIDEO:
-        begin
-          Inner := CursorIn(ACursor, Element);
-          while NextElement(Inner, Field) do
-            case Field.ID of
-              ID_PIXELWIDTH: ATrack.Width := ElementUInt(Inner, Field);
-              ID_PIXELHEIGHT: ATrack.Height := ElementUInt(Inner, Field);
-            end;
-          if not AtEnd(Inner) then Exit(False);
-        end;
+      begin
+        Inner := CursorIn(ACursor, Element);
+        while NextElement(Inner, Field) do case Field.ID of
+            ID_PIXELWIDTH: ATrack.Width := ElementUInt(Inner, Field);
+            ID_PIXELHEIGHT: ATrack.Height := ElementUInt(Inner, Field);
+          end;
+        if not AtEnd(Inner) then Exit(False);
+      end;
       ID_AUDIO:
-        begin
-          // The format's default: mkvmerge leaves out a count of 1.
-          ATrack.Channels := 1;
-          Inner := CursorIn(ACursor, Element);
-          while NextElement(Inner, Field) do
-            if Field.ID = ID_CHANNELS then
-              ATrack.Channels := ElementUInt(Inner, Field);
-          if not AtEnd(Inner) then Exit(False);
-        end;
+      begin
+        // The format's default: mkvmerge leaves out a count of 1.
+        ATrack.Channels := 1;
+        Inner := CursorIn(ACursor, Element);
+        while NextElement(Inner, Field) do if Field.ID = ID_CHANNELS then
+            ATrack.Channels := ElementUInt(Inner, Field);
+        if not AtEnd(Inner) then Exit(False);
+      end;
     end;
   Result := AtEnd(ACursor);
   // The newer element wins where a file has both.
@@ -349,8 +344,8 @@ begin
     TRACKTYPE_VIDEO: ATrack.Kind := tkVideo;
     TRACKTYPE_AUDIO: ATrack.Kind := tkAudio;
     TRACKTYPE_SUBTITLE: ATrack.Kind := tkSubtitle;
-  else
-    AWanted := False;
+    else
+      AWanted := False;
   end;
   ATrack.Codec := CodecName(sCodecID, sPrivate);
 end;

@@ -17,20 +17,20 @@ unit uCmdLine;
 
 // Command-line switches that print something and exit without starting the
 // GUI:
-//
+
 //   --version            "filey <version>", then copyright and licence lines
 //   --license/--licence  the full text of license.txt (from the embedded
 //                        FILEY-SRC.ZIP, so it always matches this build)
 //   --help, -h (and /? on Windows)  the list of these switches
-//
+
 // Anything else on the command line is left alone and the GUI starts as
 // usual: widgetsets take their own options (Qt's -platform, -style, GTK's
 // --display, ...), so an unknown switch is not treated as an error.
-//
+
 // The first line of --version output is relied on by bundleme.sh, which
 // reads the second word of it as the version used in the AppImage name.
 // Keep it exactly "filey <major.minor.release.build>".
-//
+
 // Windows: filey.exe is a GUI-subsystem program, so it has no console of
 // its own. Output goes, in order of preference, to:
 //   1. a redirected stdout (filey.exe --version > v.txt, or a pipe), as
@@ -150,7 +150,7 @@ var
   Unz: TSmartUnzipper;
   MS: TSmartMemoryStream;
   SrcStream: TMemoryStream;
-  Raw: RawByteString;
+  Raw: rawbytestring;
   Lines: TSmartStrings;
 begin
   AText := '';
@@ -203,8 +203,8 @@ function WriteToHandle(H: THandle; const AText: String): Boolean;
 var
   Mode: DWORD = 0;
   Written: DWORD;
-  W: UnicodeString;
-  P: PWideChar;
+  W: unicodestring;
+  P: pwidechar;
   Remaining, Chunk: DWORD;
 begin
   Result := False;
@@ -212,7 +212,7 @@ begin
   if GetConsoleMode(H, Mode) then
   begin
     W := UTF8Decode(AText);
-    P := PWideChar(W);
+    P := pwidechar(W);
     Remaining := Length(W);
     // WriteConsoleW can refuse very large buffers; licence text is small,
     // but write in chunks anyway.
@@ -242,7 +242,7 @@ const
   STD_HANDLE: array[Boolean] of DWORD = (STD_OUTPUT_HANDLE, STD_ERROR_HANDLE);
 var
   H: THandle;
-  Caption: UnicodeString;
+  Caption: unicodestring;
   Flags: UINT;
 begin
   // 1. Redirected stdout/stderr: a GUI program still inherits those.
@@ -253,20 +253,19 @@ begin
   begin
     H := CreateFileW('CONOUT$', GENERIC_READ or GENERIC_WRITE,
       FILE_SHARE_READ or FILE_SHARE_WRITE, nil, OPEN_EXISTING, 0, 0);
-    if H <> INVALID_HANDLE_VALUE then
-      try
-        // A leading line break: cmd.exe has already printed its prompt.
-        if WriteToHandle(H, LineEnding + AText) then Exit(True);
-      finally
-        CloseHandle(H);
-      end;
+    if H <> INVALID_HANDLE_VALUE then try
+      // A leading line break: cmd.exe has already printed its prompt.
+      if WriteToHandle(H, LineEnding + AText) then Exit(True);
+    finally
+      CloseHandle(H);
+    end;
   end;
   // 3. No console at all.
-  Caption := UnicodeString(APP_NAME);
+  Caption := unicodestring(APP_NAME);
   if AIsError then Flags := MB_OK or MB_ICONERROR
   else Flags := MB_OK or MB_ICONINFORMATION;
-  Result := MessageBoxW(0, PWideChar(UTF8Decode(AText)),
-    PWideChar(Caption), Flags) <> 0;
+  Result := MessageBoxW(0, pwidechar(UTF8Decode(AText)),
+    pwidechar(Caption), Flags) <> 0;
 end;
 {$ELSE}
 function WriteOut(const AText: String; AIsError: Boolean): Boolean;
@@ -321,17 +320,17 @@ begin
     caNone:
       Result := False;
     caVersion:
-      begin
-        if not VersionText(Text) then ExitCode := 1;
-        WriteOut(Text, False);
-      end;
+    begin
+      if not VersionText(Text) then ExitCode := 1;
+      WriteOut(Text, False);
+    end;
     caLicense:
       if LicenseText(Text) then WriteOut(Text, False)
       else
       begin
         ExitCode := 1;
-        WriteOut(Format(rsCmdLicenseUnreadable, [APP_NAME]) + LineEnding +
-          rsCmdLicenseSummary + LineEnding, True);
+        WriteOut(Format(rsCmdLicenseUnreadable, [APP_NAME]) +
+          LineEnding + rsCmdLicenseSummary + LineEnding, True);
       end;
     caHelp:
       WriteOut(HelpText, False);

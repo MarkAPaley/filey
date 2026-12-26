@@ -80,13 +80,13 @@ type
     // Lines, the header included.
     property LineCount: Integer read GetLineCount;
     // Parse's progress, as its chunks of lines finish.
-    property OnParseProgress: TParallelProgress read FOnParseProgress
-      write FOnParseProgress;
+    property OnParseProgress: TParallelProgress
+      read FOnParseProgress write FOnParseProgress;
     // True stops Parse (before chunks not yet started) and AppendTo.
-    property OnQueryCancel: TParallelCancelCheck read FOnQueryCancel
-      write FOnQueryCancel;
-    property OnRowProgress: TShowsRowProgress read FOnRowProgress
-      write FOnRowProgress;
+    property OnQueryCancel: TParallelCancelCheck
+      read FOnQueryCancel write FOnQueryCancel;
+    property OnRowProgress: TShowsRowProgress
+      read FOnRowProgress write FOnRowProgress;
     // When the import began (set by the caller; Create sets Now), for
     // OnRowProgress's elapsed time.
     property StartTime: TDateTime read FStartTime write FStartTime;
@@ -230,8 +230,9 @@ begin
   if iCount > 1 then
   begin
     ParseStart := GetTickCount64;
-    RunParallel((iCount - 1 + IMPORT_PARSE_CHUNK - 1) div IMPORT_PARSE_CHUNK,
-      @ParseJob, ParallelThreadCount, FOnParseProgress, FOnQueryCancel);
+    RunParallel((iCount - 1 + IMPORT_PARSE_CHUNK - 1) div
+      IMPORT_PARSE_CHUNK, @ParseJob, ParallelThreadCount,
+      FOnParseProgress, FOnQueryCancel);
     DebugLog(sb(['TShowsImport: parsed ', iCount - 1, ' lines in ',
       GetTickCount64 - ParseStart, ' ms']));
   end;
@@ -266,8 +267,8 @@ begin
   end;
 end;
 
-function TShowsImport.RowAt(ALine: Integer; out ATitle, ADir,
-  AKey: String): Boolean;
+function TShowsImport.RowAt(ALine: Integer;
+  out ATitle, ADir, AKey: String): Boolean;
 begin
   Result := (ALine >= 0) and (ALine < Length(FUse)) and FUse[ALine];
   if Result then

@@ -212,7 +212,7 @@ type
     FLockedRecNo: Integer;
     FLockReason: String;
     FLockRetries: Integer;
-    FLockRetryDelayMS: Cardinal;
+    FLockRetryDelayMS: cardinal;
     FOnAccessChange: TNotifyEvent;
     FPhysicalReadOnly: Boolean;
     FReadOnlyReason: String;
@@ -253,8 +253,8 @@ type
     procedure MarkPhysicalReadOnly(const AReason: String);
     // Called by uDBFManager when rmWorkingCopy redirected this table to a
     // temp copy. AReason is why the original could not be used directly.
-    procedure MarkWorkingCopy(const ASourcePath, ACopyDir,
-      AReason: String);
+    procedure MarkWorkingCopy(
+      const ASourcePath, ACopyDir, AReason: String);
     // Raises EDbfReadOnly (naming AOperation and the reason) if this table
     // is physically read-only; does nothing otherwise.
     procedure RequireWritable(const AOperation: String);
@@ -269,7 +269,7 @@ type
     // LockRetries * LockRetryDelayMS small (default 3 x 200 ms = 0.6 s).
     // Set LockRetries := 0 to report a lock immediately.
     property LockRetries: Integer read FLockRetries write FLockRetries;
-    property LockRetryDelayMS: Cardinal
+    property LockRetryDelayMS: cardinal
       read FLockRetryDelayMS write FLockRetryDelayMS;
     // Fired when the lock mark is set or cleared outside of a scroll (a
     // failed edit, a successful retry), so a status bar can refresh.
@@ -454,8 +454,7 @@ begin
     Result := Result + 'PhysicalReadOnly= True (' +
       DbfReadOnlyReason(aDB) + ')' + LE;
   if IsWorkingCopy(aDB) then
-    Result := Result + 'WorkingCopyOf= ' +
-      TAccessDbf(aDB).SourcePath + LE;
+    Result := Result + 'WorkingCopyOf= ' + TAccessDbf(aDB).SourcePath + LE;
   if aDB.IndexFieldNames.IsNotEmpty then
     Result := Result + 'IndexFieldNames= ' + aDB.IndexFieldNames + LE;
   aDB.IndexDefs.Update;
@@ -489,19 +488,20 @@ begin
     AEntry.aCachedRecCount := aDB.ExactRecordCount;
     AEntry.aRecCountDirty := False;
     DebugLog(sb(['GetDBStatus: ', aDB.TableName, ' recount: ',
-      AEntry.aCachedRecCount, ' of ', aDB.PhysicalRecordCount, ' in ',
-      GetTickCount64 - StartTick, ' ms']));
+      AEntry.aCachedRecCount, ' of ', aDB.PhysicalRecordCount,
+      ' in ', GetTickCount64 - StartTick, ' ms']));
   end;
   // Badge goes FIRST - see uStrings' rsStatusLocked for why.
   Badge := DbfStatusBadge(aDB);
-  Result := sb([IfThen(Badge <> '', Badge + ' ', ''),
-    aDB.TableName, ' ', rsDbStatusRecNo, PadLeft(ns(aDB.PhysicalRecNo), 5),
-    '/', aDB.PhysicalRecordCount,
-    IfThen(aDB.IndexName.IsNotEmpty, ' ' + rsDbStatusSort + aDB.IndexName, ''),
-    IfThen(AEntry.aFilterDescription.IsNotEmpty, ' ' + rsDbStatusFilter +
-    AEntry.aFilterDescription, ''), IfThen(IsUnique, ' ' + rsDbStatusUnique, ' '),
-    rsDbStatusRecs, AEntry.aCachedRecCount, IfThen(aDB.TableName <>
-    'LOG.DBF', '', '     ' + rsDbStatusSelectHelp)]);
+  Result := sb([IfThen(Badge <> '', Badge + ' ', ''), aDB.TableName,
+    ' ', rsDbStatusRecNo, PadLeft(ns(aDB.PhysicalRecNo), 5),
+    '/', aDB.PhysicalRecordCount, IfThen(aDB.IndexName.IsNotEmpty,
+    ' ' + rsDbStatusSort + aDB.IndexName, ''),
+    IfThen(AEntry.aFilterDescription.IsNotEmpty, ' ' +
+    rsDbStatusFilter + AEntry.aFilterDescription, ''),
+    IfThen(IsUnique, ' ' + rsDbStatusUnique, ' '), rsDbStatusRecs,
+    AEntry.aCachedRecCount, IfThen(aDB.TableName <> 'LOG.DBF',
+    '', '     ' + rsDbStatusSelectHelp)]);
 end;
 
 function sAddHint(const LField: TField): String;
@@ -511,8 +511,8 @@ begin
   Result := '';
   // No index check needed! The caller guarantees LField exists.
   LText := LField.DisplayText;
-  if LText.IsNotBlank then
-    Result := FieldCaption(LField.FieldName) + '= ' + LText + LE;
+  if LText.IsNotBlank then Result :=
+      FieldCaption(LField.FieldName) + '= ' + LText + LE;
 end;
 
 function SafeGo(const aDB: TDbf; n: LongInt): Boolean;
@@ -622,8 +622,7 @@ begin
   while StartsStr(INVERTED_EXCLAMATION, sFolded) or
     StartsStr(INVERTED_QUESTION, sFolded) do
     sFolded := TrimLeft(Copy(sFolded, 3, MaxInt));
-  if sFolded = sPlain then
-    Result := sFolded
+  if sFolded = sPlain then Result := sFolded
   else
     Result := sFolded + ' ' + sPlain;
   Result := Utf8CutBytes(Result, LEN_SORTKEY);
@@ -711,8 +710,8 @@ end;
 
 procedure TAccessDbf.DoBeforePost;
 begin
-  if Assigned(FSortKeyField) then
-    FSortKeyField.AsString := ShowsSortKey(FSortTitleField.AsString);
+  if Assigned(FSortKeyField) then FSortKeyField.AsString :=
+      ShowsSortKey(FSortTitleField.AsString);
   inherited DoBeforePost;
 end;
 
@@ -730,27 +729,27 @@ begin
   LRecNo := PhysicalRecNo;
   Attempt := 0;
   repeat
-    try
-      inherited InternalEdit;
-      Exit; // locked it
-    except
-      // TDbfFile.LockRecord raises EDbfError(STRING_RECORD_LOCKED) - and
-      // that is the only thing TDbf.InternalEdit does that can fail - but
-      // compare the message anyway so nothing else is ever misreported as
-      // a lock. STRING_RECORD_LOCKED is a variable in dbf_str (localised),
-      // so this stays correct whichever language TDbf is built with.
-      on E: EDbfError do
+  try
+    inherited InternalEdit;
+    Exit; // locked it
+  except
+    // TDbfFile.LockRecord raises EDbfError(STRING_RECORD_LOCKED) - and
+    // that is the only thing TDbf.InternalEdit does that can fail - but
+    // compare the message anyway so nothing else is ever misreported as
+    // a lock. STRING_RECORD_LOCKED is a variable in dbf_str (localised),
+    // so this stays correct whichever language TDbf is built with.
+    on E: EDbfError do
+    begin
+      if E.Message <> STRING_RECORD_LOCKED then raise;
+      if Attempt >= FLockRetries then
       begin
-        if E.Message <> STRING_RECORD_LOCKED then raise;
-        if Attempt >= FLockRetries then
-        begin
-          FLockedRecNo := LRecNo;
-          FLockReason := Format(rsRecordLocked, [LRecNo, TableName]);
-          DoAccessChange;
-          raise EDbfRecordLocked.Create(FLockReason);
-        end;
+        FLockedRecNo := LRecNo;
+        FLockReason := Format(rsRecordLocked, [LRecNo, TableName]);
+        DoAccessChange;
+        raise EDbfRecordLocked.Create(FLockReason);
       end;
     end;
+  end;
     // Retried here, inside InternalEdit, rather than through
     // OnEditError/daRetry: no event to wire up per table, no retry counter
     // to keep and reset on the form, and it covers Delete too (TDbf's
@@ -773,8 +772,8 @@ begin
   FReadOnlyReason := AReason;
 end;
 
-procedure TAccessDbf.MarkWorkingCopy(const ASourcePath, ACopyDir,
-  AReason: String);
+procedure TAccessDbf.MarkWorkingCopy(
+  const ASourcePath, ACopyDir, AReason: String);
 begin
   FSourcePath := ASourcePath;
   FWorkingCopyDir := ACopyDir;
@@ -801,8 +800,7 @@ begin
   // Only ever delete a folder this unit's own naming scheme produced.
   if (LDir <> '') and (Pos(WORKCOPY_DIR_PREFIX,
     ExtractFileName(ExcludeTrailingPathDelimiter(LDir))) = 1) and
-    DirectoryExists(LDir) then
-    DeleteDirectory(LDir, False);
+    DirectoryExists(LDir) then DeleteDirectory(LDir, False);
 end;
 
 { Free functions }
@@ -849,11 +847,10 @@ begin
   begin
     ReadErr := GetLastOSError;
     {$IFDEF WINDOWS}
-    if (ReadErr = ERR_SHARING_VIOLATION) or (ReadErr = ERR_LOCK_VIOLATION)
-    then
+    if (ReadErr = ERR_SHARING_VIOLATION) or
+      (ReadErr = ERR_LOCK_VIOLATION) then
       AReason := rsReasonOpenExclusively
-    else if ReadErr = ERR_NOT_READY then
-      AReason := rsReasonDriveNotReady
+    else if ReadErr = ERR_NOT_READY then AReason := rsReasonDriveNotReady
     else
     {$ENDIF}
       AReason := Format(rsReasonCannotRead, [SysErrorMessage(ReadErr)]);
@@ -867,11 +864,9 @@ begin
   Result := dfaReadOnly;
   {$IFDEF WINDOWS}
   Attr := FileGetAttr(AFileName);
-  if WriteErr = ERR_WRITE_PROTECT then
-    AReason := rsReasonWriteProtected
+  if WriteErr = ERR_WRITE_PROTECT then AReason := rsReasonWriteProtected
   else if (WriteErr = ERR_SHARING_VIOLATION) or
-    (WriteErr = ERR_LOCK_VIOLATION) then
-    AReason := rsReasonPreventingChanges
+    (WriteErr = ERR_LOCK_VIOLATION) then AReason := rsReasonPreventingChanges
   else if not DirectoryIsWritable(Dir) then
     // CD/DVD files carry the read-only attribute too, so test the folder
     // BEFORE the attribute - "the media is read-only" is the useful
@@ -879,8 +874,7 @@ begin
     AReason := rsReasonFolderNotWritableWin
   else if (Attr <> -1) and ((Attr and faReadOnly) <> 0) then
     AReason := rsReasonMarkedReadOnly
-  else if WriteErr = ERR_ACCESS_DENIED then
-    AReason := rsReasonNoPermission
+  else if WriteErr = ERR_ACCESS_DENIED then AReason := rsReasonNoPermission
   else
     AReason := Format(rsReasonCannotOpenForWriting,
       [SysErrorMessage(WriteErr)]);
@@ -915,8 +909,7 @@ end;
 
 function DbfReadOnlyReason(aDB: TDbf): String;
 begin
-  if IsPhysicallyReadOnly(aDB) then
-    Result := TAccessDbf(aDB).ReadOnlyReason
+  if IsPhysicallyReadOnly(aDB) then Result := TAccessDbf(aDB).ReadOnlyReason
   else
     Result := '';
 end;
@@ -929,8 +922,7 @@ begin
     Result := rsStatusLocked
   else if IsPhysicallyReadOnly(aDB) or not aDB.CanModify then
     Result := rsStatusReadOnly
-  else if IsWorkingCopy(aDB) then
-    Result := rsStatusWorkCopy;
+  else if IsWorkingCopy(aDB) then Result := rsStatusWorkCopy;
 end;
 
 function GetDBStatusHint(aDB: TDbf): String;
@@ -939,13 +931,12 @@ var
 begin
   Result := '';
   Badge := DbfStatusBadge(aDB);
-  if Badge = rsStatusLocked then
-    Result := TAccessDbf(aDB).LockReason
+  if Badge = rsStatusLocked then Result := TAccessDbf(aDB).LockReason
   else if Badge = rsStatusReadOnly then
   begin
     if IsPhysicallyReadOnly(aDB) then
-      Result := Format(rsHintReadOnlyBecause, [aDB.TableName,
-        DbfReadOnlyReason(aDB)])
+      Result := Format(rsHintReadOnlyBecause,
+        [aDB.TableName, DbfReadOnlyReason(aDB)])
     else if aDB.ReadOnly then
       Result := Format(rsHintReadOnlyByProgram, [aDB.TableName])
     else
@@ -984,8 +975,8 @@ type
   // against a stale or corrupt file in the first place.
   TExpectedDbfField = record
     Name: String[10]; // dBase field names are stored in 10 bytes + NUL
-    TypeChar: Char;
-    Length: Byte;
+    TypeChar: char;
+    Length: byte;
   end;
 
 const
@@ -998,13 +989,13 @@ const
   EXPECTED_ABOUT: array[0..1] of TExpectedDbfField = (
     (Name: 'INFO'; TypeChar: 'C'; Length: LEN_TITLE),
     (Name: 'VALUE'; TypeChar: 'C'; Length: LEN_MAX)
-  );
+    );
   EXPECTED_EPS: array[0..3] of TExpectedDbfField = (
     (Name: 'TITLE'; TypeChar: 'C'; Length: LEN_TITLE),
     (Name: 'EPNUM'; TypeChar: 'C'; Length: 10),
     (Name: 'EPNAME'; TypeChar: 'C'; Length: LEN_TITLE),
     (Name: 'SORTORDER'; TypeChar: 'C'; Length: LEN_TITLE)
-  );
+    );
   EXPECTED_LIST: array[0..15] of TExpectedDbfField = (
     (Name: 'DIRECTORY'; TypeChar: 'C'; Length: LEN_TITLE),
     (Name: 'TITLE'; TypeChar: 'C'; Length: LEN_TITLE),
@@ -1026,7 +1017,7 @@ const
     // EXPECTED_LIST_TREELEVEL below, and the dbList branch in
     // DbfMatchesSchema's field-comparison loop, for why it's handled
     // separately instead of just being a 17th entry in this array.
-  );
+    );
   EXPECTED_LIST_TREELEVEL: TExpectedDbfField =
     (Name: 'TREELEVEL'; TypeChar: 'C'; Length: 1);
   EXPECTED_LOG: array[0..5] of TExpectedDbfField = (
@@ -1036,7 +1027,7 @@ const
     (Name: 'TO'; TypeChar: 'C'; Length: LEN_PATH),
     (Name: 'TOPATH'; TypeChar: 'C'; Length: LEN_PATH),
     (Name: 'UNDO'; TypeChar: 'L'; Length: 1)
-  );
+    );
   EXPECTED_SHOWS: array[0..5] of TExpectedDbfField = (
     (Name: 'TITLE'; TypeChar: 'C'; Length: LEN_TITLE),
     (Name: 'DIRECTORY'; TypeChar: 'C'; Length: LEN_TITLE),
@@ -1044,35 +1035,35 @@ const
     (Name: 'LOOKUPDATE'; TypeChar: 'C'; Length: LEN_DATE),
     (Name: 'HIDDEN'; TypeChar: 'L'; Length: 1),
     (Name: 'SORTKEY'; TypeChar: 'C'; Length: LEN_SORTKEY)
-  );
+    );
   // SHOWS as it was before SORTKEY: the first five fields of
   // EXPECTED_SHOWS, and nothing after them (see IsShowsWithoutSortKey).
   SHOWS_FIELDS_WITHOUT_SORTKEY = 5;
 
-// Raw dBase field descriptor, as laid out on disk. Classic dBase III/IV
-// uses a 32-byte descriptor (name at +0, type char at +11, length at
-// +16). dBase Level 7 (Visual FoxPro-style, version byte 0x04 - see
-// DbfMatchesSchema) uses a 48-byte descriptor instead, with the name
-// still at +0 but type char at +32 and length at +33 - confirmed against
-// a real SHOWS.DBF header (TITLE/C/100 etc. only decode correctly at
-// those offsets; the 32-byte classic offsets read back a name-block
-// padding byte instead of the real type/length). Each descriptor array
-// is terminated by a $0D byte in place of the next descriptor's first
-// byte. Only the pieces DbfMatchesSchema actually compares (name, type
-// char, length) are kept; the remaining bytes (field data address,
-// decimal count, work-area ID, etc.) are read as part of the fixed-size
-// Buf but never examined.
+  // Raw dBase field descriptor, as laid out on disk. Classic dBase III/IV
+  // uses a 32-byte descriptor (name at +0, type char at +11, length at
+  // +16). dBase Level 7 (Visual FoxPro-style, version byte 0x04 - see
+  // DbfMatchesSchema) uses a 48-byte descriptor instead, with the name
+  // still at +0 but type char at +32 and length at +33 - confirmed against
+  // a real SHOWS.DBF header (TITLE/C/100 etc. only decode correctly at
+  // those offsets; the 32-byte classic offsets read back a name-block
+  // padding byte instead of the real type/length). Each descriptor array
+  // is terminated by a $0D byte in place of the next descriptor's first
+  // byte. Only the pieces DbfMatchesSchema actually compares (name, type
+  // char, length) are kept; the remaining bytes (field data address,
+  // decimal count, work-area ID, etc.) are read as part of the fixed-size
+  // Buf but never examined.
 type
   TRawFieldDescriptor = record
     Name: String; // trimmed, uppercased, from the 11-byte zero-padded name
-    TypeChar: Char;
-    Length: Byte;
+    TypeChar: char;
+    Length: byte;
   end;
 
 // Size, in bytes, of one on-disk field descriptor for a given dBase
 // version byte - 48 for Level 7 (0x04), 32 for classic dBase III/IV
 // (0x03/0x83). See TRawFieldDescriptor's banner comment.
-function FieldDescriptorSize(AVersionByte: Byte): Integer;
+function FieldDescriptorSize(AVersionByte: byte): Integer;
 begin
   if AVersionByte = $04 then Result := 48
   else Result := 32;
@@ -1089,7 +1080,7 @@ end;
 function ReadFieldDescriptor(AStream: TStream; ASize: Integer;
   out ADescriptor: TRawFieldDescriptor): Boolean;
 type
-  TBufArray = array[0..47] of Byte; // sized for the larger (Level 7) case
+  TBufArray = array[0..47] of byte; // sized for the larger (Level 7) case
 var
   Buf: TBufArray;
   i, TypeOffset, LengthOffset: Integer;
@@ -1135,16 +1126,16 @@ function DbfHeaderMatches(const AFileName: String; ADbType: TDbType;
 var
   Descriptor: TRawFieldDescriptor;
   ExpectedCount, FieldDescSize, FieldDescStart, i: Integer;
-  HeaderLen: Word;
+  HeaderLen: word;
   Stream: TSmartFileStream;
-  VersionByte: Byte;
+  VersionByte: byte;
 
-  // Compares Descriptor against the Nth entry of whichever EXPECTED_*
-  // array applies, returning False on any mismatch. TREELEVEL (LIST's
-  // 17th field) is handled as a special case since fixed arrays can't
-  // vary in length per call - if a future schema adds more
-  // variable-tail fields, extend this the same way rather than trying to
-  // make the EXPECTED_* arrays themselves variable-length.
+// Compares Descriptor against the Nth entry of whichever EXPECTED_*
+// array applies, returning False on any mismatch. TREELEVEL (LIST's
+// 17th field) is handled as a special case since fixed arrays can't
+// vary in length per call - if a future schema adds more
+// variable-tail fields, extend this the same way rather than trying to
+// make the EXPECTED_* arrays themselves variable-length.
   function Matches(const AExpected: TExpectedDbfField): Boolean;
   begin
     Result := (Descriptor.Name = UTF8UpperCase(AExpected.Name)) and
@@ -1245,8 +1236,7 @@ begin
   end;
 end;
 
-function DbfMatchesSchema(const AFileName: String; ADbType: TDbType):
-  Boolean;
+function DbfMatchesSchema(const AFileName: String; ADbType: TDbType): Boolean;
 begin
   Result := DbfHeaderMatches(AFileName, ADbType, False);
 end;
@@ -1263,8 +1253,7 @@ begin
   sName := ExtractFileName(AFileName);
   // "_" and at least one digit, nothing else.
   if (Length(sName) < 2) or (sName[1] <> '_') then Exit;
-  for i := 2 to Length(sName) do
-    if not (sName[i] in ['0'..'9']) then Exit;
+  for i := 2 to Length(sName) do if not (sName[i] in ['0'..'9']) then Exit;
   for i := Low(MEMORY_TABLES) to High(MEMORY_TABLES) do
     if DbfHeaderMatches(AFileName, MEMORY_TABLES[i], True) then Exit(True);
 end;
@@ -1276,6 +1265,6 @@ begin
 end;
 
 initialization
-   DebugLog('uDBF.pas initializaiton');
+  DebugLog('uDBF.pas initializaiton');
 
 end.

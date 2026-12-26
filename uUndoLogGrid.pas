@@ -50,15 +50,15 @@ type
 
   TUndoLogGrid = class
   private
-    type
-      // A grid's place and state, kept over a Locate that moves the record.
-      TGridState = record
-        BookMark: TBookmark;
-        GridHasFocus: Boolean;
-        IsEditing: Boolean;
-        SelectedColumn: Integer;
-        WasEnabled: Boolean;
-      end;
+  type
+    // A grid's place and state, kept over a Locate that moves the record.
+    TGridState = record
+      BookMark: TBookmark;
+      GridHasFocus: Boolean;
+      IsEditing: Boolean;
+      SelectedColumn: Integer;
+      WasEnabled: Boolean;
+    end;
   private
     FGrid: TDBGrid;
     FLog: PDBRecord;
@@ -73,9 +73,9 @@ type
     procedure EditInCell(Sender: TObject);
     // The grid showing LOG.DBF, or nil while it shows something else.
     function GridOnLog: TDBGrid;
-    procedure KeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure KeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
     function LocateInBackground(aDB: TDbf; const FieldName: String;
-      const Value: Variant; Options: TLocateOptions): Boolean;
+      const Value: variant; Options: TLocateOptions): Boolean;
     procedure MouseEnter(Sender: TObject);
     procedure MouseLeave(Sender: TObject);
     procedure RestoreGridState(aDB: TDbf; Grid: TDBGrid;
@@ -169,13 +169,13 @@ procedure TUndoLogGrid.DblClick(Sender: TObject);
 begin
   // Remove row select and enable editing on double-click
   if dgRowSelect in FGrid.Options then
-    FGrid.Options := FGrid.Options +
-      [dgRowSelect, dgEditing, dgAlwaysShowEditor];
+    FGrid.Options := FGrid.Options + [dgRowSelect, dgEditing,
+      dgAlwaysShowEditor];
   FGrid.EditorMode := True;
 end;
 
-procedure TUndoLogGrid.DrawCheckBox(const Rect: TRect; Checked: Boolean;
-  Selected: Boolean);
+procedure TUndoLogGrid.DrawCheckBox(const Rect: TRect;
+  Checked: Boolean; Selected: Boolean);
 var
   c: TCanvas;
 begin
@@ -195,8 +195,8 @@ begin
   c.Pen.Width := 1;
 end;
 
-procedure TUndoLogGrid.DrawColumnCell(Sender: TObject; const Rect: TRect;
-  DataCol: Integer; Column: TColumn; State: TGridDrawState);
+procedure TUndoLogGrid.DrawColumnCell(Sender: TObject;
+  const Rect: TRect; DataCol: Integer; Column: TColumn; State: TGridDrawState);
 var
   c: TCanvas;
   R: TRect;
@@ -249,8 +249,8 @@ end;
 // OnColEnter and OnEnter.
 procedure TUndoLogGrid.EditInCell(Sender: TObject);
 begin
-  FGrid.Options := FGrid.Options +
-    [dgRowSelect, dgEditing, dgAlwaysShowEditor];
+  FGrid.Options := FGrid.Options + [dgRowSelect, dgEditing,
+    dgAlwaysShowEditor];
   FGrid.EditorMode := True; // Force in-cell editing
 end;
 
@@ -258,11 +258,10 @@ function TUndoLogGrid.GridOnLog: TDBGrid;
 begin
   Result := nil;
   if Assigned(FLog^.aDB) and Assigned(FGrid.DataSource) and
-    (FGrid.DataSource.DataSet = FLog^.aDB) then
-    Result := FGrid;
+    (FGrid.DataSource.DataSet = FLog^.aDB) then Result := FGrid;
 end;
 
-procedure TUndoLogGrid.KeyDown(Sender: TObject; var Key: Word;
+procedure TUndoLogGrid.KeyDown(Sender: TObject; var Key: word;
   Shift: TShiftState);
 var
   col: TColumn;
@@ -297,8 +296,7 @@ begin
   begin
     if (Key = VK_SPACE) or (Key = VK_RETURN) then
     begin
-      if not (FLog^.aDB.State in [dsEdit, dsInsert]) then
-        FLog^.aDB.Edit;
+      if not (FLog^.aDB.State in [dsEdit, dsInsert]) then FLog^.aDB.Edit;
       col.Field.AsBoolean := not col.Field.AsBoolean;
       FLog^.aDB.Post;
       CheckUndoable;
@@ -318,7 +316,7 @@ begin
 end;
 
 function TUndoLogGrid.LocateInBackground(aDB: TDbf; const FieldName: String;
-  const Value: Variant; Options: TLocateOptions): Boolean;
+  const Value: variant; Options: TLocateOptions): Boolean;
 var
   SavedState: TGridState;
   Grid: TDBGrid;

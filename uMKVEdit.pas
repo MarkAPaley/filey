@@ -101,7 +101,7 @@ uses
   fpjson, jsonparser, LazUTF8, uBaseUtils, uManagedUtils, uSmart,
   uUtils;
 
-{ TMKVEditQueue }
+  { TMKVEditQueue }
 
 constructor TMKVEditQueue.Create;
 begin
@@ -353,7 +353,7 @@ function TrySubtitleFlagArgsFromSubTracks(const ASubTracks: String;
   out AArgs: String): Boolean;
 var
   i, iCount, iEnglish, k: Integer;
-  SB: TSmartStringBuilder;
+  sb: TSmartStringBuilder;
 begin
   AArgs := '';
   k := Pos(':', ASubTracks);
@@ -363,13 +363,13 @@ begin
   if not Result then Exit;
   for i := 1 to iCount do
   begin
-    SB.Value.Append(' --edit track:s').Append(i);
+    sb.Value.Append(' --edit track:s').Append(i);
     if i = iEnglish then
-      SB.Value.Append(' --set flag-default=1 --set flag-forced=1')
+      sb.Value.Append(' --set flag-default=1 --set flag-forced=1')
     else
-      SB.Value.Append(' --set flag-default=0 --set flag-forced=0');
+      sb.Value.Append(' --set flag-default=0 --set flag-forced=0');
   end;
-  AArgs := SB.Value.ToString;
+  AArgs := sb.Value.ToString;
 end;
 
 end.

@@ -222,11 +222,11 @@ const
 var
   _Guesser: TReleaseGroupGuesser = nil;
 
-{$REGION 'Local helpers'}
+  {$REGION 'Local helpers'}
 
-function CountChar(const s: String; ACh: Char): Integer;
+function CountChar(const s: String; ACh: char): Integer;
 var
-  c: Char;
+  c: char;
 begin
   Result := 0;
   for c in s do if c = ACh then Inc(Result);
@@ -243,10 +243,10 @@ end;
 // encoded character, which for group-name purposes counts as a letter).
 function HasLetter(const s: String): Boolean;
 var
-  c: Char;
+  c: char;
 begin
-  for c in s do
-    if (c in ['A'..'Z', 'a'..'z']) or (Ord(c) >= $80) then Exit(True);
+  for c in s do if (c in ['A'..'Z', 'a'..'z']) or (Ord(c) >= $80) then
+      Exit(True);
   Result := False;
 end;
 
@@ -256,18 +256,17 @@ var
 begin
   // SameText is ASCII case-insensitive, which is exactly right here: every
   // list entry is ASCII, and a non-ASCII candidate simply never matches.
-  for i := Low(AList) to High(AList) do
-    if SameText(s, AList[i]) then Exit(True);
+  for i := Low(AList) to High(AList) do if SameText(s, AList[i]) then
+      Exit(True);
   Result := False;
 end;
 
 function IsCRC32(const s: String): Boolean;
 var
-  c: Char;
+  c: char;
 begin
   Result := Length(s) = CRC32_LENGTH;
-  if Result then
-    for c in s do
+  if Result then for c in s do
       if not (c in ['0'..'9', 'A'..'F', 'a'..'f']) then Exit(False);
 end;
 
@@ -435,22 +434,21 @@ begin
   // word is a plausible group and every word before it is technical.
   Result := '';
   Words.SetValue(SplitWords(APhrase));
-  for i := Words.Value.Count - 1 downto 0 do
-    if Trim(Words.Value[i]) = '' then Words.Value.Delete(i);
+  for i := Words.Value.Count - 1 downto 0 do if Trim(Words.Value[i]) = '' then
+      Words.Value.Delete(i);
   if Words.Value.Count < 2 then Exit;
   Last := Words.Value.Count - 1;
-  for i := 0 to Last - 1 do
-    if not IsTechnicalToken(Words.Value[i]) then Exit;
-  if IsValidGroup(Words.Value[Last], False) and
-    not IsCRC32(Words.Value[Last]) then
-    Result := Words.Value[Last];
+  for i := 0 to Last - 1 do if not IsTechnicalToken(Words.Value[i]) then Exit;
+  if IsValidGroup(Words.Value[Last], False) and not
+    IsCRC32(Words.Value[Last])
+  then Result := Words.Value[Last];
 end;
 
 function TReleaseGroupGuesser.StripTail(const AName: String;
   ABrackets: TStrings): String;
 var
   Changed, IsSubtitle: Boolean;
-  Closer, Opener: Char;
+  Closer, Opener: char;
   Depth, i, p: Integer;
   Ext, Tok: String;
 begin
@@ -459,13 +457,13 @@ begin
   // 1. Known extension (plus, for subtitles, any language/flavour suffixes).
   IsSubtitle := False;
   Ext := ExtractFileExt(Result);
-  if (Ext <> '') and (InList(Ext, MEDIA_EXTS) or InList(Ext, SUBTITLE_EXTS)) then
+  if (Ext <> '') and (InList(Ext, MEDIA_EXTS) or
+    InList(Ext, SUBTITLE_EXTS)) then
   begin
     IsSubtitle := InList(Ext, SUBTITLE_EXTS);
     SetLength(Result, Length(Result) - Length(Ext));
   end;
-  if IsSubtitle then
-    repeat
+  if IsSubtitle then repeat
       Tok := LastToken(Result, ['.']);
       Changed := (Tok <> Result) and InList(Tok, SUBTITLE_SUFFIXES);
       if Changed then SetLength(Result, Length(Result) - Length(Tok) - 1);
@@ -485,7 +483,8 @@ begin
       case Closer of
         ']': Opener := '[';
         ')': Opener := '(';
-        else Opener := '{';
+        else
+          Opener := '{';
       end;
       Depth := 0;
       p := Length(Result);
@@ -626,7 +625,7 @@ end;
 
 function XmlEscape(const s: String): String;
 var
-  c: Char;
+  c: char;
   Builder: TSmartStringBuilder;
 begin
   if LastDelimiter('&<>"''', s) = 0 then Exit(s);
@@ -634,14 +633,14 @@ begin
   // Byte-wise is UTF-8 safe: none of the five escaped characters can
   // appear inside a multi-byte sequence, and the rest pass through in
   // order and reassemble exactly.
-  for c in s do
-    case c of
+  for c in s do case c of
       '&': Builder.Value.Append('&amp;');
       '<': Builder.Value.Append('&lt;');
       '>': Builder.Value.Append('&gt;');
       '"': Builder.Value.Append('&quot;');
       '''': Builder.Value.Append('&apos;');
-      else Builder.Value.Append(c);
+      else
+        Builder.Value.Append(c);
     end;
   Result := Builder.Value.ToString;
 end;

@@ -85,8 +85,8 @@ implementation
 uses
   Variants, uDBFManager, uManagedUtils, uUtils;
 
-constructor TEpisodeImport.Create(ATables: PDBFArray; AFields: TTableFields;
-  AMatcher: TEpisodeMatcher);
+constructor TEpisodeImport.Create(ATables: PDBFArray;
+  AFields: TTableFields; AMatcher: TEpisodeMatcher);
 begin
   inherited Create;
   FTables := ATables;
@@ -136,7 +136,7 @@ end;
 function TEpisodeImport.CopyNew(const AFallbackTitle: String): Integer;
 var
   EpIsFound: Boolean;
-  EPS, TEps: TDbf;
+  Eps, TEps: TDbf;
   EpsGuard, TempEpsGuard: TDataLayoutGuard;
   fDestTitle, fDestEpNum, fDestEpName, fDestSort: TField;
   fSrcTitle, fSrcEpNum, fSrcEpName: TField;
@@ -145,22 +145,22 @@ var
 begin
   Result := 0;
   TEps := FTables^[dbTempEps].aDB;
-  EPS := FTables^[dbEps].aDB;
+  Eps := FTables^[dbEps].aDB;
   TEps.Active := True;
-  EPS.Active := True;
-  EpsGuard := TDataLayoutGuard.Create(EPS);
+  Eps.Active := True;
+  EpsGuard := TDataLayoutGuard.Create(Eps);
   TempEpsGuard := TDataLayoutGuard.Create(TEps);
   fSrcTitle := TEps.FieldByName('TITLE');
   fSrcEpNum := TEps.FieldByName('EPNUM');
   fSrcEpName := TEps.FieldByName('EPNAME');
-  fDestTitle := EPS.FieldByName('TITLE');
-  fDestEpNum := EPS.FieldByName('EPNUM');
-  fDestEpName := EPS.FieldByName('EPNAME');
-  fDestSort := EPS.FieldByName('SORTORDER');
-  OldIndex := EPS.IndexName;
-  EPS.IndexName := 'SORTORDER';
-  WasReadOnly := EPS.ReadOnly;
-  EPS.ReadOnly := False;
+  fDestTitle := Eps.FieldByName('TITLE');
+  fDestEpNum := Eps.FieldByName('EPNUM');
+  fDestEpName := Eps.FieldByName('EPNAME');
+  fDestSort := Eps.FieldByName('SORTORDER');
+  OldIndex := Eps.IndexName;
+  Eps.IndexName := 'SORTORDER';
+  WasReadOnly := Eps.ReadOnly;
+  Eps.ReadOnly := False;
   try
     TEps.First;
     while not TEps.EOF do
@@ -172,7 +172,7 @@ begin
         sTitle := fSrcTitle.AsString;
       end;
       sEpNum := fSrcEpNum.AsString;
-      EpIsFound := EPS.Locate('TITLE;EPNUM', VarArrayOf([sTitle, sEpNum]),
+      EpIsFound := Eps.Locate('TITLE;EPNUM', VarArrayOf([sTitle, sEpNum]),
         [loCaseInsensitive]);
       if not EpIsFound then
       begin
@@ -180,18 +180,18 @@ begin
           sTitle := DecodeHTMLEntities(sTitle);
           sEpNum := RemoveAllSpacesAndDots(DecodeHTMLEntities(sEpNum));
           sEpName := DecodeHTMLEntities(fSrcEpName.AsString);
-          EPS.Append;
+          Eps.Append;
           fDestTitle.AsString := sTitle;
           fDestEpNum.AsString := sEpNum;
           fDestEpName.AsString := sEpName;
           fDestSort.AsString := StripNonAlphaNum(sTitle + sEpNum + sEpName);
-          EPS.Post;
+          Eps.Post;
           Inc(Result);
         except
           on E: Exception do
           begin
             if IsProgrammingError(E) then raise;
-            EPS.Cancel;
+            Eps.Cancel;
             LogError(sb(['TEpisodeImport.CopyNew Error Appending: ',
               sTitle, ' ', sEpNum, ' ', sEpName, ' ', ' to EPS.DBF']), E);
           end;
@@ -201,8 +201,8 @@ begin
     end;
   finally
     // Index and ReadOnly aren't the guards'; EnableControls is.
-    EPS.IndexName := OldIndex;
-    EPS.ReadOnly := WasReadOnly;
+    Eps.IndexName := OldIndex;
+    Eps.ReadOnly := WasReadOnly;
   end;
 end;
 

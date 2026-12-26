@@ -76,8 +76,8 @@ function FindToolOnPath(const AOpPath, AName: String): String;
 
 // The command that proves a tool starts: AExePath AVersionArg, through
 // Wine if AWinePrefix isn't blank.
-function ToolCheckCommand(const AWinePrefix, AExePath,
-  AVersionArg: String): TRunExCommand;
+function ToolCheckCommand(
+  const AWinePrefix, AExePath, AVersionArg: String): TRunExCommand;
 
 // One tool, found and checked on its own (TToolAccess.Ensure's
 // re-discovery). AIsLinux: running on Linux, so a native build is looked
@@ -229,8 +229,9 @@ begin
     if (Result[t].Path = EmptyStr) or not FileExists(Result[t].Path) then
       Continue;
     SetLength(Commands, Length(Commands) + 1);
-    Commands[High(Commands)] := ToolCheckCommand(Result[t].WinePrefix,
-      Result[t].Path, TOOL_VERSION_ARGS[t]);
+    Commands[High(Commands)] :=
+      ToolCheckCommand(Result[t].WinePrefix, Result[t].Path,
+      TOOL_VERSION_ARGS[t]);
     SetLength(CheckedTool, Length(CheckedTool) + 1);
     CheckedTool[High(CheckedTool)] := t;
   end;
@@ -244,8 +245,7 @@ begin
       Result[t] := Default(TToolLocation);
     end;
   RetryTool := nil;
-  for i := 0 to High(CheckedTool) do
-    if ExitCodes[i] <> 0 then
+  for i := 0 to High(CheckedTool) do if ExitCodes[i] <> 0 then
     begin
       t := CheckedTool[i];
       DebugLog(sb(['DiscoverAllTools: "', Result[t].FileName,
@@ -282,20 +282,20 @@ begin
       if sFound = EmptyStr then Continue;
       Result[t].Path := SafeExpandFileName(sFound);
       SetLength(Commands, Length(Commands) + 1);
-      Commands[High(Commands)] := ToolCheckCommand(WINE_PREFIX,
-        Result[t].Path, TOOL_VERSION_ARGS[t]);
+      Commands[High(Commands)] :=
+        ToolCheckCommand(WINE_PREFIX, Result[t].Path, TOOL_VERSION_ARGS[t]);
       SetLength(CheckedTool, Length(CheckedTool) + 1);
       CheckedTool[High(CheckedTool)] := t;
     end;
     if Length(Commands) > 0 then
     begin
       RunExBatchAndWait(Commands, [], Outputs, ExitCodes, Length(Commands));
-      for i := 0 to High(CheckedTool) do
-        if ExitCodes[i] <> 0 then
+      for i := 0 to High(CheckedTool) do if ExitCodes[i] <> 0 then
         begin
           t := CheckedTool[i];
-          DebugLog(sb(['DiscoverAllTools: the bundled "', Result[t].FileName,
-            '" would not run either (exit code ', ExitCodes[i], ').']));
+          DebugLog(sb(['DiscoverAllTools: the bundled "',
+            Result[t].FileName, '" would not run either (exit code ',
+            ExitCodes[i], ').']));
           Result[t] := Default(TToolLocation);
         end;
     end;
@@ -310,8 +310,8 @@ begin
     (Result[etMKVPropEdit].Path <> EmptyStr) then
   begin
     sDetectedDir := ExtractFilePath(Result[etMKVPropEdit].Path);
-    sMKVMergeExeName := 'mkvmerge' +
-      ExtractFileExt(Result[etMKVPropEdit].FileName);
+    sMKVMergeExeName := 'mkvmerge' + ExtractFileExt(
+      Result[etMKVPropEdit].FileName);
     if FileExists(CombinePath(sDetectedDir, sMKVMergeExeName)) then
     begin
       Result[etMKVMerge].FileName := sMKVMergeExeName;
@@ -347,8 +347,8 @@ begin
     begin
       Result.FileName := ALinuxExeName;
       Result.Path := SafeExpandFileName(sFoundPath);
-      if FileExists(Result.Path) and
-        ToolRunsOK('', Result.Path, AVersionArg) then Exit;
+      if FileExists(Result.Path) and ToolRunsOK('', Result.Path,
+        AVersionArg) then Exit;
       DebugLog(sb(['DiscoverTool: "', Result.Path, '" would not run - ',
         'trying the bundled ', AWindowsExeName, ' through Wine instead.']));
       Result := Default(TToolLocation);
@@ -372,7 +372,8 @@ begin
     Result.FileName := AWindowsExeName;
     if Assigned(AExtract) then AExtract([AWindowsExeName]);
     sFoundPath := FindToolOnPath(AOpPath, AWindowsExeName);
-    if sFoundPath <> EmptyStr then Result.Path := SafeExpandFileName(sFoundPath);
+    if sFoundPath <> EmptyStr then
+      Result.Path := SafeExpandFileName(sFoundPath);
   end;
 
   // 3. Precise verification of the bundled build: a resolved path is only
@@ -398,14 +399,14 @@ begin
     GetEnvironmentVariable('PATH')]), []));
 end;
 
-function ToolCheckCommand(const AWinePrefix, AExePath,
-  AVersionArg: String): TRunExCommand;
+function ToolCheckCommand(
+  const AWinePrefix, AExePath, AVersionArg: String): TRunExCommand;
 begin
   Result := RunExCommand(AWinePrefix, AExePath, [AVersionArg]);
 end;
 
-constructor TToolAccess.Create(const AOpPath: String; AIsLinux: Boolean;
-  AExtract: TExtractToolsEvent);
+constructor TToolAccess.Create(const AOpPath: String;
+  AIsLinux: Boolean; AExtract: TExtractToolsEvent);
 begin
   inherited Create;
   FOpPath := AOpPath;
@@ -453,8 +454,7 @@ var
   var
     t: TExternalTool;
   begin
-    for t in ATools do
-      if not IsPresent(t) then Exit(False);
+    for t in ATools do if not IsPresent(t) then Exit(False);
     Result := True;
   end;
 
@@ -472,8 +472,8 @@ begin
   else
     DiscoverAll(ARejectedMKVMerge);
   Result := AllPresent;
-  if not Result then
-    LogError('TToolAccess.Ensure: still missing: ' + MissingNames);
+  if not Result then LogError('TToolAccess.Ensure: still missing: ' +
+      MissingNames);
 end;
 
 function TToolAccess.GetLocation(ATool: TExternalTool): TToolLocation;
@@ -496,8 +496,7 @@ var
   t: TExternalTool;
 begin
   Result := '';
-  for t in REPORT_ORDER do
-    if not IsPresent(t) then
+  for t in REPORT_ORDER do if not IsPresent(t) then
     begin
       if Result <> '' then Result := Result + ', ';
       Result := Result + TOOL_LINUX_NAMES[t];

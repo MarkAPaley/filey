@@ -73,7 +73,7 @@ type
   TBrowserDownload = class
   public
     ContentType: String;
-    Data: RawByteString;
+    Data: rawbytestring;
     Done: Boolean;
     // Why it failed; '' if it didn't.
     ErrorText: String;
@@ -115,7 +115,7 @@ type
     // A page for the Browser tab: stop at the headers if it isn't one it
     // can show.
     IsPage: Boolean;
-    MaxBytes: Int64;
+    MaxBytes: int64;
     constructor Create(AURLs: TStrings; AIsPage: Boolean);
     procedure AddRef;
     // True once no worker is running any more: everything is done, or
@@ -173,35 +173,35 @@ type
   private
     // What CheckURL last said yes to, for GetHtmlStream: IPro always asks
     // CheckURL about an address just before it asks for the page.
-    FCheckedData: RawByteString;
+    FCheckedData: rawbytestring;
     // The page SetDocument gave it.
     FDocContentType: String;
-    FDocData: RawByteString;
+    FDocData: rawbytestring;
     FDocURL: String;
     // The last frame CheckURL downloaded itself.
-    FFrameData: RawByteString;
+    FFrameData: rawbytestring;
     FFrameURL: String;
-    FImageBytes: Int64;
+    FImageBytes: int64;
     // Address -> TBrowserImageData.
     FImages: TStringList;
     FLinkClicked: Boolean;
 
   public
     constructor Create(AOwner: TComponent); override;
-    procedure AddImage(const AURL: String; const AData: RawByteString);
-    function BuildURL(const OldURL, NewURL: string): string; override;
-    function CanHandle(const {%H-}AUrl: string): Boolean; override;
-    function CheckURL(const AUrl: string;
-      var AContentType: string): Boolean; override;
-    function DoGetStream(const {%H-}AUrl: string): TStream; override;
-    function GetHtmlStream(const {%H-}AUrl: string;
-      {%H-}APostData: TIpFormDataEntity): TStream; override;
-    procedure GetImage(ASender: TIpHtmlNode; const AUrl: string;
+    procedure AddImage(const AURL: String; const AData: rawbytestring);
+    function BuildURL(const OldURL, NewURL: String): String; override;
+    function CanHandle(const {%H-}AURL: String): Boolean; override;
+    function CheckURL(const AURL: String;
+      var AContentType: String): Boolean; override;
+    function DoGetStream(const {%H-}AURL: String): TStream; override;
+    function GetHtmlStream(const {%H-}AURL: String;
+    {%H-}APostData: TIpFormDataEntity): TStream; override;
+    procedure GetImage(ASender: TIpHtmlNode; const AURL: String;
       var APicture: TPicture); override;
     function HasImage(const AURL: String): Boolean;
     // The page CheckURL and GetHtmlStream serve for AURL.
     procedure SetDocument(const AURL, AContentType: String;
-      const AData: RawByteString);
+      const AData: rawbytestring);
     // True if a link has been clicked since the last call - see CanHandle.
     function TakeLinkClicked: Boolean;
     // Empties the image cache if it has grown past its limits.
@@ -213,7 +213,7 @@ type
 // far as the Browser tab is concerned. With no content type, AData is
 // checked for an HTML page.
 function BrowserContentKind(const AContentType: String;
-  const AData: RawByteString): TBrowserContentKind;
+  const AData: rawbytestring): TBrowserContentKind;
 // True if this program can start threads. On Linux (and any Unix) that
 // takes a thread driver, cthreads, as the first unit in the program's uses
 // clause - see filey.lpr.
@@ -300,7 +300,7 @@ type
   // An image in TFileyHttpDataProvider's cache.
   TBrowserImageData = class
   public
-    Data: RawByteString;
+    Data: rawbytestring;
   end;
 
   { TBrowserHTTPClient
@@ -358,7 +358,7 @@ type
     FItem: TBrowserDownload;
     FRedirectedTo: String;
     procedure ClientData(Sender: TObject;
-      const {%H-}ContentLength, CurrentPos: Int64);
+      const {%H-}ContentLength, CurrentPos: int64);
     procedure ClientHeaders(Sender: TObject);
     procedure ClientRedirect(Sender: TObject; const ASrc: String;
       var ADest: String);
@@ -399,7 +399,7 @@ end;
 
 // The bytes of a "data:image/png;base64,..." address; '' for anything
 // else.
-function DecodeDataImage(const AURL: String): RawByteString;
+function DecodeDataImage(const AURL: String): rawbytestring;
 var
   p: SizeInt;
 begin
@@ -429,8 +429,7 @@ var
 begin
   Result := False;
   if (s = '') or not (s[1] in ['A'..'Z', 'a'..'z']) then Exit;
-  for i := 2 to Length(s) do
-    case s[i] of
+  for i := 2 to Length(s) do case s[i] of
       'A'..'Z', 'a'..'z', '0'..'9', '+', '-', '.': ;
       ':': Exit(True);
       else
@@ -447,8 +446,7 @@ function InList(const AName: String; const AList: array of String): Boolean;
 var
   k: Integer;
 begin
-  for k := Low(AList) to High(AList) do
-    if AList[k] = AName then Exit(True);
+  for k := Low(AList) to High(AList) do if AList[k] = AName then Exit(True);
   Result := False;
 end;
 
@@ -457,12 +455,12 @@ end;
 // localhost.
 function IsCompletableHost(const AHost: String): Boolean;
 var
-  c: Char;
+  c: char;
 begin
   Result := (AHost <> '') and not SameText(AHost, 'localhost');
   if not Result then Exit;
-  for c in AHost do
-    if not (c in ['A'..'Z', 'a'..'z', '0'..'9', '-', '.']) then Exit(False);
+  for c in AHost do if not (c in ['A'..'Z', 'a'..'z', '0'..'9', '-', '.']) then
+      Exit(False);
 end;
 
 function IsEpGuidesAddress(const AURL: String): Boolean;
@@ -494,31 +492,29 @@ begin
   Result := StartsText('http://', AURL) or StartsText('https://', AURL);
 end;
 
-function LooksLikeHtml(const AData: RawByteString): Boolean;
+function LooksLikeHtml(const AData: rawbytestring): Boolean;
 var
   sStart: String;
 begin
   sStart := LowerCase(Copy(AData, 1, 1024));
-  Result := (Pos('<html', sStart) > 0) or (Pos('<!doctype html', sStart) > 0)
-    or (Pos('<head', sStart) > 0) or (Pos('<body', sStart) > 0);
+  Result := (Pos('<html', sStart) > 0) or
+    (Pos('<!doctype html', sStart) > 0) or (Pos('<head', sStart) > 0) or
+    (Pos('<body', sStart) > 0);
 end;
 
 function BrowserContentKind(const AContentType: String;
-  const AData: RawByteString): TBrowserContentKind;
+  const AData: rawbytestring): TBrowserContentKind;
 var
   sType: String;
 begin
   sType := BareContentType(AContentType);
   if (sType = 'text/html') or (sType = 'application/xhtml+xml') then
     Result := bckHtml
-  else if StartsText('image/', sType) then
-    Result := bckImage
+  else if StartsText('image/', sType) then Result := bckImage
   else if StartsText('text/', sType) or (sType = 'application/json') or
     (sType = 'application/xml') or EndsText('+json', sType) or
-    EndsText('+xml', sType) then
-    Result := bckText
-  else if (sType = '') and LooksLikeHtml(AData) then
-    Result := bckHtml
+    EndsText('+xml', sType) then Result := bckText
+  else if (sType = '') and LooksLikeHtml(AData) then Result := bckHtml
   else
     Result := bckOther;
 end;
@@ -543,10 +539,10 @@ begin
       ' ': SB.Value.Append('&nbsp;');
       #9: SB.Value.Append('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;');
       #13:
-        begin
-          SB.Value.Append('<br>'#10);
-          if (i < Length(AText)) and (AText[i + 1] = #10) then Inc(i);
-        end;
+      begin
+        SB.Value.Append('<br>'#10);
+        if (i < Length(AText)) and (AText[i + 1] = #10) then Inc(i);
+      end;
       #10: SB.Value.Append('<br>'#10);
       else
         SB.Value.Append(AText[i]);
@@ -560,8 +556,8 @@ end;
 // AText split at its site name: AScheme ("https://", or '' when none was
 // typed), AHost, and ARest (the path, query and fragment, from the first
 // "/", "?" or "#").
-procedure SplitWebAddress(const AText: String; out AScheme, AHost,
-  ARest: String);
+procedure SplitWebAddress(const AText: String;
+  out AScheme, AHost, ARest: String);
 var
   k, p: SizeInt;
 begin
@@ -647,7 +643,7 @@ function HtmlNameAt(const AHtml: String; APos: SizeInt;
   const ALowerName: String): Boolean;
 var
   k: SizeInt;
-  c: Char;
+  c: char;
 begin
   if APos + Length(ALowerName) - 1 > Length(AHtml) then Exit(False);
   for k := 1 to Length(ALowerName) do
@@ -664,8 +660,8 @@ end;
 // to '>'. AValue is its value as written (no entities decoded - IPro
 // doesn't decode them either), and AFrom..ATo is where the attribute, name
 // through value, sits in ATag. False if ATag doesn't have it.
-function HtmlTagAttribute(const ATag, ALowerName: String; out AValue: String;
-  out AFrom, ATo: SizeInt): Boolean;
+function HtmlTagAttribute(const ATag, ALowerName: String;
+  out AValue: String; out AFrom, ATo: SizeInt): Boolean;
 var
   j, k, Len, NameEnd, NameStart, ValStart, ValEnd: SizeInt;
 begin
@@ -716,8 +712,8 @@ begin
     end;
     if LowerCase(Copy(ATag, NameStart, NameEnd - NameStart)) = ALowerName then
     begin
-      if ValStart > 0 then
-        AValue := Copy(ATag, ValStart, ValEnd - ValStart + 1);
+      if ValStart > 0 then AValue :=
+          Copy(ATag, ValStart, ValEnd - ValStart + 1);
       AFrom := NameStart;
       ATo := k - 1;
       Exit(True);
@@ -739,17 +735,17 @@ begin
     case AHtml[k] of
       '>': Exit(k);
       '=':
+      begin
+        Inc(k);
+        while (k <= Len) and (AHtml[k] in HTML_SPACE_CHARS) do Inc(k);
+        if (k <= Len) and (AHtml[k] in ['"', '''']) then
         begin
-          Inc(k);
-          while (k <= Len) and (AHtml[k] in HTML_SPACE_CHARS) do Inc(k);
-          if (k <= Len) and (AHtml[k] in ['"', '''']) then
-          begin
-            q := PosEx(AHtml[k], AHtml, k + 1);
-            if q = 0 then Exit(Len);
-            k := q + 1;
-          end;
-          Continue;
+          q := PosEx(AHtml[k], AHtml, k + 1);
+          if q = 0 then Exit(Len);
+          k := q + 1;
         end;
+        Continue;
+      end;
     end;
     Inc(k);
   end;
@@ -849,10 +845,10 @@ var
   sValue: String;
 begin
   Result := '';
-  if HtmlTagAttribute(ATag, 'width', sValue, a, b) and IsTinyLength(sValue)
-  then Exit;
-  if HtmlTagAttribute(ATag, 'height', sValue, a, b) and IsTinyLength(sValue)
-  then Exit;
+  if HtmlTagAttribute(ATag, 'width', sValue, a, b) and
+    IsTinyLength(sValue) then Exit;
+  if HtmlTagAttribute(ATag, 'height', sValue, a, b) and
+    IsTinyLength(sValue) then Exit;
   Result := ATag;
   if HtmlTagAttribute(ATag, 'align', sValue, a, b) then
   begin
@@ -870,9 +866,9 @@ var
   IsEndTag, IsSelfClosing: Boolean;
   sName, sTag, sValue: String;
 
-  // Result is sized once up front and filled with Move - a single pass
-  // with no string concatenation. It only grows past Length(AHtml) if many
-  // stray '<' become "&lt;".
+// Result is sized once up front and filled with Move - a single pass
+// with no string concatenation. It only grows past Length(AHtml) if many
+// stray '<' become "&lt;".
   procedure Emit(AFrom, ACount: SizeInt);
   begin
     if ACount <= 0 then Exit;
@@ -929,8 +925,8 @@ begin
     NameEnd := NameStart;
     while (NameEnd <= Len) and (AHtml[NameEnd] in HTML_NAME_CHARS) do
       Inc(NameEnd);
-    if (NameEnd = NameStart) or
-      not (AHtml[NameStart] in ['A'..'Z', 'a'..'z']) then
+    if (NameEnd = NameStart) or not (AHtml[NameStart] in
+      ['A'..'Z', 'a'..'z']) then
     begin
       // Not a tag ("a < b", "<3"), but IPro's tokenizer would take it for
       // one.
@@ -959,8 +955,7 @@ begin
       if InList(sName, RAW_TEXT) then
         // "<script ... />" still has content, in HTML.
         i := HtmlSkipRawText(AHtml, sName, TagEnd + 1)
-      else if IsSelfClosing then
-        i := TagEnd + 1
+      else if IsSelfClosing then i := TagEnd + 1
       else
       begin
         j := HtmlSkipElement(AHtml, sName, TagEnd + 1);
@@ -1055,8 +1050,7 @@ var
 begin
   Lock.Enter(FLock);
   FCancelled := True;
-  for i := 0 to FClients.Count - 1 do
-    TBrowserHTTPClient(FClients[i]).Abort;
+  for i := 0 to FClients.Count - 1 do TBrowserHTTPClient(FClients[i]).Abort;
 end;
 
 function TBrowserDownloadBatch.Cancelled: Boolean;
@@ -1190,7 +1184,7 @@ begin
   FAborted := True;
   // The explicit cast: fpShutdown takes a cint, THandle is wider on
   // Win64, and socket handles always fit.
-  if FHasSocket then fpShutdown(LongInt(FSocketHandle), SHUT_RDWR);
+  if FHasSocket then fpShutdown(longint(FSocketHandle), SHUT_RDWR);
 end;
 
 procedure TBrowserHTTPClient.ConnectToServer(const AHost: String;
@@ -1206,7 +1200,7 @@ begin
   begin
     FSocketHandle := FHandler.Socket.Handle;
     // Aborted while connecting: the first read ends at once.
-    if FAborted then fpShutdown(LongInt(FSocketHandle), SHUT_RDWR);
+    if FAborted then fpShutdown(longint(FSocketHandle), SHUT_RDWR);
   end;
 end;
 
@@ -1258,8 +1252,7 @@ begin
   FClient.ConnectTimeout := FBatch.ConnectTimeoutMs;
   FClient.IOTimeout := FBatch.IOTimeoutMs;
   FClient.AddHeader('User-Agent', FileyUserAgent);
-  if FBatch.IsPage then
-    FClient.AddHeader('Accept',
+  if FBatch.IsPage then FClient.AddHeader('Accept',
       'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8')
   else
     FClient.AddHeader('Accept', 'image/*,*/*;q=0.5');
@@ -1270,10 +1263,9 @@ begin
 end;
 
 procedure TBrowserFetcher.ClientData(Sender: TObject;
-  const ContentLength, CurrentPos: Int64);
+  const ContentLength, CurrentPos: int64);
 begin
-  if FBatch.Cancelled then
-    FClient.Terminate
+  if FBatch.Cancelled then FClient.Terminate
   else if (FItem <> nil) and (CurrentPos > FBatch.MaxBytes) then
   begin
     FItem.ErrorText := Format(rsTooLarge,
@@ -1284,7 +1276,7 @@ end;
 
 procedure TBrowserFetcher.ClientHeaders(Sender: TObject);
 var
-  iLength: Int64;
+  iLength: int64;
 begin
   if FItem = nil then Exit;
   // A redirect: the client follows it without reading its body. (It is
@@ -1345,8 +1337,9 @@ begin
         FBatch.ClientStopped(FClient);
       end;
       if FRedirectedTo <> '' then AItem.FinalURL := FRedirectedTo;
-      AItem.ContentType := Trim(TFPHTTPClient.GetHeader(
-        FClient.ResponseHeaders, 'Content-Type'));
+      AItem.ContentType :=
+        Trim(TFPHTTPClient.GetHeader(FClient.ResponseHeaders,
+        'Content-Type'));
       // Set by ClientHeaders or ClientData, which stopped the download.
       if AItem.NotViewable or (AItem.ErrorText <> '') then Exit;
       if FBatch.Cancelled then
@@ -1357,16 +1350,16 @@ begin
       Code := FClient.ResponseStatusCode;
       if (Code < 200) or (Code > 299) then
       begin
-        AItem.ErrorText := Trim(Format(rsServerAnswered,
-          [Code, FClient.ResponseStatusText]));
+        AItem.ErrorText :=
+          Trim(Format(rsServerAnswered, [Code, FClient.ResponseStatusText]));
         Exit;
       end;
       SetLength(AItem.Data, Body.Value.Size);
       if Body.Value.Size > 0 then
         Move(Body.Value.Memory^, AItem.Data[1], Body.Value.Size);
     except
-      on E: Exception do
-        if AItem.ErrorText = '' then AItem.ErrorText := E.Message;
+      on E: Exception do if AItem.ErrorText = '' then
+          AItem.ErrorText := E.Message;
     end;
   finally
     FItem := nil;
@@ -1477,8 +1470,8 @@ begin
     // Fetched here and now while the caller waits, as the Browser tab
     // always did before, with shorter timeouts since nothing else can
     // happen meanwhile.
-    ABatch.ConnectTimeoutMs := Min(ABatch.ConnectTimeoutMs,
-      BROWSER_FALLBACK_CONNECT_MS);
+    ABatch.ConnectTimeoutMs :=
+      Min(ABatch.ConnectTimeoutMs, BROWSER_FALLBACK_CONNECT_MS);
     ABatch.IOTimeoutMs := Min(ABatch.IOTimeoutMs, BROWSER_FALLBACK_TIMEOUT_MS);
     RunFetcher(ABatch);
     Exit;
@@ -1493,8 +1486,7 @@ var
 begin
   Start := GetTickCount64;
   while (System.InterLockedExchangeAdd(GBrowserThreads, 0) > 0) and
-    (GetTickCount64 - Start < ATimeoutMs) do
-    Sleep(10);
+    (GetTickCount64 - Start < ATimeoutMs) do Sleep(10);
 end;
 
 { TFileyHttpDataProvider }
@@ -1510,7 +1502,7 @@ begin
 end;
 
 procedure TFileyHttpDataProvider.AddImage(const AURL: String;
-  const AData: RawByteString);
+  const AData: rawbytestring);
 var
   i: Integer;
   Item: TBrowserImageData;
@@ -1522,12 +1514,12 @@ begin
   Inc(FImageBytes, Length(AData));
 end;
 
-function TFileyHttpDataProvider.BuildURL(const OldURL, NewURL: string): string;
+function TFileyHttpDataProvider.BuildURL(const OldURL, NewURL: String): String;
 begin
   Result := ResolveWebAddress(OldURL, NewURL);
 end;
 
-function TFileyHttpDataProvider.CanHandle(const AUrl: string): Boolean;
+function TFileyHttpDataProvider.CanHandle(const AURL: String): Boolean;
 begin
   // The panel asks this only when a link is clicked, just before it calls
   // OnHotClick. That is how TBrowserTab.PanelHotClick tells a click apart
@@ -1536,31 +1528,31 @@ begin
   Result := False;
 end;
 
-function TFileyHttpDataProvider.CheckURL(const AUrl: string;
-  var AContentType: string): Boolean;
+function TFileyHttpDataProvider.CheckURL(const AURL: String;
+  var AContentType: String): Boolean;
 var
   Frame: TBrowserDownload;
   FrameOwner: specialize TOwned<TBrowserDownload>;
   sImageURL: String;
 
-  // A page holding just a link to the frame.
+// A page holding just a link to the frame.
   function FrameLink: String;
   begin
     Result := '<html><body><p><a href="' +
-      StringReplace(AUrl, '"', '%22', [rfReplaceAll]) + '">' +
-      EscapeHtmlText(AUrl) + '</a></p></body></html>';
+      StringReplace(AURL, '"', '%22', [rfReplaceAll]) + '">' +
+      EscapeHtmlText(AURL) + '</a></p></body></html>';
   end;
 
 begin
   Result := False;
   AContentType := '';
-  if (FDocURL <> '') and (AUrl = FDocURL) then
+  if (FDocURL <> '') and (AURL = FDocURL) then
   begin
     FCheckedData := FDocData;
     AContentType := FDocContentType;
     Exit(True);
   end;
-  if (FFrameURL <> '') and (AUrl = FFrameURL) then
+  if (FFrameURL <> '') and (AURL = FFrameURL) then
   begin
     FCheckedData := FFrameData;
     AContentType := 'text/html';
@@ -1574,45 +1566,43 @@ begin
   // A frame from another site than epguides.com isn't fetched: the tab
   // shows only epguides pages (IsEpGuidesAddress). A link to it instead,
   // which opens in the system's web browser if clicked.
-  if not IsEpGuidesAddress(AUrl) then
-    FFrameData := FrameLink
+  if not IsEpGuidesAddress(AURL) then FFrameData := FrameLink
   else
   begin
-    Frame := FrameOwner.Own(DownloadNow(AUrl));
+    Frame := FrameOwner.Own(DownloadNow(AURL));
     if Frame = nil then Exit;
     if Frame.NotViewable then
       // A link to it instead, for the system to open if clicked.
       FFrameData := FrameLink
-    else if not Frame.OK then
-      Exit
+    else if not Frame.OK then Exit
     else
       case BrowserContentKind(Frame.ContentType, Frame.Data) of
         bckHtml: FFrameData := SimplifyHtmlForViewer(Frame.Data);
         bckText: FFrameData := PlainTextAsHtml(Frame.Data);
         bckImage:
-          begin
-            sImageURL := StringReplace(AUrl, '"', '%22', [rfReplaceAll]);
-            AddImage(sImageURL, Frame.Data);
-            FFrameData := ImagePageHtml(sImageURL);
-          end;
+        begin
+          sImageURL := StringReplace(AURL, '"', '%22', [rfReplaceAll]);
+          AddImage(sImageURL, Frame.Data);
+          FFrameData := ImagePageHtml(sImageURL);
+        end;
         else
           Exit;
       end;
   end;
-  FFrameURL := AUrl;
+  FFrameURL := AURL;
   FCheckedData := FFrameData;
   AContentType := 'text/html';
   Result := True;
 end;
 
-function TFileyHttpDataProvider.DoGetStream(const AUrl: string): TStream;
+function TFileyHttpDataProvider.DoGetStream(const AURL: String): TStream;
 begin
   // Only ever asked for a <link rel="stylesheet">, and SimplifyHtmlForViewer
   // takes those out. The stock provider returned the page itself here.
   Result := nil;
 end;
 
-function TFileyHttpDataProvider.GetHtmlStream(const AUrl: string;
+function TFileyHttpDataProvider.GetHtmlStream(const AURL: String;
   APostData: TIpFormDataEntity): TStream;
 begin
   // IPro frees the stream once it has read it.
@@ -1623,15 +1613,15 @@ begin
 end;
 
 procedure TFileyHttpDataProvider.GetImage(ASender: TIpHtmlNode;
-  const AUrl: string; var APicture: TPicture);
+  const AURL: String; var APicture: TPicture);
 var
   i: Integer;
-  sData: RawByteString;
+  sData: rawbytestring;
   Stream: TSmartMemoryStream;
 begin
   APicture := nil;
-  if StartsText('data:', AUrl) then sData := DecodeDataImage(AUrl)
-  else if FImages.Find(AUrl, i) then
+  if StartsText('data:', AURL) then sData := DecodeDataImage(AURL)
+  else if FImages.Find(AURL, i) then
     sData := TBrowserImageData(FImages.Objects[i]).Data
   else
     // Not fetched in time, or it failed: IPro shows its placeholder.
@@ -1656,7 +1646,7 @@ begin
 end;
 
 procedure TFileyHttpDataProvider.SetDocument(const AURL, AContentType: String;
-  const AData: RawByteString);
+  const AData: rawbytestring);
 begin
   FDocURL := AURL;
   FDocContentType := AContentType;

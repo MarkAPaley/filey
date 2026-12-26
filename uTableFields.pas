@@ -221,9 +221,9 @@ begin
   if IsPhysicallyReadOnly(FTables^[ADbType].aDB) then
   begin
     if Assigned(FOnReadOnly) then
-      FOnReadOnly(Format(rsNotSavedFieldReadOnly, [rsStatusReadOnly,
-        FTables^[ADbType].aDB.TableName, AField,
-        DbfReadOnlyReason(FTables^[ADbType].aDB)]));
+      FOnReadOnly(Format(rsNotSavedFieldReadOnly,
+        [rsStatusReadOnly, FTables^[ADbType].aDB.TableName,
+        AField, DbfReadOnlyReason(FTables^[ADbType].aDB)]));
     Exit;
   end;
   try
@@ -242,8 +242,8 @@ begin
         if IsProgrammingError(E) then raise;
         db.Cancel;
         raise EFileyDatabaseException.CreateFmt(
-          rsErrorUpdatingField,
-          [db.TableName, AField, AValue, E.Message]);
+          rsErrorUpdatingField, [db.TableName, AField,
+          AValue, E.Message]);
       end;
     end;
     db.ReadOnly := bReadOnly;

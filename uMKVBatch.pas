@@ -98,12 +98,12 @@ type
     function TakeProbedSubTracks(const AFileName: String): String;
     destructor Destroy; override;
     // Unassigned: the tools are taken to be there.
-    property OnNeedTools: TMKVNeedToolsFunc read FOnNeedTools
-      write FOnNeedTools;
+    property OnNeedTools: TMKVNeedToolsFunc
+      read FOnNeedTools write FOnNeedTools;
     property OnProgress: TMKVProgressEvent read FOnProgress write FOnProgress;
     // Must be assigned before anything is flushed.
-    property OnToolCommand: TMKVToolCommandFunc read FOnToolCommand
-      write FOnToolCommand;
+    property OnToolCommand: TMKVToolCommandFunc
+      read FOnToolCommand write FOnToolCommand;
     // Where each file's release-group tags file is written while its
     // mkvpropedit runs.
     property TagDir: String read FTagDir write FTagDir;
@@ -160,8 +160,7 @@ var
 begin
   RunParallel(Length(FJobs), @Edit, ParallelThreadCount(4), AOnProgress);
   Result := nil;
-  for i := 0 to High(FJobs) do
-    if not FDone[i] then
+  for i := 0 to High(FJobs) do if not FDone[i] then
     begin
       SetLength(Result, Length(Result) + 1);
       Result[High(Result)] := FJobs[i];
@@ -253,8 +252,7 @@ begin
     Outputs := nil;
     RunExBatchAndWait(Identify, IdentifyDirs, Outputs, ExitCodes,
       ParallelThreadCount(4), False, @Progress);
-    for j := 0 to High(IdentifyIdx) do
-      if j <= High(Outputs) then
+    for j := 0 to High(IdentifyIdx) do if j <= High(Outputs) then
         SubArgs[IdentifyIdx[j]] := SubtitleFlagArgsFromJSON(Outputs[j]);
   end;
   // 2. One mkvpropedit command per file: subtitle flags, title, and the
@@ -281,9 +279,8 @@ begin
   // A tags file is only removed once its mkvpropedit has finished with it;
   // if the wait was given up (a hung mkvpropedit), the rest stay behind
   // and are simply overwritten next time.
-  for i := 0 to n - 1 do
-    if (TagFiles[i] <> '') and (bFinished or (ExitCodes[i] <> -1)) then
-      DeleteIfExists(TagFiles[i]);
+  for i := 0 to n - 1 do if (TagFiles[i] <> '') and
+      (bFinished or (ExitCodes[i] <> -1)) then DeleteIfExists(TagFiles[i]);
 end;
 
 function TMKVEditBatch.NeedTools(ATools: TMKVTools): Boolean;
@@ -296,8 +293,8 @@ begin
   if Assigned(FOnProgress) then FOnProgress(FPhase, ADone, ATotal);
 end;
 
-procedure TMKVEditBatch.Queue(const ADir, AFileName, AOriginalName,
-  ASubTracks: String);
+procedure TMKVEditBatch.Queue(
+  const ADir, AFileName, AOriginalName, ASubTracks: String);
 var
   Job: TMKVEditJob;
 begin
@@ -305,8 +302,8 @@ begin
   Job.FileName := AFileName;
   Job.SubTracks := ASubTracks;
   Job.Group := GuessReleaseGroup(AOriginalName);
-  DebugLog('TMKVEditBatch.Queue: release group for ' + AOriginalName +
-    ' = "' + Job.Group + '"');
+  DebugLog('TMKVEditBatch.Queue: release group for ' +
+    AOriginalName + ' = "' + Job.Group + '"');
   if FQueue.Add(Job) then Flush;
 end;
 

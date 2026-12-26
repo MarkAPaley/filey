@@ -110,19 +110,17 @@ end;
 procedure TAboutReport.AddAllShowsRow(const AFileName, AName: String;
   AShowsHasRows, AIsInternetConnected: Boolean);
 begin
-  if FileExists(AFileName) then
-    Add(AName + rsAboutExists, AFileName)
-  else if AShowsHasRows then
-    Add(AName + rsAboutNotNeeded,
+  if FileExists(AFileName) then Add(AName + rsAboutExists, AFileName)
+  else if AShowsHasRows then Add(AName + rsAboutNotNeeded,
       Format(rsAllShowsNotNeeded, [rsAboutZapAction]))
-  else if AIsInternetConnected then
-    Add(AName + rsAboutNotFound,
+  else if AIsInternetConnected then Add(AName + rsAboutNotFound,
       Format(rsAllShowsEmptyOnline, [rsAboutZapAction]))
   else
     Add(AName + rsAboutNotFound, rsAllShowsEmptyOffline);
 end;
 
-procedure TAboutReport.AddFileRow(const AFileName: String; const AName: String);
+procedure TAboutReport.AddFileRow(const AFileName: String;
+  const AName: String);
 var
   sName: String;
 begin
@@ -158,14 +156,14 @@ begin
     if (s = '') and IsSSLloaded then s := SSLeayversion(0);
     {$POP}
   except
-    on E: Exception do
-      LogError('About report: OpenSSL version check failed', E);
+    on E: Exception do LogError(
+        'About report: OpenSSL version check failed', E);
   end;
   if s = '' then
   begin
     if IsSSLloaded then s := rsOpenSSLLoadedNoVersion
-    else if FIsLinux then
-      s := Format(rsOpenSSLNotLoadedHint, [InstallHintWithTip(instOpenSSL)])
+    else if FIsLinux then s :=
+        Format(rsOpenSSLNotLoadedHint, [InstallHintWithTip(instOpenSSL)])
     else
       s := rsOpenSSLNotLoaded;
   end;
@@ -214,8 +212,7 @@ begin
   end;
   Result := rsNoVersionFound;
   SL.Value.Text := Trim(RunEx('wine', [APath, AVersionArg], iExit));
-  if (iExit <> -1) and (SL.Value.Count > 0) then
-    if AVersionOnly then
+  if (iExit <> -1) and (SL.Value.Count > 0) then if AVersionOnly then
       Result := Format(rsAboutViaWine, [ToolVersionOnly(SL.Value[0])])
     else
       Result := Format(rsAboutViaWine, [SL.Value[0]]);
@@ -235,21 +232,21 @@ begin
   // The number may start with a letter: git builds say "version n7.1.6-...".
   while (iEnd <= Length(ALine)) and not (ALine[iEnd] in [' ', '-']) do
     Inc(iEnd);
-  if (iEnd = iStart) or
-    not ((ALine[iStart] in ['0'..'9']) or ((iEnd - iStart > 1) and
-    (ALine[iStart + 1] in ['0'..'9']))) then Exit;
+  if (iEnd = iStart) or not ((ALine[iStart] in ['0'..'9']) or
+    ((iEnd - iStart > 1) and (ALine[iStart + 1] in ['0'..'9']))) then Exit;
   Result := Copy(ALine, 1, iEnd - 1);
 end;
 
-procedure TAboutReport.AddToolRow(const AToolName, APath, AWinePrefix,
-  AVersionArg: String; AWhat: TInstallable; AVersionOnly: Boolean);
+procedure TAboutReport.AddToolRow(
+  const AToolName, APath, AWinePrefix, AVersionArg: String;
+  AWhat: TInstallable; AVersionOnly: Boolean);
 var
   sVer: String;
 begin
   if APath = '' then
   begin
-    if FIsLinux then
-      Add(AToolName + rsAboutNotFound, InstallHintWithTip(AWhat))
+    if FIsLinux then Add(AToolName + rsAboutNotFound,
+        InstallHintWithTip(AWhat))
     else
       Add(AToolName + rsAboutNotFound, rsAboutBundledToolMissing);
     Exit;

@@ -124,9 +124,9 @@ var
   ManifestLock: System.TRTLCriticalSection;
 
 // Used above its body.
-function ExtractFileFromZip(const AZipFileName, AArchiveFileName,
-  ADiskFileName: String; AOnProgress: Zipper.TProgressEvent = nil): Boolean;
-  forward;
+function ExtractFileFromZip(
+  const AZipFileName, AArchiveFileName, ADiskFileName: String;
+  AOnProgress: Zipper.TProgressEvent = nil): Boolean; forward;
 
 type
 
@@ -270,10 +270,10 @@ begin
   end;
 end;
 
-  // =============================================================================
-  // KEEPING EXTRACTED FILES CURRENT
-  // =============================================================================
-  {$REGION 'Extracted-file freshness'}
+// =============================================================================
+// KEEPING EXTRACTED FILES CURRENT
+// =============================================================================
+{$REGION 'Extracted-file freshness'}
 const
   // One line per file ExtractFromZipIfStale/ReplaceFromZip has verified or
   // extracted: "<disk path>=<entry CRC-32>,<size>,<timestamp>", as they
@@ -361,8 +361,7 @@ begin
   Result := False;
   sName := ExtractFileName(AFileName);
   if Length(sName) <> 8 then Exit;
-  for i := 1 to 8 do
-    if not (sName[i] in ['0'..'9', 'A'..'F']) then Exit;
+  for i := 1 to 8 do if not (sName[i] in ['0'..'9', 'A'..'F']) then Exit;
   if not FileSizeAndStamp(AFileName, DiskSize, DiskStamp) then Exit;
   if (DiskSize <= 0) or (DiskSize > MAX_STRAY_SIZE) then Exit;
   try
@@ -372,8 +371,7 @@ begin
   end;
   // Exactly one non-blank line (SaveToFile adds a line ending).
   sLine := '';
-  for i := 0 to SL.Value.Count - 1 do
-    if Trim(SL.Value[i]) <> '' then
+  for i := 0 to SL.Value.Count - 1 do if Trim(SL.Value[i]) <> '' then
     begin
       if sLine <> '' then Exit;
       sLine := SL.Value[i];
@@ -425,9 +423,9 @@ begin
     SL.Value.CaseSensitive := True; // Linux paths are
     SL.Value.LoadFromFile(sManifest);
     Parts := SL.Value.Values[ADiskFileName].Split([',']);
-    Result := (Length(Parts) = 3) and
-      TryStrToDWord('$' + Parts[0], ACRC) and
-      TryStrToInt64(Parts[1], ASize) and TryStrToInt64(Parts[2], AStamp);
+    Result := (Length(Parts) = 3) and TryStrToDWord('$' +
+      Parts[0], ACRC) and TryStrToInt64(Parts[1], ASize) and
+      TryStrToInt64(Parts[2], AStamp);
   except
     on E: Exception do DebugLog('ReadManifestEntry: could not read ' +
         sManifest + ': ' + E.Message);
@@ -627,8 +625,9 @@ begin
 end;
 {$ENDREGION}
 
-function ExtractFileFromZip(const AZipFileName, AArchiveFileName,
-  ADiskFileName: String; AOnProgress: Zipper.TProgressEvent): Boolean;
+function ExtractFileFromZip(
+  const AZipFileName, AArchiveFileName, ADiskFileName: String;
+  AOnProgress: Zipper.TProgressEvent): Boolean;
 var
   Relay: specialize TOwned<TZipStreamRelay>;
   SL: TSmartStrings;
@@ -728,8 +727,8 @@ begin
   if not Result then LogError(
       'EnsureOpenSSLDllsPresent: still missing after extraction ' +
       'attempt - ' + CRYPTO_DLL_NAME + ' exists=' +
-      IfThen(FileExists(DiskCrypto)) + ', ' + SSL_DLL_NAME + ' exists=' +
-      IfThen(FileExists(DiskSSL)));
+      IfThen(FileExists(DiskCrypto)) + ', ' + SSL_DLL_NAME +
+      ' exists=' + IfThen(FileExists(DiskSSL)));
   {$ENDIF}
 end;
 

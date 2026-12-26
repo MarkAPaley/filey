@@ -134,8 +134,7 @@ var
   i: Integer;
 begin
   i := IndexOfLanguage(ACode);
-  if i >= 0 then
-    Result := FILEY_LANGUAGES[i].NativeName
+  if i >= 0 then Result := FILEY_LANGUAGES[i].NativeName
   else
     Result := ACode;
 end;
@@ -200,7 +199,8 @@ begin
   iLanguage := IndexOfLanguage(ACode);
   if iLanguage < 0 then
   begin
-    LogError('ApplyLanguage: unknown language "' + ACode + '", staying in English');
+    LogError('ApplyLanguage: unknown language "' + ACode +
+      '", staying in English');
     Exit(False);
   end;
   try

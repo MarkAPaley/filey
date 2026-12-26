@@ -68,20 +68,20 @@ type
     FWidthOf: TControl;
     procedure AddSheet(const AFileName: String);
     procedure ComboChange(Sender: TObject);
-    procedure ComboKeyDown(Sender: TObject; var Key: Word;
+    procedure ComboKeyDown(Sender: TObject; var Key: word;
       Shift: TShiftState);
     procedure ComboSelect(Sender: TObject);
     procedure DoStatusChange;
     procedure EditorEnter(Sender: TObject);
-    procedure EditorKeyDown(Sender: TObject; var Key: Word;
+    procedure EditorKeyDown(Sender: TObject; var Key: word;
       Shift: TShiftState);
     procedure EditorStatusChange(Sender: TObject; Changes: TSynStatusChanges);
     procedure FillCombo(const AFilter: String);
     procedure FindBoxButtonClick(Sender: TObject);
     procedure FindBoxChange(Sender: TObject);
-    procedure FindBoxKeyDown(Sender: TObject; var Key: Word;
+    procedure FindBoxKeyDown(Sender: TObject; var Key: word;
       Shift: TShiftState);
-    procedure FindBoxKeyUp(Sender: TObject; var Key: Word;
+    procedure FindBoxKeyUp(Sender: TObject; var Key: word;
       Shift: TShiftState);
     procedure FindNext(Sender: TObject);
     procedure FindPrevious(Sender: TObject);
@@ -103,8 +103,8 @@ type
     constructor Create(AOwner: TComponent; APages: TPageControl;
       ACombo: TComboBox; AImages: TCustomImageList;
       AHighlighter: TSynCustomHighlighter; APopupMenu: TPopupMenu;
-      AEditorFont: TFont; AWidthOf: TControl;
-      const AIniSection: String); reintroduce;
+      AEditorFont: TFont; AWidthOf: TControl; const AIniSection: String);
+      reintroduce;
     // The editor on the tab on view, or nil when there are no tabs.
     function ActiveEditor: TSynEdit;
     // The file name on the tab on view; '' when there are no tabs.
@@ -131,8 +131,8 @@ type
     // Hands APages' and ACombo's events back, if they're still there.
     destructor Destroy; override;
     // The tab on view, or its editor's caret or read-only state, changed.
-    property OnStatusChange: TNotifyEvent read FOnStatusChange
-      write FOnStatusChange;
+    property OnStatusChange: TNotifyEvent
+      read FOnStatusChange write FOnStatusChange;
   end;
 
 // Where a file goes in the Source Code tabs' order: uMain.pas, then
@@ -179,11 +179,12 @@ begin
   FP.Attribute[Ord(tkSymbol)].Foreground := clNavy;
 end;
 
-function CompareSourceTabs(List: TStringList; Index1, Index2: Integer): Integer;
+function CompareSourceTabs(List: TStringList;
+  Index1, Index2: Integer): Integer;
 begin
   Result := SourceTabRank(List[Index1]) - SourceTabRank(List[Index2]);
-  if Result = 0 then
-    Result := CompareText(ExtractFileName(List[Index1]),
+  if Result = 0 then Result :=
+      CompareText(ExtractFileName(List[Index1]),
       ExtractFileName(List[Index2]));
 end;
 
@@ -206,8 +207,8 @@ end;
 
 { TSourceCodeTab }
 
-constructor TSourceCodeTab.Create(AOwner: TComponent; APages: TPageControl;
-  ACombo: TComboBox; AImages: TCustomImageList;
+constructor TSourceCodeTab.Create(AOwner: TComponent;
+  APages: TPageControl; ACombo: TComboBox; AImages: TCustomImageList;
   AHighlighter: TSynCustomHighlighter; APopupMenu: TPopupMenu;
   AEditorFont: TFont; AWidthOf: TControl; const AIniSection: String);
 begin
@@ -458,7 +459,7 @@ end;
 // Typing in the drop-down filters its list to the file names containing
 // the text. A whole file name - one picked from the list, or typed in
 // full - brings back the whole list instead of a list of one.
-//
+
 // A whole file name also shows that file's tab here, not only in
 // ComboSelect: GTK2 reports a click in the list as a change first, and
 // only then looks for the item picked - which the list refilled here no
@@ -489,8 +490,8 @@ end;
 // opens that file's tab and moves into its editor; with several left, the
 // list drops down to choose from. Escape: back to the active tab's name
 // and the full list. While the list is down, both keys are the list's own.
-procedure TSourceCodeTab.ComboKeyDown(Sender: TObject; var Key: Word;
-  Shift: TShiftState);
+procedure TSourceCodeTab.ComboKeyDown(Sender: TObject;
+  var Key: word; Shift: TShiftState);
 var
   iPage: Integer;
 begin
@@ -537,8 +538,8 @@ begin
   SafeSetFocus(Sender as TControl);
 end;
 
-procedure TSourceCodeTab.EditorKeyDown(Sender: TObject; var Key: Word;
-  Shift: TShiftState);
+procedure TSourceCodeTab.EditorKeyDown(Sender: TObject;
+  var Key: word; Shift: TShiftState);
 var
   p: Integer;
 begin
@@ -586,8 +587,8 @@ begin
   try
     FCombo.Items.Clear;
     for i := 0 to FPages.PageCount - 1 do
-      if (sNeedle = '') or
-        (Pos(sNeedle, UTF8LowerCase(FPages.Pages[i].Caption)) > 0) then
+      if (sNeedle = '') or (Pos(sNeedle, UTF8LowerCase(
+        FPages.Pages[i].Caption)) > 0) then
         FCombo.Items.AddObject(FPages.Pages[i].Caption, TObject(PtrInt(i)));
   finally
     FCombo.Items.EndUpdate;
@@ -610,14 +611,14 @@ var
 begin
   p := FPages.ActivePageIndex;
   if (p < 0) or (p >= FManager.GetCount) then Exit;
-  if FSearchForward then
-    FManager.GetSynEdit(p).SearchReplace(FManager.GetEditButton(p).Text,
+  if FSearchForward then FManager.GetSynEdit(p).SearchReplace(
+      FManager.GetEditButton(p).Text,
       '', []);
 end;
 
 // Enter repeats the last direction; F3 is Next, Shift+F3 Previous.
-procedure TSourceCodeTab.FindBoxKeyDown(Sender: TObject; var Key: Word;
-  Shift: TShiftState);
+procedure TSourceCodeTab.FindBoxKeyDown(Sender: TObject;
+  var Key: word; Shift: TShiftState);
 begin
   if (FPages.PageCount = 0) or (FPages.ActivePageIndex < 0) then Exit;
   case Key of
@@ -630,8 +631,8 @@ begin
   end;
 end;
 
-procedure TSourceCodeTab.FindBoxKeyUp(Sender: TObject; var Key: Word;
-  Shift: TShiftState);
+procedure TSourceCodeTab.FindBoxKeyUp(Sender: TObject;
+  var Key: word; Shift: TShiftState);
 begin
   UpdateSearchButtons;
 end;
@@ -728,10 +729,10 @@ begin
   begin
     Page := FManager.GetTabSheet(i);
     Syn := FManager.GetSynEdit(i);
-    Syn.Font.Name := AIni.ReadString(FIniSection, Page.Name + '.Font.Name',
-      Syn.Font.Name);
-    Syn.Font.Size := AIni.ReadInteger(FIniSection, Page.Name + '.Font.Size',
-      Syn.Font.Size);
+    Syn.Font.Name := AIni.ReadString(FIniSection, Page.Name +
+      '.Font.Name', Syn.Font.Name);
+    Syn.Font.Size := AIni.ReadInteger(FIniSection, Page.Name +
+      '.Font.Size', Syn.Font.Size);
   end;
 end;
 

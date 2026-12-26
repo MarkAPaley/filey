@@ -54,7 +54,7 @@ uses
 type
   // New bytes for one place in a file. Those at its end make it longer.
   TMKVPatch = record
-    Pos: Int64;
+    Pos: int64;
     Data: TBytes;
   end;
   TMKVPatches = array of TMKVPatch;
@@ -97,8 +97,8 @@ type
   TParts = array of TPart;
 
   TSeekEntry = record
-    ID: Cardinal;
-    Pos: Int64; // from the start of the Segment's data
+    ID: cardinal;
+    Pos: int64; // from the start of the Segment's data
   end;
   TSeekEntries = array of TSeekEntry;
 
@@ -122,8 +122,7 @@ begin
   begin
     if Element.ID <> ID_TARGETS then Continue;
     Inner := CursorIn(Cursor, Element);
-    while NextElement(Inner, Field) do
-      case Field.ID of
+    while NextElement(Inner, Field) do case Field.ID of
         ID_TAGTRACKUID, ID_TAGEDITIONUID, ID_TAGCHAPTERUID,
         ID_TAGATTACHMENTUID:
           if ElementUInt(Inner, Field) <> 0 then Exit(False);
@@ -147,9 +146,8 @@ begin
     Seek.ID := 0;
     Seek.Pos := -1;
     Inner := CursorIn(Outer, Entry);
-    while NextElement(Inner, Field) do
-      case Field.ID of
-        ID_SEEKID: Seek.ID := Cardinal(ElementUInt(Inner, Field));
+    while NextElement(Inner, Field) do case Field.ID of
+        ID_SEEKID: Seek.ID := cardinal(ElementUInt(Inner, Field));
         ID_SEEKPOSITION: Seek.Pos := ElementUInt(Inner, Field);
       end;
     if (Seek.ID = 0) or (Seek.Pos < 0) or not AtEnd(Inner) then
@@ -167,8 +165,7 @@ var
 begin
   AName := '';
   AValue := '';
-  while NextElement(ATag, Field) do
-    case Field.ID of
+  while NextElement(ATag, Field) do case Field.ID of
       ID_TAGNAME: AName := ElementText(ATag, Field);
       ID_TAGSTRING: AValue := ElementText(ATag, Field);
     end;
@@ -176,13 +173,13 @@ end;
 
 // AData's elements without those in ADrop, and then AAdd. Unused space
 // inside goes too, and a checksum is worked out again.
-function Remake(const AData: TBytes; const ADrop: array of Cardinal;
+function Remake(const AData: TBytes; const ADrop: array of cardinal;
   const AAdd: TBytes): TBytes;
 var
   bCRC, bKeep: Boolean;
   Cursor: TEBMLCursor;
   Element: TEBMLElement;
-  iID: Cardinal;
+  iID: cardinal;
 begin
   Result := nil;
   bCRC := False;
@@ -191,8 +188,7 @@ begin
   begin
     if Element.ID = ID_CRC32 then bCRC := True;
     bKeep := (Element.ID <> ID_CRC32) and (Element.ID <> ID_VOID);
-    for iID in ADrop do
-      if Element.ID = iID then bKeep := False;
+    for iID in ADrop do if Element.ID = iID then bKeep := False;
     if bKeep then Append(Result, ElementBytes(Cursor, Element, True));
   end;
   if not AtEnd(Cursor) then LeaveAlone('a damaged element');
@@ -229,8 +225,7 @@ begin
   iTitles := 0;
   sTitle := '';
   Cursor := CursorOver(AData);
-  while NextElement(Cursor, Element) do
-    if Element.ID = ID_TITLE then
+  while NextElement(Cursor, Element) do if Element.ID = ID_TITLE then
     begin
       Inc(iTitles);
       sTitle := ElementText(Cursor, Element);
@@ -311,7 +306,7 @@ var
   Cursor: TEBMLCursor;
   Element: TEBMLElement;
   Flags: TBytes;
-  iDefault, iForced, iType: Int64;
+  iDefault, iForced, iType: int64;
   sBCP47, sLanguage: String;
 begin
   // What the format says a track without them has.
@@ -321,8 +316,7 @@ begin
   sBCP47 := '';
   iType := 0;
   Cursor := CursorOver(AData);
-  while NextElement(Cursor, Element) do
-    case Element.ID of
+  while NextElement(Cursor, Element) do case Element.ID of
       ID_TRACKTYPE: iType := ElementUInt(Cursor, Element);
       ID_FLAGDEFAULT: iDefault := ElementUInt(Cursor, Element);
       ID_FLAGFORCED: iForced := ElementUInt(Cursor, Element);
@@ -334,8 +328,7 @@ begin
   if sBCP47 <> '' then sLanguage := sBCP47;
   bWanted := ATurnOn and IsEnglishLanguageTag(sLanguage);
   if bWanted then ATurnOn := False;
-  if (iDefault = Ord(bWanted)) and (iForced = Ord(bWanted)) then
-    Exit(AData);
+  if (iDefault = Ord(bWanted)) and (iForced = Ord(bWanted)) then Exit(AData);
   // Only what differs from the format's own defaults needs writing.
   if bWanted then Flags := MakeUInt(ID_FLAGFORCED, 1)
   else Flags := MakeUInt(ID_FLAGDEFAULT, 0);
@@ -377,31 +370,31 @@ type
   private
     FAppended: TBytes;       // for the end of the file
     FBlock: TParts;          // the parts of the front block, Voids and all
-    FBlockEnd: Int64;
-    FFirstCluster: Int64;
+    FBlockEnd: int64;
+    FFirstCluster: int64;
     FOutside: TParts;        // Info or Tags found elsewhere
     FPatches: TMKVPatches;
     FSeek: TSeekEntries;
     FSegment: TEBMLElement;
-    FSize: Int64;
+    FSize: int64;
     FStream: TStream;
-    procedure AddOutside(APos: Int64);
-    procedure AddPatch(APos: Int64; const AData: TBytes);
+    procedure AddOutside(APos: int64);
+    procedure AddPatch(APos: int64; const AData: TBytes);
     // Puts a part at the end of the file, and says so in the SeekHead.
-    procedure AppendPart(AID: Cardinal; const AData: TBytes);
+    procedure AppendPart(AID: cardinal; const AData: TBytes);
     procedure CheckSeekEntries;
     procedure CheckTail;
-    function IndexIn(const AParts: TParts; AID: Cardinal): Integer;
+    function IndexIn(const AParts: TParts; AID: cardinal): Integer;
     function LoadPart(const AElement: TEBMLElement): TPart;
     function MakeBlock(out ABlock: TBytes): Boolean;
     // Moves a part of the front block to the end. False if it isn't there.
-    function MoveOut(AID: Cardinal): Boolean;
+    function MoveOut(AID: cardinal): Boolean;
     procedure PlanOutside;
     procedure ReadFront;
     // The bytes from the start of AElement to the end of the unused space
     // that follows it.
-    function RoomFor(const AElement: TEBMLElement): Int64;
-    procedure SetSeek(AID: Cardinal; APos: Int64);
+    function RoomFor(const AElement: TEBMLElement): int64;
+    procedure SetSeek(AID: cardinal; APos: int64);
 
   public
     constructor Create(AStream: TStream);
@@ -416,7 +409,7 @@ begin
   FSize := AStream.Size;
 end;
 
-procedure TPlanner.AddOutside(APos: Int64);
+procedure TPlanner.AddOutside(APos: int64);
 var
   Element: TEBMLElement;
 begin
@@ -434,7 +427,7 @@ begin
   FOutside[High(FOutside)] := LoadPart(Element);
 end;
 
-procedure TPlanner.AddPatch(APos: Int64; const AData: TBytes);
+procedure TPlanner.AddPatch(APos: int64; const AData: TBytes);
 begin
   if Length(AData) = 0 then Exit;
   SetLength(FPatches, Length(FPatches) + 1);
@@ -442,7 +435,7 @@ begin
   FPatches[High(FPatches)].Data := AData;
 end;
 
-procedure TPlanner.AppendPart(AID: Cardinal; const AData: TBytes);
+procedure TPlanner.AppendPart(AID: cardinal; const AData: TBytes);
 begin
   SetSeek(AID, FSize + Length(FAppended));
   Append(FAppended, MakeElement(AID, AData));
@@ -455,7 +448,7 @@ procedure TPlanner.CheckSeekEntries;
 var
   bFound: Boolean;
   Element: TEBMLElement;
-  iPos: Int64;
+  iPos: int64;
   Listed: TSeekEntries;
   Part: TPart;
   Seek, Seek2: TSeekEntry;
@@ -473,21 +466,20 @@ begin
       Continue;
     end;
     if not ReadElementAt(FStream, iPos, Element) or
-      (Element.ID <> Seek.ID) then
-      LeaveAlone('a part the SeekHead has wrong');
+      (Element.ID <> Seek.ID) then LeaveAlone('a part the SeekHead has wrong');
     case Seek.ID of
       ID_INFO, ID_TAGS: AddOutside(iPos);
       ID_TRACKS: LeaveAlone('Tracks isn''t at the front');
       ID_SEEKHEAD:
-        begin
-          // Old mkvmerges list the Clusters in a second one. It mustn't
-          // list anything that may move.
-          Listed := ReadSeekHead(LoadPart(Element).Data);
-          for Seek2 in Listed do
-            if (Seek2.ID = ID_TAGS) or (Seek2.ID = ID_INFO) or
-              (FSegment.Start + Seek2.Pos < FBlockEnd) then
-              LeaveAlone('a second SeekHead');
-        end;
+      begin
+        // Old mkvmerges list the Clusters in a second one. It mustn't
+        // list anything that may move.
+        Listed := ReadSeekHead(LoadPart(Element).Data);
+        for Seek2 in Listed do
+          if (Seek2.ID = ID_TAGS) or (Seek2.ID = ID_INFO) or
+            (FSegment.Start + Seek2.Pos < FBlockEnd) then
+            LeaveAlone('a second SeekHead');
+      end;
     end;
   end;
 end;
@@ -498,12 +490,11 @@ procedure TPlanner.CheckTail;
 var
   Element: TEBMLElement;
   i: Integer;
-  iPos: Int64;
+  iPos: int64;
   Seek: TSeekEntry;
 begin
   iPos := -1;
-  for Seek in FSeek do
-    if (FSegment.Start + Seek.Pos > FFirstCluster) and
+  for Seek in FSeek do if (FSegment.Start + Seek.Pos > FFirstCluster) and
       (Seek.ID <> ID_CLUSTER) and (FSegment.Start + Seek.Pos > iPos) then
       iPos := FSegment.Start + Seek.Pos;
   if iPos < 0 then Exit;
@@ -522,7 +513,7 @@ begin
   end;
 end;
 
-function TPlanner.IndexIn(const AParts: TParts; AID: Cardinal): Integer;
+function TPlanner.IndexIn(const AParts: TParts; AID: cardinal): Integer;
 begin
   Result := High(AParts);
   while (Result >= 0) and (AParts[Result].Element.ID <> AID) do Dec(Result);
@@ -541,7 +532,7 @@ end;
 function TPlanner.MakeBlock(out ABlock: TBytes): Boolean;
 var
   i, iLast, iPosBytes, iSeekHead, j: Integer;
-  iPos, iRoom: Int64;
+  iPos, iRoom: int64;
   Seek: TSeekEntries;
   Sizes: array of Integer; // of each part, header and all; 0 for a Void
 begin
@@ -553,8 +544,7 @@ begin
     (((FSize + 2 * MAX_ELEMENT_BYTES) shr (8 * iPosBytes)) > 0) do
     Inc(iPosBytes);
   iSeekHead := IndexIn(FBlock, ID_SEEKHEAD);
-  if iSeekHead >= 0 then
-    FBlock[iSeekHead].NewData :=
+  if iSeekHead >= 0 then FBlock[iSeekHead].NewData :=
       MakeSeekHead(FBlock[iSeekHead].Data, FSeek, iPosBytes);
   iRoom := FBlockEnd - FSegment.Start;
   iLast := -1;
@@ -575,17 +565,14 @@ begin
     iPos := 0;
     for i := 0 to High(FBlock) do
     begin
-      if (Sizes[i] > 0) and
-        (FSegment.Start + FSeek[j].Pos = FBlock[i].Element.First) then
-        Seek[j].Pos := iPos;
+      if (Sizes[i] > 0) and (FSegment.Start + FSeek[j].Pos =
+        FBlock[i].Element.First) then Seek[j].Pos := iPos;
       Inc(iPos, Sizes[i]);
     end;
   end;
-  if iSeekHead >= 0 then
-    FBlock[iSeekHead].NewData :=
+  if iSeekHead >= 0 then FBlock[iSeekHead].NewData :=
       MakeSeekHead(FBlock[iSeekHead].Data, Seek, iPosBytes);
-  for i := 0 to High(FBlock) do
-    if Sizes[i] > 0 then
+  for i := 0 to High(FBlock) do if Sizes[i] > 0 then
       // One byte left over is too small for a Void, so the last part's
       // size is written a byte longer. (Its ID is 4 bytes, like all here.)
       if (i = iLast) and (iRoom = 1) then
@@ -599,7 +586,7 @@ begin
   Result := True;
 end;
 
-function TPlanner.MoveOut(AID: Cardinal): Boolean;
+function TPlanner.MoveOut(AID: cardinal): Boolean;
 var
   i: Integer;
 begin
@@ -689,7 +676,7 @@ end;
 procedure TPlanner.PlanOutside;
 var
   Bytes: TBytes;
-  iLeft: Int64;
+  iLeft: int64;
   Part: TPart;
 begin
   for Part in FOutside do
@@ -703,8 +690,7 @@ begin
       Bytes := nil;
       iLeft := RoomFor(Part.Element);
     end;
-    if iLeft > MAX_ELEMENT_BYTES then
-      LeaveAlone('far too much unused space');
+    if iLeft > MAX_ELEMENT_BYTES then LeaveAlone('far too much unused space');
     if iLeft > 0 then Append(Bytes, MakeVoid(iLeft));
     AddPatch(Part.Element.First, Bytes);
   end;
@@ -715,13 +701,12 @@ var
   bInBlock: Boolean;
   Element: TEBMLElement;
   i: Integer;
-  iPos: Int64;
+  iPos: int64;
 begin
   if not FindSegment(FStream, FSegment) then LeaveAlone('not Matroska');
   if FSegment.Size = UNKNOWN_SIZE then
     LeaveAlone('a recording of unknown length');
-  if FSegment.Size > FSize - FSegment.Start then
-    LeaveAlone('incomplete');
+  if FSegment.Size > FSize - FSegment.Start then LeaveAlone('incomplete');
   if FSegment.Size < FSize - FSegment.Start then
     LeaveAlone('something after its end');
   bInBlock := True;
@@ -729,8 +714,7 @@ begin
   FBlockEnd := iPos;
   for i := 1 to MAX_TOP_ELEMENTS do
   begin
-    if not ReadElementAt(FStream, iPos, Element) then
-      LeaveAlone('no video');
+    if not ReadElementAt(FStream, iPos, Element) then LeaveAlone('no video');
     if Element.ID = ID_CLUSTER then
     begin
       FFirstCluster := iPos;
@@ -741,9 +725,9 @@ begin
     case Element.ID of
       ID_CRC32: LeaveAlone('a checksum of the whole file');
       ID_SEEKHEAD, ID_INFO, ID_TRACKS, ID_TAGS, ID_CHAPTERS, ID_VOID: ;
-    else
-      // Attachments, say: big, and in no need of moving.
-      bInBlock := False;
+      else
+        // Attachments, say: big, and in no need of moving.
+        bInBlock := False;
     end;
     if bInBlock then
     begin
@@ -766,11 +750,11 @@ begin
   LeaveAlone('no video');
 end;
 
-function TPlanner.RoomFor(const AElement: TEBMLElement): Int64;
+function TPlanner.RoomFor(const AElement: TEBMLElement): int64;
 var
   Element: TEBMLElement;
   i: Integer;
-  iEnd: Int64;
+  iEnd: int64;
 begin
   iEnd := AElement.Start + AElement.Size;
   for i := 1 to MAX_TOP_ELEMENTS do
@@ -784,7 +768,7 @@ begin
 end;
 
 // The SeekHead's entry for a part that is to be at APos in the file.
-procedure TPlanner.SetSeek(AID: Cardinal; APos: Int64);
+procedure TPlanner.SetSeek(AID: cardinal; APos: int64);
 var
   i: Integer;
 begin
@@ -825,7 +809,7 @@ begin
   if AStream is THandleStream then FileFlush(THandleStream(AStream).Handle);
 end;
 
-function ReadBytes(AStream: TStream; APos: Int64; ACount: Integer): TBytes;
+function ReadBytes(AStream: TStream; APos: int64; ACount: Integer): TBytes;
 begin
   Result := nil;
   SetLength(Result, ACount);
@@ -838,8 +822,7 @@ var
   i: Integer;
 begin
   Result := Length(A) = Length(B);
-  if Result then
-    for i := 0 to High(A) do
+  if Result then for i := 0 to High(A) do
       if (A[i].Kind <> B[i].Kind) or (A[i].Codec <> B[i].Codec) or
         (A[i].Width <> B[i].Width) or (A[i].Height <> B[i].Height) or
         (A[i].Channels <> B[i].Channels) or
@@ -909,7 +892,7 @@ var
   Again, Old, Patches: TMKVPatches;
   Before, Now: TMKVTracks;
   i: Integer;
-  iSize: Int64;
+  iSize: int64;
 
   procedure PutBack;
   var
@@ -921,8 +904,8 @@ var
       if AStream.Size > iSize then AStream.Size := iSize;
       Flush(AStream);
     except
-      on E: Exception do
-        AWhy := AWhy + '; and it could not be put back: ' + E.Message;
+      on E: Exception do AWhy :=
+          AWhy + '; and it could not be put back: ' + E.Message;
     end;
   end;
 
@@ -933,10 +916,8 @@ begin
   iSize := AStream.Size;
   Old := nil;
   try
-    if not ReadMKVTracks(AStream, Before) then
-      LeaveAlone('unreadable tracks');
-    for i := 0 to High(Patches) do
-      if Patches[i].Pos < iSize then
+    if not ReadMKVTracks(AStream, Before) then LeaveAlone('unreadable tracks');
+    for i := 0 to High(Patches) do if Patches[i].Pos < iSize then
       begin
         SetLength(Old, Length(Old) + 1);
         Old[High(Old)].Pos := Patches[i].Pos;

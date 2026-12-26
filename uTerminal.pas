@@ -68,7 +68,8 @@ type
     tasDashX,         // term -x PROGRAM ARGS...       (xfce4-terminal, mate-terminal, terminator)
     tasDashDash,      // term -- PROGRAM ARGS...       (gnome-terminal, kgx, ptyxis)
     tasWezterm,       // wezterm start -- PROGRAM ARGS...
-    tasDashEString);  // term -e "PROGRAM ARGS..."     (one shell-quoted string: tilix, qterminal, lxterminal)
+    tasDashEString);
+  // term -e "PROGRAM ARGS..."     (one shell-quoted string: tilix, qterminal, lxterminal)
 
   TTerminalInfo = record
     Exe: String;        // full path
@@ -80,7 +81,7 @@ type
     tlsWaiting,    // the terminal is open; the user hasn't finished yet
     tlsDone,       // the script finished; ExitCode is the command's
     tlsFailed);    // the terminal could not start, or closed with an error
-                   // before the script ever ran
+  // before the script ever ran
 
   { TTerminalLaunch
     One terminal window opened by Start. Keep the object until Poll says
@@ -107,7 +108,8 @@ type
     // AppImage's $APPDIR to scrub from the environment ('' when filey is
     // not running from an AppImage). False, with AError saying why, if no
     // terminal or no bash could be found, or the terminal would not start.
-    function Start(const ACommand, AAppDir: String; out AError: String): Boolean;
+    function Start(const ACommand, AAppDir: String;
+      out AError: String): Boolean;
     destructor Destroy; override;
     property Command: String read FCommand;
     property Terminal: TTerminalInfo read FTerminal;
@@ -150,26 +152,26 @@ const
   // Common terminals, best-behaved first. The desktop's own terminal and
   // $TERMINAL are tried before any of these (see FindTerminal).
   KNOWN_TERMINALS: array[0..19] of TKnownTerminal = (
-    (Name: 'konsole';          Style: tasDashE),
-    (Name: 'gnome-terminal';   Style: tasDashDash),
-    (Name: 'ptyxis';           Style: tasDashDash),
-    (Name: 'kgx';              Style: tasDashDash),
-    (Name: 'xfce4-terminal';   Style: tasDashX),
-    (Name: 'mate-terminal';    Style: tasDashX),
-    (Name: 'terminator';       Style: tasDashX),
-    (Name: 'tilix';            Style: tasDashEString),
-    (Name: 'alacritty';        Style: tasDashE),
-    (Name: 'kitty';            Style: tasRest),
-    (Name: 'foot';             Style: tasRest),
-    (Name: 'wezterm';          Style: tasWezterm),
-    (Name: 'qterminal';        Style: tasDashEString),
-    (Name: 'lxterminal';       Style: tasDashEString),
-    (Name: 'deepin-terminal';  Style: tasDashE),
-    (Name: 'terminology';      Style: tasDashEString),
-    (Name: 'urxvt';            Style: tasDashE),
-    (Name: 'rxvt';             Style: tasDashE),
-    (Name: 'st';               Style: tasDashE),
-    (Name: 'xterm';            Style: tasDashE));
+    (Name: 'konsole'; Style: tasDashE),
+    (Name: 'gnome-terminal'; Style: tasDashDash),
+    (Name: 'ptyxis'; Style: tasDashDash),
+    (Name: 'kgx'; Style: tasDashDash),
+    (Name: 'xfce4-terminal'; Style: tasDashX),
+    (Name: 'mate-terminal'; Style: tasDashX),
+    (Name: 'terminator'; Style: tasDashX),
+    (Name: 'tilix'; Style: tasDashEString),
+    (Name: 'alacritty'; Style: tasDashE),
+    (Name: 'kitty'; Style: tasRest),
+    (Name: 'foot'; Style: tasRest),
+    (Name: 'wezterm'; Style: tasWezterm),
+    (Name: 'qterminal'; Style: tasDashEString),
+    (Name: 'lxterminal'; Style: tasDashEString),
+    (Name: 'deepin-terminal'; Style: tasDashE),
+    (Name: 'terminology'; Style: tasDashEString),
+    (Name: 'urxvt'; Style: tasDashE),
+    (Name: 'rxvt'; Style: tasDashE),
+    (Name: 'st'; Style: tasDashE),
+    (Name: 'xterm'; Style: tasDashE));
 
 // The bash script the terminal runs. AMarker is where the exit code goes.
 // It is kept in the variable m, so the trap below (itself single-quoted)
@@ -229,17 +231,17 @@ begin
     tasDashX: AParams.Add('-x');
     tasDashDash: AParams.Add('--');
     tasWezterm:
-      begin
-        AParams.Add('start');
-        AParams.Add('--');
-      end;
+    begin
+      AParams.Add('start');
+      AParams.Add('--');
+    end;
     tasDashEString:
-      begin
-        AParams.Add('-e');
-        // These split the string themselves, with shell quoting rules.
-        AParams.Add(ShellQuote(ABash) + ' -c ' + ShellQuote(AScript));
-        Exit;
-      end;
+    begin
+      AParams.Add('-e');
+      // These split the string themselves, with shell quoting rules.
+      AParams.Add(ShellQuote(ABash) + ' -c ' + ShellQuote(AScript));
+      Exit;
+    end;
   end;
   AParams.Add(ABash);
   AParams.Add('-c');
@@ -261,8 +263,8 @@ var
 begin
   // ASCII-only names, so LowerCase is exact; a non-ASCII byte in the value
   // is left alone and simply never matches.
-  sDesktop := LowerCase(GetEnvironmentVariable('XDG_CURRENT_DESKTOP') + ':' +
-    GetEnvironmentVariable('DESKTOP_SESSION'));
+  sDesktop := LowerCase(GetEnvironmentVariable('XDG_CURRENT_DESKTOP') +
+    ':' + GetEnvironmentVariable('DESKTOP_SESSION'));
   if Has('kde') or Has('plasma') then AList.Add('konsole');
   if Has('gnome') or Has('unity') or Has('pop') then
   begin
@@ -310,15 +312,14 @@ end;
 
 function ShellQuote(const s: String): String;
 var
-  c: Char;
+  c: char;
   SB: TSmartStringBuilder;
 begin
   SB.SetValue(TStringBuilder.Create(Length(s) + 8));
   SB.Value.Append('''');
   // Byte-wise is UTF-8 safe: the quote is ASCII, and no byte of a
   // multi-byte UTF-8 sequence can equal it.
-  for c in s do
-    if c = '''' then SB.Value.Append('''\''''')
+  for c in s do if c = '''' then SB.Value.Append('''\''''')
     else
       SB.Value.Append(c);
   SB.Value.Append('''');
@@ -356,8 +357,7 @@ var
   var
     sVar: String;
   begin
-    for sVar in APPIMAGE_ONLY_VARS do
-      if AName = sVar then Exit(True);
+    for sVar in APPIMAGE_ONLY_VARS do if AName = sVar then Exit(True);
     // APPIMAGE_ORIGINAL_*, APPIMAGE_UUID, APPIMAGE_SILENT_INSTALL, ...
     Result := Pos('APPIMAGE_', AName) = 1;
   end;
@@ -365,8 +365,8 @@ var
 begin
   AEnv.Clear;
   sAppDir := '';
-  if AAppDir <> '' then
-    sAppDir := IncludeTrailingPathDelimiter(ExpandFileName(AAppDir));
+  if AAppDir <> '' then sAppDir :=
+      IncludeTrailingPathDelimiter(ExpandFileName(AAppDir));
   for i := 1 to GetEnvironmentVariableCount do
   begin
     sEntry := GetEnvironmentString(i);
@@ -384,8 +384,7 @@ begin
     // Some AppRun scripts save what a variable held before they changed
     // it. When they did, that original is the right value to hand on.
     sOriginal := GetEnvironmentVariable('APPIMAGE_ORIGINAL_' + sName);
-    if sOriginal <> '' then
-      sValue := sOriginal
+    if sOriginal <> '' then sValue := sOriginal
     else if Pos(ExcludeTrailingPathDelimiter(sAppDir), sValue) > 0 then
       sValue := StripAppDirEntries(sValue, sAppDir);
     if sValue = '' then Continue;
@@ -493,8 +492,8 @@ begin
   // A terminal that hands the window to a server (gnome-terminal, ptyxis,
   // xfce4-terminal) exits straight away with 0 - that is normal. Exiting
   // with an error before the script wrote anything means it never ran.
-  if (not bRunning) and (FProcess.ExitStatus <> 0) and
-    not ReadMarker(AExitCode) then
+  if (not bRunning) and (FProcess.ExitStatus <> 0) and not
+    ReadMarker(AExitCode) then
   begin
     AExitCode := FProcess.ExitStatus;
     Exit(tlsFailed);
@@ -575,7 +574,7 @@ begin
   // only this user can write to, not the shared /tmp: there, with a name
   // that can be guessed, another user could put a link in its place first.
   FMarkerFile := CombinePath(PrivateTempDir,
-    sb(['filey-install-', IntToStr(GetProcessID), '-',
+    SB(['filey-install-', IntToStr(GetProcessID), '-',
     IntToStr(GetTickCount64), '.rc']));
   DeleteFile(FMarkerFile);
   FProcess := TProcess.Create(nil);
@@ -590,8 +589,8 @@ begin
     FProcess.Options := [];
     FProcess.Execute;
     FStartTick := GetTickCount64;
-    DebugLog(sb(['uTerminal: opened ', FTerminal.Name, ' for "', ACommand,
-      '"; marker ', FMarkerFile]));
+    DebugLog(SB(['uTerminal: opened ', FTerminal.Name, ' for "',
+      ACommand, '"; marker ', FMarkerFile]));
     Result := True;
   except
     on E: Exception do

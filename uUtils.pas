@@ -137,7 +137,7 @@ var
   CnfgFilePath: String absolute uBaseUtils.CnfgFilePath;
   LaunchDir: String absolute uBaseUtils.LaunchDir;
   IsPortable: Boolean absolute uBaseUtils.IsPortable;
-  PortableFolder: UnicodeString absolute uBaseUtils.PortableFolder;
+  PortableFolder: unicodestring absolute uBaseUtils.PortableFolder;
   BannerString: String absolute uBaseUtils.BannerString;
   ErrorLogger: TLazLoggerFile absolute uBaseUtils.ErrorLogger;
 
@@ -211,7 +211,7 @@ function FileExists(const Path: String): Boolean;
 function FixWinFileName(const s: String): String;
 function GetDeepestDir(const AFileName: String): String;
 function HasInternetConnection: Boolean;
-function GetWineVersion: UnicodeString;
+function GetWineVersion: unicodestring;
 function HasValidFileNameChars(const s: String;
   AllowPathSeparators: Boolean = False): Boolean;
 function IfExists(const s: String): String; overload;
@@ -413,7 +413,8 @@ begin
     CounterFileName := BackupFileName + IntToStr(MaxCounter);
     // remove old backup file
     repeat
-      if FileExists(CounterFileName) then if not DeleteFile(CounterFileName) then
+      if FileExists(CounterFileName) then
+        if not DeleteFile(CounterFileName) then
         begin
           AText := Format(rsCannotRemoveOldBackup,
             [CounterFileName]);
@@ -450,8 +451,7 @@ begin
   repeat
     if not CopyFile(FileName, CounterFileName) then
     begin
-      AText := Format(rsCannotBackupFile,
-        [FileName, CounterFileName]);
+      AText := Format(rsCannotBackupFile, [FileName, CounterFileName]);
       Result := MessageDlgEx(AText, mtError, [mbAbort, mbRetry, mbIgnore]);
       if Result = mrAbort then Exit;
       if Result = mrIgnore then Result := mrOk;
@@ -658,8 +658,9 @@ function IsProgrammingError(E: Exception): Boolean;
 begin
   Result := (E is EAccessViolation) or (E is EInvalidPointer) or
     (E is EOutOfMemory) or (E is EStackOverflow) or (E is EAbstractError) or
-    (E is EAssertionFailed) or (E is EInvalidCast) or (E is ERangeError) or
-    (E is EIntOverflow) or (E is EDivByZero) or (E is EZeroDivide);
+    (E is EAssertionFailed) or (E is EInvalidCast) or
+    (E is ERangeError) or (E is EIntOverflow) or (E is EDivByZero) or
+    (E is EZeroDivide);
 end;
 
 function VideoResolutionLabel(const AWidth, AHeight: String): String;
@@ -677,8 +678,8 @@ begin
   else if iWidth >= 1900 then iClass := 1080
   else if iWidth >= 1260 then iClass := 720
   else iClass := 0;
-  for iStd in cHeights do
-    if (iHeight >= iStd) and (iHeight <= iStd + iStd div 50) then
+  for iStd in cHeights do if (iHeight >= iStd) and
+      (iHeight <= iStd + iStd div 50) then
     begin
       iHeight := iStd;
       Break;
@@ -736,8 +737,8 @@ begin
   for i := 0 to AVideos.Count - 1 do
   begin
     sName := ExtractFileName(AVideos[i]);
-    if (sName = '') or ((sFileName <> sName) and
-      not sFileName.StartsWith(sName + '.')) then Continue;
+    if (sName = '') or ((sFileName <> sName) and not
+      sFileName.StartsWith(sName + '.')) then Continue;
     sDir := ExtractFilePath(AVideos[i]);
     if not sFileDir.StartsWith(sDir) then Continue;
     if (Length(sName) > BestName) or
@@ -761,9 +762,8 @@ var
   begin
     // faSymLink isn't part of faAnyFile. On Linux, links are only reported
     // as links when it is asked for.
-    if SysUtils.FindFirst(CombinePath(ADir, '*'), faAnyFile or faSymLink,
-      SR) = 0 then
-    try
+    if SysUtils.FindFirst(CombinePath(ADir, '*'), faAnyFile or
+      faSymLink, SR) = 0 then try
       repeat
         if (SR.Name = '.') or (SR.Name = '..') or
           ((SR.Attr and (faHidden or faSysFile)) <> 0) then Continue;
@@ -916,7 +916,7 @@ begin
   Result := List.TakeValue;
 end;
 
-function GetWineVersion: UnicodeString;
+function GetWineVersion: unicodestring;
   {$IFDEF WINDOWS}
   // NOTE: Do not change AnsiString/PAnsiChar to UnicodeString/PWideChar in this
   // function. wine_get_version/wine_get_build_id are C functions (char* return),
@@ -943,7 +943,7 @@ begin
   BuildStr := '';
   Pointer(WineGetBuildId) := GetProcAddress(NtDllHandle, 'wine_get_build_id');
   if Assigned(WineGetBuildId) then BuildStr := WineGetBuildId();
-  Result := UnicodeString(IfThen(BuildStr <> '', BuildStr, VersionStr));
+  Result := unicodestring(IfThen(BuildStr <> '', BuildStr, VersionStr));
   {$ENDIF}
 end;
 

@@ -69,7 +69,8 @@ type
 
   // Asks the user whether to rename AFrom to ATo: mrYes, mrNo, mrAll,
   // mrCancel, or mrNone if the question was closed.
-  TConfirmRenameFunc = function(const AFrom, ATo: String): TModalResult of object;
+  TConfirmRenameFunc = function(const AFrom, ATo: String): TModalResult of
+    object;
 
 // Fills Op's current row from a table row's FROM, FROMPATH, TO and TOPATH,
 // trimmed. AIsUndo (a LOG.DBF row): the names go the other way round, so
@@ -122,8 +123,8 @@ begin
     Inc(Op.SkipCount);
     Exit(rdSkip);
   end;
-  if Op.buttonSelected <> mrAll then
-    Op.buttonSelected := AConfirm(Op.From, Op.sTo);
+  if Op.buttonSelected <> mrAll then Op.buttonSelected :=
+      AConfirm(Op.From, Op.sTo);
   // mrCancel is the Cancel button, which the dialog previously did not
   // offer at all - so this test could never fire and a 200-file run could
   // not be stopped. mrNone is what ShowModal returns when the dialog is
@@ -145,12 +146,11 @@ end;
 
 function IsUsenetNumberName(const ANameOnly: String): Boolean;
 var
-  c: Char;
+  c: char;
 begin
   Result := Length(ANameOnly) = 8;
-  if Result then
-    for c in ANameOnly do
-      if not (c in ['0'..'9']) then Exit(False);
+  if Result then for c in ANameOnly do if not (c in ['0'..'9']) then
+        Exit(False);
 end;
 
 procedure LoadRenameRow(var Op: TRenameOperationState;
@@ -179,10 +179,8 @@ begin
   else
   begin
     RenamePaths(Op, sFullFrom, sFullTo);
-    if not FileExists(sFullFrom) then
-      Result := roSourceMissing
-    else if not DirectoryExists(Op.ToPath.Value) then
-      Result := roFolderMissing
+    if not FileExists(sFullFrom) then Result := roSourceMissing
+    else if not DirectoryExists(Op.ToPath.Value) then Result := roFolderMissing
     // Never replace a file that is already there. On Linux rename()
     // overwrites without asking, so two files in one run given the same
     // new name, or an Undo whose old name has since been reused, destroyed
@@ -192,8 +190,7 @@ begin
       Result := roTargetExists
     // Full paths: no SetCurrentDir, which is shared by every thread of the
     // process - ffprobe and mkvmerge workers among them.
-    else if RenameFile(sFullFrom, sFullTo) then
-      Result := roRenamed
+    else if RenameFile(sFullFrom, sFullTo) then Result := roRenamed
     else
     begin
       // Captured HERE, immediately: anything run after it resets the

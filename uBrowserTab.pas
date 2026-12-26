@@ -84,20 +84,21 @@ type
     procedure OpenOutside(const AURL: String);
     procedure PanelDocumentOpen(Sender: TObject);
     procedure PanelHotClick(Sender: TObject);
-    procedure RunDownloads(ABatch: TBrowserDownloadBatch; AWorkers: Integer;
-      ATimeLimitMs: QWord; const AStatus: String);
+    procedure RunDownloads(ABatch: TBrowserDownloadBatch;
+      AWorkers: Integer; ATimeLimitMs: QWord; const AStatus: String);
     function ShowPage(APage: TBrowserDownload): Boolean;
     procedure ShowStatus;
     function ShuttingDown: Boolean;
     procedure UpdateButtons;
-    procedure UrlKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure UrlKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
 
   public
     // The controls are TForm1's; they must outlive this (they do: AOwner is
     // the form).
     constructor Create(AOwner: TComponent; APanel: TIpHtmlPanel;
-      AUrlEdit: TEdit; ABackButton, AForwardButton,
-      AGoButton: TSpeedButton); reintroduce;
+      AUrlEdit: TEdit; ABackButton, AForwardButton, AGoButton:
+      TSpeedButton);
+      reintroduce;
     // Lines the toolbar's controls up in the middle of a toolbar
     // AToolbarHeight high.
     procedure AlignToolbar(AToolbarHeight: Integer);
@@ -128,8 +129,8 @@ type
     property CurrentURL: String read FCurrentURL;
     property OnQueryShuttingDown: TBrowserQueryEvent
       read FOnQueryShuttingDown write FOnQueryShuttingDown;
-    property OnStatusChange: TNotifyEvent read FOnStatusChange
-      write FOnStatusChange;
+    property OnStatusChange: TNotifyEvent
+      read FOnStatusChange write FOnStatusChange;
     // The status line for the tab; '' when there is nothing to say.
     property Status: String read FStatus;
   end;
@@ -202,8 +203,7 @@ begin
   sURL := NormalizeWebAddress(AURL);
   if sURL.IsEmpty then
   begin
-    if AURL.IsNotBlank then
-      SetStatus(Format(rsNotWebAddress, [Trim(AURL)]));
+    if AURL.IsNotBlank then SetStatus(Format(rsNotWebAddress, [Trim(AURL)]));
     Exit;
   end;
   // Only epguides.com pages, so the tab is no general web browser (links
@@ -300,8 +300,8 @@ end;
 
 procedure TBrowserTab.ForwardClick(Sender: TObject);
 begin
-  if FBusy or (FHistoryIndex < 0) or
-    (FHistoryIndex >= FHistory.Value.Count - 1) then Exit;
+  if FBusy or (FHistoryIndex < 0) or (FHistoryIndex >=
+    FHistory.Value.Count - 1) then Exit;
   FMovingInHistory := True;
   try
     Inc(FHistoryIndex);
@@ -504,8 +504,8 @@ begin
     end;
     if (AStatus <> '') and (GetTickCount64 - LastShown >= 250) then
     begin
-      SetStatus(Format(rsBatchProgress, [AStatus, ABatch.DoneCount,
-        ABatch.Count]));
+      SetStatus(Format(rsBatchProgress,
+        [AStatus, ABatch.DoneCount, ABatch.Count]));
       LastShown := GetTickCount64;
     end;
     Application.ProcessMessages;
@@ -550,18 +550,18 @@ begin
     bckHtml: sData := SimplifyHtmlForViewer(APage.Data, ImageSources.Value);
     bckText: sData := PlainTextAsHtml(APage.Data);
     bckImage:
-      begin
-        // A page holding just the image, which IPro then asks GetImage for
-        // - by this same address, so that is the cache key too.
-        sImageURL := StringReplace(sPageURL, '"', '%22', [rfReplaceAll]);
-        FProvider.AddImage(sImageURL, APage.Data);
-        sData := ImagePageHtml(sImageURL);
-      end;
+    begin
+      // A page holding just the image, which IPro then asks GetImage for
+      // - by this same address, so that is the cache key too.
+      sImageURL := StringReplace(sPageURL, '"', '%22', [rfReplaceAll]);
+      FProvider.AddImage(sImageURL, APage.Data);
+      sData := ImagePageHtml(sImageURL);
+    end;
     else
-      begin
-        HandPageToSystem(sPageURL);
-        Exit;
-      end;
+    begin
+      HandPageToSystem(sPageURL);
+      Exit;
+    end;
   end;
   // Everything is shown as HTML by now, the image and the text included.
   FProvider.SetDocument(sPageURL, 'text/html', sData);
@@ -574,8 +574,8 @@ begin
   sTitle := Trim(FPanel.Title);
   FStatus := IfThen(sTitle.IsEmpty, FCurrentURL,
     sb([sTitle, '  -  ', FCurrentURL]));
-  if iMissing > 0 then
-    FStatus := Format(rsImagesNotLoaded, [FStatus, iMissing]);
+  if iMissing > 0 then FStatus :=
+      Format(rsImagesNotLoaded, [FStatus, iMissing]);
 end;
 
 procedure TBrowserTab.ShowStatus;
@@ -591,8 +591,8 @@ end;
 procedure TBrowserTab.UpdateButtons;
 begin
   FBackButton.Enabled := FHistoryIndex > 0;
-  FForwardButton.Enabled := (FHistoryIndex >= 0) and
-    (FHistoryIndex < FHistory.Value.Count - 1);
+  FForwardButton.Enabled :=
+    (FHistoryIndex >= 0) and (FHistoryIndex < FHistory.Value.Count - 1);
 end;
 
 procedure TBrowserTab.UpdateUrlHint;
@@ -602,8 +602,8 @@ begin
   // instead, for when it is wider than the box.
   if FCurrentURL.IsEmpty then FUrlEdit.Hint := rsTypeWebAddressHint
   else
-    FUrlEdit.Hint := sb([Format(rsShowingUrlHint, [FCurrentURL]), LineEnding,
-      rsTypeWebAddressHint]);
+    FUrlEdit.Hint := sb([Format(rsShowingUrlHint, [FCurrentURL]),
+      LineEnding, rsTypeWebAddressHint]);
 end;
 
 procedure TBrowserTab.UrlEditingDone;
@@ -620,7 +620,7 @@ end;
 // (CompleteWebAddress), and loaded. The completed address goes in the box
 // first, which clears Modified: the Enter's EditingDone, which follows on
 // the key's release, then leaves it alone.
-procedure TBrowserTab.UrlKeyDown(Sender: TObject; var Key: Word;
+procedure TBrowserTab.UrlKeyDown(Sender: TObject; var Key: word;
   Shift: TShiftState);
 var
   sURL: String;
