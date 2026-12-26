@@ -150,11 +150,10 @@ type
     function GetEpNumName(const curFile: String): TEpisodeMatch;
     // The episode number, episode name and title in a file's name. AGiven
     // is the file as it was added, perhaps with its folder; AName its name
-    // alone. The episode number is looked for in AGiven, so a folder named
-    // for the episode can supply it, and only for an episode file
-    // (AEpisodeFile: a video or subtitle file). The episode name and title
-    // come from AName; an episode name from AGiven is kept only when AName
-    // has no episode marker. One match when AGiven is AName.
+    // alone. All three come from AName. When it has no episode marker, a
+    // folder in AGiven named for the episode (S01E02, 1x02, but not bare
+    // digits) can supply the number. Only an episode file (AEpisodeFile: a
+    // video or subtitle file) is given a number.
     //   ('/tv/Show.S01E02.Pilot.mkv', 'Show.S01E02.Pilot.mkv', True)
     //     -> EpNum 'S01E02', EpName 'Pilot', Title 'Show'
     function ReadFileName(const AGiven, AName: String;
@@ -573,33 +572,27 @@ end;
 function TEpisodeMatcher.ReadFileName(const AGiven, AName: String;
   AEpisodeFile: Boolean): TFileNameParts;
 var
-  Given, Named: TEpisodeMatch;
-  sEpName: String;
+  Folder, Named: TEpisodeMatch;
 begin
   Result := Default(TFileNameParts);
-  Given := Default(TEpisodeMatch);
-  if AEpisodeFile and (AGiven <> '') then
-  begin
-    Given := GetEpNumName(AGiven);
-    if Given.EpNum <> '' then
-      if ValidateEpisodeNumber(Given.EpNum) then
-      begin
-        Result.EpNum := Given.EpNum;
-        // Given.Matched: the marker as the file writes it (TEpisodeMatch).
-        sEpName := ExtractEpisodeName(AGiven, Given.Matched);
-        if sEpName <> '' then
-        begin
-          Result.EpName := sEpName;
-          Result.HasEpName := True;
-        end;
-      end
+  Named := GetEpNumName(AName);
+  if AEpisodeFile then
+    if Named.Found then
+    begin
+      if ValidateEpisodeNumber(Named.EpNum) then Result.EpNum := Named.EpNum
       else
-        Result.BadEpNum := Given.EpNum;
-  end;
+        Result.BadEpNum := Named.EpNum;
+    end
+    else
+    begin
+      // Only when the name has no marker, and never from digits alone: a
+      // drive mounted as /mnt/5E2DD3F5241A3DF1 made every file on it S52E41.
+      Folder := GetEpNumName(ExtractFilePath(AGiven));
+      if Folder.Found and (TrimSet(Folder.Matched, ['0'..'9']) <> '') and
+        ValidateEpisodeNumber(Folder.EpNum) then
+        Result.EpNum := Folder.EpNum;
+    end;
   if (AName = '') or (ExtractFileNameOnly(AName) = '') then Exit;
-  if AEpisodeFile and (AName = AGiven) then Named := Given
-  else
-    Named := GetEpNumName(AName);
   if not Named.Found then
   begin
     Result.Title := FixWinFileName(ExtractFileNameOnly(AName));

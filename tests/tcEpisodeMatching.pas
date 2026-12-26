@@ -53,6 +53,8 @@ type
   published
     procedure NameGivesAll;
     procedure FolderGivesEpisodeNumber;
+    procedure FolderDigitsAreNotEpisodes;
+    procedure NameBeforeFolder;
     procedure OtherFilesGiveNoEpisodeNumber;
     procedure NoMarkerGivesTitleOnly;
     procedure BlankEpisodeNameStillSet;
@@ -237,6 +239,35 @@ begin
   P := FMatcher.ReadFileName('/tv/Show.S02E03/video.mkv', 'video.mkv', True);
   AssertEquals('S02E03', P.EpNum);
   AssertEquals('video', P.Title);
+end;
+
+procedure TReadFileNameTests.FolderDigitsAreNotEpisodes;
+const
+  DIR = '/mnt/5E2DD3F5241A3DF1/Videos/Even Stevens 1/';
+var
+  P: TFileNameParts;
+begin
+  // The drive's volume ID has 5241 in it: every file came out as S52E41.
+  P := FMatcher.ReadFileName(DIR + 'Even.Stevens.101.Swap.Com.DVDrip.avi',
+    'Even.Stevens.101.Swap.Com.DVDrip.avi', True);
+  AssertEquals('S01E01', P.EpNum);
+  AssertEquals('Even.Stevens', P.Title);
+  AssertEquals('Swap.Com.DVDrip', P.EpName);
+  P := FMatcher.ReadFileName(DIR + 'Even.Stevens.107r.Foodzilla.avi',
+    'Even.Stevens.107r.Foodzilla.avi', True);
+  AssertEquals('S01E07', P.EpNum);
+  // Nor with nothing in the name to use instead.
+  P := FMatcher.ReadFileName(DIR + 'video.avi', 'video.avi', True);
+  AssertEquals('', P.EpNum);
+end;
+
+procedure TReadFileNameTests.NameBeforeFolder;
+var
+  P: TFileNameParts;
+begin
+  P := FMatcher.ReadFileName('/tv/Show.S01E01-E21/Show.S01E07.mkv',
+    'Show.S01E07.mkv', True);
+  AssertEquals('S01E07', P.EpNum);
 end;
 
 procedure TReadFileNameTests.OtherFilesGiveNoEpisodeNumber;
