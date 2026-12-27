@@ -4003,8 +4003,8 @@ end;
 procedure TForm1.LazyLoadSourceCode;
 begin
   if not Assigned(FSourceTab) then Exit;
-  if (pcMain.ActivePage <> tsAbout) or
-    (pcAbout.ActivePage <> tsSourceCode) then
+  if (pcMain.ActivePage <> tsAbout) or (pcAbout.ActivePage <>
+    tsSourceCode) then
   begin
     FSourceTab.Clear; // returns at once if there are none
     Exit;
