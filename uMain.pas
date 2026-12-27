@@ -38,7 +38,7 @@ uses
   TypInfo, uBrowser, uBrowserTab, uDBF, uDBFManager, uDesktopIntegration,
   uEpGuideScraping, uEpisodeImport, uEpisodeMatching, uEpsPrefetch,
   uManagedUtils,
-  uReadmeTab, uResourceExtractor, uShowsImport, uSourceCodeTab, uSourceZip,
+  uReadmeTab, uResourceExtractor, uMyShows, uShowsImport, uSourceCodeTab, uSourceZip,
   uAboutReport, uMKVBatch, uMKVEdit, uOSDetector, uRenameEngine,
   uTerminal, uToolDiscovery, uUtils, uNewName, uRunEx, uShowsFilter,
   uTableFields, uUndoLogGrid, uVideoProbe, uZipExtract, Zipper;
@@ -67,6 +67,9 @@ type
 
   // A map where Key = String and Value = Boolean
   TPathCacheMap = specialize TFPGMap<String, Boolean>;
+
+  // What a row posted to SHOWS.DBF was, for myshows.txt (ShowsAfterPost).
+  TShowsPosted = (spNothing, spAdded, spChanged);
 
   // Stands in for DBCtrls.TDBNavigator on this form (the .lfm's
   // "TDBNavigator" objects are made from the form's field type, this one).
@@ -272,6 +275,14 @@ type
     FShowsColumnsThrottle: TThrottledUI;
     // Finding a show by filtering SHOWS.DBF (uShowsFilter).
     FShowsFilter: TShowsFilter;
+    // The show being edited or deleted in SHOWS, as it was, and whether the
+    // row being posted is a new one: for myshows.txt (ShowsAfterPost).
+    FShowsOldDir, FShowsOldTitle: String;
+    FShowsPosted: TShowsPosted;
+    // The user's own shows, myshows.txt; left out of SHOWS.DBF while Zip
+    // Sources copies it, as what it makes goes to everyone.
+    FMyShows: TMyShows;
+    FLeaveOutMyShows: Boolean;
     // Runs once typing in ShowsFilterEdit pauses (SHOWS_FILTER_DELAY_MS).
     // Enabled = the box has text the grid isn't filtered on yet.
     FShowsFilterTimer: TTimer;
@@ -396,6 +407,14 @@ type
     function GetUndo: Boolean;
     procedure IHtmlViewer1LinkClick(Sender: TObject;
       const SRC: ThtString; var Handled: Boolean);
+    // Puts myshows.txt's shows into SHOWS.DBF, where they are missing.
+    procedure MergeMyShows;
+    // SHOWS.DBF's events, to keep myshows.txt in step with shows added,
+    // edited and deleted in the grid.
+    procedure ShowsAfterDelete(DataSet: TDataSet);
+    procedure ShowsAfterPost(DataSet: TDataSet);
+    procedure ShowsBeforeEditOrDelete(DataSet: TDataSet);
+    procedure ShowsBeforePost(DataSet: TDataSet);
     // SyncShowsDatabase's TShowsImport events.
     function ImportCancelCheck: Boolean;
     procedure ImportParseProgress(ADone, ATotal: Integer);
@@ -1634,7 +1653,8 @@ procedure TForm1.actSelectExecute(Sender: TObject);
     Guard := TDataLayoutGuard.Create(FDbf[dbEps].aDB);
     if not g.IsInternetConnected then StatusBar.Panels[0].Text :=
         rsEpisodesNotUpdatedOffline
-    else if FFields.GetValue(dbShows, 'LOOKUPDATE') <> g.Today then
+    else if FFields.ShowsDirectory.IsNotEmpty and
+      (FFields.GetValue(dbShows, 'LOOKUPDATE') <> g.Today) then
     begin
       // Not loaded into the Browser tab here: that would download the page
       // a second time on every selection, and ParseHTMLToMemo doesn't use
@@ -1765,6 +1785,7 @@ end;
 // folder; every file zipped is listed afterwards.
 procedure TForm1.actZipSourcesExecute(Sender: TObject);
 var
+  bRebuilt: Boolean;
   Busy: TSmartBusyState;
   CancelScope: TEnabledScope;
   DForm: TSmartDialogForm;
@@ -1798,8 +1819,17 @@ begin
   // Always zipped freshly rebuilt - current allshows.txt, every LOOKUPDATE
   // blank - so no "Zap?" question here. If that didn't happen, stop rather
   // than zip the SHOWS.DBF already there.
-  if not ZapAndRebuildShows(sFailure) then
+  // The user's own shows are left out, and put back as soon as it is
+  // zipped (or, whatever goes wrong, when filey next starts).
+  FLeaveOutMyShows := True;
+  try
+    bRebuilt := ZapAndRebuildShows(sFailure);
+  finally
+    FLeaveOutMyShows := False;
+  end;
+  if not bRebuilt then
   begin
+    MergeMyShows;
     // Cancel pressed during the import: no message box for that.
     if g.IsProgressCanceled then StatusBar.Panels[0].Text := rsZipCancelled
     else
@@ -1845,6 +1875,7 @@ begin
     end;
   end;
   ZipOwner.FreeInstance;
+  MergeMyShows;
   // Ended here, not at the end of this procedure: its restore of the
   // status bar would otherwise overwrite the status set below.
   Busy.Finish;
@@ -3379,6 +3410,8 @@ var
 begin
   if not g.IsInternetConnected then Exit;
   if FFields.ShowsTitle.IsEmpty then Exit;
+  // A show of the user's own, with no epguides page.
+  if FFields.ShowsDirectory.IsEmpty then Exit;
   StatusBar.Panels[0].Text := rsDownloadingEpisodeNames;
   if FFields.ShowsLookUpDate = g.Today then Exit;
   // only 1 Lookup per day per show
@@ -3624,6 +3657,7 @@ begin
   FFields := TTableFields.Create(@FDbf, @FIsShuttingDown);
   FFields.OnReadOnly := @TableReadOnly;
   FShowsFilter := TShowsFilter.Create(@FDbf[dbShows], FFields);
+  FMyShows := TMyShows.Create(CombinePath(g.OpPath, MYSHOWS_TXT));
   FUndoLog := TUndoLogGrid.Create(DBGridLog, @FDbf[dbLog]);
   FUndoLog.OnUndoable := @UndoLogUndoable;
   FUndoLog.Attach;
@@ -4270,6 +4304,43 @@ begin
   db.Active := True;
   Grid.AutoAdjustColumns;
   UpdateStatusBar;
+end;
+
+procedure TForm1.MergeMyShows;
+var
+  bWasFiltered: Boolean;
+  db: TDbf;
+  Guard: TDataLayoutGuard;
+  SuspendedAfterPost, SuspendedBeforePost: TEventSuspender;
+  SuspendedBeforeScroll: TEventSuspender;
+begin
+  db := FDbf[dbShows].aDB;
+  if FLeaveOutMyShows or FIsShuttingDown or not (Assigned(db) and
+    db.Active) or not FileExists(FMyShows.FileName) or
+    IsPhysicallyReadOnly(db) then Exit;
+  Guard := TDataLayoutGuard.Create(db);
+  SuspendedAfterPost := TEventSuspender.Start(db, 'AfterPost');
+  SuspendedBeforePost := TEventSuspender.Start(db, 'BeforePost');
+  SuspendedBeforeScroll := TEventSuspender.Start(db, 'BeforeScroll');
+  bWasFiltered := db.Filtered;
+  try
+    try
+      db.Filtered := False;
+      DebugLog(sb(['MergeMyShows: added ', FMyShows.MergeInto(db)]));
+    except
+      on E: Exception do
+      begin
+        if db.State in dsEditModes then db.Cancel;
+        if IsProgrammingError(E) then raise;
+        LogError('MergeMyShows: ' + FMyShows.FileName, E);
+        StatusBar.Panels[0].Text := Format(rsErrorPrefix, [E.Message]);
+      end;
+    end;
+  finally
+    db.Filtered := bWasFiltered;
+    db.First;
+  end;
+  DBFRecordCountChanged(db);
 end;
 
 procedure TForm1.MessageList(const Title: String; const SL: TStringList);
@@ -6031,7 +6102,13 @@ begin
   db.ReadOnly := IsPhysicallyReadOnly(db);
   DBNavigatorShows.DataSource := FDbf[dbShows].ADataSource;
   FDbf[dbShows].aTabIndex := tsShows.TabIndex;
+  db.AfterDelete := @ShowsAfterDelete;
+  db.AfterPost := @ShowsAfterPost;
+  db.BeforeDelete := @ShowsBeforeEditOrDelete;
+  db.BeforeEdit := @ShowsBeforeEditOrDelete;
+  db.BeforePost := @ShowsBeforePost;
   SyncShowsDatabase;
+  MergeMyShows;
   // After the import, which (when it ran) leaves nothing to refresh.
   RefreshShowsSearchKeys;
 end;
@@ -6344,6 +6421,72 @@ end;
 procedure TForm1.ShowsFilterEditButtonClick(Sender: TObject);
 begin
   ClearShowsFilter;
+end;
+
+procedure TForm1.ShowsAfterDelete(DataSet: TDataSet);
+begin
+  DBFRecordCountChanged(DataSet);
+  try
+    FMyShows.Remove(FShowsOldTitle);
+  except
+    on E: Exception do
+    begin
+      if IsProgrammingError(E) then raise;
+      LogError('ShowsAfterDelete: ' + FMyShows.FileName, E);
+      StatusBar.Panels[0].Text := Format(rsErrorPrefix, [E.Message]);
+    end;
+  end;
+end;
+
+// Any row added is one of the user's own: the import and MergeMyShows
+// suspend this. Of those edited, only the ones already in myshows.txt are
+// kept there; epguides' own go back to its spelling at the next rebuild.
+procedure TForm1.ShowsAfterPost(DataSet: TDataSet);
+var
+  Posted: TShowsPosted;
+begin
+  DBFRecordCountChanged(DataSet);
+  Posted := FShowsPosted;
+  FShowsPosted := spNothing;
+  if Posted = spNothing then Exit;
+  try
+    if Posted = spAdded then
+      FMyShows.Put('', FFields.ShowsTitle, FFields.ShowsDirectory)
+    else if FMyShows.Has(FShowsOldTitle) then
+      FMyShows.Put(FShowsOldTitle, FFields.ShowsTitle,
+        FFields.ShowsDirectory);
+  except
+    on E: Exception do
+    begin
+      if IsProgrammingError(E) then raise;
+      LogError('ShowsAfterPost: ' + FMyShows.FileName, E);
+      StatusBar.Panels[0].Text := Format(rsErrorPrefix, [E.Message]);
+    end;
+  end;
+end;
+
+procedure TForm1.ShowsBeforeEditOrDelete(DataSet: TDataSet);
+begin
+  FShowsOldTitle := Trim(DataSet.FieldByName('TITLE').AsString);
+  FShowsOldDir := Trim(DataSet.FieldByName('DIRECTORY').AsString);
+end;
+
+// Also gives a show typed into the grid its search key: without one, or
+// with its old one, a lookup didn't find it.
+procedure TForm1.ShowsBeforePost(DataSet: TDataSet);
+var
+  sDir, sTitle: String;
+begin
+  sTitle := Trim(DataSet.FieldByName('TITLE').AsString);
+  sDir := Trim(DataSet.FieldByName('DIRECTORY').AsString);
+  if DataSet.State = dsInsert then FShowsPosted := spAdded
+  else if (sTitle <> FShowsOldTitle) or (sDir <> FShowsOldDir) then
+    FShowsPosted := spChanged
+  else
+    FShowsPosted := spNothing;
+  if FShowsPosted <> spNothing then
+    DataSet.FieldByName('SEARCHTHIS').AsString :=
+      ShowsSearchKey(sTitle, sDir);
 end;
 
 procedure TForm1.ShowsFilterEditChange(Sender: TObject);
@@ -6686,6 +6829,7 @@ var
   ProcessedCount, TotalLines: Integer;
   ShowsFile: String;
   StartTime: TDateTime;
+  SuspendedAfterPost, SuspendedBeforePost: TEventSuspender;
   SuspendedBeforeScroll: TEventSuspender;
 begin
   db := FDbf[dbShows].aDB;
@@ -6737,6 +6881,9 @@ begin
 
   // 6. MAIN IMPORT LOOP
   SuspendedBeforeScroll := TEventSuspender.Start(db, 'BeforeScroll');
+  // epguides' shows aren't the user's own (ShowsAfterPost).
+  SuspendedAfterPost := TEventSuspender.Start(db, 'AfterPost');
+  SuspendedBeforePost := TEventSuspender.Start(db, 'BeforePost');
   // BeforeScroll is nil from here until SyncShowsDatabase returns (whether
   // normally or via an exception); AfterScroll (and its StatusBar
   // feedback) keeps firing normally throughout the import and the
@@ -7494,6 +7641,7 @@ begin
   // Last: freeing the controls above may still read a field, which
   // FIsShuttingDown makes a no-op.
   FreeAndNil(FShowsFilter);
+  FreeAndNil(FMyShows);
   FreeAndNil(FUndoLog);
   FreeAndNil(FFields);
 end;

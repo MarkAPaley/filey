@@ -110,6 +110,10 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="tcMyShows.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="tcShowsImport.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
