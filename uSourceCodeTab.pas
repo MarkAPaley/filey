@@ -170,13 +170,15 @@ begin
   Guard := TDataLayoutGuard.CreateLayOut(ASynEdit);
   ASynEdit.Color := clWhiteSmoke;
   ASynEdit.ReadOnly := True;
-  FP.Attribute[Ord(tkComment)].Foreground := clGreen;
-  FP.Attribute[Ord(tkDirective)].Foreground := clMaroon;
-  FP.Attribute[Ord(tkKey)].Foreground := clBlue;
-  FP.Attribute[Ord(tkKey)].Style := [fsBold];
-  FP.Attribute[Ord(tkNumber)].Foreground := clOrange;
-  FP.Attribute[Ord(tkString)].Foreground := clGray;
-  FP.Attribute[Ord(tkSymbol)].Foreground := clNavy;
+  // By name: Attribute[] is indexed by the order the highlighter keeps its
+  // attributes in, not by its token kinds (tkComment, ...).
+  FP.CommentAttri.Foreground := clGreen;
+  FP.DirectiveAttri.Foreground := clMaroon;
+  FP.KeyAttri.Foreground := clBlue;
+  FP.KeyAttri.Style := [fsBold];
+  FP.NumberAttri.Foreground := clOrange;
+  FP.StringAttri.Foreground := clGray;
+  FP.SymbolAttri.Foreground := clNavy;
 end;
 
 function CompareSourceTabs(List: TStringList;
