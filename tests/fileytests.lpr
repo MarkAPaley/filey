@@ -38,7 +38,7 @@ uses
   tcEpisodeImport, tcEpsPrefetch, tcWebAddress, tcEpisodeMatching, tcReleaseGroup, tcUtils, tcHTTPTrust,
   tcToolDiscovery,
   tcRenameEngine, tcMKVEdit, tcAboutReport, tcTranslations, tcReadmeLinks,
-  tcResourceExtractor, tcMyShows, tcShowsImport, tcSourceCodeTab, tcSourceZip,
+  tcResourceExtractor, tcMyShows, tcTVmaze, tcShowsImport, tcSourceCodeTab, tcSourceZip,
   tcMKVBatch, tcNewName, tcShowsFilter, tcTableFields, tcUndoLogGrid,
   tcVideoProbe, tcMKVReader, tcMKVWriter, tcMP4Reader, tcGuards;
 

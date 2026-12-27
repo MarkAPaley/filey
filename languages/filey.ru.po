@@ -1701,6 +1701,47 @@ msgstr "%s. Некоторые найдены; всё ещё отсутству�
 msgid "%s. Still not found: %s."
 msgstr "%s. По-прежнему не найдены: %s."
 
+#: ustrings.rstvmazeask
+#, object-pascal-format
+msgid ""
+"No show in filey's list, which comes from epguides.com, is called \"%s\".\n"
+"\n"
+"May filey look up such shows on TVmaze.com? It sends TVmaze only the show's title, as read from the file name.\n"
+"\n"
+"You can change this in the Settings menu."
+msgstr ""
+"В списке filey, полученном с epguides.com, нет сериала «%s».\n"
+"\n"
+"Разрешить filey искать такие сериалы на TVmaze.com? На TVmaze отправляется только название сериала, прочитанное из имени файла.\n"
+"\n"
+"Это можно изменить в меню «Настройки»."
+
+#: ustrings.rstvmazemenu
+msgid "Look up other shows on TVmaze.com"
+msgstr "Искать другие сериалы на TVmaze.com"
+
+#: ustrings.rstvmazesearching
+#, object-pascal-format
+msgid "Looking for \"%s\" on TVmaze.com..."
+msgstr "Поиск «%s» на TVmaze.com..."
+
+#: ustrings.rstvmazeuse
+#, object-pascal-format
+msgid ""
+"TVmaze.com has this show:\n"
+"\n"
+"%s\n"
+"%s\n"
+"\n"
+"Add it to your shows, and use it for \"%s\"?"
+msgstr ""
+"На TVmaze.com есть этот сериал:\n"
+"\n"
+"%s\n"
+"%s\n"
+"\n"
+"Добавить его к вашим сериалам и использовать для «%s»?"
+
 #: ustrings.rstypewebaddresshint
 msgid "Type an epguides.com address, then press Enter or click Go!"
 msgstr "Введите адрес на epguides.com, затем нажмите Enter или кнопку Go!"

@@ -1,16 +1,22 @@
 Privacy Policy
 
-Last updated: 6 December 2026
+Last updated: 27 December 2026
 
 filey (this “App”) does not collect personal information, and sends
 nothing about you or your files to its author or to anyone else. It has
-no accounts, advertising, analytics or telemetry.
+no accounts, advertising, analytics or telemetry. The one exception is a
+show's title, sent to TVmaze.com if you allow it (see below).
 
 What the App connects to
 
   * epguides.com - to look up the TV series you choose, the App
     downloads epguides.com's list of shows and the pages of those
     series.
+  * TVmaze.com - only if you allow it: when epguides.com's list has no
+    show with the title in a file's name, the App sends that title to
+    TVmaze.com to search for it, and downloads the episode list of a
+    show you accept. You are asked first, and can change your answer in
+    the Settings menu.
   * Web sites you open in the Browser tab - the App downloads the page
     you ask for and its images, as any web browser would. It keeps no
     cookies, and forgets its history and images when it closes.

@@ -1701,6 +1701,47 @@ msgstr "%s. 일부를 찾았습니다. 아직 없는 프로그램: %s."
 msgid "%s. Still not found: %s."
 msgstr "%s. 여전히 찾을 수 없음: %s."
 
+#: ustrings.rstvmazeask
+#, object-pascal-format
+msgid ""
+"No show in filey's list, which comes from epguides.com, is called \"%s\".\n"
+"\n"
+"May filey look up such shows on TVmaze.com? It sends TVmaze only the show's title, as read from the file name.\n"
+"\n"
+"You can change this in the Settings menu."
+msgstr ""
+"epguides.com에서 가져온 filey의 목록에 \"%s\"(이)라는 쇼가 없습니다.\n"
+"\n"
+"이런 쇼를 TVmaze.com에서 찾아볼까요? 파일 이름에서 읽은 쇼 제목만 TVmaze로 전송됩니다.\n"
+"\n"
+"이 선택은 설정 메뉴에서 바꿀 수 있습니다."
+
+#: ustrings.rstvmazemenu
+msgid "Look up other shows on TVmaze.com"
+msgstr "다른 쇼를 TVmaze.com에서 찾기"
+
+#: ustrings.rstvmazesearching
+#, object-pascal-format
+msgid "Looking for \"%s\" on TVmaze.com..."
+msgstr "TVmaze.com에서 \"%s\" 찾는 중..."
+
+#: ustrings.rstvmazeuse
+#, object-pascal-format
+msgid ""
+"TVmaze.com has this show:\n"
+"\n"
+"%s\n"
+"%s\n"
+"\n"
+"Add it to your shows, and use it for \"%s\"?"
+msgstr ""
+"TVmaze.com에 다음 쇼가 있습니다:\n"
+"\n"
+"%s\n"
+"%s\n"
+"\n"
+"내 쇼에 추가하고 \"%s\"에 사용할까요?"
+
 #: ustrings.rstypewebaddresshint
 msgid "Type an epguides.com address, then press Enter or click Go!"
 msgstr "epguides.com 주소를 입력한 다음 Enter를 누르거나 Go!를 클릭하세요"

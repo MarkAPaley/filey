@@ -38,7 +38,8 @@ uses
   TypInfo, uBrowser, uBrowserTab, uDBF, uDBFManager, uDesktopIntegration,
   uEpGuideScraping, uEpisodeImport, uEpisodeMatching, uEpsPrefetch,
   uManagedUtils,
-  uReadmeTab, uResourceExtractor, uMyShows, uShowsImport, uSourceCodeTab, uSourceZip,
+  uReadmeTab, uResourceExtractor, uMyShows, uTVmaze, uShowsImport,
+  uSourceCodeTab, uSourceZip,
   uAboutReport, uMKVBatch, uMKVEdit, uOSDetector, uRenameEngine,
   uTerminal, uToolDiscovery, uUtils, uNewName, uRunEx, uShowsFilter,
   uTableFields, uUndoLogGrid, uVideoProbe, uZipExtract, Zipper;
@@ -283,6 +284,10 @@ type
     // Sources copies it, as what it makes goes to everyone.
     FMyShows: TMyShows;
     FLeaveOutMyShows: Boolean;
+    // Settings menu > Look up other shows on TVmaze.com.
+    FTVmazeMenu: TMenuItem;
+    // The titles (Key) already looked up there since filey started.
+    FTVmazeTried: TSmartStrings;
     // Runs once typing in ShowsFilterEdit pauses (SHOWS_FILTER_DELAY_MS).
     // Enabled = the box has text the grid isn't filtered on yet.
     FShowsFilterTimer: TTimer;
@@ -407,6 +412,19 @@ type
     function GetUndo: Boolean;
     procedure IHtmlViewer1LinkClick(Sender: TObject;
       const SRC: ThtString; var Handled: Boolean);
+    // Looks LIST's current title up on TVmaze.com, when no show has just that
+    // title, and adds what it finds to the user's own shows, both only if
+    // the user says so. The show's title, or ''.
+    function FindTitleOnTVmaze: String;
+    function FindTitleInShows: String;
+    // Downloads AURL from TVmaze's API; a failure is logged, and False.
+    function GetFromTVmaze(const AURL: String; out AContent: String): Boolean;
+    // Whether to look shows up there: asked once, then as the menu has it.
+    function MayUseTVmaze(const ATitle: String): Boolean;
+    procedure SetTVmazeUse(AUse: Boolean);
+    procedure TVmazeMenuClick(Sender: TObject);
+    // The web page with SHOWS' current show's episodes; '' for none.
+    function ShowPageURL: String;
     // Puts myshows.txt's shows into SHOWS.DBF, where they are missing.
     procedure MergeMyShows;
     // SHOWS.DBF's events, to keep myshows.txt in step with shows added,
@@ -954,6 +972,8 @@ const
   // can't drift apart on spelling.
   INI_KEY_RESERVED_CHARACTERS = 'ReservedCharacters';
   INI_KEY_WORD_SEPARATOR = 'WordSeparator';
+  // 1 or 0; missing until the user has been asked (MayUseTVmaze).
+  INI_KEY_TVMAZE = 'LookUpOnTVmaze';
   RESERVED_CHAR_INI_VALUES: array[TReservedCharStyle] of String =
     ('lookalike', 'underscore');
   WORD_SEPARATOR_INI_VALUES: array[TWordSeparator] of String =
@@ -1659,7 +1679,7 @@ procedure TForm1.actSelectExecute(Sender: TObject);
       // Not loaded into the Browser tab here: that would download the page
       // a second time on every selection, and ParseHTMLToMemo doesn't use
       // it. tsBrowserShow shows g.URL when the tab is next opened.
-      g.URL := sb([g.EpGuidesURL, FFields.ShowsDirectory, '/']);
+      g.URL := ShowPageURL;
       ParseHTMLToMemo;
       actMemoToEpsExecute(Form1);
       FFields.SetValue(dbShows, 'LOOKUPDATE', g.Today);
@@ -2206,8 +2226,24 @@ var
   MyVarArray: variant;
   s1: String = '';
   s2: String = '';
+  sDate: String = '';
   sFinalResult: String = '';
   Parts: TNameParts;
+
+// By its number or, failing that, by the date it aired, which starts the
+// episode name of a file with both (TEpisodeMatcher.ReadFileName).
+  function FindEpisode: Boolean;
+  begin
+    sDate := '';
+    Result := db.Locate('TITLE;EPNUM', MyVarArray, [loCaseInsensitive]);
+    if Result then Exit;
+    sDate := Copy(FFields.ListEpName, 1, 10);
+    Result := (Pos('-', sDate) = 5) and
+      FEpisodeMatcher.ValidateEpisodeNumber(sDate) and
+      db.Locate('TITLE;EPNUM', VarArrayOf([s1, sDate]), [loCaseInsensitive]);
+    if not Result then sDate := '';
+  end;
+
 begin
   g.LastTitleFound := FFields.ListTitle;
   SetShowsFilterText(g.FoundTitle);
@@ -2220,7 +2256,7 @@ begin
   db.Filtered := False;
   DBFRecordCountChanged(db);
   // First attempt: use case-insensitive locate
-  EpIsFound := db.Locate('TITLE;EPNUM', MyVarArray, [loCaseInsensitive]);
+  EpIsFound := FindEpisode;
   // Only download episodes if not already found — avoids redundant
   // downloads and prevents the DB being left in an unexpected state
   DebugLog('AssignFoundEp, EpIsFound= ' + IfThen(EpIsFound));
@@ -2228,7 +2264,7 @@ begin
   begin
     DownLoadEps;
     // Retry after download, still case-insensitive for robustness
-    EpIsFound := db.Locate('TITLE;EPNUM', MyVarArray, [loCaseInsensitive]);
+    EpIsFound := FindEpisode;
   end;
   if EpIsFound then
   begin
@@ -2236,7 +2272,8 @@ begin
     // As epguides spells it, spaces and all: ComposeNewName decides what
     // separates the words. (It used to be stored with spaces made dots,
     // which ComposeNewName could not tell from a real "Dr. Who" dot.)
-    FFields.ListEpName := FFields.EpsEpName;
+    // A date that found it is kept, in front.
+    FFields.ListEpName := Trim(sDate + ' ' + FFields.EpsEpName);
     FFields.ListDirectory := FFields.ShowsDirectory;
   end;
   Parts.Title := FFields.ListTitle;
@@ -3098,7 +3135,7 @@ begin
   if not (DataSet.Active or FDbf[dbEps].aDB.Active) then Exit;
   if not Assigned(FDbf[dbEps].aDB) then Exit;
   // don't try this until after Eps is created
-  g.URL := sb([g.EpGuidesURL, FFields.ShowsDirectory, '/']);
+  g.URL := ShowPageURL;
   FDbf[dbEps].aFilterText := FFields.ShowsTitle;
   curRec := FDbf[dbEps].aDB.PhysicalRecNo;
   if not FDbf[dbEps].aDB.Locate('TITLE', FFields.ShowsTitle, []) then
@@ -3416,7 +3453,7 @@ begin
   if FFields.ShowsLookUpDate = g.Today then Exit;
   // only 1 Lookup per day per show
   Busy := TSmartBusyState.Start(Form1, nil, StatusBar, False);
-  g.URL := g.EpGuidesURL + FFields.ShowsDirectory + '/';
+  g.URL := ShowPageURL;
   ParseHTMLToMemo;
   actMemoToEpsExecute(Self);
   FFields.SetValue(dbShows, 'LOOKUPDATE', g.Today);
@@ -3609,6 +3646,54 @@ begin
     db.Next;
   end;
   DebugLog('FindTitleByEpisodeName, Result= ' + Result);
+end;
+
+function TForm1.FindTitleInShows: String;
+begin
+  Result := FShowsFilter.Find(FFields.ListTitle);
+end;
+
+function TForm1.FindTitleOnTVmaze: String;
+var
+  AllShows: TSmartStrings;
+  Candidate: TTVmazeShow;
+  Found: TTVmazeShows;
+  s, sTitle: String;
+begin
+  Result := '';
+  sTitle := FFields.ListTitle;
+  // Only an episode's title is sent anywhere, and once.
+  if (sTitle.Key = '') or (FFields.ListEpNum = '') or
+    not g.IsInternetConnected or IsPhysicallyReadOnly(FDbf[dbShows].aDB) or
+    (FTVmazeTried.Value.IndexOf(sTitle.Key) >= 0) then Exit;
+  FTVmazeTried.Value.Add(sTitle.Key);
+  // "Days.of.Our.Lives" reads better, and searches the same, with spaces.
+  if Pos(' ', sTitle) = 0 then
+    sTitle := Trim(StringReplace(sTitle, '.', ' ', [rfReplaceAll]));
+  if FShowsFilter.HasWhole(sTitle) or not MayUseTVmaze(sTitle) then Exit;
+  StatusBar.Panels[0].Text := Format(rsTVmazeSearching, [sTitle]);
+  if not TryInitOpenSSL('FindTitleOnTVmaze') then Exit;
+  if not GetFromTVmaze(TVmazeSearchURL(sTitle), s) then Exit;
+  Found := ParseTVmazeSearch(s, sTitle);
+  if Length(Found) = 0 then Exit;
+  // One epguides has under another name ("The Office (US)") isn't offered.
+  ProcessCP1252CSV(AllShows.Value, CombinePath(g.OpPath, g.AllShowsTxt));
+  for Candidate in Found do
+  begin
+    s := EpguidesTitle(AllShows.Value, Candidate.Id);
+    if s = '' then Continue;
+    if Length(Found) = 1 then Result := FShowsFilter.Find(s);
+    Exit;
+  end;
+  for Candidate in Found do
+    if MessageDlgEx(Format(rsTVmazeUse, [Candidate.Description,
+      TVmazePageURL(Candidate.Id), sTitle]), mtConfirmation, [mbYes, mbNo]) =
+      mrYes then
+    begin
+      FMyShows.Put('', Candidate.Name, TVmazeDirectory(Candidate.Id));
+      MergeMyShows;
+      Exit(FShowsFilter.Find(Candidate.Name));
+    end;
 end;
 
 function TForm1.FindTitleWithYear: String;
@@ -3824,6 +3909,25 @@ begin
   db.FieldByName('AUDIOCHAN').AsString := Labels.AudioChan;
   db.FieldByName('SUBTITLES').AsString := Labels.Subtitles;
   db.Post;
+end;
+
+function TForm1.GetFromTVmaze(const AURL: String;
+  out AContent: String): Boolean;
+const
+  HTTP_TOO_MANY = 429;
+  PAUSE_MS = 3000;
+var
+  Client: TSmartHTTP;
+begin
+  Result := Client.Get(AURL, AContent);
+  // What TVmaze asks for when it is asked too often: a pause, then again.
+  if not Result and (Client.GetClient.ResponseStatusCode = HTTP_TOO_MANY) then
+  begin
+    Sleep(PAUSE_MS);
+    Result := Client.Get(AURL, AContent);
+  end;
+  if not Result then
+    LogError('GetFromTVmaze: ' + AURL + ': ' + Copy(AContent, 1, 200));
 end;
 
 function TForm1.GetUndo: Boolean;
@@ -4343,6 +4447,15 @@ begin
   DBFRecordCountChanged(db);
 end;
 
+function TForm1.MayUseTVmaze(const ATitle: String): Boolean;
+begin
+  if not Assigned(AppIni.Value) then Exit(False);
+  if not AppIni.Value.ValueExists(INI_MAIN, INI_KEY_TVMAZE) then
+    SetTVmazeUse(MessageDlgEx(Format(rsTVmazeAsk, [ATitle]), mtConfirmation,
+      [mbYes, mbNo]) = mrYes);
+  Result := AppIni.Value.ReadBool(INI_MAIN, INI_KEY_TVMAZE, False);
+end;
+
 procedure TForm1.MessageList(const Title: String; const SL: TStringList);
 var
   i: Integer = 0;
@@ -4632,6 +4745,7 @@ procedure TForm1.ParseHTMLToMemo;
 var
   Client: TSmartHTTP;
   HasTitle: Boolean = False;
+  iTVmaze: Integer;
   Rows: TEpGuideRows;
   s, sCurTitle: String;
 begin
@@ -4643,12 +4757,25 @@ begin
   if not TryInitOpenSSL('ParseHTMLToMemo') then Exit;
   // Fetched ahead, along with the other shows' pages, if this lookup spans
   // several shows (uEpsPrefetch); otherwise fetched now.
-  if not FEpsPrefetch.Take(g.URL, s) then Client.Get(g.URL, s);
+  iTVmaze := TVmazeId(FFields.ShowsDirectory);
+  if g.URL <> TVmazePageURL(iTVmaze) then iTVmaze := 0;
+  if iTVmaze > 0 then
+  begin
+    if not GetFromTVmaze(TVmazeEpisodesURL(iTVmaze), s) then Exit;
+  end
+  else if not FEpsPrefetch.Take(g.URL, s) then Client.Get(g.URL, s);
   if s.IsEmpty then Exit;
   // Not a TDataLayoutGuard: it would hold up the whole form's layout.
   Memo1.Lines.BeginUpdate;
   try
-    Rows := ParseEpGuidesPage(s, sCurTitle, HasTitle);
+    if iTVmaze > 0 then
+    begin
+      Rows := ParseTVmazeEpisodes(s);
+      sCurTitle := FFields.ShowsTitle;
+      HasTitle := True;
+    end
+    else
+      Rows := ParseEpGuidesPage(s, sCurTitle, HasTitle);
     if HasTitle then Memo1.Lines.Add(sCurTitle);
     FEpisodeImport.AddRows(sCurTitle, Rows);
   finally
@@ -4746,7 +4873,8 @@ begin
   g.WasSelected := False;
   g.FoundTitle := TLookupRunner.Start
     //.OnError(DebugLog) // Inject your existing LogError method here
-    .TryValue(FShowsFilter.Find(FFields.ListTitle))
+    .TryMethod(@FindTitleOnTVmaze)
+    .TryMethod(@FindTitleInShows)
     .TryValue(FindTitleByEpisodeName).TryMethod(@FindTitleWithYear)
     .TryValue(FShowsFilter.Find(g.LastTitleFound))
     .TryMethod(@FindTitleByDirectory).ElseExec(@SelectAShow).FoundValue;
@@ -6276,6 +6404,12 @@ begin
   SetupReadme;
   SetupSourceCode;
   SetupNameStyleMenu;
+  FTVmazeMenu := TMenuItem.Create(Self);
+  FTVmazeMenu.Caption := rsTVmazeMenu;
+  FTVmazeMenu.OnClick := @TVmazeMenuClick;
+  FTVmazeMenu.Checked := Assigned(AppIni.Value) and
+    AppIni.Value.ReadBool(INI_MAIN, INI_KEY_TVMAZE, False);
+  MenuSettings.Add(FTVmazeMenu);
   SetupLanguageMenu;
   TranslateFormTexts;
   // Set here, overriding uMain.lfm. The .lfm's set included ofShowHelp,
@@ -6421,6 +6555,32 @@ end;
 procedure TForm1.ShowsFilterEditButtonClick(Sender: TObject);
 begin
   ClearShowsFilter;
+end;
+
+// Written at once, so a crash doesn't lose the answer.
+procedure TForm1.SetTVmazeUse(AUse: Boolean);
+begin
+  FTVmazeMenu.Checked := AUse;
+  if Assigned(AppIni.Value) and not g.IsIniFileDeleted then
+    AppIni.Value.WriteBool(INI_MAIN, INI_KEY_TVMAZE, AUse);
+end;
+
+procedure TForm1.TVmazeMenuClick(Sender: TObject);
+begin
+  SetTVmazeUse(not FTVmazeMenu.Checked);
+  // Those looked up while it was off weren't.
+  FTVmazeTried.Value.Clear;
+end;
+
+function TForm1.ShowPageURL: String;
+var
+  sDir: String;
+begin
+  sDir := FFields.ShowsDirectory;
+  if sDir = '' then Result := ''
+  else if TVmazeId(sDir) > 0 then Result := TVmazePageURL(TVmazeId(sDir))
+  else
+    Result := sb([g.EpGuidesURL, sDir, '/']);
 end;
 
 procedure TForm1.ShowsAfterDelete(DataSet: TDataSet);

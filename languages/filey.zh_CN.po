@@ -1701,6 +1701,47 @@ msgstr "%s。已找到部分程序；仍缺少：%s。"
 msgid "%s. Still not found: %s."
 msgstr "%s。仍未找到：%s。"
 
+#: ustrings.rstvmazeask
+#, object-pascal-format
+msgid ""
+"No show in filey's list, which comes from epguides.com, is called \"%s\".\n"
+"\n"
+"May filey look up such shows on TVmaze.com? It sends TVmaze only the show's title, as read from the file name.\n"
+"\n"
+"You can change this in the Settings menu."
+msgstr ""
+"filey 的列表（来自 epguides.com）中没有名为“%s”的节目。\n"
+"\n"
+"是否允许 filey 在 TVmaze.com 上查找此类节目？只会把从文件名中读取的节目名称发送给 TVmaze。\n"
+"\n"
+"您可以在“设置”菜单中更改此选项。"
+
+#: ustrings.rstvmazemenu
+msgid "Look up other shows on TVmaze.com"
+msgstr "在 TVmaze.com 上查找其他节目"
+
+#: ustrings.rstvmazesearching
+#, object-pascal-format
+msgid "Looking for \"%s\" on TVmaze.com..."
+msgstr "正在 TVmaze.com 上查找“%s”..."
+
+#: ustrings.rstvmazeuse
+#, object-pascal-format
+msgid ""
+"TVmaze.com has this show:\n"
+"\n"
+"%s\n"
+"%s\n"
+"\n"
+"Add it to your shows, and use it for \"%s\"?"
+msgstr ""
+"TVmaze.com 上有这个节目：\n"
+"\n"
+"%s\n"
+"%s\n"
+"\n"
+"是否将其添加到您的节目，并用于“%s”？"
+
 #: ustrings.rstypewebaddresshint
 msgid "Type an epguides.com address, then press Enter or click Go!"
 msgstr "输入 epguides.com 网址，然后按 Enter 或单击 Go!"

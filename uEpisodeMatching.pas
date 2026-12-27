@@ -585,6 +585,8 @@ var
 begin
   Result := '';
   if s.IsEmpty then Exit;
+  // The date it aired, for a daily show, is kept as it is.
+  if IsIsoDate(s) then Exit(s);
   // 'S' is deliberately NOT in Delims - adding it there would make a
   // LEADING delimiter split field 1 as empty, breaking plain "1x01" input.
   // Instead, strip a leading S/s once, up front, so this function's own
@@ -952,7 +954,8 @@ begin
     end
     else
       Continue;
-    if (sDir <> '') and (sDate <> AToday) then
+    // One with a ':' isn't an epguides folder (uTVmaze).
+    if (sDir <> '') and (Pos(':', sDir) = 0) and (sDate <> AToday) then
     begin
       sURL := ABaseURL + sDir + '/';
       if Result.IndexOf(sURL) < 0 then Result.Add(sURL);

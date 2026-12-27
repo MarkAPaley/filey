@@ -560,6 +560,9 @@ begin
   // A show with no folder can't be fetched either.
   AssertEquals('', Pages(['alpha', 'beta'], ['alpha', 'Alpha', '',
     'beta', '  ', '']));
+  // Nor can one of TVmaze's from epguides.
+  AssertEquals('', Pages(['alpha', 'beta'], ['alpha', 'Alpha', '',
+    'beta', 'tvmaze:812', '']));
 end;
 
 procedure TEpsPagePlanTests.LookedUpTodayIsNot;
@@ -618,6 +621,7 @@ begin
   AssertEquals('S01E05', FMatcher.FormatEpStr('s1e5'));
   AssertEquals('S01E05', FMatcher.FormatEpStr('1x05'));
   AssertEquals('S01E05', FMatcher.FormatEpStr('S01E05'));
+  AssertEquals('2018-03-01', FMatcher.FormatEpStr('2018-03-01'));
 end;
 
 procedure TEpisodeMatchingTests.ValidateEpisodeNumber;
