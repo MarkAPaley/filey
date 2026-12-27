@@ -3685,33 +3685,8 @@ begin
   // rather than unloading OpenSSL underneath it.
   WaitForBrowserThreads(2000);
 
-  // Must run before `inherited Destroy`'s automatic owner-cascade gets to
-  // the source-view controls. TSourceCodeTab's TSourceViewManager
-  // (AddSourceView) creates each TabSheet/BitBtn/EditButton/Panel/SynEdit
-  // with its LCL parent as OWNER
-  // (not just visual Parent), so the LCL will free all of them on its own
-  // the moment the owning PageControl is destroyed - which happens
-  // automatically as part of TForm1's own teardown, with no way for
-  // the manager's record fields to find out.
-
-  // Normally that's harmless: LazyLoadSourceCode already calls
-  // FSourceTab.Clear when you go to another tab, which empties the
-  // arrays, so the record's own Finalize operator later finds nothing to
-  // do. But if the app closes while tsSourceCode is still the active tab,
-  // that never happens - so FTabSheets/FBitBtnNexts/etc are
-  // still populated when TForm1 starts destructing. The LCL's automatic
-  // cascade then frees the controls first (as a side effect of freeing
-  // the PageControl), and the manager's Finalize - which runs only when
-  // FSourceTab itself is freed, as the form comes apart - tries to free them
-  // again. Assigned() doesn't catch this: the pointer isn't nil, it's
-  // just dangling, so the second Free is a genuine double-free -> GPF.
-
-  // Calling Clear here guarantees it always runs exactly once, on live
-  // objects, before that cascade starts - so there's nothing left for the
-  // automatic cascade OR the later record Finalize to double-free.
-  if Assigned(FSourceTab) then FSourceTab.Clear;
-  // As FBrowser and FReadme above: freed with the form, after this.
-  FSourceTab := nil;
+  // Frees its tabs too, while everything their events use is still here.
+  FreeAndNil(FSourceTab);
   FreeAndNil(FEpsPrefetch);
   FreeAndNil(FEpisodeImport);
   FreeAndNil(FEpisodeMatcher);

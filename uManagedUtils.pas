@@ -293,21 +293,6 @@ type
     procedure Restore;
   end;
 
-  { TSmartBitBtn }
-  TSmartBitBtn = record
-  private
-    FInstance: TBitBtn;
-    procedure Free;
-    function GetValue: TBitBtn;
-
-  public
-    class operator Finalize(var aRecord: TSmartBitBtn);
-    class operator Initialize(var aRecord: TSmartBitBtn);
-    procedure Setup(AParent: TWinControl; const ACaption: String;
-      AKind: TBitBtnKind = bkOK);
-    property Value: TBitBtn read GetValue;
-  end;
-
   { TSmartBitmap }
   TSmartBitmap = record
   private
@@ -363,21 +348,6 @@ type
     procedure Setup(const ACaption: String = ''; AFont: TFont = nil);
     function ShowModal: TModalResult;
     property Value: TManagedDialogForm read GetValue;
-  end;
-
-  { TSmartEditButton }
-  TSmartEditButton = record
-  private
-    FInstance: TEditButton;
-    procedure Free;
-    function GetValue: TEditButton;
-
-  public
-    class operator Finalize(var aRecord: TSmartEditButton);
-    class operator Initialize(var aRecord: TSmartEditButton);
-    procedure Setup(AParent: TWinControl; const AText: String = '';
-      AAlign: TAlign = alNone);
-    property Value: TEditButton read GetValue;
   end;
 
   { TSmartFileSearcher }
@@ -550,20 +520,6 @@ type
     property Value: TMemoryStream read GetValue write SetValue;
   end;
 
-  { TSmartPanel }
-  TSmartPanel = record
-  private
-    FInstance: TPanel;
-    procedure Free;
-    function GetValue: TPanel;
-
-  public
-    class operator Finalize(var aRecord: TSmartPanel);
-    class operator Initialize(var aRecord: TSmartPanel);
-    procedure Setup(AParent: TWinControl; AAlign: TAlign = alNone);
-    property Value: TPanel read GetValue;
-  end;
-
   { TSmartProcess }
   TSmartProcess = record
   private
@@ -638,34 +594,6 @@ type
     property Value: TStringStream read GetValue;
   end;
 
-  { TSmartSynEdit }
-  TSmartSynEdit = record
-  private
-    FInstance: TCustomControl;
-    procedure Free;
-    function GetValue: TCustomControl;
-
-  public
-    class operator Finalize(var aRecord: TSmartSynEdit);
-    class operator Initialize(var aRecord: TSmartSynEdit);
-    procedure Setup(AParent: TWinControl; AAlign: TAlign = alClient);
-    property Value: TCustomControl read GetValue;
-  end;
-
-  { TSmartTabSheet }
-  TSmartTabSheet = record
-  private
-    FInstance: TTabSheet;
-    procedure Free;
-    function GetValue: TTabSheet;
-    procedure Setup(APageControl: TPageControl; const ACaption: String);
-
-  public
-    class operator Finalize(var aRecord: TSmartTabSheet);
-    class operator Initialize(var aRecord: TSmartTabSheet);
-    property Value: TTabSheet read GetValue;
-  end;
-
   { TSmartUnzipper }
   TSmartUnzipper = record
   private
@@ -728,22 +656,32 @@ type
   //  COMPOSITE RAII RECORDS  (depend on simpler types above)
   // =============================================================================
 
+  { TSourceView }
+  // One source file's tab and the controls on it. References only: the page
+  // control owns Sheet, and Sheet owns the others.
+  TSourceView = record
+    BitBtnNext: TBitBtn;
+    BitBtnPrev: TBitBtn;
+    EditButton: TEditButton;
+    Panel: TPanel;
+    Sheet: TTabSheet;
+    SynEdit: TSynEdit;
+  end;
+
   { TSourceViewManager }
+  // Makes the source views and keeps track of them, but doesn't own them:
+  // the LCL frees them with their page control, and nothing is freed when
+  // this record goes. Clear frees them sooner; Forget is for when the page
+  // control has gone (or is going) and takes them with it.
   TSourceViewManager = record
   private
-    FBitBtnNexts: array of TSmartBitBtn;
-    FBitBtnPrevs: array of TSmartBitBtn;
-    FEditButtons: array of TSmartEditButton;
-    FPanels: array of TSmartPanel;
-    FSynEdits: array of TSmartSynEdit;
-    FTabSheets: array of TSmartTabSheet;
+    FViews: array of TSourceView;
 
   public
-    class operator Finalize(var aRecord: TSourceViewManager);
-    class operator Initialize(var {%H-}aRecord: TSourceViewManager);
     procedure AddSourceView(APageControl: TPageControl;
       const ATitle, APath: String);
     procedure Clear;
+    procedure Forget;
     function GetBitBtnNext(Index: Integer): TBitBtn;
     function GetBitBtnPrev(Index: Integer): TBitBtn;
     function GetCount: Integer;
@@ -1619,38 +1557,6 @@ begin
   FIsBreak := AValue;
 end;
 
-class operator TSmartBitBtn.Initialize(var aRecord: TSmartBitBtn);
-begin
-  aRecord.FInstance := nil;
-end;
-
-class operator TSmartBitBtn.Finalize(var aRecord: TSmartBitBtn);
-begin
-  FreeAndNil(aRecord.FInstance);
-end;
-
-function TSmartBitBtn.GetValue: TBitBtn;
-begin
-  if not Assigned(FInstance) then
-    raise Exception.Create('TSmartBitBtn not initialized. Call Setup first.');
-  Result := FInstance;
-end;
-
-procedure TSmartBitBtn.Setup(AParent: TWinControl; const ACaption: String;
-  AKind: TBitBtnKind);
-begin
-  if Assigned(FInstance) then FInstance.Free;
-  FInstance := TBitBtn.Create(AParent);
-  FInstance.Parent := AParent;
-  FInstance.Caption := ACaption;
-  FInstance.Kind := AKind;
-end;
-
-procedure TSmartBitBtn.Free;
-begin
-  if Assigned(FInstance) then FreeAndNil(FInstance);
-end;
-
 class function TSmartBusyState.Start(AForm: TForm; ACleanup: TRunnerNotify;
   AStatusControl: TControl; ADisableUI: Boolean): TSmartBusyState;
 begin
@@ -1821,41 +1727,6 @@ end;
 function TSmartDialogForm.ShowModal: TModalResult;
 begin
   Result := Value.ShowModal;
-end;
-
-class operator TSmartEditButton.Initialize(var aRecord: TSmartEditButton);
-begin
-  aRecord.FInstance := nil;
-end;
-
-class operator TSmartEditButton.Finalize(var aRecord: TSmartEditButton);
-begin
-  FreeAndNil(aRecord.FInstance);
-end;
-
-function TSmartEditButton.GetValue: TEditButton;
-begin
-  if not Assigned(FInstance) then
-    raise Exception.Create(
-      'TSmartEditButton not initialized. Call Setup first.');
-  Result := FInstance;
-end;
-
-procedure TSmartEditButton.Setup(AParent: TWinControl;
-  const AText: String; AAlign: TAlign);
-begin
-  if Assigned(FInstance) then FInstance.Free;
-  FInstance := TEditButton.Create(AParent);
-  FInstance.Parent := AParent;
-  FInstance.Text := AText;
-  FInstance.Align := AAlign;
-  FInstance.ButtonCaption := '...';
-  FInstance.ButtonWidth := 23;
-end;
-
-procedure TSmartEditButton.Free;
-begin
-  if Assigned(FInstance) then FreeAndNil(FInstance);
 end;
 
 class operator TSmartFileSearcher.Initialize(var aRecord: TSmartFileSearcher);
@@ -2536,38 +2407,6 @@ begin
   FStream := AValue;
 end;
 
-class operator TSmartPanel.Initialize(var aRecord: TSmartPanel);
-begin
-  aRecord.FInstance := nil;
-end;
-
-class operator TSmartPanel.Finalize(var aRecord: TSmartPanel);
-begin
-  FreeAndNil(aRecord.FInstance);
-end;
-
-procedure TSmartPanel.Free;
-begin
-  if Assigned(FInstance) then FreeAndNil(FInstance);
-end;
-
-function TSmartPanel.GetValue: TPanel;
-begin
-  if not Assigned(FInstance) then
-    raise Exception.Create('TSmartPanel not initialized. Call Setup first.');
-  Result := FInstance;
-end;
-
-procedure TSmartPanel.Setup(AParent: TWinControl; AAlign: TAlign);
-begin
-  if Assigned(FInstance) then FInstance.Free;
-  FInstance := TPanel.Create(AParent);
-  FInstance.Parent := AParent;
-  FInstance.Align := AAlign;
-  FInstance.BevelOuter := bvNone;
-  FInstance.Caption := '';
-end;
-
 class operator TSmartProcess.Initialize(var aRecord: TSmartProcess);
 begin
   aRecord.FInstance := nil;
@@ -2732,36 +2571,6 @@ begin
   end;
 end;
 
-class operator TSmartSynEdit.Initialize(var aRecord: TSmartSynEdit);
-begin
-  aRecord.FInstance := nil;
-end;
-
-class operator TSmartSynEdit.Finalize(var aRecord: TSmartSynEdit);
-begin
-  FreeAndNil(aRecord.FInstance);
-end;
-
-procedure TSmartSynEdit.Free;
-begin
-  if Assigned(FInstance) then FreeAndNil(FInstance);
-end;
-
-function TSmartSynEdit.GetValue: TCustomControl;
-begin
-  if not Assigned(FInstance) then
-    raise Exception.Create('TSmartSynEdit not initialized. Call Setup first.');
-  Result := FInstance;
-end;
-
-procedure TSmartSynEdit.Setup(AParent: TWinControl; AAlign: TAlign);
-begin
-  if Assigned(FInstance) then FInstance.Free;
-  FInstance := TSynEdit.Create(AParent);
-  FInstance.Parent := AParent;
-  FInstance.Align := AAlign;
-end;
-
 // Turns a caption like 'uUtils.pas' into a valid, stable component Name
 // ('tsSrc_uUtils_pas') so dynamically-created source-code tab sheets can be
 // identified by SaveSettings/LoadConfiguration across sessions, rather than
@@ -2796,47 +2605,6 @@ begin
     Candidate := 'tsSrc_' + Sanitized + '_' + IntToStr(Suffix);
   end;
   Result := Candidate;
-end;
-
-class operator TSmartTabSheet.Initialize(var aRecord: TSmartTabSheet);
-begin
-  aRecord.FInstance := nil;
-end;
-
-class operator TSmartTabSheet.Finalize(var aRecord: TSmartTabSheet);
-begin
-  if Assigned(aRecord.FInstance) then
-  begin
-    // LCL's Free on a TabSheet automatically removes it from its PageControl
-    aRecord.FInstance.Free;
-    aRecord.FInstance := nil;
-  end;
-end;
-
-procedure TSmartTabSheet.Free;
-begin
-  FreeAndNil(FInstance);
-end;
-
-function TSmartTabSheet.GetValue: TTabSheet;
-begin
-  if not Assigned(FInstance) then
-    raise Exception.Create(
-      'TSmartTabSheet not initialized. Call Setup first.');
-  Result := FInstance;
-end;
-
-procedure TSmartTabSheet.Setup(APageControl: TPageControl;
-  const ACaption: String);
-begin
-  if Assigned(FInstance) then FInstance.Free;
-  FInstance := TTabSheet.Create(APageControl);
-  FInstance.PageControl := APageControl;
-  if ACaption <> '' then
-  begin
-    FInstance.Caption := ACaption;
-    FInstance.Name := MakeUniqueTabSheetName(APageControl, ACaption);
-  end;
 end;
 
 class operator TSmartUnzipper.Initialize(var aRecord: TSmartUnzipper);
@@ -2967,95 +2735,96 @@ begin
   if Assigned(FInstance) then FreeAndNil(FInstance);
 end;
 
-class operator TSourceViewManager.Initialize(
-  var {%H-}aRecord: TSourceViewManager);
-begin
-  // Dynamic arrays initialise to length 0 – no extra work needed
-end;
-
-class operator TSourceViewManager.Finalize(var aRecord: TSourceViewManager);
-begin
-  aRecord.Clear;
-end;
-
 procedure TSourceViewManager.AddSourceView(APageControl: TPageControl;
   const ATitle, APath: String);
 var
-  NewIdx: Integer = 0;
+  View: TSourceView;
 begin
-  NewIdx := Length(FTabSheets);
-  SetLength(FTabSheets, NewIdx + 1);
-  SetLength(FBitBtnNexts, NewIdx + 1);
-  SetLength(FBitBtnPrevs, NewIdx + 1);
-  SetLength(FEditButtons, NewIdx + 1);
-  SetLength(FPanels, NewIdx + 1);
-  SetLength(FSynEdits, NewIdx + 1);
-
-  FTabSheets[NewIdx].Setup(APageControl, ATitle);
-  FBitBtnNexts[NewIdx].Setup(FTabSheets[NewIdx].Value, ATitle, bkCustom);
-  FBitBtnPrevs[NewIdx].Setup(FTabSheets[NewIdx].Value, ATitle, bkCustom);
-  FEditButtons[NewIdx].Setup(FTabSheets[NewIdx].Value, ATitle, alClient);
-  FPanels[NewIdx].Setup(FTabSheets[NewIdx].Value, alTop);
-  FSynEdits[NewIdx].Setup(FTabSheets[NewIdx].Value, alClient);
-  FPanels[NewIdx].Value.Caption := ' ' + APath; // Little padding for the path
+  View := Default(TSourceView);
+  View.Sheet := TTabSheet.Create(APageControl);
+  View.Sheet.PageControl := APageControl;
+  if ATitle <> '' then
+  begin
+    View.Sheet.Caption := ATitle;
+    View.Sheet.Name := MakeUniqueTabSheetName(APageControl, ATitle);
+  end;
+  // Each control's owner is the sheet, so freeing the sheet frees them all.
+  View.BitBtnNext := TBitBtn.Create(View.Sheet);
+  View.BitBtnNext.Parent := View.Sheet;
+  View.BitBtnNext.Caption := ATitle;
+  View.BitBtnNext.Kind := bkCustom;
+  View.BitBtnPrev := TBitBtn.Create(View.Sheet);
+  View.BitBtnPrev.Parent := View.Sheet;
+  View.BitBtnPrev.Caption := ATitle;
+  View.BitBtnPrev.Kind := bkCustom;
+  View.EditButton := TEditButton.Create(View.Sheet);
+  View.EditButton.Parent := View.Sheet;
+  View.EditButton.Text := ATitle;
+  View.EditButton.Align := alClient;
+  View.EditButton.ButtonCaption := '...';
+  View.EditButton.ButtonWidth := 23;
+  View.Panel := TPanel.Create(View.Sheet);
+  View.Panel.Parent := View.Sheet;
+  View.Panel.Align := alTop;
+  View.Panel.BevelOuter := bvNone;
+  View.Panel.Caption := ' ' + APath; // Little padding for the path
+  View.SynEdit := TSynEdit.Create(View.Sheet);
+  View.SynEdit.Parent := View.Sheet;
+  View.SynEdit.Align := alClient;
+  SetLength(FViews, Length(FViews) + 1);
+  FViews[High(FViews)] := View;
 end;
 
 procedure TSourceViewManager.Clear;
 var
-  i: Integer = 0;
+  i: Integer;
+  Views: array of TSourceView;
 begin
-  if Length(FTabSheets) = 0 then Exit;
-  // Free in reverse order; tab last since it is parent of the others
-  for i := High(FTabSheets) downto 0 do
-  begin
-    FBitBtnNexts[i].Free;
-    FBitBtnPrevs[i].Free;
-    FEditButtons[i].Free;
-    FPanels[i].Free;
-    FSynEdits[i].Free;
-    FTabSheets[i].Free;
-  end;
-  SetLength(FTabSheets, 0);
-  SetLength(FBitBtnNexts, 0);
-  SetLength(FBitBtnPrevs, 0);
-  SetLength(FEditButtons, 0);
-  SetLength(FPanels, 0);
-  SetLength(FSynEdits, 0);
+  // Forgotten before they're freed: freeing a tab can fire events that come
+  // back here, and must not find controls that are half gone.
+  Views := FViews;
+  Forget;
+  for i := High(Views) downto 0 do Views[i].Sheet.Free;
+end;
+
+procedure TSourceViewManager.Forget;
+begin
+  FViews := nil;
 end;
 
 function TSourceViewManager.GetBitBtnNext(Index: Integer): TBitBtn;
 begin
-  Result := TBitBtn(FBitBtnNexts[Index].Value);
+  Result := FViews[Index].BitBtnNext;
 end;
 
 function TSourceViewManager.GetBitBtnPrev(Index: Integer): TBitBtn;
 begin
-  Result := TBitBtn(FBitBtnPrevs[Index].Value);
+  Result := FViews[Index].BitBtnPrev;
 end;
 
 function TSourceViewManager.GetCount: Integer;
 begin
-  Result := Length(FTabSheets);
+  Result := Length(FViews);
 end;
 
 function TSourceViewManager.GetEditButton(Index: Integer): TEditButton;
 begin
-  Result := TEditButton(FEditButtons[Index].Value);
+  Result := FViews[Index].EditButton;
 end;
 
 function TSourceViewManager.GetPanel(Index: Integer): TPanel;
 begin
-  Result := TPanel(FPanels[Index].Value);
+  Result := FViews[Index].Panel;
 end;
 
 function TSourceViewManager.GetSynEdit(Index: Integer): TSynEdit;
 begin
-  Result := TSynEdit(FSynEdits[Index].Value);
+  Result := FViews[Index].SynEdit;
 end;
 
 function TSourceViewManager.GetTabSheet(Index: Integer): TTabSheet;
 begin
-  Result := TTabSheet(FTabSheets[Index].Value);
+  Result := FViews[Index].Sheet;
 end;
 
 procedure TProgressBarHelper.SmartUpdate(var aUI: TThrottledUI;

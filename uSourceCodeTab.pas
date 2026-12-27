@@ -56,7 +56,7 @@ type
     FImages: TCustomImageList;
     // The filey.ini section the editors' fonts are saved in.
     FIniSection: String;
-    // Owns every control Build makes; see Clear.
+    // Keeps track of the tabs Build makes. FPages owns them; see Clear.
     FManager: TSourceViewManager;
     FOnStatusChange: TNotifyEvent;
     FPages: TPageControl;
@@ -114,8 +114,7 @@ type
     // font AIni has for it, and shows the first. Does nothing if the tabs
     // are already there. The number of tabs.
     function Build(const AZipFileName: String; AIni: TIniFile): Integer;
-    // Frees every tab and empties the drop-down. Also needed before the
-    // form is destroyed: see TForm1.FormDestroy.
+    // Frees every tab and empties the drop-down.
     procedure Clear;
     function IsEmpty: Boolean;
     // SaveFont for the tab on view.
@@ -128,7 +127,8 @@ type
     // The find box's clear button, and Next and Previous, are enabled only
     // while the box has text in it.
     procedure UpdateSearchButtons;
-    // Hands APages' and ACombo's events back, if they're still there.
+    // Hands APages' and ACombo's events back and frees the tabs, whose
+    // events come here, if those two are still there.
     destructor Destroy; override;
     // The tab on view, or its editor's caret or read-only state, changed.
     property OnStatusChange: TNotifyEvent
@@ -676,7 +676,11 @@ procedure TSourceCodeTab.Notification(AComponent: TComponent;
 begin
   inherited Notification(AComponent, Operation);
   if Operation <> opRemove then Exit;
-  if AComponent = FPages then FPages := nil
+  if AComponent = FPages then
+  begin
+    FPages := nil;
+    FManager.Forget; // FPages frees its tabs itself
+  end
   else if AComponent = FCombo then FCombo := nil;
 end;
 
@@ -797,6 +801,7 @@ end;
 
 destructor TSourceCodeTab.Destroy;
 begin
+  FOnStatusChange := nil;
   if Assigned(FPages) then FPages.OnChange := nil;
   if Assigned(FCombo) then
   begin
@@ -804,6 +809,7 @@ begin
     FCombo.OnKeyDown := nil;
     FCombo.OnSelect := nil;
   end;
+  FManager.Clear; // none left if FPages went first (Notification)
   inherited Destroy;
 end;
 
