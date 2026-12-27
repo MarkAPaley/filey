@@ -6458,7 +6458,6 @@ object Form1: TForm1
           Caption = 'SourceCode'
           ClientHeight = 489
           ClientWidth = 744
-          OnExit = tsSourceCodeExit
           OnShow = tsSourceCodeShow
           object ComboBoxSourceFiles: TComboBox
             Left = 0

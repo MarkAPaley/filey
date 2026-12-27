@@ -804,7 +804,6 @@ type
     procedure tsReadmeHide(Sender: TObject);
     procedure tsReadmeShow(Sender: TObject);
     procedure tsShowsShow(Sender: TObject);
-    procedure tsSourceCodeExit(Sender: TObject);
     procedure tsSourceCodeShow(Sender: TObject);
   end;
 
@@ -1696,7 +1695,7 @@ begin
   if not FontDialog.Execute then Exit;
   LEdit.Font.Assign(FontDialog.Font);
   // Saved now, not only at exit: leaving the Source Code tab frees these
-  // pages (tsSourceCodeExit), so SaveConfiguration usually has none left
+  // pages (LazyLoadSourceCode), so SaveConfiguration usually has none left
   // to save.
   if not g.IsIniFileDeleted then FSourceTab.SaveActiveFont(AppIni.Value);
 end;
@@ -3695,11 +3694,11 @@ begin
   // automatically as part of TForm1's own teardown, with no way for
   // the manager's record fields to find out.
 
-  // Normally that's harmless: tsSourceCodeExit already calls
-  // FSourceTab.Clear the moment you leave that tab, which empties the
+  // Normally that's harmless: LazyLoadSourceCode already calls
+  // FSourceTab.Clear when you go to another tab, which empties the
   // arrays, so the record's own Finalize operator later finds nothing to
   // do. But if the app closes while tsSourceCode is still the active tab,
-  // tsSourceCodeExit never fires - so FTabSheets/FBitBtnNexts/etc are
+  // that never happens - so FTabSheets/FBitBtnNexts/etc are
   // still populated when TForm1 starts destructing. The LCL's automatic
   // cascade then frees the controls first (as a side effect of freeing
   // the PageControl), and the manager's Finalize - which runs only when
@@ -3992,13 +3991,25 @@ begin
   TellWineCjkRestart(0);
 end;
 
-// Makes the Source Code tabs the first time they're on view: About's
-// Source Code page while About is the page on view. pcMainChange and
-// pcAboutChange call it, so it's the same whichever tab is clicked last.
+// Makes the Source Code tabs when they come on view (About's Source Code
+// page while About is the page on view) and frees them when another page
+// does. pcMainChange and pcAboutChange call it, so it's the same whichever
+// tab is clicked last.
+
+// Not freed in tsSourceCode's OnExit: that comes whenever the focus leaves
+// the page, which it also does while the page stays on view - as when one
+// of the page's own buttons is disabled while it has the focus. The tabs
+// were then freed with that button still in use: an access violation.
 procedure TForm1.LazyLoadSourceCode;
 begin
-  if not Assigned(FSourceTab) or (pcMain.ActivePage <> tsAbout) or
-    (pcAbout.ActivePage <> tsSourceCode) or not FSourceTab.IsEmpty then Exit;
+  if not Assigned(FSourceTab) then Exit;
+  if (pcMain.ActivePage <> tsAbout) or
+    (pcAbout.ActivePage <> tsSourceCode) then
+  begin
+    FSourceTab.Clear; // returns at once if there are none
+    Exit;
+  end;
+  if not FSourceTab.IsEmpty then Exit;
   // AppIni: the TIniFile actSouceCodeFontExecute and SaveConfiguration
   // write the fonts to, rather than a second one opened on the same file.
   FSourceTab.Build(g.FilePathSourceZip.Value, AppIni.Value);
@@ -7216,12 +7227,6 @@ begin
   SmartAutoAdjustColumns(DBGridShows, FShowsColumnsThrottle);
   Application.QueueAsyncCall(@AfterShowsShow, 0);
   SafeSetFocus(ShowsFilterEdit);
-end;
-
-procedure TForm1.tsSourceCodeExit(Sender: TObject);
-begin
-  // Frees the tabs (at once if there are none) and empties the drop-down.
-  if Assigned(FSourceTab) then FSourceTab.Clear;
 end;
 
 procedure TForm1.tsSourceCodeShow(Sender: TObject);

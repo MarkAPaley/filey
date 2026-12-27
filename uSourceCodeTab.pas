@@ -307,6 +307,9 @@ begin
   eb.OnChange := @FindBoxChange;
   eb.OnKeyDown := @FindBoxKeyDown;
   eb.OnKeyUp := @FindBoxKeyUp;
+  // Nothing to search for yet. Disabled from the start, so that showing the
+  // tab can't focus Next, only for UpdateSearchButtons to disable it.
+  eb.Button.Enabled := False;
   bn := FManager.GetBitBtnNext(i);
   bn.Name := 'BitBtnNext' + UniqueSuffix;
   bn.Caption := '';
@@ -326,6 +329,7 @@ begin
   bn.TabOrder := 0;
   bn.Width := 48;
   bn.OnClick := @FindNext;
+  bn.Enabled := False;
   bp := FManager.GetBitBtnPrev(i);
   bp.Name := 'BitBtnPrev' + UniqueSuffix;
   bp.Caption := '';
@@ -346,6 +350,7 @@ begin
   bp.TabOrder := 2;
   bp.Width := 48;
   bp.OnClick := @FindPrevious;
+  bp.Enabled := False;
   // The editor.
   se := FManager.GetSynEdit(i);
   se.Name := 'SynEdit' + UniqueSuffix;
@@ -779,6 +784,10 @@ begin
   if (p < 0) or (p >= FManager.GetCount) then Exit;
   eb := FManager.GetEditButton(p);
   b := eb.Text <> '';
+  // Disabling the button that has the focus would send the focus out of
+  // the tab, so the find box takes it first.
+  if not b and (FManager.GetBitBtnNext(p).Focused or
+    FManager.GetBitBtnPrev(p).Focused) then SafeSetFocus(eb);
   eb.Button.Enabled := b;
   FManager.GetBitBtnNext(p).Enabled := b;
   FManager.GetBitBtnPrev(p).Enabled := b;
