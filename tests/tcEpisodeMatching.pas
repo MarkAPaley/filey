@@ -61,6 +61,32 @@ type
     procedure NothingGivenNothingRead;
   end;
 
+  // FindAirDate, and what ReadFileName does with a date: daily shows. The
+  // names are real ones, for "Days of Our Lives".
+  TAirDateTests = class(TTestCase)
+  private
+    FMatcher: TEpisodeMatcher;
+    procedure CheckDate(const AName, AIsoDate: String);
+    procedure CheckName(const AName, AEpNum, ATitle, AEpName: String);
+    procedure CheckResult(const AName: String; AWant: TAirDateResult);
+  protected
+    procedure SetUp; override;
+    procedure TearDown; override;
+  published
+    procedure OneWayToReadIt;
+    procedure DayOrMonthFirst;
+    procedure DayOfWeekDecides;
+    procedure AmbiguousIsNotGuessed;
+    procedure NotDates;
+    procedure DateAloneIsTheEpisodeNumber;
+    procedure DateWithMarkerStartsEpisodeName;
+    procedure SpaceInsideMarker;
+    procedure DateBeforeTitle;
+    procedure AmbiguousGivesNoEpisodeNumber;
+    procedure FolderDateIsNotUsed;
+    procedure IsoDateIsValidEpisodeNumber;
+  end;
+
   // TEpsPagePlan: which episode pages a lookup downloads ahead.
   TEpsPagePlanTests = class(TTestCase)
   private
@@ -155,6 +181,10 @@ begin
   Check('Show S1E5 Title.mkv', 'S01E05', 'S1E5', 'Show');
   Check('Show.Name.S01.E01.mkv', 'S01E01', 'S01.E01', 'Show.Name');
   Check('Show - 1x05 - Title.avi', 'S01E05', '1x05', 'Show');
+  Check('days.of.our.lives.51x152_720.mkv', 'S51E152', '51x152',
+    'days.of.our.lives');
+  Check('days.of.our.lives.51e151_sd.mkv', 'S51E151', '51e151',
+    'days.of.our.lives');
   Check('show.name.101.hdtv.mkv', 'S01E01', '101', 'show.name');
 end;
 
@@ -170,6 +200,7 @@ end;
 procedure TEpisodeMatchingTests.ResolutionsAndCodecsAreNotEpisodes;
 begin
   CheckNotFound('Show.Name.1080p.x264.mkv');
+  CheckNotFound('Show.Name.10x264.mkv');
   Check('Show.Name.S01E01.1920x1080.mkv', 'S01E01', 'S01E01', 'Show.Name');
   Check('Show.Name.S01E01.1080p.WEB-DL.DDP5.1.H.264-NTb.mkv', 'S01E01',
     'S01E01', 'Show.Name');
@@ -259,6 +290,10 @@ begin
   // Nor with nothing in the name to use instead.
   P := FMatcher.ReadFileName(DIR + 'video.avi', 'video.avi', True);
   AssertEquals('', P.EpNum);
+  // 41E123 looks like 51e152, but not inside a longer code.
+  P := FMatcher.ReadFileName('/mnt/5A41E123F5241A3D/video.avi', 'video.avi',
+    True);
+  AssertEquals('', P.EpNum);
 end;
 
 procedure TReadFileNameTests.NameBeforeFolder;
@@ -313,6 +348,162 @@ begin
   AssertEquals('', P.EpNum);
   AssertFalse(P.HasEpName);
   AssertEquals('', P.Title);
+end;
+
+{ TAirDateTests }
+
+procedure TAirDateTests.SetUp;
+begin
+  FMatcher := TEpisodeMatcher.Create;
+end;
+
+procedure TAirDateTests.TearDown;
+begin
+  FreeAndNil(FMatcher);
+end;
+
+procedure TAirDateTests.CheckDate(const AName, AIsoDate: String);
+var
+  D: TAirDate;
+begin
+  AssertTrue(AName + ': found', FindAirDate(AName, D) = adrFound);
+  AssertEquals(AName, AIsoDate, D.IsoDate);
+end;
+
+procedure TAirDateTests.CheckName(const AName, AEpNum, ATitle,
+  AEpName: String);
+var
+  P: TFileNameParts;
+begin
+  P := FMatcher.ReadFileName('/tv/' + AName, AName, True);
+  AssertEquals(AName + ': EpNum', AEpNum, P.EpNum);
+  AssertEquals(AName + ': BadEpNum', '', P.BadEpNum);
+  AssertEquals(AName + ': title', ATitle, P.Title);
+  AssertEquals(AName + ': EpName', AEpName, P.EpName);
+end;
+
+procedure TAirDateTests.CheckResult(const AName: String;
+  AWant: TAirDateResult);
+var
+  D: TAirDate;
+begin
+  AssertEquals(AName, Ord(AWant), Ord(FindAirDate(AName, D)));
+  if AWant <> adrFound then AssertEquals(AName, '', D.IsoDate);
+end;
+
+procedure TAirDateTests.OneWayToReadIt;
+begin
+  CheckDate('Days.of.Our.Lives.2016.06.07.720p.NBC.WEBRip.mkv', '2016-06-07');
+  CheckDate('Days Of Our Lives - S53 E111 [13289] - 2018-03-01.srt',
+    '2018-03-01');
+  CheckDate('Days of our Lives Monday, November 2, 2015.mp4', '2015-11-02');
+  CheckDate('Days of our Lives Wednesday,October 14, 2015.mp4', '2015-10-14');
+  CheckDate('S59E225.Friday.July.5.2024.1080p.PCOK.mkv', '2024-07-05');
+  CheckDate('Days of our Lives Tuesday 13 October 2015.mp4', '2015-10-13');
+end;
+
+procedure TAirDateTests.DayOrMonthFirst;
+begin
+  CheckDate('days.of.our.lives.10.19.15.mkv', '2015-10-19');
+  CheckDate('days.of.our.lives.720p.10.22.15.mkv', '2015-10-22');
+  CheckDate('Show 21-09-2015.mp4', '2015-09-21');
+  CheckDate('Show 09-21-2015.mp4', '2015-09-21');
+  CheckDate('Show 05-05-2015.mp4', '2015-05-05');
+end;
+
+procedure TAirDateTests.DayOfWeekDecides;
+begin
+  // 1 October was a Thursday, 10 January a Saturday.
+  CheckDate('09Days of our Lives Thursday,  1 - 10 - 2015.mp4', '2015-10-01');
+  CheckDate('Show Saturday 1-10-2015.mp4', '2015-01-10');
+  CheckDate('02Days of our Lives Tuesday, 22 -09 -  2015.mp4', '2015-09-22');
+end;
+
+procedure TAirDateTests.AmbiguousIsNotGuessed;
+begin
+  CheckResult('Show 05-06-2015.mp4', adrAmbiguous);
+  CheckResult('Show.10.11.12.mkv', adrAmbiguous);
+  // Neither reading is a Monday.
+  CheckResult('Show Monday 05-06-2015.mp4', adrAmbiguous);
+end;
+
+procedure TAirDateTests.NotDates;
+begin
+  CheckResult('', adrNone);
+  CheckResult('Movie.2019.1080p.mkv', adrNone);
+  CheckResult('Show.S01E01.1080p.WEB-DL.DDP5.1.H.264-NTb.mkv', adrNone);
+  CheckResult('Show.2016.13.45.mkv', adrNone);
+  CheckResult('Show.99.99.99.mkv', adrNone);
+  CheckResult('Show.12016.06.071.mkv', adrNone);
+end;
+
+procedure TAirDateTests.DateAloneIsTheEpisodeNumber;
+begin
+  // Used to be S20E16, like every other date in 2016.
+  CheckName('Days.of.Our.Lives.2016.06.07.720p.NBC.WEBRip.x264-RTN.mkv',
+    '2016-06-07', 'Days.of.Our.Lives', '');
+  CheckName('days.of.our.lives.720p.10.22.15.mkv', '2015-10-22',
+    'days.of.our.lives', '');
+  CheckName('Days of our Lives Monday, November 2, 2015.mp4', '2015-11-02',
+    'Days of our Lives', '');
+  CheckName('Late.Show.2016.06.07.Tom.Hanks.720p.HDTV.x264-GRP.mkv',
+    '2016-06-07', 'Late.Show', 'Tom Hanks');
+end;
+
+procedure TAirDateTests.DateWithMarkerStartsEpisodeName;
+begin
+  CheckName('Days.of.our.Lives.S59E225.Friday.July.5.2024.1080p.PCOK.' +
+    'WEB-DL.AAC2.0.H.264-ZdS.mkv', 'S59E225', 'Days.of.our.Lives',
+    '2024-07-05');
+  // The date in front of the marker.
+  CheckName('Show.2016.06.07.S01E02.Pilot.mkv', 'S01E02', 'Show',
+    '2016-06-07 Pilot');
+end;
+
+procedure TAirDateTests.SpaceInsideMarker;
+begin
+  CheckName('Days Of Our Lives - S53 E111 [13289] - 2018-03-01.mp4',
+    'S53E111', 'Days Of Our Lives', '2018-03-01 [13289]');
+  CheckName('Days Of Our Lives - S54 E11 [13442] - 2018-10-08.mp4',
+    'S54E11', 'Days Of Our Lives', '2018-10-08 [13442]');
+  CheckName('Days Of Our Lives - S54 E2 [13433] - 2018-09-25.srt',
+    'S54E02', 'Days Of Our Lives', '2018-09-25 [13433]');
+end;
+
+procedure TAirDateTests.DateBeforeTitle;
+begin
+  CheckName('Monday, November 16, 2015 from Days of our Lives on NBC.com.mp4',
+    '2015-11-16', 'from Days of our Lives on NBC.com', '');
+  // Nothing but a date: no show, so no episode either.
+  CheckName('February_19_2026.mp4', '', 'February_19_2026', '');
+end;
+
+procedure TAirDateTests.AmbiguousGivesNoEpisodeNumber;
+var
+  P: TFileNameParts;
+begin
+  // Not S20E15 either.
+  P := FMatcher.ReadFileName('Show 05-06-2015.mp4', 'Show 05-06-2015.mp4',
+    True);
+  AssertEquals('', P.EpNum);
+  AssertFalse(P.HasEpName);
+  AssertEquals('Show 05-06-2015', P.Title);
+end;
+
+procedure TAirDateTests.FolderDateIsNotUsed;
+var
+  P: TFileNameParts;
+begin
+  // As likely the day it was downloaded as the day it aired.
+  P := FMatcher.ReadFileName('/tv/2016-06-07/video.mkv', 'video.mkv', True);
+  AssertEquals('', P.EpNum);
+end;
+
+procedure TAirDateTests.IsoDateIsValidEpisodeNumber;
+begin
+  AssertTrue(FMatcher.ValidateEpisodeNumber('2016-06-07'));
+  AssertFalse(FMatcher.ValidateEpisodeNumber('2016-13-07'));
+  AssertFalse(FMatcher.ValidateEpisodeNumber('2016.06.07'));
 end;
 
 const
@@ -560,6 +751,7 @@ initialization
   RegisterTest(TShowSearchCandidateTests);
   RegisterTest(TTitleYearTests);
   RegisterTest(TReadFileNameTests);
+  RegisterTest(TAirDateTests);
   RegisterTest(TEpsPagePlanTests);
 
 end.

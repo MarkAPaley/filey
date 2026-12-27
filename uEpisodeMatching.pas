@@ -93,9 +93,20 @@ type
     Matched: String;
   end;
 
+  // What FindAirDate made of a name: no date in it; one that could be read
+  // more than one way (05-06-2015); or one that can't.
+  TAirDateResult = (adrNone, adrAmbiguous, adrFound);
+
+  TAirDate = record
+    IsoDate: String; // '2018-03-01'; '' unless adrFound
+    // The date as the name has it, the day of the week before it included.
+    MatchPos, MatchLen: Integer; // in bytes, from 1
+  end;
+
   // What a file's name says for its row in LIST.DBF (ReadFileName).
   TFileNameParts = record
-    // Normalised (SnnEnn); '' when there is none, or it isn't valid.
+    // Normalised (SnnEnn), or the date it aired (2018-03-01) when that is
+    // all the name has; '' when there is neither, or it isn't valid.
     EpNum: String;
     // An episode number found but not valid ('' otherwise), to be logged.
     BadEpNum: String;
@@ -156,6 +167,12 @@ type
     // video or subtitle file) is given a number.
     //   ('/tv/Show.S01E02.Pilot.mkv', 'Show.S01E02.Pilot.mkv', True)
     //     -> EpNum 'S01E02', EpName 'Pilot', Title 'Show'
+    // A daily show's name may have the date it aired (FindAirDate). Alone,
+    // it is the episode number; with a marker, it starts the episode name.
+    // Release details (720p...) are left out of these names' EpName.
+    //   'Show.2016.06.07.720p.WEB.mkv' -> EpNum '2016-06-07', Title 'Show'
+    //   'Show - S53 E111 - 2018-03-01.mp4'
+    //     -> EpNum 'S53E111', EpName '2018-03-01', Title 'Show'
     function ReadFileName(const AGiven, AName: String;
       AEpisodeFile: Boolean): TFileNameParts;
     function ValidateEpisodeNumber(const EpisodeNum: String): Boolean;
@@ -192,6 +209,16 @@ type
     function PagesToFetch(const AToday, ABaseURL: String): TStringList;
   end;
 
+// The date AName has in it, if any, in the forms daily shows are named with:
+//   2016.06.07   2018-03-01   10.19.15   21 - 09 - 2015
+//   Monday, November 2, 2015   Friday.July.5.2024   Tuesday 13 October 2015
+// All-digit dates that don't start with a four-digit year are read month
+// first, day first and (two-digit year) year first. When more than one of
+// those is a real date, the day of the week written before it decides;
+// without one the result is adrAmbiguous rather than a guess.
+function FindAirDate(const AName: String;
+  out ADate: TAirDate): TAirDateResult;
+
 // What to put in the shows filter when no show matched by itself and the
 // person has to pick one: words from each of ASources (the title parsed
 // from the file name, then the folder name), cut where the release details
@@ -223,7 +250,150 @@ function NormalizeTitleAndYear(const s: String): String;
 implementation
 
 uses
-  Character;
+  Character, Math;
+
+{$REGION 'Air dates'}
+const
+  MONTH_NAMES: array[1..12] of String = ('january', 'february', 'march',
+    'april', 'may', 'june', 'july', 'august', 'september', 'october',
+    'november', 'december');
+  // From Sunday, as DayOfWeek counts.
+  DAY_NAMES: array[1..7] of String = ('sunday', 'monday', 'tuesday',
+    'wednesday', 'thursday', 'friday', 'saturday');
+
+function FindAirDate(const AName: String;
+  out ADate: TAirDate): TAirDateResult;
+const
+  // Group 1 is the day of the week, if any; 2 to 4 are the date's parts.
+  DAY_OF_WEEK =
+    '(?:(sunday|monday|tuesday|wednesday|thursday|friday|saturday)[ .,_-]*)?';
+  MONTH = '(january|february|march|april|may|june|july|august|september|' +
+    'october|november|december)';
+  YEAR = '((?:19|20)\d\d)';
+var
+  RE: TSmartRegEx;
+  sFound: String; // the one date found, so far
+  Fits: Integer;  // how many different dates it could be
+
+  // True if RE matches AName somewhere not run together with other digits
+  // or (in front) letters.
+  function Matches(const AExpr: String): Boolean;
+  var
+    iAfter, iPos: Integer;
+  begin
+    RE.Value.Expression := DAY_OF_WEEK + AExpr;
+    Result := RE.Value.Exec(AName);
+    while Result do
+    begin
+      iPos := RE.Value.MatchPos[0];
+      iAfter := iPos + RE.Value.MatchLen[0];
+      if ((iPos = 1) or not (AName[iPos - 1] in
+        ['0'..'9', 'A'..'Z', 'a'..'z'])) and
+        ((iAfter > Length(AName)) or not (AName[iAfter] in ['0'..'9'])) then
+        Break;
+      Result := RE.Value.ExecNext;
+    end;
+    if not Result then Exit;
+    ADate.MatchPos := iPos;
+    ADate.MatchLen := RE.Value.MatchLen[0];
+  end;
+
+  function Part(AIndex: Integer): Integer;
+  begin
+    Result := StrToIntDef(RE.Value.Match[AIndex], 0);
+  end;
+
+  function MonthNamed(const AMonth: String): Integer;
+  begin
+    Result := IndexText(AMonth, MONTH_NAMES) + 1;
+  end;
+
+  // Counts one way to read the date, if it is a real one. ACheckDay: and
+  // if it falls on the day of the week the name gives, when it gives one.
+  procedure Consider(AYear, AMonth, ADay: Integer; ACheckDay: Boolean);
+  var
+    dt: TDateTime;
+    sDate: String;
+  begin
+    if not TryEncodeDate(AYear, AMonth, ADay, dt) then Exit;
+    if ACheckDay and (RE.Value.Match[1] <> '') and not
+      SameText(RE.Value.Match[1], DAY_NAMES[DayOfWeek(dt)]) then Exit;
+    sDate := Format('%.4d-%.2d-%.2d', [AYear, AMonth, ADay]);
+    if sDate = sFound then Exit; // 05-05-2015, either way round
+    sFound := sDate;
+    Inc(Fits);
+  end;
+
+  function Outcome: TAirDateResult;
+  begin
+    if Fits <> 1 then Exit(adrAmbiguous);
+    ADate.IsoDate := sFound;
+    Result := adrFound;
+  end;
+
+var
+  iYear: Integer;
+begin
+  ADate := Default(TAirDate);
+  Result := adrNone;
+  sFound := '';
+  Fits := 0;
+  RE.Value.ModifierI := True;
+  // Year first, or the month by name: only one way to read these.
+  if Matches(YEAR + '[ ._-](\d\d)[ ._-](\d\d)') then
+    Consider(Part(2), Part(3), Part(4), False);
+  if (Fits = 0) and Matches(MONTH + '[ ._-]*(\d{1,2})[ .,_-]+' + YEAR) then
+    Consider(Part(4), MonthNamed(RE.Value.Match[2]), Part(3), False);
+  if (Fits = 0) and Matches('(\d{1,2})[ ._-]*' + MONTH + '[ .,_-]*' +
+    YEAR) then
+    Consider(Part(4), MonthNamed(RE.Value.Match[3]), Part(2), False);
+  if Fits = 1 then Exit(Outcome);
+  if Matches('(\d{1,2}) *[._-] *(\d{1,2}) *[._-] *' + YEAR) then
+  begin
+    Consider(Part(4), Part(2), Part(3), True);
+    Consider(Part(4), Part(3), Part(2), True);
+    Exit(Outcome);
+  end;
+  if Matches('(\d\d)([._-])(\d\d)([._-])(\d\d)') and
+    (RE.Value.Match[3] = RE.Value.Match[5]) then
+  begin
+    iYear := Part(6);
+    Inc(iYear, IfThen(iYear < 50, 2000, 1900));
+    Consider(iYear, Part(2), Part(4), True);
+    Consider(iYear, Part(4), Part(2), True);
+    iYear := Part(2);
+    Inc(iYear, IfThen(iYear < 50, 2000, 1900));
+    Consider(iYear, Part(4), Part(6), True);
+    // Three pairs of digits that make no date are something else.
+    if Fits > 0 then Exit(Outcome);
+  end;
+  ADate := Default(TAirDate);
+end;
+
+// True for a real date written 2018-03-01.
+function IsIsoDate(const s: String): Boolean;
+var
+  AirDate: TAirDate;
+begin
+  Result := (Length(s) = 10) and (FindAirDate(s, AirDate) = adrFound) and
+    (AirDate.IsoDate = s);
+end;
+
+// s up to where the release details start (720p, WEB-DL, x264, ...), without
+// the separators that leaves at its end.
+function WithoutReleaseDetails(const s: String): String;
+var
+  RE: TSmartRegEx;
+begin
+  Result := s;
+  RE.Value.ModifierI := True;
+  RE.Value.Expression := '(^|[ ._\[(-])(\d{3,4}[pi]|web-?dl|webrip|' +
+    'web[ ._-][hx]\.?26[45]|hdtv|pdtv|dvdrip|xvid|divx|hevc|' +
+    '[hx]\.?26[45]|aac(\d\.\d)?|ac3)([ ._\])-]|$)';
+  if RE.Value.Exec(s) then Result := Copy(s, 1, RE.Value.MatchPos[0] - 1);
+  Result := TrimSet(Result, [' ', '.', ',', '-', '_']);
+end;
+{$ENDREGION}
 
 {$REGION 'TEpisodePattern'}
 constructor TEpisodePattern.Create(const R: String;
@@ -260,7 +430,7 @@ constructor TEpisodeMatcher.Create;
 begin
   inherited Create;
   FPatterns := TEpPatterns.Create;
-  FPatterns.Capacity := 17; // Pre-allocates the memory in one shot
+  FPatterns.Capacity := 18; // Pre-allocates the memory in one shot
   InitializePatterns;
 end;
 
@@ -481,10 +651,11 @@ end;
 
 function TEpisodeMatcher.HasNumericNeighbourConflict(const AFileName: String;
   MatchStart, MatchLength: Integer): Boolean;
-const
-  BeforeSet: TSysCharSet = ['0'..'9', 'x', 'X'];
-  AfterSet: TSysCharSet = ['0'..'9', 'x', 'X', 'p', 'P', 'i', 'I'];
+var
+  AfterSet, BeforeSet: TSysCharSet;
 begin
+  BeforeSet := ['0'..'9', 'x', 'X'];
+  AfterSet := ['0'..'9', 'x', 'X', 'p', 'P', 'i', 'I'];
   // MatchStart/MatchLength come straight from TRegExpr's MatchPos[0] /
   // MatchLen[0], which - like AFileName itself - are byte offsets into the
   // (UTF-8) AnsiString, not UTF8 character offsets (see TRegExpr's own
@@ -493,6 +664,12 @@ begin
   // tested for here is plain ASCII, and a UTF-8 continuation byte (always
   // >= $80) can never equal any of them, so it always, correctly, reads as
   // "not a conflicting neighbour".
+  if MatchLength = 6 then
+  begin
+    // NNeNNN also turns up inside longer codes (a drive's 5A41E123F5241A3D).
+    BeforeSet := BeforeSet + ['A'..'Z', 'a'..'z'];
+    AfterSet := AfterSet + ['A'..'Z', 'a'..'z'];
+  end;
   Result :=
     ((MatchStart > 1) and (AFileName[MatchStart - 1] in BeforeSet)) or
     ((MatchStart + MatchLength <= Length(AFileName)) and
@@ -507,21 +684,22 @@ begin
   // Regex Pattern                SP SL EP EL ASZ AEZ  NG  Pattern Name
   //
   // --- explicit S..E.. markers: unambiguous (NG always False) ---
+  // "[. ]": S01.E01, and S01 E01 as some daily shows' files have it.
   // Each 3-digit-episode pattern is listed *before* its 2-digit sibling in
   // the same season-width group. \d{2} right after E is perfectly happy
   // matching just the first two digits of a 3-digit episode number
   // (S01E100 -> match "S01E10", dropping the trailing "0"), so whichever
   // pattern is tried first wins, and the longer one has to go first.
   FPatterns.Add(TEpisodePattern.Create('[Ss]\d{2}[Ee]\d{3}',   2, 2, 5, 3, F, F, F, 'S01E100'));
-  FPatterns.Add(TEpisodePattern.Create('[Ss]\d{2}\.[Ee]\d{3}', 2, 2, 6, 3, F, F, F, 'S01.E100'));
+  FPatterns.Add(TEpisodePattern.Create('[Ss]\d{2}[. ][Ee]\d{3}', 2, 2, 6, 3, F, F, F, 'S01.E100'));
   FPatterns.Add(TEpisodePattern.Create('[Ss]\d{2}[Ee]\d{2}',   2, 2, 5, 2, F, F, F, 'S01E01'));
-  FPatterns.Add(TEpisodePattern.Create('[Ss]\d{2}\.[Ee]\d{2}', 2, 2, 6, 2, F, F, F, 'S01.E01'));
+  FPatterns.Add(TEpisodePattern.Create('[Ss]\d{2}[. ][Ee]\d{2}', 2, 2, 6, 2, F, F, F, 'S01.E01'));
   FPatterns.Add(TEpisodePattern.Create('[Ss]\d{2}[Ee]\d{1}',   2, 2, 5, 1, F, T, F, 'S01E1'));
-  FPatterns.Add(TEpisodePattern.Create('[Ss]\d{2}\.[Ee]\d{1}', 2, 2, 6, 1, F, T, F, 'S01.E1'));
+  FPatterns.Add(TEpisodePattern.Create('[Ss]\d{2}[. ][Ee]\d{1}', 2, 2, 6, 1, F, T, F, 'S01.E1'));
   FPatterns.Add(TEpisodePattern.Create('[Ss]\d{1}[Ee]\d{3}',   2, 1, 4, 3, T, F, F, 'S1E100'));
-  FPatterns.Add(TEpisodePattern.Create('[Ss]\d{1}\.[Ee]\d{3}', 2, 1, 5, 3, T, F, F, 'S1.E100'));
+  FPatterns.Add(TEpisodePattern.Create('[Ss]\d{1}[. ][Ee]\d{3}', 2, 1, 5, 3, T, F, F, 'S1.E100'));
   FPatterns.Add(TEpisodePattern.Create('[Ss]\d{1}[Ee]\d{2}',   2, 1, 4, 2, T, F, F, 'S1E01'));
-  FPatterns.Add(TEpisodePattern.Create('[Ss]\d{1}\.[Ee]\d{2}', 2, 1, 5, 2, T, F, F, 'S1.E01'));
+  FPatterns.Add(TEpisodePattern.Create('[Ss]\d{1}[. ][Ee]\d{2}', 2, 1, 5, 2, T, F, F, 'S1.E01'));
   FPatterns.Add(TEpisodePattern.Create('[Ss]\d{1}[Ee]\d{1}',   2, 1, 4, 1, T, T, F, 'S1E1'));
   // --- NxN and bare-digit fallbacks: no S/E letters at all, so these are
   // the ones a resolution (1920x1080), a codec tag (x264/x265), or a bare
@@ -535,6 +713,8 @@ begin
   // packages by default (see fpc-pascal list, "TRegExpr in FPC 3.2.4 is
   // still old", Jan 2025) - so this stays plain, portable regex plus a
   // small amount of Pascal either side of Exec/ExecNext.
+  // 51x152 and 51e152, for shows with 100 or more episodes a season.
+  FPatterns.Add(TEpisodePattern.Create('\d{2}[XxEe]\d{3}',     1, 2, 4, 3, F, F, T, '51x152'));
   FPatterns.Add(TEpisodePattern.Create('\d{2}[Xx]\d{2}',       1, 2, 4, 2, F, F, T, '01x01'));
   FPatterns.Add(TEpisodePattern.Create('\d{1}[Xx]\d{2}',       1, 1, 3, 2, T, F, T, '1x01'));
   FPatterns.Add(TEpisodePattern.Create('\d{2}[Xx]\d{1}',       1, 2, 4, 1, F, T, T, '01x1'));
@@ -566,16 +746,45 @@ begin
     4:
       for i := Low(ExcludedQuads) to High(ExcludedQuads) do
         if Digits = ExcludedQuads[i] then Exit(True);
+    // NNxNNN with the codec for its episode ("10x264").
+    6:
+      Result := (UpCase(Digits[3]) = 'X') and
+        ((Copy(Digits, 4, 3) = '264') or (Copy(Digits, 4, 3) = '265'));
   end;
 end;
 
 function TEpisodeMatcher.ReadFileName(const AGiven, AName: String;
   AEpisodeFile: Boolean): TFileNameParts;
 var
+  AirDate: TAirDate;
+  Dated: TAirDateResult;
   Folder, Named: TEpisodeMatch;
+  sName: String;
 begin
   Result := Default(TFileNameParts);
+  sName := AName;
   Named := GetEpNumName(AName);
+  Dated := FindAirDate(AName, AirDate);
+  // Bare digits in a name with a date are the date's own ("2016.06.07" came
+  // out as S20E16), so the date goes before them - and a date that can't be
+  // read is still no episode number.
+  if (Dated <> adrNone) and Named.Found and
+    (TrimSet(Named.Matched, ['0'..'9']) = '') then
+    Named := Default(TEpisodeMatch);
+  if Dated = adrFound then
+  begin
+    // Out of the name, or in it the one way when it is the episode number.
+    sName := Copy(AName, 1, AirDate.MatchPos - 1) +
+      IfThen(Named.Found, '', AirDate.IsoDate) +
+      Copy(AName, AirDate.MatchPos + AirDate.MatchLen, MaxInt);
+    if not Named.Found then
+    begin
+      Named.EpNum := AirDate.IsoDate;
+      Named.Matched := AirDate.IsoDate;
+      Named.Found := True;
+      AirDate.IsoDate := ''; // already used
+    end;
+  end;
   if AEpisodeFile then
     if Named.Found then
     begin
@@ -598,9 +807,32 @@ begin
     Result.Title := FixWinFileName(ExtractFileNameOnly(AName));
     Exit;
   end;
-  Result.EpName := ExtractEpisodeName(AName, Named.Matched);
+  Result.EpName := ExtractEpisodeName(sName, Named.Matched);
   Result.HasEpName := True;
-  Result.Title := ExtractTitleFromFilename(AName, Named.Matched);
+  Result.Title := ExtractTitleFromFilename(sName, Named.Matched);
+  if Dated <> adrFound then Exit;
+  Result.EpName := WithoutReleaseDetails(Result.EpName);
+  // Its dots separate words, but with the date and a space in front
+  // ComposeNewName would take them for the name's own.
+  if Pos(' ', Result.EpName) = 0 then
+    Result.EpName := StringReplace(Result.EpName, '.', ' ', [rfReplaceAll]);
+  if Pos(Named.Matched, sName) = 1 then
+  begin
+    // "Monday, November 16, 2015 from Show.mp4": the title comes after.
+    // With nothing after it either, no show is named: not an episode.
+    if (Result.EpName = '') and (Named.Matched = Named.EpNum) and
+      (AirDate.IsoDate = '') then
+    begin
+      Result := Default(TFileNameParts);
+      Result.Title := FixWinFileName(ExtractFileNameOnly(AName));
+      Exit;
+    end;
+    if Result.EpName <> '' then Result.Title := Result.EpName;
+    Result.EpName := '';
+  end
+  else
+    Result.Title := WithoutReleaseDetails(Result.Title);
+  Result.EpName := Trim(AirDate.IsoDate + ' ' + Result.EpName);
 end;
 
 function TEpisodeMatcher.SanitizeFileName(const AFileName: String): String;
@@ -619,6 +851,8 @@ var
 begin
   Result := False;
   L := Length(EpisodeNum);
+  // The date it aired, for a daily show.
+  if IsIsoDate(EpisodeNum) then Exit(True);
   // Minimum possible length is 4: "S1E1"
   if L < 4 then Exit;
   // Must start with 'S'

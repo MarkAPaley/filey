@@ -60,11 +60,21 @@ type
 function ApplyReservedCharStyle(const AText: String;
   AStyle: TReservedCharStyle): String;
 
+// A show title taken from a file name, with its words capitalised the way
+// titles are, so that a show's files get the same title however each was
+// named. The small words (of, the, and...) are lower case unless first or
+// last. A word with capitals past its first letter (NCIS, McLeod) is kept.
+//   'days.of.our.lives', 'Days Of Our Lives'
+//     -> 'Days.of.Our.Lives', 'Days of Our Lives'
+function CapitalizeTitle(const ATitle: String): String;
+
 // The new name: AParts' non-blank parts in order, the height with 'p'
 // after it, joined by ASeparator, then the extension; made safe for a file
 // name (FixWinFileName). AFromFileName: the title and episode name were
 // parsed from the old file name, so their scene-style dots
 // ("Valles.Marineris") become spaces when ASeparator is wsSpace.
+// An episode's title is also capitalised (CapitalizeTitle); a file with no
+// EpNum may be any clip, and keeps its own.
 //   Title 'Face/Off', EpNum 'S01E01', Height '1080', Extension '.mkv',
 //   wsDot, rcsUnderscore -> 'Face_Off.S01E01.1080p.mkv'
 function ComposeNewName(const AParts: TNameParts;
@@ -82,7 +92,7 @@ function AppendReleaseGroup(const ABaseName, AOriginalName: String): String;
 implementation
 
 uses
-  StrUtils, uManagedUtils, uReleaseGroup, uUtils;
+  LazUTF8, StrUtils, uManagedUtils, uReleaseGroup, uUtils;
 
 function AppendReleaseGroup(const ABaseName, AOriginalName: String): String;
 var
@@ -135,6 +145,47 @@ begin
     if not bReplaced then sb.Value.Append(c);
   end;
   Result := sb.Value.ToString;
+end;
+
+function CapitalizeTitle(const ATitle: String): String;
+const
+  SMALL_WORDS: array[0..16] of String = ('a', 'an', 'and', 'as', 'at',
+    'but', 'by', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to', 'vs',
+    'with');
+var
+  cSep: char;
+  i: Integer;
+  sFirst, sRest, sWord: String;
+  Words: TStringArray;
+
+  function IsLetter(AIndex: Integer): Boolean;
+  begin
+    Result := (AIndex >= 0) and (AIndex <= High(Words)) and
+      (Length(Words[AIndex]) = 1);
+  end;
+
+begin
+  // The dots of a title with spaces are its own ("Dr. Who").
+  if Pos(' ', ATitle) > 0 then cSep := ' '
+  else
+    cSep := '.';
+  Words := ATitle.Split([cSep]);
+  for i := 0 to High(Words) do
+  begin
+    sWord := Words[i];
+    if sWord = '' then Continue;
+    sFirst := UTF8Copy(sWord, 1, 1);
+    sRest := UTF8Copy(sWord, 2, MaxInt);
+    if sRest <> UTF8LowerCase(sRest) then Continue;
+    // After a dash or colon is like first; "S.W.A.T." has no small words.
+    if (i > 0) and (i < High(Words)) and AnsiMatchText(sWord, SMALL_WORDS) and
+      not (Words[i - 1].EndsWith('-') or Words[i - 1].EndsWith(':')) and
+      not (IsLetter(i) and (IsLetter(i - 1) or IsLetter(i + 1))) then
+      Words[i] := UTF8LowerCase(sWord)
+    else
+      Words[i] := UTF8UpperCase(sFirst) + sRest;
+  end;
+  Result := String.Join(cSep, Words);
 end;
 
 function ComposeNewName(const AParts: TNameParts;
@@ -199,6 +250,8 @@ begin
   begin
     sPart := Trim(Parts[i]);
     if sPart = '' then Continue;
+    if AFromFileName and (i = 0) and (Trim(AParts.EpNum) <> '') then
+      sPart := CapitalizeTitle(sPart);
     if i = 3 then sPart := sPart + 'p'; // Height: '1080' -> '1080p'
     sPart := ApplyReservedCharStyle(sPart, AStyle);
     // With underscores, any '/' or '\' is still here, and FixWinFileName

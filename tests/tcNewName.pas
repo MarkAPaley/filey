@@ -33,6 +33,8 @@ type
     procedure BlankPartsLeftOut;
     procedure ParsedTitleDotsBecomeSpaces;
     procedure NumbersAndAbbreviationsKeepTheirDots;
+    procedure TitleCapitalizedAlike;
+    procedure CapitalsInsideWordsKept;
     procedure SlashNeverMakesAFolder;
     procedure ReservedCharactersAsLookalikes;
     procedure ReservedCharactersLeftForUnderscores;
@@ -99,6 +101,39 @@ begin
   AssertEquals('S.W.A.T. S01E01 Chapter 5.1.mkv',
     ComposeNewName(Parts('S.W.A.T.', 'S01E01', 'Chapter.5.1'), wsSpace,
     rcsUnderscore, True));
+end;
+
+procedure TNewNameTests.TitleCapitalizedAlike;
+var
+  s: String;
+begin
+  for s in ['days.of.our.lives', 'Days.Of.Our.Lives', 'Days of our Lives'] do
+  begin
+    AssertEquals(s, 'Days of Our Lives S51E152.mkv',
+      ComposeNewName(Parts(s, 'S51E152', ''), wsSpace, rcsUnderscore, True));
+    AssertEquals(s, 'Days.of.Our.Lives.S51E152.mkv',
+      ComposeNewName(Parts(s, 'S51E152', ''), wsDot, rcsUnderscore, True));
+  end;
+  // Not an episode: any clip at all.
+  AssertEquals('my holiday.mkv', ComposeNewName(Parts('my holiday', '', ''),
+    wsSpace, rcsUnderscore, True));
+  // epguides' own spelling is left as it is.
+  AssertEquals('days of our Lives S51E152.mkv',
+    ComposeNewName(Parts('days of our Lives', 'S51E152', ''), wsSpace,
+    rcsUnderscore, False));
+end;
+
+procedure TNewNameTests.CapitalsInsideWordsKept;
+begin
+  AssertEquals('', CapitalizeTitle(''));
+  AssertEquals('NCIS', CapitalizeTitle('NCIS'));
+  AssertEquals('McLeod''s Daughters', CapitalizeTitle('McLeod''s daughters'));
+  AssertEquals('S.W.A.T.', CapitalizeTitle('S.W.A.T.'));
+  AssertEquals('Once.Upon.a.Time', CapitalizeTitle('once.upon.a.time'));
+  AssertEquals('The Way We Get By', CapitalizeTitle('the way we get by'));
+  AssertEquals('Star Trek - The Next Generation',
+    CapitalizeTitle('star trek - the next generation'));
+  AssertEquals('Élite', CapitalizeTitle('élite'));
 end;
 
 procedure TNewNameTests.SlashNeverMakesAFolder;
