@@ -56,6 +56,9 @@ type
     procedure AddRowsTellsTheMemoWhatWasStored;
     procedure ClearEmptiesTempEps;
     procedure CopyNewSkipsEpisodesAlreadyThere;
+    procedure CopyNewTwiceAddsNothing;
+    procedure CopyNewSeesPastAFilter;
+    procedure CopyNewKeepsSortOrder;
     procedure CopyNewDecodesAndTidies;
     procedure CopyNewGivesUntitledRowsTheFallback;
   end;
@@ -213,6 +216,46 @@ begin
   AssertEquals('sort order', 'TheShowS01E02Second',
     Eps('S01E02', 'SORTORDER'));
   AssertEquals('index put back', '', FTables[dbEps].aDB.IndexName);
+end;
+
+procedure TEpisodeImportTests.CopyNewTwiceAddsNothing;
+begin
+  // Entities used to make a title or number look new every time.
+  AddEps(dbTempEps, 'Law &amp; Order', 'S01 E0.3', 'Fish');
+  AddEps(dbTempEps, 'Law &amp; Order', 'S01E03', 'Listed twice');
+  AssertEquals('first', 1, FImport.CopyNew('Fallback'));
+  AssertEquals('again', 0, FImport.CopyNew('Fallback'));
+  AssertEquals('rows', 1, FTables[dbEps].aDB.RecordCount);
+end;
+
+procedure TEpisodeImportTests.CopyNewSeesPastAFilter;
+begin
+  AddEps(dbEps, 'The Show', 'S01E01', 'Pilot');
+  AddEps(dbTempEps, 'The Show', 'S01E01', 'Pilot');
+  FTables[dbEps].aDB.Filter := 'TITLE = "Another Show"';
+  FTables[dbEps].aDB.Filtered := True;
+  AssertEquals('added', 0, FImport.CopyNew('Fallback'));
+  AssertTrue('filter put back', FTables[dbEps].aDB.Filtered);
+end;
+
+procedure TEpisodeImportTests.CopyNewKeepsSortOrder;
+var
+  sGot: String;
+begin
+  AddEps(dbTempEps, 'The Show', 'S01E03', '');
+  AddEps(dbTempEps, 'The Show', 'S01E01', '');
+  AddEps(dbTempEps, 'The Show', 'S01E02', '');
+  AssertEquals(3, FImport.CopyNew('Fallback'));
+  FTables[dbEps].aDB.IndexName := 'SORTORDER';
+  FTables[dbEps].aDB.First;
+  sGot := '';
+  while not FTables[dbEps].aDB.EOF do
+  begin
+    sGot := sGot + Trim(FTables[dbEps].aDB.FieldByName('EPNUM').AsString) +
+      ' ';
+    FTables[dbEps].aDB.Next;
+  end;
+  AssertEquals('S01E01 S01E02 S01E03 ', sGot);
 end;
 
 procedure TEpisodeImportTests.CopyNewDecodesAndTidies;

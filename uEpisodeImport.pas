@@ -70,7 +70,9 @@ type
     // decoded, spaces and dots taken out of EPNUM, SORTORDER made from all
     // three. A row with no TITLE is given AFallbackTitle (in TEMPEPS.DBF
     // too) first. A row that fails is logged and left out. Returns how many
-    // were added.
+    // were added. EPS.DBF is read through once, whatever filter is on it,
+    // and not searched for each row: that took time with the square of the
+    // number of episodes, minutes for a daily show's thousands.
     function CopyNew(const AFallbackTitle: String): Integer;
     property OnLine: TEpisodeLineEvent read FOnLine write FOnLine;
     // Posts each TEMPEPS.DBF row: the form's PostRecord, which says why
@@ -83,7 +85,17 @@ type
 implementation
 
 uses
-  Variants, uDBFManager, uManagedUtils, uUtils;
+  Generics.Collections, LazUTF8, uDBFManager, uManagedUtils, uSmart,
+  uUtils;
+
+type
+  TEpisodeKeys = specialize THashSet<String>;
+
+// What makes two rows the same episode: TITLE and EPNUM, case ignored.
+function EpisodeKey(const ATitle, AEpNum: String): String;
+begin
+  Result := UTF8LowerCase(Trim(ATitle)) + #9 + UTF8LowerCase(Trim(AEpNum));
+end;
 
 constructor TEpisodeImport.Create(ATables: PDBFArray;
   AFields: TTableFields; AMatcher: TEpisodeMatcher);
@@ -135,13 +147,14 @@ end;
 
 function TEpisodeImport.CopyNew(const AFallbackTitle: String): Integer;
 var
-  EpIsFound: Boolean;
   Eps, TEps: TDbf;
   EpsGuard, TempEpsGuard: TDataLayoutGuard;
   fDestTitle, fDestEpNum, fDestEpName, fDestSort: TField;
   fSrcTitle, fSrcEpNum, fSrcEpName: TField;
+  Keys: TEpisodeKeys; // every episode in EPS.DBF
+  KeysOwner: specialize TOwned<TEpisodeKeys>;
   OldIndex, sEpName, sEpNum, sTitle: String;
-  WasReadOnly: Boolean;
+  WasFiltered, WasReadOnly: Boolean;
 begin
   Result := 0;
   TEps := FTables^[dbTempEps].aDB;
@@ -158,10 +171,20 @@ begin
   fDestEpName := Eps.FieldByName('EPNAME');
   fDestSort := Eps.FieldByName('SORTORDER');
   OldIndex := Eps.IndexName;
-  Eps.IndexName := 'SORTORDER';
+  WasFiltered := Eps.Filtered;
   WasReadOnly := Eps.ReadOnly;
-  Eps.ReadOnly := False;
+  Keys := KeysOwner.Own(TEpisodeKeys.Create);
   try
+    // In the order they are stored, the quickest to read.
+    Eps.IndexName := '';
+    Eps.Filtered := False;
+    Eps.ReadOnly := False;
+    Eps.First;
+    while not Eps.EOF do
+    begin
+      Keys.Add(EpisodeKey(fDestTitle.AsString, fDestEpNum.AsString));
+      Eps.Next;
+    end;
     TEps.First;
     while not TEps.EOF do
     begin
@@ -171,14 +194,12 @@ begin
         FFields.SetValue(dbTempEps, 'TITLE', AFallbackTitle);
         sTitle := fSrcTitle.AsString;
       end;
-      sEpNum := fSrcEpNum.AsString;
-      EpIsFound := Eps.Locate('TITLE;EPNUM', VarArrayOf([sTitle, sEpNum]),
-        [loCaseInsensitive]);
-      if not EpIsFound then
+      // Compared as they are stored, so "Law &amp; Order" is found too.
+      sTitle := DecodeHTMLEntities(sTitle);
+      sEpNum := RemoveAllSpacesAndDots(DecodeHTMLEntities(fSrcEpNum.AsString));
+      if not Keys.Contains(EpisodeKey(sTitle, sEpNum)) then
       begin
         try
-          sTitle := DecodeHTMLEntities(sTitle);
-          sEpNum := RemoveAllSpacesAndDots(DecodeHTMLEntities(sEpNum));
           sEpName := DecodeHTMLEntities(fSrcEpName.AsString);
           Eps.Append;
           fDestTitle.AsString := sTitle;
@@ -186,6 +207,7 @@ begin
           fDestEpName.AsString := sEpName;
           fDestSort.AsString := StripNonAlphaNum(sTitle + sEpNum + sEpName);
           Eps.Post;
+          Keys.Add(EpisodeKey(sTitle, sEpNum));
           Inc(Result);
         except
           on E: Exception do
@@ -200,7 +222,8 @@ begin
       TEps.Next;
     end;
   finally
-    // Index and ReadOnly aren't the guards'; EnableControls is.
+    // These aren't the guards'; EnableControls is.
+    Eps.Filtered := WasFiltered;
     Eps.IndexName := OldIndex;
     Eps.ReadOnly := WasReadOnly;
   end;
