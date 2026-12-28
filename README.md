@@ -64,6 +64,7 @@ The Office S03E01 Gay Witch Hunt.mp4
 - Automatically downloads episode titles from online databases
 - Supports major TV databases and episode guides
 - Caches information for offline use
+- Puts the air date in the names of daily shows, such as Days of Our Lives, so that they sort in the order they aired - even when a file has only a season and episode number. `seasons.txt`, in filey's settings folder, has the date each season began; you can add other shows to it, a season a line: `Show,1,2024-09-02`
 
 ### Video File Analysis
 

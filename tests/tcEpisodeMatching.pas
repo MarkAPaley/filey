@@ -80,6 +80,8 @@ type
     procedure NotDates;
     procedure DateAloneIsTheEpisodeNumber;
     procedure DateWithMarkerStartsEpisodeName;
+    procedure DateFirstMarkerLast;
+    procedure NumberAndDateEitherWay;
     procedure SpaceInsideMarker;
     procedure DateBeforeTitle;
     procedure AmbiguousGivesNoEpisodeNumber;
@@ -458,6 +460,46 @@ begin
   // The date in front of the marker.
   CheckName('Show.2016.06.07.S01E02.Pilot.mkv', 'S01E02', 'Show',
     '2016-06-07 Pilot');
+end;
+
+procedure TAirDateTests.DateFirstMarkerLast;
+begin
+  // filey's own names, read back as they were made.
+  CheckName('Days of Our Lives 2016-03-17 Ep. #12804 S51E126.mkv',
+    '2016-03-17', 'Days of Our Lives', 'Ep. #12804 S51E126');
+  CheckName('Days of Our Lives 2016-03-17 Ep. #12804 S51E126 720p h264 ' +
+    'AAC-spamTV.mkv', '2016-03-17', 'Days of Our Lives',
+    'Ep. #12804 S51E126');
+  CheckName('Days of Our Lives 2016-03-17 Ep. #12804 S51E126-spamTV.mkv',
+    '2016-03-17', 'Days of Our Lives', 'Ep. #12804 S51E126');
+  CheckName('Days.of.Our.Lives.2016-03-17.Ep.#12804.S51E126.720p.mkv',
+    '2016-03-17', 'Days.of.Our.Lives', 'Ep #12804 S51E126');
+  CheckName('Days of Our Lives 2016-09-21 Ep. #12924 S52E003.mkv',
+    '2016-09-21', 'Days of Our Lives', 'Ep. #12924 S52E03');
+  CheckName('Days.of.our.Lives.S52E003.WEB.x264-ROFL.mkv', 'S52E03',
+    'Days.of.our.Lives', 'WEB.x264-ROFL');
+  CheckName('Days of Our Lives 2016-03-17 S51E126.mkv', '2016-03-17',
+    'Days of Our Lives', 'S51E126');
+end;
+
+procedure TAirDateTests.NumberAndDateEitherWay;
+
+  procedure Check(const AEpNum, AEpName, ANumber, ADate: String);
+  var
+    sDate, sNumber: String;
+  begin
+    SplitNumberAndDate(AEpNum, AEpName, sNumber, sDate);
+    AssertEquals(AEpNum + ' ' + AEpName, ANumber, sNumber);
+    AssertEquals(AEpNum + ' ' + AEpName, ADate, sDate);
+  end;
+
+begin
+  Check('S51E126', '2016-03-17 Ep. #12804', 'S51E126', '2016-03-17');
+  Check('2016-03-17', 'Ep. #12804 S51E126', 'S51E126', '2016-03-17');
+  Check('2016-03-17', 'S51E126', 'S51E126', '2016-03-17');
+  Check('2016-03-17', 'Ep. #12804', '', '2016-03-17');
+  Check('S01E02', 'Pilot', 'S01E02', '');
+  Check('', '', '', '');
 end;
 
 procedure TAirDateTests.SpaceInsideMarker;

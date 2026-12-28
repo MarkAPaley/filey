@@ -118,6 +118,10 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="tcSeasonDates.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="tcShowsImport.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

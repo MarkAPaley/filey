@@ -173,6 +173,10 @@ type
     //   'Show.2016.06.07.720p.WEB.mkv' -> EpNum '2016-06-07', Title 'Show'
     //   'Show - S53 E111 - 2018-03-01.mp4'
     //     -> EpNum 'S53E111', EpName '2018-03-01', Title 'Show'
+    // Date first and marker last, as filey names such a show's files, the
+    // date is the number, and the marker ends the episode name:
+    //   'Show 2016-03-17 Ep. #12804 S51E126.mkv'
+    //     -> EpNum '2016-03-17', EpName 'Ep. #12804 S51E126', Title 'Show'
     function ReadFileName(const AGiven, AName: String;
       AEpisodeFile: Boolean): TFileNameParts;
     function ValidateEpisodeNumber(const EpisodeNum: String): Boolean;
@@ -218,6 +222,15 @@ type
 // without one the result is adrAmbiguous rather than a guess.
 function FindAirDate(const AName: String;
   out ADate: TAirDate): TAirDateResult;
+
+// Whether s is a date as TAirDate.IsoDate has it.
+function IsIsoDate(const s: String): Boolean;
+
+// The number (S51E126) and date an episode has, from an EPNUM and EPNAME as
+// ReadFileName gives them, whichever of the two EPNUM is; '' for one it
+// hasn't got.
+procedure SplitNumberAndDate(const AEpNum, AEpName: String;
+  out ANumber, ADate: String);
 
 // What to put in the shows filter when no show matched by itself and the
 // person has to pick one: words from each of ASources (the title parsed
@@ -379,6 +392,24 @@ begin
     (AirDate.IsoDate = s);
 end;
 
+procedure SplitNumberAndDate(const AEpNum, AEpName: String;
+  out ANumber, ADate: String);
+var
+  RE: TSmartRegEx;
+begin
+  ANumber := '';
+  ADate := '';
+  if IsIsoDate(AEpNum) then
+  begin
+    ADate := AEpNum;
+    RE.Value.Expression := '(^| )(S\d{2}E\d{2,3})$';
+    if RE.Value.Exec(Trim(AEpName)) then ANumber := RE.Value.Match[2];
+    Exit;
+  end;
+  ANumber := AEpNum;
+  if IsIsoDate(Copy(AEpName, 1, 10)) then ADate := Copy(AEpName, 1, 10);
+end;
+
 // s up to where the release details start (720p, WEB-DL, x264, ...), without
 // the separators that leaves at its end.
 function WithoutReleaseDetails(const s: String): String;
@@ -464,6 +495,9 @@ begin
     // Format episode part
     if AddEpisodeZero and (Length(Episode) = 1) then
       EpisodeFormatted := sb(['0', Episode])
+    // 'S52E003' is S52E03, which is how episode lists' numbers are kept.
+    else if (Length(Episode) = 3) and (Episode[1] = '0') then
+      EpisodeFormatted := Copy(Episode, 2, 2)
     else
       EpisodeFormatted := Episode;
     // Build final result
@@ -761,7 +795,8 @@ var
   AirDate: TAirDate;
   Dated: TAirDateResult;
   Folder, Named: TEpisodeMatch;
-  sName: String;
+  iMarker: Integer;
+  sBetween, sName, sTail: String;
 begin
   Result := Default(TFileNameParts);
   sName := AName;
@@ -773,6 +808,33 @@ begin
   if (Dated <> adrNone) and Named.Found and
     (TrimSet(Named.Matched, ['0'..'9']) = '') then
     Named := Default(TEpisodeMatch);
+  // The date before the marker, and nothing after it but release details.
+  if (Dated = adrFound) and Named.Found and
+    ValidateEpisodeNumber(Named.EpNum) and
+    (TrimSet(Copy(AName, 1, AirDate.MatchPos - 1), [' ', '.', '-', '_']) <>
+    '') then
+  begin
+    iMarker := Pos(Named.Matched, AName);
+    sTail := ExtractFileNameOnly(AName);
+    sTail := Copy(sTail, iMarker + Length(Named.Matched), MaxInt);
+    // A release group alone: '-KILLERS'.
+    if (Copy(sTail, 1, 1) = '-') and (Pos(' ', sTail) = 0) then sTail := '';
+    if (iMarker >= AirDate.MatchPos + AirDate.MatchLen) and
+      (WithoutReleaseDetails(sTail) = '') then
+    begin
+      if AEpisodeFile then Result.EpNum := AirDate.IsoDate;
+      sBetween := Copy(AName, AirDate.MatchPos + AirDate.MatchLen,
+        iMarker - AirDate.MatchPos - AirDate.MatchLen);
+      if Pos(' ', Trim(sBetween)) = 0 then
+        sBetween := StringReplace(sBetween, '.', ' ', [rfReplaceAll]);
+      sBetween := TrimSet(sBetween, [' ', '.', ',', '-', '_']);
+      Result.EpName := Trim(sBetween + ' ' + Named.EpNum);
+      Result.HasEpName := True;
+      Result.Title := WithoutReleaseDetails(ExtractTitleFromFilename(AName,
+        Copy(AName, AirDate.MatchPos, AirDate.MatchLen)));
+      Exit;
+    end;
+  end;
   if Dated = adrFound then
   begin
     // Out of the name, or in it the one way when it is the episode number.

@@ -38,7 +38,8 @@ uses
   TypInfo, uBrowser, uBrowserTab, uDBF, uDBFManager, uDesktopIntegration,
   uEpGuideScraping, uEpisodeImport, uEpisodeMatching, uEpsPrefetch,
   uManagedUtils,
-  uReadmeTab, uResourceExtractor, uMyShows, uTVmaze, uShowsImport,
+  uReadmeTab, uResourceExtractor, uMyShows, uSeasonDates, uTVmaze,
+  uShowsImport,
   uSourceCodeTab, uSourceZip,
   uAboutReport, uMKVBatch, uMKVEdit, uOSDetector, uRenameEngine,
   uTerminal, uToolDiscovery, uUtils, uNewName, uRunEx, uShowsFilter,
@@ -259,6 +260,10 @@ type
     // The user's own shows, myshows.txt; left out of SHOWS.DBF while Zip
     // Sources copies it, as what it makes goes to everyone.
     FMyShows: TMyShows;
+    // seasons.txt; and the dates AirDateOf last read, and for what.
+    FSeasonDates: TSeasonDates;
+    FAirDates: TSmartStrings;
+    FAirDatesOf: String;
     // Settings menu > New file names: look-alikes, underscores, spaces, dots -
     // indexed by NAME_STYLE_* (see SetupNameStyleMenu).
     FNameStyleItems: array[0..3] of TMenuItem;
@@ -348,6 +353,11 @@ type
     // removable media to ~/Applications (see uOSDetector). Queued by
     // DeferredStartup so it comes after the window is up.
     procedure AskToMoveAppImage(Data: PtrInt);
+    // The date episode ANumber (S51E126) of ATitle aired, if DBFEPS has the
+    // show's episodes by date, and seasons.txt when the season began; or ''.
+    function AirDateOf(const ATitle, ANumber: String): String;
+    // FAirDatesOf for ATitle, with DBFEPS as it is now.
+    function AirDatesKey(const ATitle: String): String;
     procedure AssignFoundEp;
     procedure AssignListFieldIfEmpty(const sFieldName, sValue: String);
     procedure AssignRootNameToSidecars;
@@ -2222,38 +2232,85 @@ begin
   MessageDlgEx(Format(rsAppImageMoved, [sDest]), mtInformation, [mbOK]);
 end;
 
+function TForm1.AirDatesKey(const ATitle: String): String;
+begin
+  Result := ATitle + '|' + IntToStr(FDbf[dbEps].aDB.PhysicalRecordCount);
+end;
+
+function TForm1.AirDateOf(const ATitle, ANumber: String): String;
+var
+  db: TDbf;
+  sKey: String;
+begin
+  db := FDbf[dbEps].aDB;
+  // Reading 10000 episodes again for each of a show's files would be slow.
+  sKey := AirDatesKey(ATitle);
+  if sKey <> FAirDatesOf then
+  begin
+    FAirDates.Value.Clear;
+    db.First;
+    while not db.EOF do
+    begin
+      if SameText(Trim(FFields.EpsTitle), ATitle) and
+        IsIsoDate(FFields.GetValue(dbEps, 'EPNUM')) then
+        FAirDates.Value.Add(FFields.GetValue(dbEps, 'EPNUM'));
+      db.Next;
+    end;
+    FAirDates.Value.Sort;
+    FAirDatesOf := sKey;
+  end;
+  Result := '';
+  if FAirDates.Value.Count = 0 then Exit;
+  try
+    FSeasonDates.CreateFile;
+    Result := FSeasonDates.AirDate(ATitle, ANumber, FAirDates.Value);
+  except
+    on E: EStreamError do LogError('AirDateOf: ' + FSeasonDates.FileName, E);
+  end;
+end;
+
 procedure TForm1.AssignFoundEp;
 var
   db: TDbf;
   EpIsFound: Boolean = False;
   Guard: TDataLayoutGuard;
-  MyVarArray: variant;
   s1: String = '';
-  s2: String = '';
   sDate: String = '';
   sFinalResult: String = '';
+  sNumber: String = '';
   Parts: TNameParts;
 
-// By its number or, failing that, by the date it aired, which starts the
-// episode name of a file with both (TEpisodeMatcher.ReadFileName).
-  function FindEpisode: Boolean;
+  function LocateNumber(const ANumber: String): Boolean;
   begin
+    Result := (ANumber <> '') and db.Locate('TITLE;EPNUM',
+      VarArrayOf([s1, ANumber]), [loCaseInsensitive]);
+  end;
+
+// By its number or, failing that, by the date it aired: the one the file's
+// name has or, for a show TVmaze numbers by year, the one that number had.
+// The date first once AirDateOf has found it to be such a show: looking for
+// a number none of its 10000 episodes has is slow.
+  function FindEpisode: Boolean;
+  var
+    bByDate: Boolean;
+  begin
+    SplitNumberAndDate(FFields.ListEpNum, FFields.ListEpName, sNumber, sDate);
+    bByDate := (FAirDates.Value.Count > 0) and (FAirDatesOf = AirDatesKey(s1));
+    Result := not bByDate and LocateNumber(sNumber);
+    if not Result then
+    begin
+      if (sDate = '') and (sNumber <> '') then sDate := AirDateOf(s1, sNumber);
+      Result := LocateNumber(sDate);
+      if Result then Exit;
+      Result := bByDate and LocateNumber(sNumber);
+    end;
     sDate := '';
-    Result := db.Locate('TITLE;EPNUM', MyVarArray, [loCaseInsensitive]);
-    if Result then Exit;
-    sDate := Copy(FFields.ListEpName, 1, 10);
-    Result := (Pos('-', sDate) = 5) and
-      FEpisodeMatcher.ValidateEpisodeNumber(sDate) and
-      db.Locate('TITLE;EPNUM', VarArrayOf([s1, sDate]), [loCaseInsensitive]);
-    if not Result then sDate := '';
   end;
 
 begin
   g.LastTitleFound := FFields.ListTitle;
   SetShowsFilterText(g.FoundTitle);
   s1 := Trim(g.FoundTitle);
-  s2 := FFields.ListEpNum;
-  MyVarArray := VarArrayOf([s1, s2]);
   // turn off Filtering to allow Locate to work correctly
   db := FDbf[dbEps].aDB;
   Guard := TDataLayoutGuard.Create(db);
@@ -2276,8 +2333,18 @@ begin
     // As epguides spells it, spaces and all: ComposeNewName decides what
     // separates the words. (It used to be stored with spaces made dots,
     // which ComposeNewName could not tell from a real "Dr. Who" dot.)
-    // A date that found it is kept, in front.
-    FFields.ListEpName := Trim(sDate + ' ' + FFields.EpsEpName);
+    // Found by date, that goes first, for the files to sort in the order
+    // they aired; any number of the file's own goes last.
+    if sDate = '' then
+    begin
+      FFields.ListEpNum := sNumber;
+      FFields.ListEpName := FFields.EpsEpName;
+    end
+    else
+    begin
+      FFields.ListEpNum := sDate;
+      FFields.ListEpName := Trim(FFields.EpsEpName + ' ' + sNumber);
+    end;
     FFields.ListDirectory := FFields.ShowsDirectory;
   end;
   Parts.Title := FFields.ListTitle;
@@ -3747,6 +3814,7 @@ begin
   FFields.OnReadOnly := @TableReadOnly;
   FShowsFilter := TShowsFilter.Create(@FDbf[dbShows], FFields);
   FMyShows := TMyShows.Create(CombinePath(g.OpPath, MYSHOWS_TXT));
+  FSeasonDates := TSeasonDates.Create(CombinePath(g.OpPath, SEASONS_TXT));
   FUndoLog := TUndoLogGrid.Create(DBGridLog, @FDbf[dbLog]);
   FUndoLog.OnUndoable := @UndoLogUndoable;
   FUndoLog.Attach;
@@ -7835,6 +7903,7 @@ begin
   // FIsShuttingDown makes a no-op.
   FreeAndNil(FShowsFilter);
   FreeAndNil(FMyShows);
+  FreeAndNil(FSeasonDates);
   FreeAndNil(FUndoLog);
   FreeAndNil(FFields);
 end;
