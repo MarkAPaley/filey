@@ -193,6 +193,7 @@ type
     procedure tsProgressShow(Sender: TObject);
 
   private
+    // The dates AirDateOf last read from DBFEPS, and what for (AirDatesKey).
     FAirDates: TSmartStrings;
     FAirDatesOf: String;
     // Declare one for each tab to keep content persistent
@@ -235,6 +236,8 @@ type
     FIsDestroyed: Boolean;
     // actLookupEpsExecute is running (from AddFiles or its own button).
     FIsLookingUp: Boolean;
+    // The PhysicalRecNo of LIST's row being looked up; 0 when none is.
+    FLookupRow: Integer;
     FIsRenaming: Boolean;
     FIsScanning: Boolean;
     FIsShuttingDown: Boolean;
@@ -274,7 +277,7 @@ type
     // True once SHOWS.DBF's SEARCHTHIS keys are known to be what the
     // current Key makes (SEARCH_KEY_VERSION). SaveConfiguration records it.
     FSearchKeysCurrent: Boolean;
-    // seasons.txt; and the dates AirDateOf last read, and for what.
+    // seasons.txt: when the seasons of shows known by date began.
     FSeasonDates: TSeasonDates;
     // Debounces AutoAdjustColumns calls on DBGridShows: several event
     // handlers (tab Show, filter Change/KeyPress/KeyUp/EditingDone) can
@@ -483,6 +486,10 @@ type
     function ProbeFile(const sFind: String): String;
     procedure ProbeProgress(ADone, ATotal: Integer);
     procedure ProcessEpisodeLookup;
+    // Puts LIST back on the row being looked up (FLookupRow), if there is
+    // one, should the grid have moved it. For after anything that lets
+    // messages through: a dialog, a download, UI.Check.
+    procedure ReturnToLookupRow;
     // For TBrowserTab and TReadmeTab: True once the program is closing.
     function QueryShuttingDown: Boolean;
     function QueryThenRename(const ATargetPiece: String;
@@ -1397,9 +1404,26 @@ end;
 
 procedure TForm1.actLookupEpsExecute(Sender: TObject);
 var
+  iRow: Integer;
   ProcessedCount: Integer = 0;
   TotalCount: Integer = 0;
   db: TDbf;
+
+  function RowsOf(aDB: TDbf): TIntegerDynArray;
+  var
+    Guard: TDataLayoutGuard;
+  begin
+    Result := nil;
+    Guard := TDataLayoutGuard.Create(aDB);
+    aDB.First;
+    while not aDB.EOF do
+    begin
+      SetLength(Result, Length(Result) + 1);
+      Result[High(Result)] := aDB.PhysicalRecNo;
+      aDB.Next;
+    end;
+  end;
+
 begin
   if FIsShuttingDown then Exit;
   db := FDbf[dbList].aDB;
@@ -1425,13 +1449,18 @@ begin
   // file comes up.
   if g.IsInternetConnected then FEpsPrefetch.Start(g.Today, g.EpGuidesURL);
   try
-    db.First;
-    while (not db.EOF) and not (FIsShuttingDown or FStopScan) do
+    // The rows in order, rather than First and Next: the grid shows this
+    // same table, so scrolling it or resizing the form moves the table's
+    // current row, and Next would go on from there.
+    for iRow in RowsOf(db) do
     begin
       try
         UI.Check;
         // Check if we should continue
         if FIsShuttingDown or FStopScan then Break;
+        FLookupRow := iRow;
+        ReturnToLookupRow;
+        if db.PhysicalRecNo <> iRow then Continue; // deleted since
         // Skip if already looked up
         if FFields.ListTo = '' then
         begin
@@ -1443,23 +1472,18 @@ begin
               Format(rsProcessingEpisodes,
               [ProcessedCount, TotalCount]);
         end;
-        db.Next;
       except
         on E: Exception do
         begin
           if IsProgrammingError(E) then raise;
           LogError('Error processing episode lookup', E);
           // Continue with next record
-          try
-            db.Next;
-          except
-            Break; // If we can't move to next, stop processing
-          end;
         end;
       end;
     end;
   finally
     FEpsPrefetch.Stop;
+    FLookupRow := 0;
     FIsLookingUp := False;
   end;
   SetTabSheetListButtons;
@@ -1962,7 +1986,7 @@ begin
   // duration, which blocks most GUI-triggered re-entry before it reaches
   // this check, and replaces the manual SetAllCursors(crHourGlass)/
   // SetAllCursors(crDefault) pair with an exception-safe restore.
-  if FIsScanning then
+  if FIsScanning or FIsLookingUp then
   begin
     StatusBar.Panels[0].Text := rsStillAddingFiles;
     Exit;
@@ -2324,6 +2348,7 @@ begin
   if not EpIsFound then
   begin
     DownLoadEps;
+    ReturnToLookupRow;
     // Retry after download, still case-insensitive for robustness
     EpIsFound := FindEpisode;
   end;
@@ -3672,6 +3697,7 @@ end;
 function TForm1.FindTitleByDirectory: String;
 begin
   Result := '';
+  ReturnToLookupRow;
   try
     Result := FShowsFilter.Find(GetDeepestDir(FFields.ListFromPath));
     DebugLog('FindTitleByDirectory, Result= ' + Result);
@@ -3692,6 +3718,7 @@ var
   Guard: TDataLayoutGuard;
 begin
   Result := '';
+  ReturnToLookupRow;
   sFind := FFields.ListEpName;   //ep name from file list, not scraped database
   // Exit if there is no name to search for, or if the file itself is just "Pilot"
   if (sFind = '') or SameText(sFind, 'Pilot') then Exit;
@@ -3721,6 +3748,7 @@ end;
 
 function TForm1.FindTitleInShows: String;
 begin
+  ReturnToLookupRow;
   Result := FShowsFilter.Find(FFields.ListTitle);
 end;
 
@@ -3770,6 +3798,7 @@ end;
 function TForm1.FindTitleWithYear: String;
 begin
   Result := '';
+  ReturnToLookupRow;
   try
     Result := FShowsFilter.Find(sYearAndEpNumOnlyNoEpName);
   except
@@ -4659,6 +4688,7 @@ var
   UpdatedCount: Integer;
 begin
   if FIsShuttingDown or g.FoundTitle.IsEmpty then Exit;
+  ReturnToLookupRow;
   OldDirPath := ExcludeTrailingPathDelimiter(FFields.ListFromPath);
   OldFolder := OldDirPath;
   if OldDirPath.IsEmpty or not OldFolder.DirExists then Exit;
@@ -5144,6 +5174,7 @@ begin
   // Guard: Final check before updating UI
   if g.FoundTitle.IsEmpty then Exit;
   // 3. Update UI and State (AssignFoundEp handles its own logging)
+  ReturnToLookupRow;
   AssignFoundEp;
   FDbf[dbEps].aDB.Filtered := True;
   FDbf[dbEps].aRecCountDirty := True;
@@ -5494,6 +5525,15 @@ begin
   Result := Outcome = roRenamed;
 end;
 
+procedure TForm1.ReturnToLookupRow;
+var
+  db: TDbf;
+begin
+  db := FDbf[dbList].aDB;
+  if (FLookupRow > 0) and (db.PhysicalRecNo <> FLookupRow) then
+    db.PhysicalRecNo := FLookupRow;
+end;
+
 procedure TForm1.RenameThisList(aDB: TDbf);
 var
   Busy: TSmartBusyState;
@@ -5502,6 +5542,7 @@ var
   Op: TRenameOperationState;
   PendingDeletes: array of TBookmark = nil;
   bMKVBatchOpen: Boolean;
+  iRow: Integer;
 begin
   // Guard against re-entrancy: MessageDlgEx pumps the message queue while
   // this runs, so a second trigger of the Rename action (or the Undo
@@ -5547,6 +5588,7 @@ begin
     fToPath := aDB.FieldByName('TOPATH');
     while (not aDB.EOF) and (not Op.IsCancel) do
     begin
+      iRow := aDB.PhysicalRecNo;
       // An Undo (LOG.DBF) row is renamed the other way round.
       LoadRenameRow(Op, fFrom.AsString, fFromPath.AsString, fTo.AsString,
         fToPath.AsString, Op.CurDB = 'LOG.DBF');
@@ -5559,10 +5601,13 @@ begin
           if RenameListItem(aDB, Op) and (Op.CurDB = 'LOG.DBF') then
           begin
             SetLength(PendingDeletes, Length(PendingDeletes) + 1);
+            aDB.PhysicalRecNo := iRow;
             PendingDeletes[High(PendingDeletes)] := aDB.GetBookmark;
           end;
         rdSkip: ;
       end;
+      // Resizing the form during a question can have moved it.
+      if aDB.PhysicalRecNo <> iRow then aDB.PhysicalRecNo := iRow;
       aDB.Next;
     end;
     // Batch-delete now that iteration is finished, so no cursor movement
@@ -5798,6 +5843,7 @@ begin
   // when nothing does. (It used to keep whatever the last automatic
   // matcher had tried - often the whole release folder name, which no
   // show matches - so the grid came up empty.)
+  ReturnToLookupRow;
   sStart := FShowsFilter.FirstMatching(FFields.ListTitle,
     GetDeepestDir(FFields.ListFromPath));
   if sStart = '' then ClearShowsFilter
