@@ -1410,9 +1410,9 @@ var
   TotalCount: Integer = 0;
   db: TDbf;
 
-  // Those to look up: the videos without a new name. The files that go with
-  // them get theirs from the videos', all at once (AssignRootNameToSidecars),
-  // so looking those up as well only took time.
+// Those to look up: the videos without a new name. The files that go with
+// them get theirs from the videos', all at once (AssignRootNameToSidecars),
+// so looking those up as well only took time.
   function RowsToLookUp(aDB: TDbf): TIntegerDynArray;
   var
     Guard: TDataLayoutGuard;
