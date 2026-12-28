@@ -40,7 +40,7 @@ type
     FUndoLog: TUndoLogGrid;
     procedure AddRow(const AFrom: String; AUndo: Boolean);
     function TickedCount: Integer;
-    procedure Undoable(AUndoable: Boolean);
+    procedure Undoable(ACount: Integer);
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -50,6 +50,7 @@ type
     procedure AskingKeepsTheRecord;
     procedure AskingKeepsControlsDisabled;
     procedure TickAllThenClearAll;
+    procedure CountsTheTickedRows;
     procedure ClosedTableTellsNothing;
     procedure AttachSetsTheGridEvents;
   end;
@@ -114,9 +115,9 @@ begin
   end;
 end;
 
-procedure TUndoLogGridTests.Undoable(AUndoable: Boolean);
+procedure TUndoLogGridTests.Undoable(ACount: Integer);
 begin
-  FReports.Add(BoolToStr(AUndoable, True));
+  FReports.Add(IntToStr(ACount));
 end;
 
 procedure TUndoLogGridTests.NothingTickedIsNotUndoable;
@@ -126,7 +127,7 @@ begin
   AddRow('b.mkv', False);
   AssertFalse('none ticked', FUndoLog.AnyTicked);
   FUndoLog.CheckUndoable;
-  AssertEquals('False', FReports.CommaText);
+  AssertEquals('0', FReports.CommaText);
 end;
 
 procedure TUndoLogGridTests.OneTickedIsUndoable;
@@ -136,7 +137,7 @@ begin
   AddRow('c.mkv', False);
   AssertTrue(FUndoLog.AnyTicked);
   FUndoLog.CheckUndoable;
-  AssertEquals('True', FReports.CommaText);
+  AssertEquals('1', FReports.CommaText);
 end;
 
 procedure TUndoLogGridTests.AskingKeepsTheRecord;
@@ -173,7 +174,30 @@ begin
   AssertEquals('all ticked', 3, TickedCount);
   FUndoLog.TickAll(False);
   AssertEquals('all cleared', 0, TickedCount);
-  AssertEquals('True,False', FReports.CommaText);
+  AssertEquals('told once each time', '3,0', FReports.CommaText);
+end;
+
+// Deleted rows are left out, ticks just posted are in, and LOG.DBF stays on
+// its record.
+procedure TUndoLogGridTests.CountsTheTickedRows;
+var
+  i: Integer;
+begin
+  AssertEquals('empty', 0, FUndoLog.TickedCount);
+  for i := 1 to 300 do AddRow(IntToStr(i), i mod 3 = 0);
+  AssertEquals('100 of 300', 100, FUndoLog.TickedCount);
+  AssertEquals('on the last row', '300',
+    FLog.aDB.FieldByName('FROMPATH').AsString);
+  FLog.aDB.Delete;
+  AssertEquals('one deleted', 99, FUndoLog.TickedCount);
+  FLog.aDB.First;
+  FLog.aDB.Edit;
+  FLog.aDB.FieldByName('UNDO').AsBoolean := True;
+  FLog.aDB.Post;
+  AssertEquals('one more ticked', 100, FUndoLog.TickedCount);
+  AssertEquals('on the first row', '1',
+    FLog.aDB.FieldByName('FROMPATH').AsString);
+  AssertEquals('same as walking it', TickedCount, FUndoLog.TickedCount);
 end;
 
 procedure TUndoLogGridTests.ClosedTableTellsNothing;
@@ -181,6 +205,7 @@ begin
   AddRow('a.mkv', True);
   FLog.aDB.Close;
   AssertFalse(FUndoLog.AnyTicked);
+  AssertEquals(0, FUndoLog.TickedCount);
   FUndoLog.CheckUndoable;
   AssertEquals('', FReports.CommaText);
 end;

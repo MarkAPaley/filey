@@ -298,6 +298,16 @@ msgstr "Abrir README2.HTML en el navegador predeterminado"
 msgid "Undo Renaming of Selected Files"
 msgstr "Deshacer el cambio de nombre de los archivos seleccionados"
 
+#: ustrings.rsbtnundomany
+#, object-pascal-format
+msgid "Undo Renaming of %d Files"
+msgstr "Deshacer el cambio de nombre de %d archivos"
+
+#: ustrings.rsbtnundoone
+#, object-pascal-format
+msgid "Undo Renaming of %d File"
+msgstr "Deshacer el cambio de nombre de %d archivo"
+
 #: ustrings.rscancel
 msgid "Cancel"
 msgstr "Cancelar"

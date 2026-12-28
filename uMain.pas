@@ -237,6 +237,8 @@ type
     // actLookupEpsExecute is running (from AddFiles or its own button).
     FIsLookingUp: Boolean;
     FIsRenaming: Boolean;
+    // How many LOG.DBF rows are ticked, as the Undo button last said.
+    FUndoCount: Integer;
     FIsScanning: Boolean;
     FIsShuttingDown: Boolean;
     // True from the constructor until DeferredStartup has finished; tables
@@ -577,6 +579,8 @@ type
     procedure ShowStatusBrowser;
     procedure ShowStatusDBF(aDbType: TDbType);
     procedure ShowStatusSourceCode;
+    // The Undo button's caption and hint, from FUndoCount.
+    procedure ShowUndoCount;
     procedure SmartAutoAdjustColumns(aGrid: TDBGrid;
       var AThrottle: TThrottledUI);
     procedure SourceTabStatusChange(Sender: TObject);
@@ -600,8 +604,9 @@ type
     // code, so a change of language reaches them too.
     procedure TranslateFormTexts;
     procedure TVmazeMenuClick(Sender: TObject);
-    // FUndoLog.OnUndoable: the Undo button follows whether a row is ticked.
-    procedure UndoLogUndoable(AUndoable: Boolean);
+    // FUndoLog.OnUndoable: the Undo button is enabled while a row is ticked,
+    // and says how many are.
+    procedure UndoLogUndoable(ACount: Integer);
     procedure UpdateStatusBar;
     // Run once per ini whose IniVersion is older than INI_VERSION: deletes
     // the keys that version retired, then records INI_VERSION.
@@ -2527,16 +2532,18 @@ var
   db: TDbf;
 begin
   db := FDbf[dbLog].aDB;
-  db.ShowDeleted := True;
+  // Ticked rows only. Rows deleted from the log stay hidden, and so are not
+  // undone, even before the table is packed.
   db.OnFilterRecord := @FilterLogOnUndo;
   db.Filtered := True;
   DBFRecordCountChanged(db);
   db.First;
   RenameThisList(db);
-  db.ShowDeleted := False;
   db.Filtered := False;
   DBFRecordCountChanged(db);
   db.First;
+  // The undone rows are gone from LOG.DBF: count those still ticked.
+  FUndoLog.CheckUndoable;
 end;
 
 procedure TForm1.BrowserStatusChange(Sender: TObject);
@@ -3340,6 +3347,9 @@ begin
     else
       NoOp
   end;
+  // Ticked rows may be gone. Not after the other buttons: counting ends an
+  // edit, which Edit and Insert have just begun.
+  if Button in [nbDelete, nbRefresh] then FUndoLog.CheckUndoable;
   UpdateStatusBar;
 end;
 
@@ -5940,13 +5950,17 @@ begin
   // before DeferredStartup has opened LOG.DBF. DeferredStartup calls it
   // again once the tables are open.
   if not IsDbOpen(dbLog) then Exit;
+  // Ctrl+A or Ctrl+Z is posting every row; it counts them once, at the end.
+  if FUndoLog.IsTicking then Exit;
 
   Guard := TDataLayoutGuard.Create(FDbf[dbLog].aDB);
   // Use background locate instead of filtering. No local bookmark needed
   // here: QuickLocateInBackground saves and restores the cursor position
   // itself (see its own aBookMark local).
-  BitBtnUndo.Enabled := QuickLocateInBackground(FDbf[dbLog].aDB,
-    'UNDO', True);
+  if QuickLocateInBackground(FDbf[dbLog].aDB, 'UNDO', True) then
+    UndoLogUndoable(FUndoLog.TickedCount)
+  else
+    UndoLogUndoable(0);
 end;
 
 procedure TForm1.SetBounds(aCtrl: TControl;
@@ -6961,6 +6975,20 @@ begin
   StatusBar.Hint := StatusBar.Panels[0].Text;
 end;
 
+procedure TForm1.ShowUndoCount;
+var
+  sCaption: String;
+begin
+  case FUndoCount of
+    0: sCaption := rsBtnUndo;
+    1: sCaption := Format(rsBtnUndoOne, [FUndoCount]);
+    else
+      sCaption := Format(rsBtnUndoMany, [FUndoCount]);
+  end;
+  BitBtnUndo.Caption := sCaption;
+  BitBtnUndo.Hint := sCaption;
+end;
+
 // Exception: while ShowsFilterEdit has focus, the person is actively
 // typing and watching the results, so the debounce is skipped entirely
 // (the filter itself waits for a pause in typing: FShowsFilterTimer).
@@ -7413,8 +7441,7 @@ begin
   BitBtnCopyEps.Caption := rsBtnCopyEps;
   BitBtnCopyEps.Hint := rsActMemoToEpsHint;
   ProgressBitBtn.Hint := rsCancel;
-  BitBtnUndo.Caption := rsBtnUndo;
-  BitBtnUndo.Hint := rsBtnUndo;
+  ShowUndoCount;
   BitBtnIcon.Hint := rsClickToOpenUrlHint;
   BitBtn1.Hint := rsClickToOpenUrlHint;
   BitBtnOpenReadme.Caption := rsBtnOpenReadme;
@@ -7710,9 +7737,12 @@ begin
   FTVmazeTried.Value.Clear;
 end;
 
-procedure TForm1.UndoLogUndoable(AUndoable: Boolean);
+procedure TForm1.UndoLogUndoable(ACount: Integer);
 begin
-  BitBtnUndo.Enabled := AUndoable;
+  BitBtnUndo.Enabled := ACount > 0;
+  if ACount = FUndoCount then Exit;
+  FUndoCount := ACount;
+  ShowUndoCount;
 end;
 
 procedure TForm1.UpdateStatusBar;

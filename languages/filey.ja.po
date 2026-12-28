@@ -298,6 +298,16 @@ msgstr "README2.HTML を既定のブラウザーで開く"
 msgid "Undo Renaming of Selected Files"
 msgstr "選択したファイルの名前変更を元に戻す"
 
+#: ustrings.rsbtnundomany
+#, object-pascal-format
+msgid "Undo Renaming of %d Files"
+msgstr "%d 個のファイルの名前変更を元に戻す"
+
+#: ustrings.rsbtnundoone
+#, object-pascal-format
+msgid "Undo Renaming of %d File"
+msgstr "%d 個のファイルの名前変更を元に戻す"
+
 #: ustrings.rscancel
 msgid "Cancel"
 msgstr "キャンセル"

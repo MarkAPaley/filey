@@ -298,6 +298,16 @@ msgstr "README2.HTML in standaardbrowser openen"
 msgid "Undo Renaming of Selected Files"
 msgstr "Hernoemen van geselecteerde bestanden ongedaan maken"
 
+#: ustrings.rsbtnundomany
+#, object-pascal-format
+msgid "Undo Renaming of %d Files"
+msgstr "Hernoemen van %d bestanden ongedaan maken"
+
+#: ustrings.rsbtnundoone
+#, object-pascal-format
+msgid "Undo Renaming of %d File"
+msgstr "Hernoemen van %d bestand ongedaan maken"
+
 #: ustrings.rscancel
 msgid "Cancel"
 msgstr "Annuleren"

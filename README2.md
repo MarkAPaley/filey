@@ -186,7 +186,7 @@ Watch video:  If this program can’t figure out which series a particular episo
 
 ![ ](./screenshots/Linux_-_Usenet_09_Undo.png)
 
-To Undo a renaming, click the Undo tab, click Undo checkboxes, then click the "Undo Renaming of Selected Files" button.
+To Undo a renaming, click the Undo tab, click Undo checkboxes, then click the Undo button, which says how many files you have ticked: "Undo Renaming of 12 Files".
 
 ### Manually looking up information
 

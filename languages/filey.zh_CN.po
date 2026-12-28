@@ -298,6 +298,16 @@ msgstr "在默认浏览器中打开 README2.HTML"
 msgid "Undo Renaming of Selected Files"
 msgstr "撤销所选文件的重命名"
 
+#: ustrings.rsbtnundomany
+#, object-pascal-format
+msgid "Undo Renaming of %d Files"
+msgstr "撤销 %d 个文件的重命名"
+
+#: ustrings.rsbtnundoone
+#, object-pascal-format
+msgid "Undo Renaming of %d File"
+msgstr "撤销 %d 个文件的重命名"
+
 #: ustrings.rscancel
 msgid "Cancel"
 msgstr "取消"

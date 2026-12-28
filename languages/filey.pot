@@ -282,6 +282,16 @@ msgstr ""
 msgid "Undo Renaming of Selected Files"
 msgstr ""
 
+#: ustrings.rsbtnundomany
+#, object-pascal-format
+msgid "Undo Renaming of %d Files"
+msgstr ""
+
+#: ustrings.rsbtnundoone
+#, object-pascal-format
+msgid "Undo Renaming of %d File"
+msgstr ""
+
 #: ustrings.rscancel
 msgid "Cancel"
 msgstr ""

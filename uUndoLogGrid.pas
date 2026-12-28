@@ -20,7 +20,7 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
    ticked by a click, Space or Enter, all ticked by Ctrl+A and all cleared
    by Ctrl+Z (Escape stops either part way), and the grid put into in-cell
    editing as the mouse or focus comes to it. After each change it says
-   whether any row is ticked (OnUndoable), which is what the form's Undo
+   how many rows are ticked (OnUndoable), which is what the form's Undo
    button follows.
 
    These were TForm1 methods (the DBGridLog* handlers, DrawSimpleCheckBox,
@@ -45,8 +45,8 @@ uses
 type
   PDBRecord = ^TDBRecord;
 
-  // AUndoable: at least one LOG.DBF row has UNDO ticked.
-  TUndoableEvent = procedure(AUndoable: Boolean) of object;
+  // ACount: how many LOG.DBF rows have UNDO ticked.
+  TUndoableEvent = procedure(ACount: Integer) of object;
 
   TUndoLogGrid = class
   private
@@ -63,6 +63,7 @@ type
     FGrid: TDBGrid;
     FLog: PDBRecord;
     FOnUndoable: TUndoableEvent;
+    FTicking: Boolean;
     FUI: TThrottledUI;
     procedure CellClick(Column: TColumn);
     procedure DblClick(Sender: TObject);
@@ -91,10 +92,17 @@ type
     // Some row of LOG.DBF has UNDO ticked. LOG.DBF keeps its record and the
     // grid its column, editing and focus. False while LOG.DBF isn't open.
     function AnyTicked: Boolean;
-    // Tells OnUndoable what AnyTicked says, while LOG.DBF is open.
+    // Tells OnUndoable how many rows are ticked, while LOG.DBF is open.
     procedure CheckUndoable;
+    // How many rows, not counting deleted ones, have UNDO ticked. Read from
+    // the file itself: LOG.DBF's record doesn't move, no event fires, and
+    // changes not posted yet aren't seen. 0 while LOG.DBF isn't open.
+    function TickedCount: Integer;
     // Ticks (or clears) UNDO on every row, from the first, until Escape.
     procedure TickAll(Value: Boolean);
+    // TickAll is running. It posts every row, and calls CheckUndoable
+    // itself at the end, so nothing need count the rows after each post.
+    property IsTicking: Boolean read FTicking;
     property OnUndoable: TUndoableEvent read FOnUndoable write FOnUndoable;
   end;
 
@@ -160,9 +168,14 @@ begin
 end;
 
 procedure TUndoLogGrid.CheckUndoable;
+var
+  iCount: Integer = 0;
 begin
   if not (Assigned(FLog^.aDB) and FLog^.aDB.Active) then Exit;
-  if Assigned(FOnUndoable) then FOnUndoable(AnyTicked);
+  if not Assigned(FOnUndoable) then Exit;
+  // AnyTicked first: its Locate also ends an edit still open on a row.
+  if AnyTicked then iCount := TickedCount;
+  FOnUndoable(iCount);
 end;
 
 procedure TUndoLogGrid.DblClick(Sender: TObject);
@@ -461,6 +474,7 @@ var
 begin
   db := FLog^.aDB;
   Guard := TDataLayoutGuard.Create(db, FGrid, nil);
+  FTicking := True;
   try
     db.First;
     while not db.EOF do
@@ -474,7 +488,31 @@ begin
       FUI.Check; // Allow the OS to process the Escape key press
     end;
   finally
+    FTicking := False;
     CheckUndoable;
+  end;
+end;
+
+function TUndoLogGrid.TickedCount: Integer;
+var
+  Buf: array of AnsiChar = nil;
+  db: TDbf;
+  i, iUndo: Integer;
+begin
+  Result := 0;
+  db := FLog^.aDB;
+  if not (Assigned(db) and db.Active) then Exit;
+  iUndo := -1;
+  for i := 0 to db.DbfFile.FieldDefs.Count - 1 do
+    if SameText(db.DbfFile.FieldDefs.Items[i].FieldName, 'UNDO') then
+      iUndo := db.DbfFile.FieldDefs.Items[i].Offset;
+  if iUndo < 0 then Exit;
+  SetLength(Buf, db.DbfFile.RecordSize + 1);
+  for i := 1 to db.DbfFile.RecordCount do
+  begin
+    if db.DbfFile.ReadRecord(i, @Buf[0]) = 0 then Break;
+    // The first byte is '*' in a deleted record.
+    if (Buf[0] <> '*') and (Buf[iUndo] in ['T', 't']) then Inc(Result);
   end;
 end;
 

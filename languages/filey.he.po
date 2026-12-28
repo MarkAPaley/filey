@@ -291,6 +291,16 @@ msgstr "פתיחת README2.HTML בדפדפן ברירת המחדל"
 msgid "Undo Renaming of Selected Files"
 msgstr "ביטול שינוי השם של הקבצים שנבחרו"
 
+#: ustrings.rsbtnundomany
+#, object-pascal-format
+msgid "Undo Renaming of %d Files"
+msgstr "ביטול שינוי השם של %d קבצים"
+
+#: ustrings.rsbtnundoone
+#, object-pascal-format
+msgid "Undo Renaming of %d File"
+msgstr "ביטול שינוי השם של %d קובץ"
+
 #: ustrings.rscancel
 msgid "Cancel"
 msgstr "ביטול"

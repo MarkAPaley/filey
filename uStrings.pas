@@ -588,6 +588,11 @@ resourcestring
     'Copy Eps Listed Here to the Episodes Tab';
   rsBtnUndo =
     'Undo Renaming of Selected Files';
+  // The same button once rows are ticked; %d: how many.
+  rsBtnUndoMany =
+    'Undo Renaming of %d Files';
+  rsBtnUndoOne =
+    'Undo Renaming of %d File';
   rsBtnOpenReadme =
     'Open README2.HTML in Default Browser';
   rsClickToOpenUrlHint =
