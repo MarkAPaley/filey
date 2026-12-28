@@ -81,7 +81,7 @@ const
     '"Days of Our Lives",60,2024-08-26',
     '"Days of Our Lives",61,2025-08-25');
 
-{ TSeasonDates }
+  { TSeasonDates }
 
 constructor TSeasonDates.Create(const AFileName: String);
 begin
@@ -111,8 +111,8 @@ begin
   // ISO dates sort as text. With no next season to stop at, a year is all
   // a season can be.
   sNext := SeasonStart(ATitle, iSeason + 1);
-  if sNext = '' then
-    sNext := FormatDateTime('yyyy"-"mm"-"dd',
+  if sNext = '' then sNext :=
+      FormatDateTime('yyyy"-"mm"-"dd',
       IncYear(ScanDateTime('yyyy"-"mm"-"dd', sStart)));
   if Result >= sNext then Result := '';
 end;

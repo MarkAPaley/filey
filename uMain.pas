@@ -193,6 +193,8 @@ type
     procedure tsProgressShow(Sender: TObject);
 
   private
+    FAirDates: TSmartStrings;
+    FAirDatesOf: String;
     // Declare one for each tab to keep content persistent
     // Browser tab: loading pages, Back/Forward, links (uBrowserTab).
     FBrowser: TBrowserTab;
@@ -260,10 +262,6 @@ type
     // The user's own shows, myshows.txt; left out of SHOWS.DBF while Zip
     // Sources copies it, as what it makes goes to everyone.
     FMyShows: TMyShows;
-    // seasons.txt; and the dates AirDateOf last read, and for what.
-    FSeasonDates: TSeasonDates;
-    FAirDates: TSmartStrings;
-    FAirDatesOf: String;
     // Settings menu > New file names: look-alikes, underscores, spaces, dots -
     // indexed by NAME_STYLE_* (see SetupNameStyleMenu).
     FNameStyleItems: array[0..3] of TMenuItem;
@@ -276,6 +274,8 @@ type
     // True once SHOWS.DBF's SEARCHTHIS keys are known to be what the
     // current Key makes (SEARCH_KEY_VERSION). SaveConfiguration records it.
     FSearchKeysCurrent: Boolean;
+    // seasons.txt; and the dates AirDateOf last read, and for what.
+    FSeasonDates: TSeasonDates;
     // Debounces AutoAdjustColumns calls on DBGridShows: several event
     // handlers (tab Show, filter Change/KeyPress/KeyUp/EditingDone) can
     // each fire it in quick succession for a single user action, and on
@@ -338,6 +338,11 @@ type
     procedure AdjustColumns(const Sender: TObject);
     procedure AfterEpsShow(Data: PtrInt);
     procedure AfterShowsShow(Data: PtrInt);
+    // The date episode ANumber (S51E126) of ATitle aired, if DBFEPS has the
+    // show's episodes by date, and seasons.txt when the season began; or ''.
+    function AirDateOf(const ATitle, ANumber: String): String;
+    // FAirDatesOf for ATitle, with DBFEPS as it is now.
+    function AirDatesKey(const ATitle: String): String;
     // Application.OnActivate: looks for missing tools again after the user
     // has copied or run an install command (see FToolRecheckUntil).
     procedure AppActivate(Sender: TObject);
@@ -353,11 +358,6 @@ type
     // removable media to ~/Applications (see uOSDetector). Queued by
     // DeferredStartup so it comes after the window is up.
     procedure AskToMoveAppImage(Data: PtrInt);
-    // The date episode ANumber (S51E126) of ATitle aired, if DBFEPS has the
-    // show's episodes by date, and seasons.txt when the season began; or ''.
-    function AirDateOf(const ATitle, ANumber: String): String;
-    // FAirDatesOf for ATitle, with DBFEPS as it is now.
-    function AirDatesKey(const ATitle: String): String;
     procedure AssignFoundEp;
     procedure AssignListFieldIfEmpty(const sFieldName, sValue: String);
     procedure AssignRootNameToSidecars;
@@ -2070,6 +2070,43 @@ begin
   if ShowsFilterEdit.CanFocus then SafeSetFocus(ShowsFilterEdit);
 end;
 
+function TForm1.AirDateOf(const ATitle, ANumber: String): String;
+var
+  db: TDbf;
+  sKey: String;
+begin
+  db := FDbf[dbEps].aDB;
+  // Reading 10000 episodes again for each of a show's files would be slow.
+  sKey := AirDatesKey(ATitle);
+  if sKey <> FAirDatesOf then
+  begin
+    FAirDates.Value.Clear;
+    db.First;
+    while not db.EOF do
+    begin
+      if SameText(Trim(FFields.EpsTitle), ATitle) and
+        IsIsoDate(FFields.GetValue(dbEps, 'EPNUM')) then
+        FAirDates.Value.Add(FFields.GetValue(dbEps, 'EPNUM'));
+      db.Next;
+    end;
+    FAirDates.Value.Sort;
+    FAirDatesOf := sKey;
+  end;
+  Result := '';
+  if FAirDates.Value.Count = 0 then Exit;
+  try
+    FSeasonDates.CreateFile;
+    Result := FSeasonDates.AirDate(ATitle, ANumber, FAirDates.Value);
+  except
+    on E: EStreamError do LogError('AirDateOf: ' + FSeasonDates.FileName, E);
+  end;
+end;
+
+function TForm1.AirDatesKey(const ATitle: String): String;
+begin
+  Result := ATitle + '|' + IntToStr(FDbf[dbEps].aDB.PhysicalRecordCount);
+end;
+
 procedure TForm1.AllowProgressCancel;
 begin
   ProgressBitBtn.Kind := bkCancel;
@@ -2232,43 +2269,6 @@ begin
   MessageDlgEx(Format(rsAppImageMoved, [sDest]), mtInformation, [mbOK]);
 end;
 
-function TForm1.AirDatesKey(const ATitle: String): String;
-begin
-  Result := ATitle + '|' + IntToStr(FDbf[dbEps].aDB.PhysicalRecordCount);
-end;
-
-function TForm1.AirDateOf(const ATitle, ANumber: String): String;
-var
-  db: TDbf;
-  sKey: String;
-begin
-  db := FDbf[dbEps].aDB;
-  // Reading 10000 episodes again for each of a show's files would be slow.
-  sKey := AirDatesKey(ATitle);
-  if sKey <> FAirDatesOf then
-  begin
-    FAirDates.Value.Clear;
-    db.First;
-    while not db.EOF do
-    begin
-      if SameText(Trim(FFields.EpsTitle), ATitle) and
-        IsIsoDate(FFields.GetValue(dbEps, 'EPNUM')) then
-        FAirDates.Value.Add(FFields.GetValue(dbEps, 'EPNUM'));
-      db.Next;
-    end;
-    FAirDates.Value.Sort;
-    FAirDatesOf := sKey;
-  end;
-  Result := '';
-  if FAirDates.Value.Count = 0 then Exit;
-  try
-    FSeasonDates.CreateFile;
-    Result := FSeasonDates.AirDate(ATitle, ANumber, FAirDates.Value);
-  except
-    on E: EStreamError do LogError('AirDateOf: ' + FSeasonDates.FileName, E);
-  end;
-end;
-
 procedure TForm1.AssignFoundEp;
 var
   db: TDbf;
@@ -2286,10 +2286,10 @@ var
       VarArrayOf([s1, ANumber]), [loCaseInsensitive]);
   end;
 
-// By its number or, failing that, by the date it aired: the one the file's
-// name has or, for a show TVmaze numbers by year, the one that number had.
-// The date first once AirDateOf has found it to be such a show: looking for
-// a number none of its 10000 episodes has is slow.
+  // By its number or, failing that, by the date it aired: the one the file's
+  // name has or, for a show TVmaze numbers by year, the one that number had.
+  // The date first once AirDateOf has found it to be such a show: looking for
+  // a number none of its 10000 episodes has is slow.
   function FindEpisode: Boolean;
   var
     bByDate: Boolean;
