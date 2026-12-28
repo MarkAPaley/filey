@@ -363,7 +363,7 @@ type
     procedure AskToMoveAppImage(Data: PtrInt);
     procedure AssignFoundEp;
     procedure AssignListFieldIfEmpty(const sFieldName, sValue: String);
-    procedure AssignRootNameToSidecars;
+    procedure AssignRootNameToSidecars(AOnlyEmpty: Boolean = False);
     procedure AttributionLinkClick(Sender: TObject; const SRC: ThtString;
       var Handled: Boolean);
     procedure BrowserStatusChange(Sender: TObject);
@@ -1486,6 +1486,12 @@ begin
     FLookupRow := 0;
     FIsLookingUp := False;
   end;
+  // When files are being added, ParseFilesList does this next, for them all.
+  if not (FIsScanning or FIsShuttingDown or FStopScan) then
+  begin
+    AssignRootNameToSidecars(True);
+    db.First;
+  end;
   SetTabSheetListButtons;
   if Assigned(StatusBar) then StatusBar.Panels[0].Text :=
       Format(rsProcessedEpisodes, [ProcessedCount]);
@@ -2398,13 +2404,16 @@ end;
 
 // A sidecar (subtitles, .nfo) is named after its video: the one FindVideoFor
 // finds by name or, failing that, the one listed before it if that is in
-// the same folder. With neither, TO stays empty and it isn't renamed.
-procedure TForm1.AssignRootNameToSidecars;
+// the same folder. With neither, TO stays empty and it isn't renamed. What
+// says which language it is in ("-nl", ".en") is kept: SidecarTag.
+// AOnlyEmpty leaves alone those that have a TO.
+procedure TForm1.AssignRootNameToSidecars(AOnlyEmpty: Boolean);
 var
   Roots, Videos: TSmartStrings; // same index: new name, and FileKey
   db: TDbf;
+  Guard: TDataLayoutGuard;
   i, iBefore: Integer;
-  sKey: String;
+  sKey, sTag: String;
 
   function FileKey: String;
   begin
@@ -2413,6 +2422,7 @@ var
 
 begin
   db := FDbf[dbList].aDB;
+  Guard := TDataLayoutGuard.Create(db);
   db.IndexName := 'SORTORDER';
   // All the videos first: a file can be listed ahead of its video.
   db.First;
@@ -2430,14 +2440,18 @@ begin
   while not db.EOF do
   begin
     if FFields.ListFileKind = fkVideo then Inc(iBefore);
-    if FFields.ListFileKind = fkSidecar then
+    if (FFields.ListFileKind = fkSidecar) and not
+      (AOnlyEmpty and (FFields.ListTo <> '')) then
     begin
       sKey := FileKey;
+      sTag := '';
       i := FindVideoFor(Videos.Value, sKey);
+      if i >= 0 then sTag :=
+          SidecarTag(efnOnly(FFields.ListFrom), efn(Videos.Value[i]));
       if (i < 0) and (iBefore >= 0) and (ExtractFilePath(sKey) =
         ExtractFilePath(Videos.Value[iBefore])) then i := iBefore;
       if (i >= 0) and (Roots.Value[i] <> '') then
-        FFields.ListTo := FixWinFileName(Roots.Value[i] +
+        FFields.ListTo := FixWinFileName(Roots.Value[i] + sTag +
           FFields.GetValue(dbList, 'EXTENSION'));
     end;
     db.Next;

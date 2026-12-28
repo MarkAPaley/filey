@@ -47,6 +47,7 @@ type
       const AFile: String): Integer;
   published
     procedure ByNameWhateverTheOrder;
+    procedure KeepsLanguage;
     procedure LanguageSuffix;
     procedure LongestNameWins;
     procedure SubsFolder;
@@ -352,6 +353,28 @@ procedure TFindVideoForTests.LanguageSuffix;
 begin
   AssertEquals(0, Find(['/tv/ep1', '/tv/ep2'], '/tv/ep1.en'));
   AssertEquals('ep10 is not ep1', -1, Find(['/tv/ep1'], '/tv/ep10'));
+  AssertEquals(0, Find(['/tv/ep1', '/tv/ep2'], '/tv/ep1-nl'));
+  AssertEquals('not a language', -1, Find(['/tv/ep1'], '/tv/ep1-extra'));
+end;
+
+procedure TFindVideoForTests.KeepsLanguage;
+begin
+  AssertEquals('', SidecarTag('Ep1', 'Ep1'));
+  AssertEquals('.nl', SidecarTag('Ep1 - 2019-01-07-nl', 'ep1 - 2019-01-07'));
+  AssertEquals('.en', SidecarTag('Ep1.en', 'ep1'));
+  AssertEquals('.eng', SidecarTag('Ep1_eng', 'ep1'));
+  AssertEquals('.English', SidecarTag('Ep1.English', 'ep1'));
+  AssertEquals('.pt-BR', SidecarTag('Ep1.pt-BR', 'ep1'));
+  AssertEquals('.zh-Hans', SidecarTag('Ep1.zh-Hans', 'ep1'));
+  AssertEquals('.en.forced', SidecarTag('Ep1.en.forced', 'ep1'));
+  AssertEquals('.en.hi', SidecarTag('Ep1.en.hi', 'ep1'));
+  AssertEquals('.forced', SidecarTag('Ep1.forced', 'ep1'));
+  AssertEquals('a release group', '', SidecarTag('Ep1-ZdS', 'ep1'));
+  AssertEquals('', SidecarTag('Ep1.720p', 'ep1'));
+  AssertEquals('', SidecarTag('Ep1.720p.en', 'ep1'));
+  AssertEquals('', SidecarTag('Ep1.', 'ep1'));
+  AssertEquals('', SidecarTag('Ep1en', 'ep1'));
+  AssertEquals('another video', '', SidecarTag('Ep2.en', 'ep1'));
 end;
 
 procedure TFindVideoForTests.LongestNameWins;

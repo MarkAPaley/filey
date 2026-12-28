@@ -170,7 +170,7 @@ function DeleteIfExists(const AFileName: String): Boolean;
 // Which video a sidecar (subtitles, .nfo) belongs to: its index in AVideos, or
 // -1. Every name is a full path without its extension, in lower case. The
 // video has the same name, or the same up to a dot ("ep1.en" goes with
-// "ep1"), and is in the same folder or one above it (Subs/ep1.srt). The
+// "ep1") or a language ("ep1-en", see SidecarTag), and is in the same folder or one above it (Subs/ep1.srt). The
 // longest name wins, then the nearest folder.
 function FindVideoFor(AVideos: TStrings; const AFile: String): Integer;
 // Adds APath to AList, or, when APath is a folder, every file in it and
@@ -272,6 +272,11 @@ procedure SetReadOnly(AObject: TObject; AValue: Boolean);
 function ShowMessage(const AMessage: String; const bIsHidden: Boolean;
   const ADialogID: String = ''): Boolean; overload;
 function StripNonAlphaNum(const s: String): String;
+// What a sidecar's name adds to its video's to say which language it is in,
+// as Plex and Jellyfin read it: ".nl" for "ep1-nl" and "ep1", ".pt-BR" for
+// "ep1.pt-BR", ".en.forced" for "ep1.en.forced". '' when it adds nothing, or
+// anything else. Both names are without folder and extension.
+function SidecarTag(const AFile, AVideo: String): String;
 procedure SwapString(var a, b: String);
 procedure ToggleBoolean(AObject: TObject;
   const APropName: String = 'ReadOnly');
@@ -724,6 +729,63 @@ begin
   Result := uBaseUtils.FileExists(Path);
 end;
 
+function SidecarTag(const AFile, AVideo: String): String;
+const
+  LANGUAGES =
+    // ISO 639-1
+    ' aa ab ae af ak am an ar as av ay az ba be bg bh bi bm bn bo br bs ca ce' +
+    ' ch co cr cs cu cv cy da de dv dz ee el en eo es et eu fa ff fi fj fo fr' +
+    ' fy ga gd gl gn gu gv ha he hi ho hr ht hu hy hz ia id ie ig ii ik io is' +
+    ' it iu iw ja jv ka kg ki kj kk kl km kn ko kr ks ku kv kw ky la lb lg li' +
+    ' ln lo lt lu lv mg mh mi mk ml mn mr ms mt my na nb nd ne ng nl nn no nr' +
+    ' nv ny oc oj om or os pa pi pl ps pt qu rm rn ro ru rw sa sc sd se sg si' +
+    ' sk sl sm sn so sq sr ss st su sv sw ta te tg th ti tk tl tn to tr ts tt' +
+    ' tw ty ug uk ur uz ve vi vo wa wo xh yi yo za zh zu' +
+    // The usual three-letter ones
+    ' alb ara arm baq ben bos bul cat ces chi cze dan deu dut ell eng est eus' +
+    ' fas fil fin fra fre geo ger glg gre heb hin hrv hun hye ice ind isl ita' +
+    ' jpn kat kor lav lit mac may mkd msa nld nob nor per pob pol por ron rum' +
+    ' rus slk slo slv spa sqi srp swe tam tel tha tur ukr urd vie zho' +
+    // Written out
+    ' arabic chinese czech danish dutch english finnish french german greek' +
+    ' hebrew hungarian italian japanese korean norwegian polish portuguese' +
+    ' romanian russian spanish swedish turkish ukrainian ';
+  // After a language, and joined to it with a hyphen.
+  REGIONS = ' 419 ar at au be br ca ch cn cyrl de es fr gb hans hant hk ie in' +
+    ' latn mo mx nl nz pt sg tw uk us za ';
+  FLAGS = ' cc default forced foreign full hi sdh ';
+var
+  bLanguage: Boolean = False;
+  s, sKey: String;
+
+  function IsIn(const AList: String): Boolean;
+  begin
+    Result := (sKey <> '  ') and (Pos(sKey, AList) > 0);
+  end;
+
+begin
+  Result := '';
+  if not UTF8LowerCase(AFile).StartsWith(UTF8LowerCase(AVideo)) then Exit;
+  s := Copy(AFile, Length(AVideo) + 1, Length(AFile));
+  if (s = '') or not (s[1] in ['.', '-', '_']) then Exit;
+  for s in Copy(s, 2, Length(s)).Split(['.', '-', '_']) do
+  begin
+    sKey := ' ' + LowerCase(s) + ' ';
+    if bLanguage and IsIn(REGIONS) then
+    begin
+      Result := Result + '-' + s;
+      bLanguage := False;
+    end
+    else if IsIn(LANGUAGES) or IsIn(FLAGS) then
+    begin
+      Result := Result + '.' + s;
+      bLanguage := not IsIn(FLAGS);
+    end
+    else
+      Exit('');
+  end;
+end;
+
 function FindVideoFor(AVideos: TStrings; const AFile: String): Integer;
 var
   i, BestDir, BestName: Integer;
@@ -738,7 +800,8 @@ begin
   begin
     sName := ExtractFileName(AVideos[i]);
     if (sName = '') or ((sFileName <> sName) and not
-      sFileName.StartsWith(sName + '.')) then Continue;
+      sFileName.StartsWith(sName + '.') and
+      (SidecarTag(sFileName, sName) = '')) then Continue;
     sDir := ExtractFilePath(AVideos[i]);
     if not sFileDir.StartsWith(sDir) then Continue;
     if (Length(sName) > BestName) or
