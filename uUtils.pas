@@ -733,26 +733,36 @@ function SidecarTag(const AFile, AVideo: String): String;
 const
   LANGUAGES =
     // ISO 639-1
-    ' aa ab ae af ak am an ar as av ay az ba be bg bh bi bm bn bo br bs ca ce' +
-    ' ch co cr cs cu cv cy da de dv dz ee el en eo es et eu fa ff fi fj fo fr' +
-    ' fy ga gd gl gn gu gv ha he hi ho hr ht hu hy hz ia id ie ig ii ik io is' +
-    ' it iu iw ja jv ka kg ki kj kk kl km kn ko kr ks ku kv kw ky la lb lg li' +
-    ' ln lo lt lu lv mg mh mi mk ml mn mr ms mt my na nb nd ne ng nl nn no nr' +
-    ' nv ny oc oj om or os pa pi pl ps pt qu rm rn ro ru rw sa sc sd se sg si' +
-    ' sk sl sm sn so sq sr ss st su sv sw ta te tg th ti tk tl tn to tr ts tt' +
+    ' aa ab ae af ak am an ar as av ay az ba be bg bh bi bm bn bo br bs ca ce'
+    +
+    ' ch co cr cs cu cv cy da de dv dz ee el en eo es et eu fa ff fi fj fo fr'
+    +
+    ' fy ga gd gl gn gu gv ha he hi ho hr ht hu hy hz ia id ie ig ii ik io is'
+    +
+    ' it iu iw ja jv ka kg ki kj kk kl km kn ko kr ks ku kv kw ky la lb lg li'
+    +
+    ' ln lo lt lu lv mg mh mi mk ml mn mr ms mt my na nb nd ne ng nl nn no nr'
+    +
+    ' nv ny oc oj om or os pa pi pl ps pt qu rm rn ro ru rw sa sc sd se sg si'
+    +
+    ' sk sl sm sn so sq sr ss st su sv sw ta te tg th ti tk tl tn to tr ts tt'
+    +
     ' tw ty ug uk ur uz ve vi vo wa wo xh yi yo za zh zu' +
     // The usual three-letter ones
-    ' alb ara arm baq ben bos bul cat ces chi cze dan deu dut ell eng est eus' +
-    ' fas fil fin fra fre geo ger glg gre heb hin hrv hun hye ice ind isl ita' +
-    ' jpn kat kor lav lit mac may mkd msa nld nob nor per pob pol por ron rum' +
+    ' alb ara arm baq ben bos bul cat ces chi cze dan deu dut ell eng est eus'
+    +
+    ' fas fil fin fra fre geo ger glg gre heb hin hrv hun hye ice ind isl ita'
+    +
+    ' jpn kat kor lav lit mac may mkd msa nld nob nor per pob pol por ron rum'
+    +
     ' rus slk slo slv spa sqi srp swe tam tel tha tur ukr urd vie zho' +
     // Written out
     ' arabic chinese czech danish dutch english finnish french german greek' +
     ' hebrew hungarian italian japanese korean norwegian polish portuguese' +
     ' romanian russian spanish swedish turkish ukrainian ';
   // After a language, and joined to it with a hyphen.
-  REGIONS = ' 419 ar at au be br ca ch cn cyrl de es fr gb hans hant hk ie in' +
-    ' latn mo mx nl nz pt sg tw uk us za ';
+  REGIONS = ' 419 ar at au be br ca ch cn cyrl de es fr gb hans hant hk ie in'
+    + ' latn mo mx nl nz pt sg tw uk us za ';
   FLAGS = ' cc default forced foreign full hi sdh ';
 var
   bLanguage: Boolean = False;
