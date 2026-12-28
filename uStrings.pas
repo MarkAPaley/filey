@@ -416,26 +416,17 @@ resourcestring
   rsSearchKeysUpdatedMany =
     'Search keys updated for %d shows';
   rsTVmazeAsk =
-    'No show in filey''s list, which comes from epguides.com, is called "%s".' +
-    LineEnding +
-    LineEnding +
-    'May filey look up such shows on TVmaze.com? It sends TVmaze only the show''s title, as read from the file name.' +
-    LineEnding +
-    LineEnding +
-    'You can change this in the Settings menu.';
+    'No show in filey''s list, which comes from epguides.com, is called "%s".'
+    +
+    LineEnding + LineEnding +
+    'May filey look up such shows on TVmaze.com? It sends TVmaze only the show''s title, as read from the file name.' + LineEnding + LineEnding + 'You can change this in the Settings menu.';
   rsTVmazeMenu =
     'Look up other shows on TVmaze.com';
   rsTVmazeSearching =
     'Looking for "%s" on TVmaze.com...';
   rsTVmazeUse =
-    'TVmaze.com has this show:' +
-    LineEnding +
-    LineEnding +
-    '%s' +
-    LineEnding +
-    '%s' +
-    LineEnding +
-    LineEnding +
+    'TVmaze.com has this show:' + LineEnding + LineEnding +
+    '%s' + LineEnding + '%s' + LineEnding + LineEnding +
     'Add it to your shows, and use it for "%s"?';
   rsSelectAShowStatus =
     'SELECT A SHOW';

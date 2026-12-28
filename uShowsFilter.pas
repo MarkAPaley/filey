@@ -86,13 +86,13 @@ type
     // whole table, and only the grid's filter is wanted, not the one show.
     function Find(const AText: String;
       AWholeKeyFirst: Boolean = True): String;
-    // Whether some show has AText's Key whole: Find's first pass, without
-    // changing what SHOWS is left filtered on.
-    function HasWhole(const AText: String): Boolean;
     // The first of ShowSearchCandidates(ATitle, AFolder) - the list's
     // title, then its folder name, shortened word by word - that some show
     // broadly matches, with SHOWS left filtered on it; '' when none does.
     function FirstMatching(const ATitle, AFolder: String): String;
+    // Whether some show has AText's Key whole: Find's first pass, without
+    // changing what SHOWS is left filtered on.
+    function HasWhole(const AText: String): Boolean;
     procedure TitleOrDir(DataSet: TDataSet; var Accept: Boolean);
   end;
 

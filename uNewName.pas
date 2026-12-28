@@ -185,7 +185,7 @@ begin
     else
       Words[i] := UTF8UpperCase(sFirst) + sRest;
   end;
-  Result := String.Join(cSep, Words);
+  Result := string.Join(cSep, Words);
 end;
 
 function ComposeNewName(const AParts: TNameParts;

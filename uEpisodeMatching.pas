@@ -252,7 +252,7 @@ implementation
 uses
   Character, Math;
 
-{$REGION 'Air dates'}
+  {$REGION 'Air dates'}
 const
   MONTH_NAMES: array[1..12] of String = ('january', 'february', 'march',
     'april', 'may', 'june', 'july', 'august', 'september', 'october',
@@ -275,8 +275,8 @@ var
   sFound: String; // the one date found, so far
   Fits: Integer;  // how many different dates it could be
 
-  // True if RE matches AName somewhere not run together with other digits
-  // or (in front) letters.
+// True if RE matches AName somewhere not run together with other digits
+// or (in front) letters.
   function Matches(const AExpr: String): Boolean;
   var
     iAfter, iPos: Integer;
@@ -344,8 +344,8 @@ begin
     Consider(Part(2), Part(3), Part(4), False);
   if (Fits = 0) and Matches(MONTH + '[ ._-]*(\d{1,2})[ .,_-]+' + YEAR) then
     Consider(Part(4), MonthNamed(RE.Value.Match[2]), Part(3), False);
-  if (Fits = 0) and Matches('(\d{1,2})[ ._-]*' + MONTH + '[ .,_-]*' +
-    YEAR) then
+  if (Fits = 0) and Matches('(\d{1,2})[ ._-]*' + MONTH +
+    '[ .,_-]*' + YEAR) then
     Consider(Part(4), MonthNamed(RE.Value.Match[3]), Part(2), False);
   if Fits = 1 then Exit(Outcome);
   if Matches('(\d{1,2}) *[._-] *(\d{1,2}) *[._-] *' + YEAR) then

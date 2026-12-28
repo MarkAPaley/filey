@@ -92,6 +92,38 @@ const
 type
   TJSONOwner = specialize TOwned<TJSONData>;
 
+function EpguidesTitle(AAllShows: TStrings; AId: Integer): String;
+var
+  Fields: TSmartStrings;
+  i: Integer;
+  sId: String;
+begin
+  Result := '';
+  if AId <= 0 then Exit;
+  sId := IntToStr(AId);
+  Fields.Value.StrictDelimiter := True;
+  Fields.Value.Delimiter := ',';
+  for i := 1 to AAllShows.Count - 1 do
+  begin
+    // Splitting every line would be slow; few have the number at all.
+    if Pos(',' + sId + ',', AAllShows[i]) = 0 then Continue;
+    Fields.Value.DelimitedText := AAllShows[i];
+    if (Fields.Value.Count > COL_TVMAZE) and
+      (Trim(Fields.Value[COL_TVMAZE]) = sId) then
+      Exit(Trim(DecodeHTMLEntities(Fields.Value[COL_TITLE])));
+  end;
+end;
+
+// AObject's object AName, or nil.
+function Inner(AObject: TJSONObject; const AName: String): TJSONObject;
+var
+  Data: TJSONData;
+begin
+  Data := AObject.Find(AName);
+  if Data is TJSONObject then Result := TJSONObject(Data)
+  else Result := nil;
+end;
+
 // AJson as an array, which AOwner frees; nil if it isn't one.
 function ParseArray(const AJson: String; var AOwner: TJSONOwner): TJSONArray;
 var
@@ -130,38 +162,6 @@ end;
 function Number(AObject: TJSONObject; const AName: String): Integer;
 begin
   Result := StrToIntDef(Text(AObject, AName), 0);
-end;
-
-// AObject's object AName, or nil.
-function Inner(AObject: TJSONObject; const AName: String): TJSONObject;
-var
-  Data: TJSONData;
-begin
-  Data := AObject.Find(AName);
-  if Data is TJSONObject then Result := TJSONObject(Data)
-  else Result := nil;
-end;
-
-function EpguidesTitle(AAllShows: TStrings; AId: Integer): String;
-var
-  Fields: TSmartStrings;
-  i: Integer;
-  sId: String;
-begin
-  Result := '';
-  if AId <= 0 then Exit;
-  sId := IntToStr(AId);
-  Fields.Value.StrictDelimiter := True;
-  Fields.Value.Delimiter := ',';
-  for i := 1 to AAllShows.Count - 1 do
-  begin
-    // Splitting every line would be slow; few have the number at all.
-    if Pos(',' + sId + ',', AAllShows[i]) = 0 then Continue;
-    Fields.Value.DelimitedText := AAllShows[i];
-    if (Fields.Value.Count > COL_TVMAZE) and
-      (Trim(Fields.Value[COL_TVMAZE]) = sId) then
-      Exit(Trim(DecodeHTMLEntities(Fields.Value[COL_TITLE])));
-  end;
 end;
 
 function ParseTVmazeEpisodes(const AJson: String): TEpGuideRows;
@@ -253,8 +253,8 @@ begin
   Result := 0;
   s := Trim(ADirectory);
   if SameText(Copy(s, 1, Length(DIRECTORY_PREFIX)), DIRECTORY_PREFIX) then
-    Result := StrToIntDef(Trim(Copy(s, Length(DIRECTORY_PREFIX) + 1,
-      MaxInt)), 0);
+    Result := StrToIntDef(Trim(Copy(s, Length(DIRECTORY_PREFIX) +
+      1, MaxInt)), 0);
   if Result < 0 then Result := 0;
 end;
 

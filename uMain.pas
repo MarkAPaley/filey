@@ -251,10 +251,14 @@ type
     // looks for missing tools again (AppActivate), at most once every
     // TOOL_RECHECK_MIN_GAP_MS.
     FLastToolRecheck: QWord;
+    FLeaveOutMyShows: Boolean;
     // The MKV files a rename run has renamed, waiting for their subtitle
     // flags, title and tags, and each probed MKV's subtitle tracks until
     // it is renamed (uMKVBatch). Created in FormCreate.
     FMKVBatch: TMKVEditBatch;
+    // The user's own shows, myshows.txt; left out of SHOWS.DBF while Zip
+    // Sources copies it, as what it makes goes to everyone.
+    FMyShows: TMyShows;
     // Settings menu > New file names: look-alikes, underscores, spaces, dots -
     // indexed by NAME_STYLE_* (see SetupNameStyleMenu).
     FNameStyleItems: array[0..3] of TMenuItem;
@@ -276,21 +280,13 @@ type
     FShowsColumnsThrottle: TThrottledUI;
     // Finding a show by filtering SHOWS.DBF (uShowsFilter).
     FShowsFilter: TShowsFilter;
+    // Runs once typing in ShowsFilterEdit pauses (SHOWS_FILTER_DELAY_MS).
+    // Enabled = the box has text the grid isn't filtered on yet.
+    FShowsFilterTimer: TTimer;
     // The show being edited or deleted in SHOWS, as it was, and whether the
     // row being posted is a new one: for myshows.txt (ShowsAfterPost).
     FShowsOldDir, FShowsOldTitle: String;
     FShowsPosted: TShowsPosted;
-    // The user's own shows, myshows.txt; left out of SHOWS.DBF while Zip
-    // Sources copies it, as what it makes goes to everyone.
-    FMyShows: TMyShows;
-    FLeaveOutMyShows: Boolean;
-    // Settings menu > Look up other shows on TVmaze.com.
-    FTVmazeMenu: TMenuItem;
-    // The titles (Key) already looked up there since filey started.
-    FTVmazeTried: TSmartStrings;
-    // Runs once typing in ShowsFilterEdit pauses (SHOWS_FILTER_DELAY_MS).
-    // Enabled = the box has text the grid isn't filtered on yet.
-    FShowsFilterTimer: TTimer;
     // About > Source Code's tabs, find boxes and file drop-down.
     FSourceTab: TSourceCodeTab;
     FStartupQueued: Boolean;
@@ -309,6 +305,10 @@ type
     FToolRecheckUntil: QWord;
     // ffprobe, mkvmerge and mkvpropedit: where they are (uToolDiscovery).
     FTools: TToolAccess;
+    // Settings menu > Look up other shows on TVmaze.com.
+    FTVmazeMenu: TMenuItem;
+    // The titles (Key) already looked up there since filey started.
+    FTVmazeTried: TSmartStrings;
     // The Undo tab's LOG.DBF grid: UNDO checkboxes, Ctrl+A/Ctrl+Z, in-cell
     // editing (uUndoLogGrid).
     FUndoLog: TUndoLogGrid;
@@ -404,39 +404,21 @@ type
     function FindExecutableFile(const FileName: String): String;
     function FindTitleByDirectory: String;
     function FindTitleByEpisodeName: String;
-    function FindTitleWithYear: String;
-    // The status bar's height from its font, taking in the current
-    // language's script (see StatusBarSampleText).
-    procedure FitStatusBarHeight;
-    procedure GetMKVAttributes(const curFile: String);
-    function GetUndo: Boolean;
-    procedure IHtmlViewer1LinkClick(Sender: TObject;
-      const SRC: ThtString; var Handled: Boolean);
+    function FindTitleInShows: String;
     // Looks LIST's current title up on TVmaze.com, when no show has just that
     // title, and adds what it finds to the user's own shows, both only if
     // the user says so. The show's title, or ''.
     function FindTitleOnTVmaze: String;
-    function FindTitleInShows: String;
-    // The current show's episodes from TVmaze, for when its epguides page
-    // gave none: nil unless the user allows TVmaze and allshows.txt has the
-    // show's number there.
-    function RowsFromTVmazeInstead: TEpGuideRows;
+    function FindTitleWithYear: String;
+    // The status bar's height from its font, taking in the current
+    // language's script (see StatusBarSampleText).
+    procedure FitStatusBarHeight;
     // Downloads AURL from TVmaze's API; a failure is logged, and False.
     function GetFromTVmaze(const AURL: String; out AContent: String): Boolean;
-    // Whether to look shows up there: asked once, then as the menu has it.
-    function MayUseTVmaze(const ATitle: String): Boolean;
-    procedure SetTVmazeUse(AUse: Boolean);
-    procedure TVmazeMenuClick(Sender: TObject);
-    // The web page with SHOWS' current show's episodes; '' for none.
-    function ShowPageURL: String;
-    // Puts myshows.txt's shows into SHOWS.DBF, where they are missing.
-    procedure MergeMyShows;
-    // SHOWS.DBF's events, to keep myshows.txt in step with shows added,
-    // edited and deleted in the grid.
-    procedure ShowsAfterDelete(DataSet: TDataSet);
-    procedure ShowsAfterPost(DataSet: TDataSet);
-    procedure ShowsBeforeEditOrDelete(DataSet: TDataSet);
-    procedure ShowsBeforePost(DataSet: TDataSet);
+    procedure GetMKVAttributes(const curFile: String);
+    function GetUndo: Boolean;
+    procedure IHtmlViewer1LinkClick(Sender: TObject;
+      const SRC: ThtString; var Handled: Boolean);
     // SyncShowsDatabase's TShowsImport events.
     function ImportCancelCheck: Boolean;
     procedure ImportParseProgress(ADone, ATotal: Integer);
@@ -461,6 +443,10 @@ type
     procedure LoadConfiguration(ini: TIniFile);
     function LoadResourceToString(const ResourceName: String): String;
     procedure LogIt(const Op: TRenameOperationState);
+    // Whether to look shows up there: asked once, then as the menu has it.
+    function MayUseTVmaze(const ATitle: String): Boolean;
+    // Puts myshows.txt's shows into SHOWS.DBF, where they are missing.
+    procedure MergeMyShows;
     procedure MessageList(const Title: String; const SL: TStringList);
     procedure MessageRenamedCount(const Op: TRenameOperationState);
     // FMKVBatch's events: the tools, and its progress in the status bar.
@@ -513,6 +499,10 @@ type
     procedure RenameThisList(aDB: TDbf);
     procedure RightMouseFonts(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
+    // The current show's episodes from TVmaze, for when its epguides page
+    // gave none: nil unless the user allows TVmaze and allshows.txt has the
+    // show's number there.
+    function RowsFromTVmazeInstead: TEpGuideRows;
     // Opens a terminal with ACommand typed in, ready for Enter (Linux only;
     // see uTerminal). The command also goes on the clipboard first, so it
     // is at hand even when no terminal can be opened.
@@ -534,6 +524,7 @@ type
     // may go on to use the filtered table. Typing waits for the timer.
     procedure SetShowsFilterText(const AText: String);
     procedure SetTabSheetListButtons;
+    procedure SetTVmazeUse(AUse: Boolean);
     procedure SetupBrowser;
     procedure SetupDbAbout;
     procedure SetupDbEps;
@@ -553,8 +544,16 @@ type
     procedure ShowDBFStatus(aDB: TDbf);
     procedure ShowEpisodeParsingStats;
     procedure ShowExtractProgress(const AFileName: String);
+    // The web page with SHOWS' current show's episodes; '' for none.
+    function ShowPageURL: String;
     // Says that the mkvmerge at APath would not run; nothing if it is ''.
     procedure ShowRejectedMKVMerge(const APath: String);
+    // SHOWS.DBF's events, to keep myshows.txt in step with shows added,
+    // edited and deleted in the grid.
+    procedure ShowsAfterDelete(DataSet: TDataSet);
+    procedure ShowsAfterPost(DataSet: TDataSet);
+    procedure ShowsBeforeEditOrDelete(DataSet: TDataSet);
+    procedure ShowsBeforePost(DataSet: TDataSet);
     procedure ShowsFilterTimerTimer(Sender: TObject);
     procedure ShowStatusBrowser;
     procedure ShowStatusDBF(aDbType: TDbType);
@@ -581,6 +580,7 @@ type
     // menus, hints and grid column titles; and the texts SetupUI made in
     // code, so a change of language reaches them too.
     procedure TranslateFormTexts;
+    procedure TVmazeMenuClick(Sender: TObject);
     // FUndoLog.OnUndoable: the Undo button follows whether a row is ticked.
     procedure UndoLogUndoable(AUndoable: Boolean);
     procedure UpdateStatusBar;
@@ -3667,8 +3667,8 @@ begin
   Result := '';
   sTitle := FFields.ListTitle;
   // Only an episode's title is sent anywhere, and once.
-  if (sTitle.Key = '') or (FFields.ListEpNum = '') or
-    not g.IsInternetConnected or IsPhysicallyReadOnly(FDbf[dbShows].aDB) or
+  if (sTitle.Key = '') or (FFields.ListEpNum = '') or not
+    g.IsInternetConnected or IsPhysicallyReadOnly(FDbf[dbShows].aDB) or
     (FTVmazeTried.Value.IndexOf(sTitle.Key) >= 0) then Exit;
   FTVmazeTried.Value.Add(sTitle.Key);
   // "Days.of.Our.Lives" reads better, and searches the same, with spaces.
@@ -3893,6 +3893,25 @@ begin
   end;
 end;
 
+function TForm1.GetFromTVmaze(const AURL: String;
+  out AContent: String): Boolean;
+const
+  HTTP_TOO_MANY = 429;
+  PAUSE_MS = 3000;
+var
+  Client: TSmartHTTP;
+begin
+  Result := Client.Get(AURL, AContent);
+  // What TVmaze asks for when it is asked too often: a pause, then again.
+  if not Result and (Client.GetClient.ResponseStatusCode = HTTP_TOO_MANY) then
+  begin
+    Sleep(PAUSE_MS);
+    Result := Client.Get(AURL, AContent);
+  end;
+  if not Result then LogError('GetFromTVmaze: ' + AURL + ': ' +
+      Copy(AContent, 1, 200));
+end;
+
 procedure TForm1.GetMKVAttributes(const curFile: String);
 var
   db: TDbf;
@@ -3913,25 +3932,6 @@ begin
   db.FieldByName('AUDIOCHAN').AsString := Labels.AudioChan;
   db.FieldByName('SUBTITLES').AsString := Labels.Subtitles;
   db.Post;
-end;
-
-function TForm1.GetFromTVmaze(const AURL: String;
-  out AContent: String): Boolean;
-const
-  HTTP_TOO_MANY = 429;
-  PAUSE_MS = 3000;
-var
-  Client: TSmartHTTP;
-begin
-  Result := Client.Get(AURL, AContent);
-  // What TVmaze asks for when it is asked too often: a pause, then again.
-  if not Result and (Client.GetClient.ResponseStatusCode = HTTP_TOO_MANY) then
-  begin
-    Sleep(PAUSE_MS);
-    Result := Client.Get(AURL, AContent);
-  end;
-  if not Result then
-    LogError('GetFromTVmaze: ' + AURL + ': ' + Copy(AContent, 1, 200));
 end;
 
 function TForm1.GetUndo: Boolean;
@@ -4336,6 +4336,15 @@ begin
   PostRecord(db);
 end;
 
+function TForm1.MayUseTVmaze(const ATitle: String): Boolean;
+begin
+  if not Assigned(AppIni.Value) then Exit(False);
+  if not AppIni.Value.ValueExists(INI_MAIN, INI_KEY_TVMAZE) then
+    SetTVmazeUse(MessageDlgEx(Format(rsTVmazeAsk, [ATitle]),
+      mtConfirmation, [mbYes, mbNo]) = mrYes);
+  Result := AppIni.Value.ReadBool(INI_MAIN, INI_KEY_TVMAZE, False);
+end;
+
 procedure TForm1.MenuItem11Click(Sender: TObject);
 begin
   actToggleStatusBarExecute(Sender);
@@ -4423,8 +4432,8 @@ var
   SuspendedBeforeScroll: TEventSuspender;
 begin
   db := FDbf[dbShows].aDB;
-  if FLeaveOutMyShows or FIsShuttingDown or not (Assigned(db) and
-    db.Active) or not FileExists(FMyShows.FileName) or
+  if FLeaveOutMyShows or FIsShuttingDown or not
+    (Assigned(db) and db.Active) or not FileExists(FMyShows.FileName) or
     IsPhysicallyReadOnly(db) then Exit;
   Guard := TDataLayoutGuard.Create(db);
   SuspendedAfterPost := TEventSuspender.Start(db, 'AfterPost');
@@ -4449,15 +4458,6 @@ begin
     db.First;
   end;
   DBFRecordCountChanged(db);
-end;
-
-function TForm1.MayUseTVmaze(const ATitle: String): Boolean;
-begin
-  if not Assigned(AppIni.Value) then Exit(False);
-  if not AppIni.Value.ValueExists(INI_MAIN, INI_KEY_TVMAZE) then
-    SetTVmazeUse(MessageDlgEx(Format(rsTVmazeAsk, [ATitle]), mtConfirmation,
-      [mbYes, mbNo]) = mrYes);
-  Result := AppIni.Value.ReadBool(INI_MAIN, INI_KEY_TVMAZE, False);
 end;
 
 procedure TForm1.MessageList(const Title: String; const SL: TStringList);
@@ -4887,8 +4887,7 @@ begin
   g.WasSelected := False;
   g.FoundTitle := TLookupRunner.Start
     //.OnError(DebugLog) // Inject your existing LogError method here
-    .TryMethod(@FindTitleOnTVmaze)
-    .TryMethod(@FindTitleInShows)
+    .TryMethod(@FindTitleOnTVmaze).TryMethod(@FindTitleInShows)
     .TryValue(FindTitleByEpisodeName).TryMethod(@FindTitleWithYear)
     .TryValue(FShowsFilter.Find(g.LastTitleFound))
     .TryMethod(@FindTitleByDirectory).ElseExec(@SelectAShow).FoundValue;
@@ -5534,6 +5533,26 @@ begin
   if Button = mbRight then actFormFontsExecute(Sender);
 end;
 
+function TForm1.RowsFromTVmazeInstead: TEpGuideRows;
+var
+  AllShows: TSmartStrings;
+  iTVmaze: Integer;
+  s: String;
+begin
+  Result := nil;
+  // Never asked here: the question is about looking a title up.
+  if not Assigned(AppIni.Value) or not
+    AppIni.Value.ReadBool(INI_MAIN, INI_KEY_TVMAZE, False) or
+    (g.URL <> ShowPageURL) then Exit;
+  ProcessCP1252CSV(AllShows.Value, CombinePath(g.OpPath, g.AllShowsTxt));
+  iTVmaze := TVmazeIdOfFolder(AllShows.Value, FFields.ShowsDirectory);
+  if (iTVmaze > 0) and GetFromTVmaze(TVmazeEpisodesURL(iTVmaze), s) then
+    Result := ParseTVmazeEpisodes(s);
+  if Length(Result) > 0 then
+    LogError('RowsFromTVmazeInstead: no episodes read from ' +
+      g.URL + '; used ' + TVmazePageURL(iTVmaze));
+end;
+
 procedure TForm1.RunInstallInTerminal(const ACommand: String);
 var
   sAppDir, sError: String;
@@ -5588,26 +5607,6 @@ procedure TForm1.SaveAboutRecNo;
 begin
   if Assigned(FDbf[dbAbout].aDB) then
     FDbf[dbAbout].aSavedRecNo := FDbf[dbAbout].aDB.PhysicalRecNo;
-end;
-
-function TForm1.RowsFromTVmazeInstead: TEpGuideRows;
-var
-  AllShows: TSmartStrings;
-  iTVmaze: Integer;
-  s: String;
-begin
-  Result := nil;
-  // Never asked here: the question is about looking a title up.
-  if not Assigned(AppIni.Value) or
-    not AppIni.Value.ReadBool(INI_MAIN, INI_KEY_TVMAZE, False) or
-    (g.URL <> ShowPageURL) then Exit;
-  ProcessCP1252CSV(AllShows.Value, CombinePath(g.OpPath, g.AllShowsTxt));
-  iTVmaze := TVmazeIdOfFolder(AllShows.Value, FFields.ShowsDirectory);
-  if (iTVmaze > 0) and GetFromTVmaze(TVmazeEpisodesURL(iTVmaze), s) then
-    Result := ParseTVmazeEpisodes(s);
-  if Length(Result) > 0 then
-    LogError('RowsFromTVmazeInstead: no episodes read from ' + g.URL +
-      '; used ' + TVmazePageURL(iTVmaze));
 end;
 
 procedure TForm1.SaveConfiguration(ini: TIniFile);
@@ -5911,6 +5910,14 @@ begin
   finally
     if db.BookmarkValid(SavedBM) then db.GotoBookmark(SavedBM);
   end;
+end;
+
+// Written at once, so a crash doesn't lose the answer.
+procedure TForm1.SetTVmazeUse(AUse: Boolean);
+begin
+  FTVmazeMenu.Checked := AUse;
+  if Assigned(AppIni.Value) and not g.IsIniFileDeleted then
+    AppIni.Value.WriteBool(INI_MAIN, INI_KEY_TVMAZE, AUse);
 end;
 
 // Called once, from SetupUI.
@@ -6576,36 +6583,6 @@ begin
   Application.ProcessMessages;
 end;
 
-procedure TForm1.ShowRejectedMKVMerge(const APath: String);
-begin
-  if APath = '' then Exit;
-  StatusBar.Panels[0].Text := Format(rsMKVMergeNotFound, [APath]);
-end;
-
-// The broom: shows the whole list again. While a show is being picked,
-// that is all it does - only Cancel ends the pick. (It used to run the
-// Cancel action itself; with these empty-box handlers below that meant
-// an empty box and a mouse movement cancelled the pick unasked.)
-procedure TForm1.ShowsFilterEditButtonClick(Sender: TObject);
-begin
-  ClearShowsFilter;
-end;
-
-// Written at once, so a crash doesn't lose the answer.
-procedure TForm1.SetTVmazeUse(AUse: Boolean);
-begin
-  FTVmazeMenu.Checked := AUse;
-  if Assigned(AppIni.Value) and not g.IsIniFileDeleted then
-    AppIni.Value.WriteBool(INI_MAIN, INI_KEY_TVMAZE, AUse);
-end;
-
-procedure TForm1.TVmazeMenuClick(Sender: TObject);
-begin
-  SetTVmazeUse(not FTVmazeMenu.Checked);
-  // Those looked up while it was off weren't.
-  FTVmazeTried.Value.Clear;
-end;
-
 function TForm1.ShowPageURL: String;
 var
   sDir: String;
@@ -6615,6 +6592,12 @@ begin
   else if TVmazeId(sDir) > 0 then Result := TVmazePageURL(TVmazeId(sDir))
   else
     Result := sb([g.EpGuidesURL, sDir, '/']);
+end;
+
+procedure TForm1.ShowRejectedMKVMerge(const APath: String);
+begin
+  if APath = '' then Exit;
+  StatusBar.Panels[0].Text := Format(rsMKVMergeNotFound, [APath]);
 end;
 
 procedure TForm1.ShowsAfterDelete(DataSet: TDataSet);
@@ -6681,6 +6664,15 @@ begin
   if FShowsPosted <> spNothing then
     DataSet.FieldByName('SEARCHTHIS').AsString :=
       ShowsSearchKey(sTitle, sDir);
+end;
+
+// The broom: shows the whole list again. While a show is being picked,
+// that is all it does - only Cancel ends the pick. (It used to run the
+// Cancel action itself; with these empty-box handlers below that meant
+// an empty box and a mouse movement cancelled the pick unasked.)
+procedure TForm1.ShowsFilterEditButtonClick(Sender: TObject);
+begin
+  ClearShowsFilter;
 end;
 
 procedure TForm1.ShowsFilterEditChange(Sender: TObject);
@@ -7548,6 +7540,13 @@ end;
 procedure TForm1.tsSourceCodeShow(Sender: TObject);
 begin
   ShowStatusSourceCode;
+end;
+
+procedure TForm1.TVmazeMenuClick(Sender: TObject);
+begin
+  SetTVmazeUse(not FTVmazeMenu.Checked);
+  // Those looked up while it was off weren't.
+  FTVmazeTried.Value.Clear;
 end;
 
 procedure TForm1.UndoLogUndoable(AUndoable: Boolean);

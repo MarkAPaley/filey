@@ -152,8 +152,8 @@ begin
   Result := 0;
   Load;
   // TShowsImport wants three fields; a line typed by hand may stop sooner.
-  for i := 1 to FLines.Count - 1 do
-    if Trim(FLines[i]) <> '' then FLines[i] := FLines[i] + ',,';
+  for i := 1 to FLines.Count - 1 do if Trim(FLines[i]) <> '' then
+      FLines[i] := FLines[i] + ',,';
   if (FLines.Count < 2) or ASet.IsEmpty then Exit;
   Import := ImportOwner.Own(TShowsImport.Create(FLines));
   if not Import.Parse then Exit;
