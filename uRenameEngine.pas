@@ -50,6 +50,11 @@ type
     IsCancel: Boolean;
     // Files renamed, and rows skipped, so far.
     CopiedCount, SkipCount: Integer;
+    // How many rows the user has still to be asked about, the current one
+    // included: what an answer of All would rename. Set before the run
+    // (counting the rows HasRenameNames is True for); DecideRenameRow
+    // counts it down.
+    AskCount: Integer;
   end;
 
   // What DecideRenameRow says to do with a row.
@@ -68,15 +73,20 @@ type
     roFailed);          // the system refused; AOSError says why
 
   // Asks the user whether to rename AFrom to ATo: mrYes, mrNo, mrAll,
-  // mrCancel, or mrNone if the question was closed.
-  TConfirmRenameFunc = function(const AFrom, ATo: String): TModalResult of
-    object;
+  // mrCancel, or mrNone if the question was closed. ACount: how many files
+  // All would rename, this one included.
+  TConfirmRenameFunc = function(const AFrom, ATo: String;
+    ACount: Integer): TModalResult of object;
 
 // Fills Op's current row from a table row's FROM, FROMPATH, TO and TOPATH,
 // trimmed. AIsUndo (a LOG.DBF row): the names go the other way round, so
 // the file gets its old name back.
 procedure LoadRenameRow(var Op: TRenameOperationState;
   const AFrom, AFromPath, ATo, AToPath: String; AIsUndo: Boolean);
+
+// True if Op's current row has both an old and a new name. The user is
+// only asked about such rows.
+function HasRenameNames(const Op: TRenameOperationState): Boolean;
 
 // Whether to rename Op's current row. A row without both names is skipped
 // without asking. Otherwise the user is asked through AConfirm, unless
@@ -118,13 +128,14 @@ function DecideRenameRow(var Op: TRenameOperationState;
 begin
   // Shouldn't be renamed. A new name that is already taken is caught in
   // RenameEpisodeFile (RenameWouldReplace), per file, after the question.
-  if (Op.sTo = '') or (Op.From = '') then
+  if not HasRenameNames(Op) then
   begin
     Inc(Op.SkipCount);
     Exit(rdSkip);
   end;
   if Op.buttonSelected <> mrAll then Op.buttonSelected :=
-      AConfirm(Op.From, Op.sTo);
+      AConfirm(Op.From, Op.sTo, Op.AskCount);
+  Dec(Op.AskCount);
   // mrCancel is the Cancel button, which the dialog previously did not
   // offer at all - so this test could never fire and a 200-file run could
   // not be stopped. mrNone is what ShowModal returns when the dialog is
@@ -142,6 +153,11 @@ begin
   // leaves the row alone without counting it, as it always has.
   if Op.buttonSelected = mrNo then Inc(Op.SkipCount);
   Result := rdSkip;
+end;
+
+function HasRenameNames(const Op: TRenameOperationState): Boolean;
+begin
+  Result := (Op.From <> '') and (Op.sTo <> '');
 end;
 
 function IsUsenetNumberName(const ANameOnly: String): Boolean;

@@ -228,8 +228,15 @@ function IsEmptyRecord(const Fields: TStringList): Boolean;
 
 function IsNativeWin32Control(const ACtrl: TWinControl): Boolean;
 procedure LogError(const AMessage: String; AException: Exception = nil);
+// AAllCaption, if given, replaces the caption of the mbAll button.
 function MessageDlgEx(const AMsg: String; ADlgType: TMsgDlgType;
-  AButtons: TMsgDlgButtons; AParent: TForm = nil): TModalResult;
+  AButtons: TMsgDlgButtons; AParent: TForm = nil;
+  const AAllCaption: String = ''): TModalResult;
+// Gives the button of ADialog (from CreateMessageDialog) that answers
+// AResult the caption ACaption, and makes room for it: the dialog was laid
+// out for the standard caption.
+procedure SetDialogButtonCaption(ADialog: TForm; AResult: TModalResult;
+  const ACaption: String);
 
 // True if renaming AExisting to ANewName would replace something already
 // there - a file, a folder, or a link, even a broken one. On Linux
@@ -294,7 +301,7 @@ implementation
 // =============================================================================
 
 uses
-  Character, db, FileUtil, Graphics, LazFileUtils, LazUTF8,
+  Buttons, Character, db, FileUtil, Graphics, LazFileUtils, LazUTF8,
   LConvEncoding, Math, StrUtils, SynEdit, TypInfo,
   Variants, uManagedUtils, uStrings, URIParser; //, ZStream {for clmax};
 
@@ -1168,7 +1175,8 @@ begin
 end;
 
 function MessageDlgEx(const AMsg: String; ADlgType: TMsgDlgType;
-  AButtons: TMsgDlgButtons; AParent: TForm = nil): TModalResult;
+  AButtons: TMsgDlgButtons; AParent: TForm = nil;
+  const AAllCaption: String = ''): TModalResult;
 var
   MsgFrm: TSmartForm;
   WA: TRect;
@@ -1182,6 +1190,9 @@ begin
   // font has been set, to anything, it draws with that one too.
   MsgFrm.Value.Font.Color := clWindowText;
   {$ENDIF}
+  // Before the centring below: it can widen the form.
+  if AAllCaption <> '' then
+    SetDialogButtonCaption(MsgFrm.Value, mrAll, AAllCaption);
   MsgFrm.Value.Position := poDefaultSizeOnly;
   MsgFrm.Value.FormStyle := fsSystemStayOnTop;
   // Application.MainForm is nil during startup (anything TForm1.Create or
@@ -1204,6 +1215,45 @@ begin
       WA.Top + ((WA.Bottom - WA.Top) - MsgFrm.Value.Height) div 2;
   end;
   Result := MsgFrm.Value.ShowModal;
+end;
+
+procedure SetDialogButtonCaption(ADialog: TForm; AResult: TModalResult;
+  const ACaption: String);
+var
+  Btn: TBitBtn;
+  i, iGap, iLeft, iMargin, iTotal, iPrefW, iPrefH: Integer;
+begin
+  iTotal := 0;
+  iGap := ADialog.Scale96ToFont(10); // as the LCL spaces them
+  iMargin := iGap;
+  for i := 0 to ADialog.ComponentCount - 1 do
+    if ADialog.Components[i] is TBitBtn then
+    begin
+      Btn := TBitBtn(ADialog.Components[i]);
+      if Btn.ModalResult = AResult then
+      begin
+        Btn.Caption := ACaption;
+        Btn.HandleNeeded;
+        iPrefW := 0;
+        iPrefH := 0;
+        Btn.GetPreferredSize(iPrefW, iPrefH, True);
+        if iPrefW > Btn.Width then Btn.Width := iPrefW;
+      end;
+      Inc(iTotal, Btn.Width + iGap);
+    end;
+  if iTotal = 0 then Exit;
+  Dec(iTotal, iGap);
+  if ADialog.ClientWidth < iTotal + 2 * iMargin then
+    ADialog.ClientWidth := iTotal + 2 * iMargin;
+  // Centred again, in the order they were created in.
+  iLeft := (ADialog.ClientWidth - iTotal) div 2;
+  for i := 0 to ADialog.ComponentCount - 1 do
+    if ADialog.Components[i] is TBitBtn then
+    begin
+      Btn := TBitBtn(ADialog.Components[i]);
+      Btn.Left := iLeft;
+      Inc(iLeft, Btn.Width + iGap);
+    end;
 end;
 
 procedure NoOp; /// eliminate JCF warnings about missing Else in case stmt

@@ -1231,6 +1231,11 @@ msgstr ""
 msgid "%d / %d filtered/records"
 msgstr ""
 
+#: ustrings.rsrenameallbutton
+#, object-pascal-format
+msgid "&All %d"
+msgstr ""
+
 #: ustrings.rsrenameconfirm
 #, object-pascal-format
 msgctxt "ustrings.rsrenameconfirm"

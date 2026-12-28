@@ -1266,6 +1266,11 @@ msgstr "レコード %d (%s) は別のユーザーまたはプログラムによ
 msgid "%d / %d filtered/records"
 msgstr "%d / %d フィルター後/レコード"
 
+#: ustrings.rsrenameallbutton
+#, object-pascal-format
+msgid "&All %d"
+msgstr "%d 件すべて(&A)"
+
 #: ustrings.rsrenameconfirm
 #, object-pascal-format
 msgctxt "ustrings.rsrenameconfirm"

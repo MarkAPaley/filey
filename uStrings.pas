@@ -392,6 +392,9 @@ resourcestring
     LineEnding + LineEnding + 'From: %s' + LineEnding + 'To: %s';
   rsSystemErrorCouldNotRename =
     'System Error: Could not rename %s';
+  // The All button of rsRenameEpisodeConfirm; %d: how many files it renames.
+  rsRenameAllButton =
+    '&All %d';
   rsRenameEpisodeConfirm =
     'Rename this episode?' + LineEnding + LineEnding + 'From:' +
     LineEnding + '%s' + LineEnding + 'To:' + LineEnding + '%s';

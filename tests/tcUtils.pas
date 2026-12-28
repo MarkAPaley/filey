@@ -20,7 +20,8 @@ interface
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  Classes, DB, FileUtil, SysUtils, fpcunit, testregistry, uUtils, uRunEx;
+  Buttons, Classes, Controls, DB, Dialogs, FileUtil, Forms, Math, SysUtils, fpcunit,
+  testregistry, uUtils, uRunEx;
 
 type
   TRenameWouldReplaceTests = class(TTestCase)
@@ -107,7 +108,54 @@ type
     procedure RealAccessViolation;
   end;
 
+  // A dialog button given a longer caption than its standard one.
+  TDialogButtonTests = class(TTestCase)
+  published
+    procedure LongCaptionFits;
+  end;
+
 implementation
+
+procedure TDialogButtonTests.LongCaptionFits;
+var
+  Btn: TBitBtn;
+  Dlg: TForm;
+  i, iFound, iRight, iWidth, iHeight: Integer;
+  OldMask: TFPUExceptionMask;
+begin
+  // GTK's own arithmetic trips FPC's floating-point checks. The LCL turns
+  // them off in Application.Initialize, which this console program never
+  // calls.
+  OldMask := SetExceptionMask([exInvalidOp, exDenormalized, exZeroDivide,
+    exOverflow, exUnderflow, exPrecision]);
+  // A short message, so that it's the buttons that need the width.
+  Dlg := CreateMessageDialog('?', mtConfirmation,
+    [mbYes, mbNo, mbAll, mbCancel]);
+  try
+    SetDialogButtonCaption(Dlg, mrAll, '&All 1234567 of these many files');
+    iFound := 0;
+    iRight := 0;
+    for i := 0 to Dlg.ComponentCount - 1 do
+      if Dlg.Components[i] is TBitBtn then
+      begin
+        Btn := TBitBtn(Dlg.Components[i]);
+        AssertTrue(Btn.Caption + ' overlaps', Btn.Left > iRight);
+        iRight := Btn.Left + Btn.Width;
+        if Btn.ModalResult <> mrAll then Continue;
+        Inc(iFound);
+        AssertEquals('&All 1234567 of these many files', Btn.Caption);
+        iWidth := 0;
+        iHeight := 0;
+        Btn.GetPreferredSize(iWidth, iHeight, True);
+        AssertTrue('caption cut off', Btn.Width >= iWidth);
+      end;
+    AssertEquals('one All button', 1, iFound);
+    AssertTrue('inside the dialog', iRight < Dlg.ClientWidth);
+  finally
+    Dlg.Free;
+    SetExceptionMask(OldMask);
+  end;
+end;
 
 function TRenameWouldReplaceTests.MakeFile(const AName: String): String;
 var
@@ -518,6 +566,7 @@ end;
 {$ENDIF}
 
 initialization
+  RegisterTest(TDialogButtonTests);
   RegisterTest(TRenameWouldReplaceTests);
   RegisterTest(TFindVideoForTests);
   RegisterTest(TExpandDroppedPathTests);

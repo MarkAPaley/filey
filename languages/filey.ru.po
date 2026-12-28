@@ -1266,6 +1266,11 @@ msgstr "Запись %d в %s заблокирована другим польз
 msgid "%d / %d filtered/records"
 msgstr "%d / %d отфильтровано/записей"
 
+#: ustrings.rsrenameallbutton
+#, object-pascal-format
+msgid "&All %d"
+msgstr "&Все %d"
+
 #: ustrings.rsrenameconfirm
 #, object-pascal-format
 msgctxt "ustrings.rsrenameconfirm"

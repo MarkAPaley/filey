@@ -1266,6 +1266,11 @@ msgstr "레코드 %d (%s)이(가) 다른 사용자나 프로그램에 의해 잠
 msgid "%d / %d filtered/records"
 msgstr "%d / %d 필터됨/레코드"
 
+#: ustrings.rsrenameallbutton
+#, object-pascal-format
+msgid "&All %d"
+msgstr "%d개 모두(&A)"
+
 #: ustrings.rsrenameconfirm
 #, object-pascal-format
 msgctxt "ustrings.rsrenameconfirm"

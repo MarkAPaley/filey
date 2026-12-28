@@ -1266,6 +1266,11 @@ msgstr "L'enregistrement %d de %s est verrouillé par un autre utilisateur ou pr
 msgid "%d / %d filtered/records"
 msgstr "%d / %d filtrés/enregistrements"
 
+#: ustrings.rsrenameallbutton
+#, object-pascal-format
+msgid "&All %d"
+msgstr "&Tous (%d)"
+
 #: ustrings.rsrenameconfirm
 #, object-pascal-format
 msgctxt "ustrings.rsrenameconfirm"

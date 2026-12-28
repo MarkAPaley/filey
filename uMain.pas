@@ -381,7 +381,9 @@ type
     procedure ConfigureDBFDataSource(aDbType: TDbType;
       ADataSource: TDataSource);
     // RenameThisList's question for each file (uRenameEngine's AConfirm).
-    function ConfirmRename(const AFrom, ATo: String): TModalResult;
+    // The All button says how many files it would rename (ACount).
+    function ConfirmRename(const AFrom, ATo: String;
+      ACount: Integer): TModalResult;
     procedure ConfirmThenZapPackTable(const aDB: TDbf);
     // Puts ACommand on the clipboard and says so in the status bar.
     procedure CopyInstallCommand(const ACommand: String);
@@ -2906,10 +2908,16 @@ begin
   end;
 end;
 
-function TForm1.ConfirmRename(const AFrom, ATo: String): TModalResult;
+function TForm1.ConfirmRename(const AFrom, ATo: String;
+  ACount: Integer): TModalResult;
+var
+  Buttons: TMsgDlgButtons;
 begin
+  Buttons := [mbYes, mbNo, mbCancel];
+  // For the last file (or the only one) All would be just another Yes.
+  if ACount > 1 then Include(Buttons, mbAll);
   Result := MessageDlgEx(Format(rsRenameEpisodeConfirm, [AFrom, ATo]),
-    mtConfirmation, [mbYes, mbNo, mbAll, mbCancel]);
+    mtConfirmation, Buttons, nil, Format(rsRenameAllButton, [ACount]));
 end;
 
 procedure TForm1.ConfirmThenZapPackTable(const aDB: TDbf);
@@ -5601,6 +5609,21 @@ begin
     fFromPath := aDB.FieldByName('FROMPATH');
     fTo := aDB.FieldByName('TO');
     fToPath := aDB.FieldByName('TOPATH');
+    // Counted first, for the All button: the rows the loop below asks about.
+    Op.AskCount := 0;
+    aDB.DisableControls;
+    try
+      while not aDB.EOF do
+      begin
+        LoadRenameRow(Op, fFrom.AsString, fFromPath.AsString, fTo.AsString,
+          fToPath.AsString, Op.CurDB = 'LOG.DBF');
+        if HasRenameNames(Op) then Inc(Op.AskCount);
+        aDB.Next;
+      end;
+      aDB.First;
+    finally
+      aDB.EnableControls;
+    end;
     while (not aDB.EOF) and (not Op.IsCancel) do
     begin
       iRow := aDB.PhysicalRecNo;

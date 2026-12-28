@@ -1266,6 +1266,11 @@ msgstr "El registro %d de %s está bloqueado por otro usuario o programa. Intén
 msgid "%d / %d filtered/records"
 msgstr "%d / %d filtrados/registros"
 
+#: ustrings.rsrenameallbutton
+#, object-pascal-format
+msgid "&All %d"
+msgstr "&Todos (%d)"
+
 #: ustrings.rsrenameconfirm
 #, object-pascal-format
 msgctxt "ustrings.rsrenameconfirm"

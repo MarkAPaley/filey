@@ -27,8 +27,10 @@ type
   private
     FAnswers: array of TModalResult; // what the "user" answers, in order
     FAsked: Integer;                 // how many times they were asked
+    FCounts: String;                 // the All count of each question
     FDir: String;
-    function Answer(const {%H-}AFrom, {%H-}ATo: String): TModalResult;
+    function Answer(const {%H-}AFrom, {%H-}ATo: String;
+      ACount: Integer): TModalResult;
     procedure SetAnswers(const AAnswers: array of TModalResult);
     function MakeFile(const AName: String): String;
     function Row(const AFrom, ATo: String): TRenameOperationState;
@@ -41,6 +43,7 @@ type
     procedure YesRenames;
     procedure NoSkips;
     procedure AllStopsAsking;
+    procedure AllCountsTheFilesLeft;
     procedure CancelStops;
     procedure ClosingTheQuestionStops;
     procedure RenamesAFile;
@@ -55,12 +58,14 @@ type
 
 implementation
 
-function TRenameEngineTests.Answer(const AFrom, ATo: String): TModalResult;
+function TRenameEngineTests.Answer(const AFrom, ATo: String;
+  ACount: Integer): TModalResult;
 begin
   if FAsked > High(FAnswers) then
     Fail('asked more often than expected');
   Result := FAnswers[FAsked];
   Inc(FAsked);
+  FCounts := FCounts + IntToStr(ACount) + ' ';
 end;
 
 procedure TRenameEngineTests.SetAnswers(const AAnswers: array of TModalResult);
@@ -70,6 +75,7 @@ begin
   SetLength(FAnswers, Length(AAnswers));
   for i := 0 to High(AAnswers) do FAnswers[i] := AAnswers[i];
   FAsked := 0;
+  FCounts := '';
 end;
 
 function TRenameEngineTests.MakeFile(const AName: String): String;
@@ -172,6 +178,27 @@ begin
   for i := 1 to 5 do
     AssertTrue(DecideRenameRow(Op, @Answer) = rdRename);
   AssertEquals('asked once', 1, FAsked);
+end;
+
+// Yes and No both count down; a row that isn't asked about doesn't.
+procedure TRenameEngineTests.AllCountsTheFilesLeft;
+var
+  Op: TRenameOperationState;
+begin
+  SetAnswers([mrYes, mrNo, mrAll]);
+  Op := Row('a.mkv', 'b.mkv');
+  Op.AskCount := 4;
+  DecideRenameRow(Op, @Answer);
+  DecideRenameRow(Op, @Answer);
+  Op.sTo := '';
+  AssertFalse(HasRenameNames(Op));
+  DecideRenameRow(Op, @Answer);
+  Op.sTo := 'b.mkv';
+  AssertTrue(HasRenameNames(Op));
+  DecideRenameRow(Op, @Answer);
+  DecideRenameRow(Op, @Answer);
+  AssertEquals('4 3 2 ', FCounts);
+  AssertEquals('none left', 0, Op.AskCount);
 end;
 
 procedure TRenameEngineTests.CancelStops;

@@ -1240,6 +1240,11 @@ msgstr "רשומה %d של %s נעולה על ידי משתמש או תוכנה 
 msgid "%d / %d filtered/records"
 msgstr "%d / %d מסוננות/רשומות"
 
+#: ustrings.rsrenameallbutton
+#, object-pascal-format
+msgid "&All %d"
+msgstr "כל ה-%d"
+
 #: ustrings.rsrenameconfirm
 #, object-pascal-format
 msgctxt "ustrings.rsrenameconfirm"

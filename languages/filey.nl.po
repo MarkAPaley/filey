@@ -1266,6 +1266,11 @@ msgstr "Record %d van %s is vergrendeld door een andere gebruiker of een ander p
 msgid "%d / %d filtered/records"
 msgstr "%d / %d gefilterd/records"
 
+#: ustrings.rsrenameallbutton
+#, object-pascal-format
+msgid "&All %d"
+msgstr "&Alle %d"
+
 #: ustrings.rsrenameconfirm
 #, object-pascal-format
 msgctxt "ustrings.rsrenameconfirm"

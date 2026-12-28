@@ -1266,6 +1266,11 @@ msgstr "第 %d 条记录（%s）已被其他用户或程序锁定。请稍后重
 msgid "%d / %d filtered/records"
 msgstr "%d / %d 已筛选/记录"
 
+#: ustrings.rsrenameallbutton
+#, object-pascal-format
+msgid "&All %d"
+msgstr "全部 %d 个(&A)"
+
 #: ustrings.rsrenameconfirm
 #, object-pascal-format
 msgctxt "ustrings.rsrenameconfirm"
