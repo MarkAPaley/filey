@@ -4859,6 +4859,8 @@ begin
   db.IndexName := 'SORTORDER';
   db.RegenerateIndexes;
   // reindexing this stoMemory dbf should be very fast
+  // Again: the lookup did this before the subtitles had their names.
+  SetTabSheetListButtons;
   StatusBar.Panels[0].Text :=
     Format(rsProcessedFiles, [ns(ProcessedCount)]);
 end;
