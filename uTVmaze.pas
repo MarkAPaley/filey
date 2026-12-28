@@ -17,8 +17,9 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 { ==============================================================================
    uTVmaze
 
-   TVmaze.com, for shows epguides.com hasn't got: reading what its API
-   (www.tvmaze.com/api) answers. Such a show is a row of SHOWS.DBF, and a
+   TVmaze.com, for shows epguides.com hasn't got, and for those whose page
+   there can't be read: reading what TVmaze's API (www.tvmaze.com/api)
+   answers. A show epguides hasn't got is a row of SHOWS.DBF, and a
    line of myshows.txt, whose DIRECTORY is 'tvmaze:' and its number there.
 
    Nothing here downloads, asks or touches a table: the form does. The API
@@ -70,18 +71,22 @@ function ParseTVmazeEpisodes(const AJson: String): TEpGuideRows;
 // allshows.txt gives each show's TVmaze number too: the title it has for
 // show AId, or ''.
 function EpguidesTitle(AAllShows: TStrings; AId: Integer): String;
+// And TVmaze's number for the show in epguides folder ADirectory, or 0.
+function TVmazeIdOfFolder(AAllShows: TStrings;
+  const ADirectory: String): Integer;
 
 implementation
 
 uses
-  fpjson, jsonparser, jsonscanner, httpprotocol, uManagedUtils, uSmart,
-  uUtils;
+  Math, fpjson, jsonparser, jsonscanner, httpprotocol, uManagedUtils,
+  uSmart, uUtils;
 
 const
   DIRECTORY_PREFIX = 'tvmaze:';
   API_URL = 'https://api.tvmaze.com/';
   FIRST_YEAR = 1900; // a season this high is a year
   COL_TITLE = 0;
+  COL_DIRECTORY = 1;
   COL_TVMAZE = 3;
 
 type
@@ -251,6 +256,28 @@ begin
     Result := StrToIntDef(Trim(Copy(s, Length(DIRECTORY_PREFIX) + 1,
       MaxInt)), 0);
   if Result < 0 then Result := 0;
+end;
+
+function TVmazeIdOfFolder(AAllShows: TStrings;
+  const ADirectory: String): Integer;
+var
+  Fields: TSmartStrings;
+  i: Integer;
+  sDir: String;
+begin
+  Result := 0;
+  sDir := Trim(ADirectory);
+  if sDir = '' then Exit;
+  Fields.Value.StrictDelimiter := True;
+  Fields.Value.Delimiter := ',';
+  for i := 1 to AAllShows.Count - 1 do
+  begin
+    if Pos(sDir, AAllShows[i]) = 0 then Continue; // as in EpguidesTitle
+    Fields.Value.DelimitedText := AAllShows[i];
+    if (Fields.Value.Count > COL_TVMAZE) and
+      (Trim(Fields.Value[COL_DIRECTORY]) = sDir) then
+      Exit(Max(0, StrToIntDef(Trim(Fields.Value[COL_TVMAZE]), 0)));
+  end;
 end;
 
 function TVmazePageURL(AId: Integer): String;

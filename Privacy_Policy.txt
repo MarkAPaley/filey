@@ -16,7 +16,8 @@ What the App connects to
     show with the title in a file's name, the App sends that title to
     TVmaze.com to search for it, and downloads the episode list of a
     show you accept. You are asked first, and can change your answer in
-    the Settings menu.
+    the Settings menu. It also downloads a show's episode list from
+    TVmaze.com when that show's page on epguides.com cannot be read.
   * Web sites you open in the Browser tab - the App downloads the page
     you ask for and its images, as any web browser would. It keeps no
     cookies, and forgets its history and images when it closes.

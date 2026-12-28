@@ -33,6 +33,7 @@ type
     procedure OrdinarySeasonsAreNumbered;
     procedure AnythingElseGivesNothing;
     procedure EpguidesKnowsTheNumber;
+    procedure TheNumberOfAFolder;
   end;
 
 implementation
@@ -145,6 +146,27 @@ begin
     AssertEquals('The Office (US)', EpguidesTitle(L, 526));
     AssertEquals('', EpguidesTitle(L, 812));
     AssertEquals('', EpguidesTitle(L, 0));
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TTVmazeTests.TheNumberOfAFolder;
+var
+  L: TStringList;
+begin
+  L := TStringList.Create;
+  try
+    L.Add('title,directory,tvrage,TVmaze,start date,end date');
+    L.Add('"Office, The (UK)",Office_UK,1,999,Jul 2001,');
+    L.Add('"Office_US",Office_US_2,2,777,Jan 2020,');
+    L.Add('"The Office (US)",Office_US,6061,526,Mar 2005,May 2013');
+    L.Add('"No Number",NoNumber,5,,Mar 2005,');
+    AssertEquals('a comma in the title', 999, TVmazeIdOfFolder(L, 'Office_UK'));
+    AssertEquals('the whole folder', 526, TVmazeIdOfFolder(L, 'Office_US'));
+    AssertEquals(0, TVmazeIdOfFolder(L, 'NoNumber'));
+    AssertEquals(0, TVmazeIdOfFolder(L, 'Missing'));
+    AssertEquals(0, TVmazeIdOfFolder(L, ''));
   finally
     L.Free;
   end;

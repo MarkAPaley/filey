@@ -11,6 +11,7 @@ filey now understands files named by the date an episode aired, and can find sho
 When no show in filey's list has the title in a file's name, filey can look for it on [TVmaze.com](https://www.tvmaze.com/). It asks you first, and sends TVmaze only the show's title. When it finds the show, it asks again before adding it to your shows.
 
 - Shows that TVmaze numbers by calendar year, as many daily shows are, are matched by air date. Their files need a date in the name to get an episode name.
+- filey also gets a show's episodes from TVmaze.com when its epguides.com page can't be downloaded or read, if you have allowed TVmaze.
 - You can turn this on or off with Settings > Look up other shows on TVmaze.com.
 
 ### Your own shows are kept

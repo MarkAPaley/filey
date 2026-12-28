@@ -417,6 +417,10 @@ type
     // the user says so. The show's title, or ''.
     function FindTitleOnTVmaze: String;
     function FindTitleInShows: String;
+    // The current show's episodes from TVmaze, for when its epguides page
+    // gave none: nil unless the user allows TVmaze and allshows.txt has the
+    // show's number there.
+    function RowsFromTVmazeInstead: TEpGuideRows;
     // Downloads AURL from TVmaze's API; a failure is logged, and False.
     function GetFromTVmaze(const AURL: String; out AContent: String): Boolean;
     // Whether to look shows up there: asked once, then as the menu has it.
@@ -4764,7 +4768,6 @@ begin
     if not GetFromTVmaze(TVmazeEpisodesURL(iTVmaze), s) then Exit;
   end
   else if not FEpsPrefetch.Take(g.URL, s) then Client.Get(g.URL, s);
-  if s.IsEmpty then Exit;
   // Not a TDataLayoutGuard: it would hold up the whole form's layout.
   Memo1.Lines.BeginUpdate;
   try
@@ -4775,7 +4778,18 @@ begin
       HasTitle := True;
     end
     else
+    begin
       Rows := ParseEpGuidesPage(s, sCurTitle, HasTitle);
+      if Length(Rows) = 0 then
+      begin
+        Rows := RowsFromTVmazeInstead;
+        if Length(Rows) > 0 then
+        begin
+          sCurTitle := FFields.ShowsTitle;
+          HasTitle := True;
+        end;
+      end;
+    end;
     if HasTitle then Memo1.Lines.Add(sCurTitle);
     FEpisodeImport.AddRows(sCurTitle, Rows);
   finally
@@ -5574,6 +5588,26 @@ procedure TForm1.SaveAboutRecNo;
 begin
   if Assigned(FDbf[dbAbout].aDB) then
     FDbf[dbAbout].aSavedRecNo := FDbf[dbAbout].aDB.PhysicalRecNo;
+end;
+
+function TForm1.RowsFromTVmazeInstead: TEpGuideRows;
+var
+  AllShows: TSmartStrings;
+  iTVmaze: Integer;
+  s: String;
+begin
+  Result := nil;
+  // Never asked here: the question is about looking a title up.
+  if not Assigned(AppIni.Value) or
+    not AppIni.Value.ReadBool(INI_MAIN, INI_KEY_TVMAZE, False) or
+    (g.URL <> ShowPageURL) then Exit;
+  ProcessCP1252CSV(AllShows.Value, CombinePath(g.OpPath, g.AllShowsTxt));
+  iTVmaze := TVmazeIdOfFolder(AllShows.Value, FFields.ShowsDirectory);
+  if (iTVmaze > 0) and GetFromTVmaze(TVmazeEpisodesURL(iTVmaze), s) then
+    Result := ParseTVmazeEpisodes(s);
+  if Length(Result) > 0 then
+    LogError('RowsFromTVmazeInstead: no episodes read from ' + g.URL +
+      '; used ' + TVmazePageURL(iTVmaze));
 end;
 
 procedure TForm1.SaveConfiguration(ini: TIniFile);
