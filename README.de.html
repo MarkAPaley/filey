@@ -91,7 +91,7 @@ The Office S03E01 Gay Witch Hunt.mp4</code></pre>
 <p>SRT, SUB, IDX, NFO</p>
 <h2 id="considered-and-rejected">Erwogen und verworfen</h2>
 <p><strong>Eine .mp4-Datei und ihre .srt-Datei zu einer .mkv-Datei zusammenführen:</strong> Das wird filey nicht tun. Umbenennen geht sofort und lässt sich rückgängig machen; beim Zusammenführen wird jedes Video vollständig neu geschrieben, und sind die Originale gelöscht, gibt es kein Zurück. Die meisten Player laden die Untertitel von selbst, wenn beide Dateien gleich heißen, und dafür sorgt filey. Wer sie trotzdem zusammenführen möchte, nimmt das kostenlose <a href="https://mkvtoolnix.download/">MKVToolNix</a>.</p>
-<p><strong>Eigene Formate für Dateinamen:</strong> filey soll ein einheitliches Format liefern, damit alle Dateien nach demselben Muster benannt sind. Unter „Einstellungen“ &gt; „Neue Dateinamen“ gibt es einige feste Auswahlmöglichkeiten, etwa Punkte statt Leerzeichen.</p>
+<p><strong>Eigene Formate für Dateinamen:</strong> filey soll ein einheitliches Format liefern, damit alle Dateien nach demselben Muster benannt sind. Unter „Einstellungen“ &gt; „Neue Dateinamen“ gibt es einige feste Auswahlmöglichkeiten, etwa Punkte statt Leerzeichen. Wer ein anderes Format möchte, kann den Quellcode gern ändern: Ausgangspunkt ist die Funktion <code>ComposeNewName</code> in <a href="https://github.com/MarkAPaley/filey/blob/master/uNewName.pas">uNewName.pas</a>.</p>
 <h2 id="troubleshooting">Fehlerbehebung</h2>
 <h3 id="common-issues">Häufige Probleme</h3>
 <p><strong>Dateien werden nicht umbenannt:</strong></p>

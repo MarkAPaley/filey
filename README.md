@@ -97,7 +97,7 @@ SRT, SUB, IDX, NFO
 
 **Merging an .mp4 and its .srt into one .mkv:** filey won't do this. Renaming is instant and can be undone; merging writes a whole new copy of every video, and can't be undone once the originals are deleted. Most players load the subtitles by themselves when the two files have matching names, which filey gives them. To merge them anyway, use [MKVToolNix](https://mkvtoolnix.download/), which is free.
 
-**Custom file name formats:** filey's purpose is one consistent format, so that every file is named the same way. Settings > New file names offers a few fixed choices, such as dots instead of spaces.
+**Custom file name formats:** filey's purpose is one consistent format, so that every file is named the same way. Settings > New file names offers a few fixed choices, such as dots instead of spaces. If you'd like a different format, the source code is yours to change: start with the `ComposeNewName` function in [uNewName.pas](https://github.com/MarkAPaley/filey/blob/master/uNewName.pas).
 
 ## Troubleshooting
 
