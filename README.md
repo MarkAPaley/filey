@@ -30,6 +30,7 @@ The Office S03E01 Gay Witch Hunt.mp4
 
 ✅ **Smart Episode Detection** - Automatically identifies season/episode numbers from various naming formats  
 ✅ **Online Episode Lookup** - Downloads episode titles and information from online databases  
+✅ **Daily Shows** - Names soap operas and other daily shows by air date, so they sort in the order they aired, and keeps their episode numbers too  
 ✅ **Batch Processing** - Handle many files at once  
 ✅ **Video Analysis** - Embeds episode information (name and number, codec, resolution, audio channels, subtitle, and release group) directly into mkv title metadata, to display at top of VLC screen  
 ✅ **Format Support** - Works with all major video formats (MKV, MP4, AVI, etc.)  
@@ -64,7 +65,7 @@ The Office S03E01 Gay Witch Hunt.mp4
 - Automatically downloads episode titles from online databases
 - Supports major TV databases and episode guides
 - Caches information for offline use
-- Puts the air date in the names of daily shows, such as Days of Our Lives, so that they sort in the order they aired - even when a file has only a season and episode number. `seasons.txt`, in filey's settings folder, has the date each season began; you can add other shows to it, a season a line: `Show,1,2024-09-02`
+- Works out the air date of a daily show's episode even when the file has only a season and episode number. `seasons.txt`, in filey's settings folder, has the date each season began; one show is built in, and you can add others, a season a line: `Show,1,2024-09-02`
 
 ### Video File Analysis
 
