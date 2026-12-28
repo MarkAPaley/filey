@@ -93,6 +93,10 @@ MKV, MP4, AVI, WMV, MOV, MPEG, M2TS, FLV, WEBM, and more
 
 SRT, SUB, IDX, NFO
 
+## Considered and Rejected
+
+**Merging an .mp4 and its .srt into one .mkv:** filey won't do this. Renaming is instant and can be undone; merging writes a whole new copy of every video, and can't be undone once the originals are deleted. Most players load the subtitles by themselves when the two files have matching names, which filey gives them. To merge them anyway, use [MKVToolNix](https://mkvtoolnix.download/), which is free.
+
 ## Troubleshooting
 
 ### Common Issues
