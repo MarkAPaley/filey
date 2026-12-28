@@ -1102,6 +1102,13 @@ var
 begin
   if AParent = nil then AParent := Application.MainForm;
   MsgFrm.SetValue(CreateMessageDialog(AMsg, ADlgType, AButtons));
+  {$IFDEF WINDOWS}
+  // The LCL sizes the message in the form's font but draws it in Windows'
+  // own message font, which can be wider: a long message then wrapped once
+  // more than there was room for, and lost its last line. Once the form's
+  // font has been set, to anything, it draws with that one too.
+  MsgFrm.Value.Font.Color := clWindowText;
+  {$ENDIF}
   MsgFrm.Value.Position := poDefaultSizeOnly;
   MsgFrm.Value.FormStyle := fsSystemStayOnTop;
   // Application.MainForm is nil during startup (anything TForm1.Create or
