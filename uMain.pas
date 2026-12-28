@@ -236,8 +236,6 @@ type
     FIsDestroyed: Boolean;
     // actLookupEpsExecute is running (from AddFiles or its own button).
     FIsLookingUp: Boolean;
-    // The PhysicalRecNo of LIST's row being looked up; 0 when none is.
-    FLookupRow: Integer;
     FIsRenaming: Boolean;
     FIsScanning: Boolean;
     FIsShuttingDown: Boolean;
@@ -258,6 +256,8 @@ type
     // TOOL_RECHECK_MIN_GAP_MS.
     FLastToolRecheck: QWord;
     FLeaveOutMyShows: Boolean;
+    // The PhysicalRecNo of LIST's row being looked up; 0 when none is.
+    FLookupRow: Integer;
     // The MKV files a rename run has renamed, waiting for their subtitle
     // flags, title and tags, and each probed MKV's subtitle tracks until
     // it is renamed (uMKVBatch). Created in FormCreate.
@@ -486,10 +486,6 @@ type
     function ProbeFile(const sFind: String): String;
     procedure ProbeProgress(ADone, ATotal: Integer);
     procedure ProcessEpisodeLookup;
-    // Puts LIST back on the row being looked up (FLookupRow), if there is
-    // one, should the grid have moved it. For after anything that lets
-    // messages through: a dialog, a download, UI.Check.
-    procedure ReturnToLookupRow;
     // For TBrowserTab and TReadmeTab: True once the program is closing.
     function QueryShuttingDown: Boolean;
     function QueryThenRename(const ATargetPiece: String;
@@ -514,6 +510,10 @@ type
     function RenameListItem(const aDB: TDbf;
       var Op: TRenameOperationState): Boolean;
     procedure RenameThisList(aDB: TDbf);
+    // Puts LIST back on the row being looked up (FLookupRow), if there is
+    // one, should the grid have moved it. For after anything that lets
+    // messages through: a dialog, a download, UI.Check.
+    procedure ReturnToLookupRow;
     procedure RightMouseFonts(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
     // The current show's episodes from TVmaze, for when its epguides page
@@ -5525,15 +5525,6 @@ begin
   Result := Outcome = roRenamed;
 end;
 
-procedure TForm1.ReturnToLookupRow;
-var
-  db: TDbf;
-begin
-  db := FDbf[dbList].aDB;
-  if (FLookupRow > 0) and (db.PhysicalRecNo <> FLookupRow) then
-    db.PhysicalRecNo := FLookupRow;
-end;
-
 procedure TForm1.RenameThisList(aDB: TDbf);
 var
   Busy: TSmartBusyState;
@@ -5638,6 +5629,15 @@ begin
     if bMKVBatchOpen then FMKVBatch.EndBatch;
     FIsRenaming := False;
   end;
+end;
+
+procedure TForm1.ReturnToLookupRow;
+var
+  db: TDbf;
+begin
+  db := FDbf[dbList].aDB;
+  if (FLookupRow > 0) and (db.PhysicalRecNo <> FLookupRow) then
+    db.PhysicalRecNo := FLookupRow;
 end;
 
 procedure TForm1.RightMouseFonts(Sender: TObject; Button: TMouseButton;
