@@ -1405,11 +1405,15 @@ end;
 procedure TForm1.actLookupEpsExecute(Sender: TObject);
 var
   iRow: Integer;
+  Rows: TIntegerDynArray;
   ProcessedCount: Integer = 0;
   TotalCount: Integer = 0;
   db: TDbf;
 
-  function RowsOf(aDB: TDbf): TIntegerDynArray;
+  // Those to look up: the videos without a new name. The files that go with
+  // them get theirs from the videos', all at once (AssignRootNameToSidecars),
+  // so looking those up as well only took time.
+  function RowsToLookUp(aDB: TDbf): TIntegerDynArray;
   var
     Guard: TDataLayoutGuard;
   begin
@@ -1418,8 +1422,11 @@ var
     aDB.First;
     while not aDB.EOF do
     begin
-      SetLength(Result, Length(Result) + 1);
-      Result[High(Result)] := aDB.PhysicalRecNo;
+      if (FFields.ListFileKind = fkVideo) and (FFields.ListTo = '') then
+      begin
+        SetLength(Result, Length(Result) + 1);
+        Result[High(Result)] := aDB.PhysicalRecNo;
+      end;
       aDB.Next;
     end;
   end;
@@ -1443,7 +1450,8 @@ begin
   if FIsLookingUp then Exit;
   FIsLookingUp := True;
   if not FIsScanning then FStopScan := False;
-  TotalCount := db.RecordCount;
+  Rows := RowsToLookUp(db);
+  TotalCount := Length(Rows);
   // With several shows in this batch, their episode pages start
   // downloading now, together, instead of one by one as each show's first
   // file comes up.
@@ -1452,7 +1460,7 @@ begin
     // The rows in order, rather than First and Next: the grid shows this
     // same table, so scrolling it or resizing the form moves the table's
     // current row, and Next would go on from there.
-    for iRow in RowsOf(db) do
+    for iRow in Rows do
     begin
       try
         UI.Check;
