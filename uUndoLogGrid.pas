@@ -495,7 +495,7 @@ end;
 
 function TUndoLogGrid.TickedCount: Integer;
 var
-  Buf: array of AnsiChar = nil;
+  Buf: array of ansichar = nil;
   db: TDbf;
   i, iUndo: Integer;
 begin

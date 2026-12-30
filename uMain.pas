@@ -237,8 +237,6 @@ type
     // actLookupEpsExecute is running (from AddFiles or its own button).
     FIsLookingUp: Boolean;
     FIsRenaming: Boolean;
-    // How many LOG.DBF rows are ticked, as the Undo button last said.
-    FUndoCount: Integer;
     FIsScanning: Boolean;
     FIsShuttingDown: Boolean;
     // True from the constructor until DeferredStartup has finished; tables
@@ -319,6 +317,8 @@ type
     FTVmazeMenu: TMenuItem;
     // The titles (Key) already looked up there since filey started.
     FTVmazeTried: TSmartStrings;
+    // How many LOG.DBF rows are ticked, as the Undo button last said.
+    FUndoCount: Integer;
     // The Undo tab's LOG.DBF grid: UNDO checkboxes, Ctrl+A/Ctrl+Z, in-cell
     // editing (uUndoLogGrid).
     FUndoLog: TUndoLogGrid;
