@@ -87,6 +87,10 @@ msgstr "Programmamap"
 msgid " [READ-ONLY]"
 msgstr " [ALLEEN-LEZEN]"
 
+#: ustrings.rsaboutstorepackage
+msgid " [Microsoft Store package]"
+msgstr " [Microsoft Store-pakket]"
+
 #: ustrings.rsabouttablenotopen
 #, object-pascal-format
 msgid "%s [NOT OPEN]"

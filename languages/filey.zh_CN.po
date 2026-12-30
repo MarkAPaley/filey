@@ -87,6 +87,10 @@ msgstr "程序文件夹"
 msgid " [READ-ONLY]"
 msgstr " [只读]"
 
+#: ustrings.rsaboutstorepackage
+msgid " [Microsoft Store package]"
+msgstr " [Microsoft Store 程序包]"
+
 #: ustrings.rsabouttablenotopen
 #, object-pascal-format
 msgid "%s [NOT OPEN]"

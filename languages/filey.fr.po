@@ -87,6 +87,10 @@ msgstr "Dossier du programme"
 msgid " [READ-ONLY]"
 msgstr " [LECTURE SEULE]"
 
+#: ustrings.rsaboutstorepackage
+msgid " [Microsoft Store package]"
+msgstr " [paquet Microsoft Store]"
+
 #: ustrings.rsabouttablenotopen
 #, object-pascal-format
 msgid "%s [NOT OPEN]"

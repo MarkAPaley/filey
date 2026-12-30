@@ -241,6 +241,8 @@ resourcestring
     '%s (version: %s%s)';
   rsAboutWpoBuild =
     ' [WPO build]';
+  rsAboutStorePackage =
+    ' [Microsoft Store package]';
   rsAboutDebugBuild =
     ' [DEBUG build]';
   rsAboutFileName =

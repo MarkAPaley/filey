@@ -87,6 +87,10 @@ msgstr "Programmordner"
 msgid " [READ-ONLY]"
 msgstr " [SCHREIBGESCHÜTZT]"
 
+#: ustrings.rsaboutstorepackage
+msgid " [Microsoft Store package]"
+msgstr " [Microsoft-Store-Paket]"
+
 #: ustrings.rsabouttablenotopen
 #, object-pascal-format
 msgid "%s [NOT OPEN]"

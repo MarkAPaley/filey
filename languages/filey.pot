@@ -78,6 +78,10 @@ msgstr ""
 msgid " [READ-ONLY]"
 msgstr ""
 
+#: ustrings.rsaboutstorepackage
+msgid " [Microsoft Store package]"
+msgstr ""
+
 #: ustrings.rsabouttablenotopen
 #, object-pascal-format
 msgid "%s [NOT OPEN]"

@@ -2655,7 +2655,10 @@ begin
     s := Format(rsAboutVersion, [efn(Application.ExeName),
       vStrings.Values['FileVersion'], ''
       {$IFDEF WPO} + rsAboutWpoBuild{$ENDIF}
-      {$IFDEF DEBUG} + rsAboutDebugBuild{$ENDIF}]);
+      {$IFDEF DEBUG} + rsAboutDebugBuild{$ENDIF}
+      // The Store package holds the same filey.exe as the other Windows
+      // downloads, so only Windows can tell them apart.
+      + IfThen(RunningAsStoreApp, rsAboutStorePackage, '')]);
     Report.Add(rsAboutFileName, s);
     Report.Add(rsAboutFileDescription, vStrings.Values['FileDescription']);
     Report.Add(rsAboutCompanyName, vStrings.Values['CompanyName']);

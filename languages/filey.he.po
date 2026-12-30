@@ -87,6 +87,10 @@ msgstr "תיקיית התוכנה"
 msgid " [READ-ONLY]"
 msgstr " [לקריאה בלבד]"
 
+#: ustrings.rsaboutstorepackage
+msgid " [Microsoft Store package]"
+msgstr " [חבילת Microsoft Store]"
+
 #: ustrings.rsabouttablenotopen
 #, object-pascal-format
 msgid "%s [NOT OPEN]"
