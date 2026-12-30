@@ -297,11 +297,14 @@ procedure TMKVEditBatch.Queue(
   const ADir, AFileName, AOriginalName, ASubTracks: String);
 var
   Job: TMKVEditJob;
+  sNotes, sOriginal: String;
 begin
   Job.Dir := ADir;
   Job.FileName := AFileName;
   Job.SubTracks := ASubTracks;
-  Job.Group := GuessReleaseGroup(AOriginalName);
+  // Without the user's {notes}, which can look like a group.
+  SplitNotes(AOriginalName, sOriginal, sNotes);
+  Job.Group := GuessReleaseGroup(sOriginal);
   DebugLog('TMKVEditBatch.Queue: release group for ' +
     AOriginalName + ' = "' + Job.Group + '"');
   if FQueue.Add(Job) then Flush;

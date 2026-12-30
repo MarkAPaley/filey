@@ -31,6 +31,7 @@ The Office S03E01 Gay Witch Hunt.mp4
 ✅ **Smart Episode Detection** - Automatically identifies season/episode numbers from various naming formats  
 ✅ **Online Episode Lookup** - Downloads episode titles and information from online databases  
 ✅ **Daily Shows** - Names soap operas and other daily shows by air date, so they sort in the order they aired, and keeps their episode numbers too  
+✅ **Your Own Notes** - Keeps anything you put in {curly braces} in a file name, exactly as you wrote it, after the episode title: `Show S01E02 {Tony gets shot}.mkv`  
 ✅ **Batch Processing** - Handle many files at once  
 ✅ **Video Analysis** - Embeds episode information (name and number, codec, resolution, audio channels, subtitle, and release group) directly into mkv title metadata, to display at top of VLC screen  
 ✅ **Format Support** - Works with all major video formats (MKV, MP4, AVI, etc.)  

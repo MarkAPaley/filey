@@ -50,6 +50,7 @@ type
   // A new name's parts, as LIST.DBF keeps them for a file. Any may be ''.
   TNameParts = record
     Title, EpNum, EpName: String;
+    Notes: String; // the user's own, in their {braces} (uUtils.SplitNotes)
     Height, Codec, AudioChan, Subtitles: String; // from ffprobe
     Extension: String; // with its dot: '.mkv'
   end;
@@ -73,6 +74,7 @@ function CapitalizeTitle(const ATitle: String): String;
 // name (FixWinFileName). AFromFileName: the title and episode name were
 // parsed from the old file name, so their scene-style dots
 // ("Valles.Marineris") become spaces when ASeparator is wsSpace.
+// The notes keep their own spaces and dots, whatever ASeparator is.
 // An episode's title is also capitalised (CapitalizeTitle); a file with no
 // EpNum may be any clip, and keeps its own.
 //   Title 'Face/Off', EpNum 'S01E01', Height '1080', Extension '.mkv',
@@ -84,7 +86,7 @@ function ComposeNewName(const AParts: TNameParts;
 // ABaseName with '-' and the release group guessed from AOriginalName (the
 // file's name before renaming) put before its extension; unchanged when
 // there is none. ABaseName itself, filey's own new name, has no group to
-// find.
+// find, and the user's {notes} in AOriginalName are never taken for one.
 //   'Show.S01E01.mkv', 'Show.S01E01.720p.HDTV.x264-KILLERS.mkv'
 //     -> 'Show.S01E01-KILLERS.mkv'
 function AppendReleaseGroup(const ABaseName, AOriginalName: String): String;
@@ -96,11 +98,12 @@ uses
 
 function AppendReleaseGroup(const ABaseName, AOriginalName: String): String;
 var
-  sExt, sGroup, sStem: String;
+  sExt, sGroup, sNotes, sOriginal, sStem: String;
 begin
   Result := ABaseName;
   if ABaseName.IsEmpty then Exit;
-  sGroup := GuessReleaseGroup(AOriginalName);
+  SplitNotes(AOriginalName, sOriginal, sNotes);
+  sGroup := GuessReleaseGroup(sOriginal);
   if sGroup.IsEmpty then Exit;
   sExt := ExtractFileExt(ABaseName);
   sStem := Copy(ABaseName, 1, Length(ABaseName) - Length(sExt));
@@ -192,7 +195,7 @@ function ComposeNewName(const AParts: TNameParts;
   ASeparator: TWordSeparator; AStyle: TReservedCharStyle;
   AFromFileName: Boolean): String;
 var
-  Parts: array[0..6] of String;
+  Parts: array[0..7] of String;
   i: Integer;
   sb: TSmartStringBuilder;
   sJoined, sPart, sSep: String;
@@ -239,10 +242,11 @@ begin
   Parts[0] := AParts.Title;
   Parts[1] := AParts.EpNum;
   Parts[2] := AParts.EpName;
-  Parts[3] := AParts.Height;
-  Parts[4] := AParts.Codec;
-  Parts[5] := AParts.AudioChan;
-  Parts[6] := AParts.Subtitles;
+  Parts[3] := AParts.Notes;
+  Parts[4] := AParts.Height;
+  Parts[5] := AParts.Codec;
+  Parts[6] := AParts.AudioChan;
+  Parts[7] := AParts.Subtitles;
   if ASeparator = wsDot then sSep := '.'
   else
     sSep := ' ';
@@ -252,14 +256,16 @@ begin
     if sPart = '' then Continue;
     if AFromFileName and (i = 0) and (Trim(AParts.EpNum) <> '') then
       sPart := CapitalizeTitle(sPart);
-    if i = 3 then sPart := sPart + 'p'; // Height: '1080' -> '1080p'
+    if i = 4 then sPart := sPart + 'p'; // Height: '1080' -> '1080p'
     sPart := ApplyReservedCharStyle(sPart, AStyle);
     // With underscores, any '/' or '\' is still here, and FixWinFileName
     // would take everything before it for a folder ("Face/Off" ->
     // "Off"); so they become '_' now, as the other characters will.
     sPart := StringReplace(sPart, '/', '_', [rfReplaceAll]);
     sPart := StringReplace(sPart, '\', '_', [rfReplaceAll]);
-    if ASeparator = wsDot then
+    // Notes are kept as they were written.
+    if i = 3 then
+    else if ASeparator = wsDot then
       sPart := Tidy(StringReplace(sPart, ' ', '.', [rfReplaceAll]), '.')
     else
     begin

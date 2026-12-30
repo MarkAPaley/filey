@@ -177,6 +177,7 @@ type
     // date is the number, and the marker ends the episode name:
     //   'Show 2016-03-17 Ep. #12804 S51E126.mkv'
     //     -> EpNum '2016-03-17', EpName 'Ep. #12804 S51E126', Title 'Show'
+    // The user's own {notes} are left out of all of it (uUtils.SplitNotes).
     function ReadFileName(const AGiven, AName: String;
       AEpisodeFile: Boolean): TFileNameParts;
     function ValidateEpisodeNumber(const EpisodeNum: String): Boolean;
@@ -796,8 +797,10 @@ var
   Dated: TAirDateResult;
   Folder, Named: TEpisodeMatch;
   iMarker: Integer;
-  sBetween, sName, sTail: String;
+  sBetween, sName, sNotes, sTail: String;
 begin
+  SplitNotes(AName, sName, sNotes);
+  if sName <> AName then Exit(ReadFileName(AGiven, sName, AEpisodeFile));
   Result := Default(TFileNameParts);
   sName := AName;
   Named := GetEpNumName(AName);

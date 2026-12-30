@@ -284,6 +284,14 @@ function StripNonAlphaNum(const s: String): String;
 // "ep1.pt-BR", ".en.forced" for "ep1.en.forced". '' when it adds nothing, or
 // anything else. Both names are without folder and extension.
 function SidecarTag(const AFile, AVideo: String): String;
+// Takes the user's own notes, marked with {curly braces}, out of a file name
+// (without its folder), so they aren't read as part of the title or episode
+// name. ANotes: the notes as written, braces included, a space between them;
+// '' if there are none. A brace without its partner is no note, and neither
+// is one that is the whole name.
+//   'Show S59E12 {Tony gets shot}.mkv'
+//     -> 'Show S59E12.mkv', '{Tony gets shot}'
+procedure SplitNotes(const AName: String; out AWithout, ANotes: String);
 procedure SwapString(var a, b: String);
 procedure ToggleBoolean(AObject: TObject;
   const APropName: String = 'ReadOnly');
@@ -800,6 +808,69 @@ begin
     end
     else
       Exit('');
+  end;
+end;
+
+// Byte by byte: everything tested for is ASCII, never part of a multi-byte
+// UTF-8 character.
+procedure SplitNotes(const AName: String; out AWithout, ANotes: String);
+const
+  SEPARATORS: TSysCharSet = [' ', '.', '_', '-'];
+
+  // The '}' that closes the '{' at AStart, any pairs inside it skipped; 0
+  // if there is none.
+  function ClosingBrace(AStart: Integer): Integer;
+  var
+    iDepth: Integer = 0;
+  begin
+    for Result := AStart to Length(AWithout) do
+      case AWithout[Result] of
+        '{': Inc(iDepth);
+        '}':
+        begin
+          Dec(iDepth);
+          if iDepth = 0 then Exit;
+        end;
+      end;
+    Result := 0;
+  end;
+
+var
+  i, iClose: Integer;
+  sAfter, sBefore, sNote: String;
+begin
+  AWithout := AName;
+  ANotes := '';
+  i := 1;
+  while i <= Length(AWithout) do
+  begin
+    iClose := 0;
+    if AWithout[i] = '{' then iClose := ClosingBrace(i);
+    if iClose = 0 then
+    begin
+      Inc(i);
+      Continue;
+    end;
+    sNote := Copy(AWithout, i, iClose - i + 1);
+    if Trim(Copy(sNote, 2, Length(sNote) - 2)) <> '' then
+      ANotes := Trim(ANotes + ' ' + sNote);
+    // One separator, not two, where the note was; and one if it had none.
+    sBefore := Copy(AWithout, 1, i - 1);
+    sAfter := Copy(AWithout, iClose + 1, MaxInt);
+    if (sAfter = '') or (sAfter[1] in SEPARATORS) then
+      sBefore := TrimRightSet(sBefore, SEPARATORS)
+    else if (sBefore <> '') and not
+      (sBefore[Length(sBefore)] in SEPARATORS) then
+      sBefore := sBefore + ' ';
+    if sBefore = '' then sAfter := TrimLeft(sAfter);
+    AWithout := sBefore + sAfter;
+    i := Length(sBefore) + 1;
+  end;
+  // Nothing but notes: they are the file's name.
+  if (AWithout = '') or (AWithout[1] = '.') then
+  begin
+    AWithout := AName;
+    ANotes := '';
   end;
 end;
 

@@ -40,6 +40,8 @@ type
     procedure ReservedCharactersLeftForUnderscores;
     procedure ReleaseGroupBeforeExtension;
     procedure NoReleaseGroupNoChange;
+    procedure NotesAfterEpisodeName;
+    procedure NotesAreNoReleaseGroup;
   end;
 
 implementation
@@ -180,6 +182,38 @@ begin
   AssertEquals('Show.S01E01.mkv',
     AppendReleaseGroup('Show.S01E01.mkv', 'Show.S01E01.mkv'));
   AssertEquals('', AppendReleaseGroup('', 'Show.S01E01.720p-KILLERS.mkv'));
+end;
+
+procedure TNewNameTests.NotesAfterEpisodeName;
+var
+  P: TNameParts;
+begin
+  P := Parts('The Show', 'S01E02', 'The Pilot', '1080');
+  P.Notes := '{Tony gets shot. Again}';
+  AssertEquals('The Show S01E02 The Pilot {Tony gets shot. Again} 1080p.mkv',
+    ComposeNewName(P, wsSpace, rcsUnderscore, False));
+  // As written, even with dots between words.
+  AssertEquals('The.Show.S01E02.The.Pilot.{Tony gets shot. Again}.1080p.mkv',
+    ComposeNewName(P, wsDot, rcsUnderscore, True));
+  // A file from Linux can have what Windows forbids.
+  P.Notes := '{Who?}';
+  AssertEquals('The Show S01E02 The Pilot {Who' +
+    RESERVED_LOOKALIKES[1].Lookalike + '} 1080p.mkv',
+    ComposeNewName(P, wsSpace, rcsLookalike, False));
+end;
+
+procedure TNewNameTests.NotesAreNoReleaseGroup;
+begin
+  AssertEquals('Show S01E01 {Wedding}.mkv',
+    AppendReleaseGroup('Show S01E01 {Wedding}.mkv',
+    'Show S01E01 (1080p) {Wedding}.mkv'));
+  AssertEquals('Show S01E01 {x264-Bang}.mkv',
+    AppendReleaseGroup('Show S01E01 {x264-Bang}.mkv',
+    'Show S01E01 {x264-Bang}.mkv'));
+  // A name filey gave: its group is still found.
+  AssertEquals('Show S01E01 {Wedding}-KILLERS.mkv',
+    AppendReleaseGroup('Show S01E01 {Wedding}.mkv',
+    'Show S01E01 {Wedding}-KILLERS.mkv'));
 end;
 
 initialization

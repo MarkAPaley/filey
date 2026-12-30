@@ -109,12 +109,61 @@ type
   end;
 
   // A dialog button given a longer caption than its standard one.
+  // SplitNotes: the user's own {notes} in a file name.
+  TSplitNotesTests = class(TTestCase)
+  private
+    procedure Check(const AName, AWithout, ANotes: String);
+  published
+    procedure NoteIsTakenOut;
+    procedure SeveralNotes;
+    procedure NotANote;
+  end;
+
   TDialogButtonTests = class(TTestCase)
   published
     procedure LongCaptionFits;
   end;
 
 implementation
+
+procedure TSplitNotesTests.Check(const AName, AWithout, ANotes: String);
+var
+  sNotes, sWithout: String;
+begin
+  SplitNotes(AName, sWithout, sNotes);
+  AssertEquals(AName, AWithout, sWithout);
+  AssertEquals(AName, ANotes, sNotes);
+end;
+
+procedure TSplitNotesTests.NoteIsTakenOut;
+begin
+  Check('Show S59E12 {Tony gets shot}.mkv', 'Show S59E12.mkv',
+    '{Tony gets shot}');
+  Check('Show.S59E12.{Tony}.720p.mkv', 'Show.S59E12.720p.mkv', '{Tony}');
+  Check('Show S59E12 {Tony} Pilot.mkv', 'Show S59E12 Pilot.mkv', '{Tony}');
+  Check('Show S59E12{Tony}Pilot.mkv', 'Show S59E12 Pilot.mkv', '{Tony}');
+  Check('{Tony} Show S59E12.mkv', 'Show S59E12.mkv', '{Tony}');
+  Check('Show S59E12 {Mr. Élan}-GRP.mkv', 'Show S59E12-GRP.mkv',
+    '{Mr. Élan}');
+end;
+
+procedure TSplitNotesTests.SeveralNotes;
+begin
+  Check('Show {a} S59E12 {b}.mkv', 'Show S59E12.mkv', '{a} {b}');
+  Check('Show {a {b} c}.mkv', 'Show.mkv', '{a {b} c}');
+end;
+
+procedure TSplitNotesTests.NotANote;
+begin
+  Check('', '', '');
+  Check('Show S59E12.mkv', 'Show S59E12.mkv', '');
+  Check('Show {Tony.mkv', 'Show {Tony.mkv', '');
+  Check('Show Tony}.mkv', 'Show Tony}.mkv', '');
+  Check('Show { }.mkv', 'Show.mkv', '');
+  // The whole name.
+  Check('{Tony}.mkv', '{Tony}.mkv', '');
+  Check('{Tony} {Ava}.mkv', '{Tony} {Ava}.mkv', '');
+end;
 
 procedure TDialogButtonTests.LongCaptionFits;
 var
@@ -569,6 +618,7 @@ initialization
   RegisterTest(TDialogButtonTests);
   RegisterTest(TRenameWouldReplaceTests);
   RegisterTest(TFindVideoForTests);
+  RegisterTest(TSplitNotesTests);
   RegisterTest(TExpandDroppedPathTests);
   RegisterTest(TRunExCommandTests);
   RegisterTest(TVideoResolutionTests);

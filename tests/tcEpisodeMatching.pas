@@ -54,6 +54,7 @@ type
     procedure NameGivesAll;
     procedure FolderGivesEpisodeNumber;
     procedure FolderDigitsAreNotEpisodes;
+    procedure NotesAreLeftOut;
     procedure NameBeforeFolder;
     procedure OtherFilesGiveNoEpisodeNumber;
     procedure NoMarkerGivesTitleOnly;
@@ -272,6 +273,28 @@ begin
   P := FMatcher.ReadFileName('/tv/Show.S02E03/video.mkv', 'video.mkv', True);
   AssertEquals('S02E03', P.EpNum);
   AssertEquals('video', P.Title);
+end;
+
+procedure TReadFileNameTests.NotesAreLeftOut;
+var
+  P: TFileNameParts;
+begin
+  P := FMatcher.ReadFileName('', 'Show S59E12 Pilot {2x03 flashback}.mkv',
+    True);
+  AssertEquals('S59E12', P.EpNum);
+  AssertEquals('Pilot', P.EpName);
+  AssertEquals('Show', P.Title);
+  // Before the number, a date and a number in it.
+  P := FMatcher.ReadFileName('', 'Show {S01E01 2015-06-07} S59E12.mkv', True);
+  AssertEquals('S59E12', P.EpNum);
+  AssertEquals('', P.EpName);
+  AssertEquals('Show', P.Title);
+  // A daily show's file as filey names it, looked up again.
+  P := FMatcher.ReadFileName('',
+    'Show 2016-03-17 Ep. #12804 S51E126 {Tony gets shot}.mkv', True);
+  AssertEquals('2016-03-17', P.EpNum);
+  AssertEquals('Ep. #12804 S51E126', P.EpName);
+  AssertEquals('Show', P.Title);
 end;
 
 procedure TReadFileNameTests.FolderDigitsAreNotEpisodes;

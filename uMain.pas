@@ -2323,6 +2323,7 @@ var
   sDate: String = '';
   sFinalResult: String = '';
   sNumber: String = '';
+  sWithout: String = '';
   Parts: TNameParts;
 
   function LocateNumber(const ANumber: String): Boolean;
@@ -2396,6 +2397,8 @@ begin
   Parts.Title := FFields.ListTitle;
   Parts.EpNum := FFields.ListEpNum;
   Parts.EpName := FFields.ListEpName;
+  // From the old name each time, so LIST.DBF needs no column for them.
+  SplitNotes(FFields.ListFrom, sWithout, Parts.Notes);
   Parts.Height := FFields.GetValue(dbList, 'HEIGHT');
   Parts.Codec := FFields.GetValue(dbList, 'CODEC');
   Parts.AudioChan := FFields.GetValue(dbList, 'AUDIOCHAN');
@@ -7134,11 +7137,12 @@ function TForm1.sYearAndEpNumOnlyNoEpName: String;
 var
   curFile: String = '';
   Match: TEpisodeMatch;
-  sEpName, sTitle, sYear: String;
+  sEpName, sNotes, sTitle, sYear: String;
 begin
   Result := '';
   Match := Default(TEpisodeMatch);
-  curFile := efnOnly(FFields.ListFrom);
+  SplitNotes(FFields.ListFrom, curFile, sNotes);
+  curFile := efnOnly(curFile);
   // SplitAtYear sets all three, to '' when there is no year.
   SplitAtYear(curFile, sYear, sTitle, sEpName);
   g.Year := sYear;
