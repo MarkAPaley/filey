@@ -267,7 +267,7 @@ To Undo a renaming, click the Undo tab, click Undo checkboxes, then click the Un
 Filey - Rename TV episode files consistently
 https://github.com/MarkAPaley/filey
 
-Copyright (C) 2026 Mark A Paley
+Copyright (C) 2026–2027 Mark A Paley
 
 This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
 

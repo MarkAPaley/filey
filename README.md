@@ -132,7 +132,7 @@ SRT, SUB, IDX, NFO
 - **Privacy Policy**: See [Privacy_Policy.html](https://github.com/MarkAPaley/filey/blob/master/Privacy_Policy.html)
 - **License**: GNU General Public License v2+
 - **Episode information**: from [epguides.com](https://www.epguides.com/) and, if you allow it, [TVmaze.com](https://www.tvmaze.com/) ([CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/))
-- **Copyright**: (C) 2026 Mark A Paley
+- **Copyright**: (C) 2026–2027 Mark A Paley
 
 ## Technical Details
 
