@@ -817,14 +817,13 @@ procedure SplitNotes(const AName: String; out AWithout, ANotes: String);
 const
   SEPARATORS: TSysCharSet = [' ', '.', '_', '-'];
 
-  // The '}' that closes the '{' at AStart, any pairs inside it skipped; 0
-  // if there is none.
+// The '}' that closes the '{' at AStart, any pairs inside it skipped; 0
+// if there is none.
   function ClosingBrace(AStart: Integer): Integer;
   var
     iDepth: Integer = 0;
   begin
-    for Result := AStart to Length(AWithout) do
-      case AWithout[Result] of
+    for Result := AStart to Length(AWithout) do case AWithout[Result] of
         '{': Inc(iDepth);
         '}':
         begin
@@ -859,9 +858,8 @@ begin
     sAfter := Copy(AWithout, iClose + 1, MaxInt);
     if (sAfter = '') or (sAfter[1] in SEPARATORS) then
       sBefore := TrimRightSet(sBefore, SEPARATORS)
-    else if (sBefore <> '') and not
-      (sBefore[Length(sBefore)] in SEPARATORS) then
-      sBefore := sBefore + ' ';
+    else if (sBefore <> '') and not (sBefore[Length(sBefore)] in
+      SEPARATORS) then sBefore := sBefore + ' ';
     if sBefore = '' then sAfter := TrimLeft(sAfter);
     AWithout := sBefore + sAfter;
     i := Length(sBefore) + 1;

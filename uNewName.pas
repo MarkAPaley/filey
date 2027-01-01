@@ -264,8 +264,7 @@ begin
     sPart := StringReplace(sPart, '/', '_', [rfReplaceAll]);
     sPart := StringReplace(sPart, '\', '_', [rfReplaceAll]);
     // Notes are kept as they were written.
-    if i = 3 then
-    else if ASeparator = wsDot then
+    if i = 3 then else if ASeparator = wsDot then
       sPart := Tidy(StringReplace(sPart, ' ', '.', [rfReplaceAll]), '.')
     else
     begin

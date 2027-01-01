@@ -187,8 +187,8 @@ var
   sLine: String;
 begin
   Result := '';
-  for sLine in AOutput.Split([#10, #13]) do
-    if Trim(sLine) <> '' then Result := Trim(sLine);
+  for sLine in AOutput.Split([#10, #13]) do if Trim(sLine) <> '' then
+      Result := Trim(sLine);
 end;
 
 function NotUpdatedMessage(const AJobs: TMKVEditJobs): String;
@@ -217,8 +217,8 @@ end;
 // with the exit code in its second byte.
 function PropEditWorked(AExitStatus: Integer): Boolean;
 begin
-  Result := (AExitStatus = 0) or
-    (AExitStatus = {$IFDEF UNIX}1 shl 8{$ELSE}1{$ENDIF});
+  Result := (AExitStatus = 0) or (AExitStatus = {$IFDEF UNIX}1 shl
+    8{$ELSE}1{$ENDIF});
 end;
 
 function SubtitleArgsFromProbes(const AJobs: TMKVEditJobs;
