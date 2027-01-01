@@ -32,9 +32,11 @@ type
     FCommands: Integer;
     FDir: String;
     FHaveTools: Boolean;
+    FNotUpdated: TMKVEditJobs;
     FPhases: TStringList;
     function Batch: TMKVEditBatch;
     function NeedTools(ATools: TMKVTools): Boolean;
+    procedure NotUpdated(const AJobs: TMKVEditJobs);
     procedure Progress(const APhase: String; ADone, ATotal: Integer);
     function ToolCommand(ATool: TMKVTool;
       const AParams: array of String): TRunExCommand;
@@ -45,10 +47,12 @@ type
     procedure ProbedJobsSkipMKVMerge;
     procedure QueuedInBatchWaitsForEnd;
     procedure DoneWithoutTheTools;
+    procedure NotUpdatedMessages;
     procedure WithoutPropEditNothingRuns;
     {$IFDEF UNIX}
     procedure FlushEditsEveryFile;
     procedure FlushSkipsMKVMergeWhenAllProbed;
+    procedure FlushSaysWhatFailed;
     {$ENDIF}
   end;
 
@@ -74,6 +78,7 @@ begin
   FPhases.Duplicates := dupIgnore;
   FPhases.Sorted := True;
   FHaveTools := True;
+  FNotUpdated := nil;
   FCommands := 0;
 end;
 
@@ -88,6 +93,7 @@ function TMKVBatchTests.Batch: TMKVEditBatch;
 begin
   Result := TMKVEditBatch.Create;
   Result.OnNeedTools := @NeedTools;
+  Result.OnNotUpdated := @NotUpdated;
   Result.OnProgress := @Progress;
   Result.OnToolCommand := @ToolCommand;
   Result.TagDir := FDir + 'tags';
@@ -98,6 +104,11 @@ begin
   if mtMKVMerge in ATools then FAsked.Add('mkvmerge');
   if mtMKVPropEdit in ATools then FAsked.Add('mkvpropedit');
   Result := FHaveTools;
+end;
+
+procedure TMKVBatchTests.NotUpdated(const AJobs: TMKVEditJobs);
+begin
+  FNotUpdated := AJobs;
 end;
 
 procedure TMKVBatchTests.Progress(const APhase: String;
@@ -121,7 +132,9 @@ begin
     sScript := 'printf ''%s|%s\n'' "$(basename "$PWD")" "$*" >> ''' +
       FDir + 'edits.log''; for a in "$@"; do case "$a" in global:*) ' +
       '[ -f "${a#global:}" ] && echo tags-there >> ''' + FDir +
-      'edits.log'';; esac; done';
+      'edits.log'';; esac; done; case "$1" in ' +
+      'Warn*) echo Warning: odd; exit 1;; ' +
+      'Fail*) echo Analyzing; echo Error: no writing; exit 2;; esac';
   Args := nil;
   SetLength(Args, 3 + Length(AParams));
   Args[0] := '-c';
@@ -196,6 +209,7 @@ begin
     B.EndBatch;
     AssertEquals('no tool looked for', 0, FAsked.Count);
     AssertEquals('progress shown', 1, FPhases.Count);
+    AssertEquals('all updated', 0, Length(FNotUpdated));
     for i := 1 to 3 do
     begin
       F.LoadFromFile(FDir + 'a' + PathDelim + Format('Name %d.mkv', [i]));
@@ -209,10 +223,39 @@ begin
     B.Queue(FDir + 'a', 'missing.mkv', 'missing.mkv', '');
     B.EndBatch;
     AssertEquals('mkvpropedit', FAsked.CommaText);
+    AssertEquals('one not updated', 1, Length(FNotUpdated));
+    AssertEquals('missing.mkv', FNotUpdated[0].FileName);
+    AssertTrue('why', FNotUpdated[0].Why <> '');
   finally
     B.Free;
     F.Free;
   end;
+end;
+
+procedure TMKVBatchTests.NotUpdatedMessages;
+var
+  i: Integer;
+  Jobs: TMKVEditJobs;
+  s: String;
+begin
+  AssertEquals('none', '', NotUpdatedMessage(nil));
+  Jobs := nil;
+  SetLength(Jobs, 12);
+  for i := 0 to High(Jobs) do
+  begin
+    Jobs[i].Dir := '/videos/';
+    Jobs[i].FileName := Format('Name %d.mkv', [i + 1]);
+    Jobs[i].Why := 'the reason';
+  end;
+  s := NotUpdatedMessage(Jobs);
+  AssertTrue('how many', Pos('12', s) > 0);
+  AssertTrue('the tenth name', Pos('Name 10.mkv', s) > 0);
+  AssertEquals('not the eleventh', 0, Pos('Name 11.mkv', s));
+  AssertTrue('why', Pos('Name 1.mkv: the reason', s) > 0);
+  Jobs[0].Dir := '/run/user/1000/gvfs/smb-share:server=x,share=y/';
+  s := NotUpdatedMessage(Jobs);
+  AssertTrue('GVfs: what to do', Pos('mount -t cifs', s) > 0);
+  AssertEquals('GVfs: not the bare error', 0, Pos('the reason', s));
 end;
 
 procedure TMKVBatchTests.WithoutPropEditNothingRuns;
@@ -280,6 +323,26 @@ begin
     AssertEquals('mkvpropedit', FAsked.CommaText);
     AssertEquals('only mkvpropedit run', 1, FCommands);
     AssertTrue(FileExists(FDir + 'edits.log'));
+  finally
+    B.Free;
+  end;
+end;
+
+// Exit code 1 is mkvpropedit's "done, with warnings"; 2 is an error.
+procedure TMKVBatchTests.FlushSaysWhatFailed;
+var
+  B: TMKVEditBatch;
+begin
+  B := Batch;
+  try
+    B.BeginBatch;
+    B.Queue(FDir + 'a', 'Fine.mkv', 'Fine.mkv', '0:0');
+    B.Queue(FDir + 'a', 'Warn.mkv', 'Warn.mkv', '0:0');
+    B.Queue(FDir + 'a', 'Fail.mkv', 'Fail.mkv', '0:0');
+    B.EndBatch;
+    AssertEquals('only the error', 1, Length(FNotUpdated));
+    AssertEquals('Fail.mkv', FNotUpdated[0].FileName);
+    AssertEquals('Error: no writing', FNotUpdated[0].Why);
   finally
     B.Free;
   end;

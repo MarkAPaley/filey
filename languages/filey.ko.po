@@ -962,6 +962,15 @@ msgstr "필요한 최소 필드 너비:"
 msgid "Warning: mkvmerge not found or would not run at %s"
 msgstr "경고: %s에서 mkvmerge를 찾을 수 없거나 실행되지 않습니다"
 
+#: ustrings.rsmkvnotupdated
+#, object-pascal-format
+msgid "These MKV files were renamed, but the title, subtitle flags and release group inside them could not be updated: %d"
+msgstr "다음 MKV 파일은 이름이 변경되었지만 파일 안의 제목, 자막 플래그, 릴리스 그룹은 업데이트하지 못했습니다: %d"
+
+#: ustrings.rsmkvnotupdatedgvfs
+msgid "They are on a network folder opened through the file manager, which does not allow changing part of a file. Mount the share as a folder instead (for example with mount -t cifs) and open it from there."
+msgstr "파일 관리자로 연 네트워크 폴더에 있어 파일의 일부만 변경할 수 없습니다. 공유를 폴더로 마운트한 다음(예: mount -t cifs) 그곳에서 여십시오."
+
 #: ustrings.rsmkvprogress
 #, object-pascal-format
 msgid "%s: %d of %d..."

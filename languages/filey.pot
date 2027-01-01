@@ -934,6 +934,15 @@ msgstr ""
 msgid "Warning: mkvmerge not found or would not run at %s"
 msgstr ""
 
+#: ustrings.rsmkvnotupdated
+#, object-pascal-format
+msgid "These MKV files were renamed, but the title, subtitle flags and release group inside them could not be updated: %d"
+msgstr ""
+
+#: ustrings.rsmkvnotupdatedgvfs
+msgid "They are on a network folder opened through the file manager, which does not allow changing part of a file. Mount the share as a folder instead (for example with mount -t cifs) and open it from there."
+msgstr ""
+
 #: ustrings.rsmkvprogress
 #, object-pascal-format
 msgid "%s: %d of %d..."

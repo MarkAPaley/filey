@@ -504,6 +504,10 @@ resourcestring
     'Extracting %s to %s';
   rsSourcePosition =
     '%s Ln %s/%s Col %s';
+  rsMKVNotUpdated =
+    'These MKV files were renamed, but the title, subtitle flags and release group inside them could not be updated: %d';
+  rsMKVNotUpdatedGVfs =
+    'They are on a network folder opened through the file manager, which does not allow changing part of a file. Mount the share as a folder instead (for example with mount -t cifs) and open it from there.';
   rsMKVProgress =
     '%s: %d of %d...';
   rsReadingMKVTracks =

@@ -33,7 +33,8 @@ Report bugs and questions at <https://github.com/MarkAPaley/filey/issues>.
 
    The tools are the form's: it says whether they are there (OnNeedTools,
    which can look for them again) and builds their commands
-   (OnToolCommand), and it shows OnProgress in the status bar. What each
+   (OnToolCommand), it shows OnProgress in the status bar, and it says which
+   files neither way could change (OnNotUpdated). What each
    file is given is worked out in uMKVEdit. Tested in tests/tcMKVBatch.pas.
 ============================================================================== }
 
@@ -58,17 +59,21 @@ type
   // rsUpdatingMKVTitles).
   TMKVProgressEvent = procedure(const APhase: String;
     ADone, ATotal: Integer) of object;
+  // AJobs, never empty, were renamed but couldn't be given their edits.
+  TMKVNotUpdatedEvent = procedure(const AJobs: TMKVEditJobs) of object;
 
   // The renamed MKV files waiting for their edits, and making them.
   TMKVEditBatch = class
   private
     FOnNeedTools: TMKVNeedToolsFunc;
+    FOnNotUpdated: TMKVNotUpdatedEvent;
     FOnProgress: TMKVProgressEvent;
     FOnToolCommand: TMKVToolCommandFunc;
     FPhase: String;
     FQueue: TMKVEditQueue;
     FTagDir: String;
     function NeedTools(ATools: TMKVTools): Boolean;
+    procedure NotUpdated(const AJobs: TMKVEditJobs);
     procedure Progress(ADone, ATotal: Integer);
 
   public
@@ -85,8 +90,9 @@ type
     // command runs in the file's own folder, on its bare name - per
     // process, since the process-wide current directory can't serve
     // several commands at a time. Pumps messages while it waits; its
-    // callers hold their own re-entrancy gates. Without mkvpropedit the
-    // files that need it are dropped.
+    // callers hold their own re-entrancy gates. Files that couldn't be
+    // changed, or that need mkvpropedit when it isn't there, are logged
+    // and go to OnNotUpdated.
     procedure Flush;
     // AFileName (its new name) in ADir has just been renamed from
     // AOriginalName. ASubTracks is its SubTracksFromProbe value, or '' if
@@ -100,6 +106,8 @@ type
     // Unassigned: the tools are taken to be there.
     property OnNeedTools: TMKVNeedToolsFunc
       read FOnNeedTools write FOnNeedTools;
+    property OnNotUpdated: TMKVNotUpdatedEvent
+      read FOnNotUpdated write FOnNotUpdated;
     property OnProgress: TMKVProgressEvent read FOnProgress write FOnProgress;
     // Must be assigned before anything is flushed.
     property OnToolCommand: TMKVToolCommandFunc
@@ -108,6 +116,10 @@ type
     // mkvpropedit runs.
     property TagDir: String read FTagDir write FTagDir;
   end;
+
+// What to tell the user about the files OnNotUpdated gives: how many, the
+// first few names, and why.
+function NotUpdatedMessage(const AJobs: TMKVEditJobs): String;
 
 // Each job's subtitle-flag arguments from its probed tracks (AArgs, one per
 // job). Returns the indexes of the jobs without them, which need
@@ -118,7 +130,7 @@ function SubtitleArgsFromProbes(const AJobs: TMKVEditJobs;
 implementation
 
 uses
-  uMKVWriter, uReleaseGroup, uSmart, uStrings;
+  Math, uMKVWriter, uReleaseGroup, uSmart, uStrings;
 
 type
   // One Flush's files, changed without the tools. An object of its own, so
@@ -150,6 +162,8 @@ begin
   sFile := CombinePath(FJobs[AIndex].Dir, FJobs[AIndex].FileName);
   FDone[AIndex] := EditMKV(sFile, FJobs[AIndex].FileName,
     FJobs[AIndex].Group, sWhy);
+  // Each thread has its own job, so this needs no lock.
+  FJobs[AIndex].Why := sWhy;
   if FDone[AIndex] then DebugLog('EditMKV: done ' + sFile)
   else DebugLog('EditMKV: left to mkvpropedit (' + sWhy + ') ' + sFile);
 end;
@@ -165,6 +179,46 @@ begin
       SetLength(Result, Length(Result) + 1);
       Result[High(Result)] := FJobs[i];
     end;
+end;
+
+// The last line of a tool's output that says anything: mkvpropedit's error.
+function LastLine(const AOutput: String): String;
+var
+  sLine: String;
+begin
+  Result := '';
+  for sLine in AOutput.Split([#10, #13]) do
+    if Trim(sLine) <> '' then Result := Trim(sLine);
+end;
+
+function NotUpdatedMessage(const AJobs: TMKVEditJobs): String;
+const
+  MAX_NAMES = 10;
+var
+  i: Integer;
+begin
+  Result := '';
+  if AJobs = nil then Exit;
+  Result := Format(rsMKVNotUpdated, [Length(AJobs)]) + LineEnding;
+  for i := 0 to Min(High(AJobs), MAX_NAMES - 1) do
+    Result := Result + LineEnding + AJobs[i].FileName;
+  if Length(AJobs) > MAX_NAMES then Result := Result + LineEnding + '…';
+  Result := Result + LineEnding + LineEnding;
+  // A share opened in the file manager (GVfs): it can't open a file for
+  // both reading and writing, and the error alone doesn't say what to do.
+  if Pos('/gvfs/', AJobs[0].Dir) > 0 then
+    Result := Result + rsMKVNotUpdatedGVfs
+  else
+    Result := Result + AJobs[0].FileName + ': ' + AJobs[0].Why;
+end;
+
+// Whether mkvpropedit made its changes: 0, or 1 for done with warnings.
+// RunEx gives TProcess.ExitStatus, which on Unix is the raw wait status,
+// with the exit code in its second byte.
+function PropEditWorked(AExitStatus: Integer): Boolean;
+begin
+  Result := (AExitStatus = 0) or
+    (AExitStatus = {$IFDEF UNIX}1 shl 8{$ELSE}1{$ENDIF});
 end;
 
 function SubtitleArgsFromProbes(const AJobs: TMKVEditJobs;
@@ -214,8 +268,8 @@ var
   ExitCodes, IdentifyIdx: TIntegerArray;
   i, j, n: Integer;
   Edits, Identify: TRunExCommandArray;
-  Jobs: TMKVEditJobs;
-  sTagFile: String;
+  Failed, Jobs: TMKVEditJobs;
+  sTagFile, sWhy: String;
 begin
   if FQueue.Count = 0 then Exit;
   // Taken off the queue first: anything queued while this waits belongs
@@ -226,7 +280,11 @@ begin
   Direct.FreeInstance;
   n := Length(Jobs);
   if n = 0 then Exit;
-  if not NeedTools([mtMKVPropEdit]) then Exit;
+  if not NeedTools([mtMKVPropEdit]) then
+  begin
+    NotUpdated(Jobs);
+    Exit;
+  end;
   Dirs := nil;
   SetLength(Dirs, n);
   for i := 0 to n - 1 do Dirs[i] := Jobs[i].Dir;
@@ -281,11 +339,31 @@ begin
   // and are simply overwritten next time.
   for i := 0 to n - 1 do if (TagFiles[i] <> '') and
       (bFinished or (ExitCodes[i] <> -1)) then DeleteIfExists(TagFiles[i]);
+  Failed := nil;
+  for i := 0 to n - 1 do if not PropEditWorked(ExitCodes[i]) then
+    begin
+      // Without a word from mkvpropedit, why EditMKV couldn't do it stays.
+      sWhy := LastLine(Outputs[i]);
+      if sWhy <> '' then Jobs[i].Why := sWhy;
+      SetLength(Failed, Length(Failed) + 1);
+      Failed[High(Failed)] := Jobs[i];
+    end;
+  NotUpdated(Failed);
 end;
 
 function TMKVEditBatch.NeedTools(ATools: TMKVTools): Boolean;
 begin
   Result := (not Assigned(FOnNeedTools)) or FOnNeedTools(ATools);
+end;
+
+procedure TMKVEditBatch.NotUpdated(const AJobs: TMKVEditJobs);
+var
+  Job: TMKVEditJob;
+begin
+  if AJobs = nil then Exit;
+  for Job in AJobs do LogError('MKV not updated: ' +
+      CombinePath(Job.Dir, Job.FileName) + ': ' + Job.Why);
+  if Assigned(FOnNotUpdated) then FOnNotUpdated(AJobs);
 end;
 
 procedure TMKVEditBatch.Progress(ADone, ATotal: Integer);
@@ -302,6 +380,7 @@ begin
   Job.Dir := ADir;
   Job.FileName := AFileName;
   Job.SubTracks := ASubTracks;
+  Job.Why := '';
   // Without the user's {notes}, which can look like a group.
   SplitNotes(AOriginalName, sOriginal, sNotes);
   Job.Group := GuessReleaseGroup(sOriginal);

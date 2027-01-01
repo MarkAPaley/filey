@@ -468,6 +468,7 @@ type
     procedure MessageRenamedCount(const Op: TRenameOperationState);
     // FMKVBatch's events: the tools, and its progress in the status bar.
     function MKVNeedTools(ATools: TMKVTools): Boolean;
+    procedure MKVNotUpdated(const AJobs: TMKVEditJobs);
     procedure MKVProgress(const APhase: String; ADone, ATotal: Integer);
     function MKVToolCommand(ATool: TMKVTool;
       const AParams: array of String): TRunExCommand;
@@ -3903,6 +3904,7 @@ begin
   FEpisodeImport.OnTick := @EpisodeImportTick;
   FMKVBatch := TMKVEditBatch.Create;
   FMKVBatch.OnNeedTools := @MKVNeedTools;
+  FMKVBatch.OnNotUpdated := @MKVNotUpdated;
   FMKVBatch.OnProgress := @MKVProgress;
   FMKVBatch.OnToolCommand := @MKVToolCommand;
   // g.OpPath, which is only set once the constructor's inherited Create
@@ -4648,6 +4650,13 @@ begin
   if mtMKVMerge in ATools then Include(Tools, etMKVMerge);
   if mtMKVPropEdit in ATools then Include(Tools, etMKVPropEdit);
   Result := EnsureTools(Tools);
+end;
+
+// Renamed, but still with their old titles: nothing else would show it.
+procedure TForm1.MKVNotUpdated(const AJobs: TMKVEditJobs);
+begin
+  if FIsShuttingDown then Exit;
+  ShowMessage(NotUpdatedMessage(AJobs), False);
 end;
 
 procedure TForm1.MKVProgress(const APhase: String; ADone, ATotal: Integer);

@@ -962,6 +962,15 @@ msgstr "Minimaal benodigde veldbreedtes:"
 msgid "Warning: mkvmerge not found or would not run at %s"
 msgstr "Waarschuwing: mkvmerge niet gevonden of startte niet in %s"
 
+#: ustrings.rsmkvnotupdated
+#, object-pascal-format
+msgid "These MKV files were renamed, but the title, subtitle flags and release group inside them could not be updated: %d"
+msgstr "Deze MKV-bestanden zijn hernoemd, maar de titel, ondertitelmarkeringen en releasegroep erin konden niet worden bijgewerkt: %d"
+
+#: ustrings.rsmkvnotupdatedgvfs
+msgid "They are on a network folder opened through the file manager, which does not allow changing part of a file. Mount the share as a folder instead (for example with mount -t cifs) and open it from there."
+msgstr "Ze staan in een netwerkmap die via de bestandsbeheerder is geopend; daar kan geen deel van een bestand worden gewijzigd. Koppel de share in plaats daarvan als map (bijvoorbeeld met mount -t cifs) en open hem vanaf daar."
+
 #: ustrings.rsmkvprogress
 #, object-pascal-format
 msgid "%s: %d of %d..."

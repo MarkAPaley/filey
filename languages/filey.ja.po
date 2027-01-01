@@ -962,6 +962,15 @@ msgstr "必要な最小フィールド幅:"
 msgid "Warning: mkvmerge not found or would not run at %s"
 msgstr "警告: mkvmerge が %s に見つからないか、実行できません"
 
+#: ustrings.rsmkvnotupdated
+#, object-pascal-format
+msgid "These MKV files were renamed, but the title, subtitle flags and release group inside them could not be updated: %d"
+msgstr "次の MKV ファイルは名前を変更しましたが、ファイル内のタイトル、字幕フラグ、リリースグループを更新できませんでした: %d"
+
+#: ustrings.rsmkvnotupdatedgvfs
+msgid "They are on a network folder opened through the file manager, which does not allow changing part of a file. Mount the share as a folder instead (for example with mount -t cifs) and open it from there."
+msgstr "ファイルマネージャーで開いたネットワークフォルダーにあるため、ファイルの一部だけを変更することができません。共有をフォルダーとしてマウントし (例: mount -t cifs)、そこから開いてください。"
+
 #: ustrings.rsmkvprogress
 #, object-pascal-format
 msgid "%s: %d of %d..."

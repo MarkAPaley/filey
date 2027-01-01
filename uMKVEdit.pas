@@ -40,9 +40,10 @@ type
   // One renamed MKV waiting for its edits: the folder it is in, its new
   // name there, the release group guessed from its old name ('' if none),
   // and its SubTracksFromProbe value ('' when the parse pass didn't probe
-  // it - then mkvmerge is asked).
+  // it - then mkvmerge is asked). Why: what stopped the edits, if they
+  // couldn't be made.
   TMKVEditJob = record
-    Dir, FileName, Group, SubTracks: String;
+    Dir, FileName, Group, SubTracks, Why: String;
   end;
   TMKVEditJobs = array of TMKVEditJob;
 

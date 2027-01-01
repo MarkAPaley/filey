@@ -943,6 +943,15 @@ msgstr "רוחב השדות המינימלי הנדרש:"
 msgid "Warning: mkvmerge not found or would not run at %s"
 msgstr "אזהרה: mkvmerge לא נמצא או לא פעל ב-%s"
 
+#: ustrings.rsmkvnotupdated
+#, object-pascal-format
+msgid "These MKV files were renamed, but the title, subtitle flags and release group inside them could not be updated: %d"
+msgstr "שמות קובצי ה-MKV האלה שונו, אבל לא ניתן היה לעדכן את הכותרת, את סימוני הכתוביות ואת קבוצת ההפצה שבתוכם: %d"
+
+#: ustrings.rsmkvnotupdatedgvfs
+msgid "They are on a network folder opened through the file manager, which does not allow changing part of a file. Mount the share as a folder instead (for example with mount -t cifs) and open it from there."
+msgstr "הם נמצאים בתיקיית רשת שנפתחה דרך מנהל הקבצים, שאינו מאפשר לשנות חלק מקובץ. יש לעגן את השיתוף כתיקייה (למשל באמצעות mount -t cifs) ולפתוח אותו משם."
+
 #: ustrings.rsmkvprogress
 #, object-pascal-format
 msgid "%s: %d of %d..."

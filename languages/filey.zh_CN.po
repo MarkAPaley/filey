@@ -962,6 +962,15 @@ msgstr "所需的最小字段宽度："
 msgid "Warning: mkvmerge not found or would not run at %s"
 msgstr "警告：在 %s 未找到 mkvmerge 或无法运行"
 
+#: ustrings.rsmkvnotupdated
+#, object-pascal-format
+msgid "These MKV files were renamed, but the title, subtitle flags and release group inside them could not be updated: %d"
+msgstr "以下 MKV 文件已重命名，但无法更新其中的标题、字幕标志和发布组：%d"
+
+#: ustrings.rsmkvnotupdatedgvfs
+msgid "They are on a network folder opened through the file manager, which does not allow changing part of a file. Mount the share as a folder instead (for example with mount -t cifs) and open it from there."
+msgstr "这些文件位于通过文件管理器打开的网络文件夹中，该方式不允许修改文件的一部分。请改为将共享挂载为文件夹（例如使用 mount -t cifs），然后从那里打开。"
+
 #: ustrings.rsmkvprogress
 #, object-pascal-format
 msgid "%s: %d of %d..."
